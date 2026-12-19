@@ -1,8 +1,8 @@
 # Jive Studio
 
-Jive Studio is a Linux Matters project exploring how to edit a multi-presenter
-podcast through its transcript. We want to keep the presenters in sync, preserve
-the original recordings and make it easy to place stings between sections.
+Jive Studio is a transcript-based audio editor for multi-presenter podcasts.
+We want to keep the presenters in sync, preserve the original recordings
+and make it easy to place stings between sections.
 
 Start with the [design assessment](docs/DESIGN.md). The command currently
 reports its version. It does not edit audio yet.

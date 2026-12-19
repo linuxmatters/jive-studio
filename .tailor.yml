@@ -16,7 +16,7 @@ mcp:
   playwright: false
 
 repository:
-  description: Edit multi-presenter podcasts by editing the transcript.
+  description: A transcript-based audio editor for multi-presenter podcasts.
   homepage: ""
   has_wiki: false
   has_discussions: false
