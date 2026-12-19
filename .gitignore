@@ -4,6 +4,7 @@ result/
 /dist/
 
 # Local research inputs and outputs
+/testdata/
 /recordings/
 /models/
 /renders/

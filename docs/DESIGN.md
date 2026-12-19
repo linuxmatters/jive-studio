@@ -143,6 +143,26 @@ Use the transcript to show what changed and the waveforms to show what
 will play. If a join proves hard to find, test a thin mark at the join
 when the editor points at the corresponding transcript marker.
 
+### Lessons from existing editors
+
+Use the [prior-art checks](research/prior-art.md#checks-for-jive-studio)
+to evaluate Jive Studio. Three cases deserve particular attention:
+
+- **Check the final interval.** When a cut moves to a quieter point,
+  check the adjusted interval on every microphone. Do not rely on the
+  transcript to rule out a quiet reply. If another presenter speaks,
+  preview a mute on the intended track rather than cutting time.
+- **Restore one decision.** Keep adjacent cuts and overlapping mutes
+  distinct even when they play as one continuous edit. Restoring one
+  mute must not expose sound still covered by another.
+- **Keep the music cue.** Attach the voice entry in a pre-ducked sting
+  to the next spoken passage. After an earlier cut, verify the overlap
+  in the exported mix. If the edit removes the cue itself, flag the
+  transition for review.
+
+These are [design proposals to test](research/prior-art.md#editing-methods-to-test),
+not a change to the synthetic prototype.
+
 ### Proposed first proof of concept: edit a real conversation
 
 Keep the synthetic example for quick interaction checks. Use the current
@@ -150,8 +170,11 @@ Guigui layouts to try the [first practical experiment](#the-first-practical-expe
 on five to ten minutes of a real episode. The next question is whether
 the edits sound right, not whether we can draw the controls.
 
-Start with three Jive Vocals outputs and verify their offsets manually.
-Transcribe each track locally and map its word times onto the shared clock.
+Start with the three complete Jive Vocals outputs for episode 98 so the
+count-in is available. These are the only audio inputs for the trial.
+Use [manual sync points and programme boundaries](#sync-points-and-programme-boundaries).
+Do not automate alignment or programme boundaries in the proof of concept.
+Use the boundaries to isolate five to ten minutes for the editing trial.
 Keep the source recordings and edit decisions separate. Use the same
 decisions for preview and FLAC export. Reopen the edit without repeating
 transcription, restore one change and check the others still play as intended.
@@ -161,6 +184,88 @@ lost speech and changes to the wrong voice. Record active editing time
 separately from preparation. If a join fails, repeat it with checked word
 times to distinguish transcription errors from poor audio boundaries.
 Then test a whole episode before judging the editing time target.
+
+### Choosing the audio tools
+
+Treat `ffmpeg-statigo` as a candidate, not a requirement. For the first
+trial, preserve the original sample positions when resampling for speech
+recognition. Check that seeking, previewing and exporting find the same
+passage, including after a long gap. Judge the audio tools on those
+results, playback responsiveness and packaging on Linux and macOS.
+
+### Comparing local transcription models
+
+The [transcription study](research/transcription.md) recommends testing
+Cohere Transcribe 2 Nano in verbatim mode against Parakeet TDT v3. Build
+the comparison into the [Go transcription engine](goals/transcription.md)
+so that Studio can use the same code. Try the larger Cohere Transcribe 2
+through the same integration to measure what the extra memory buys us.
+No model or runtime is settled.
+
+Keep three things distinct:
+
+- **Model catalogue.** Record what to download, its source, revision,
+  licence, size and advertised languages. A different set of weights
+  need not mean a new Go implementation.
+- **Runtime.** Adapt each inference tool to return the same word and
+  timing data. One runtime can run several models. Record which device
+  actually ran inference, including any fallback to the CPU.
+- **Evidence.** Compare English speech on the same recordings. Report
+  recognition, word timing and resource use separately. A fast model
+  that drops hesitations can cost the editor more time.
+
+### What belongs in the transcript
+
+Show one transcript regardless of the model. Preserve what was said
+without a switch between clean and verbatim text.
+
+Transcribe each track locally and keep word times relative to its source.
+Use the track to identify the presenter. Map the times onto the shared
+clock after alignment. Keep overlapping contributions separate. A spelling
+correction must not change audio timing.
+
+Keep sound markers separate from editable words. A laugh can overlap a
+word and a cough can overlap a different presenter. A detector can suggest
+where to listen without knowing exactly where to cut. If speech has no
+reliable word times, keep the audio accessible from the waveform.
+
+Find pauses across the aligned conversation, not between words on one
+microphone. Check for speech and other sounds before offering **Shorten**.
+In particular, a gap in recognition is not evidence of silence. Preserve
+the pause if there is doubt.
+
+### Sync points and programme boundaries
+
+**Set sync point** acts on one recording. In the transcript, use the
+start of the selected word on that presenter's track. On the waveform,
+use the exact point on the chosen track, even without a transcript.
+Show the same mark in both views so the editor can refine a word time
+by ear or mark a clap that has no text. Moving the mark replaces it.
+
+Store each point as a position in the source audio, independent of the
+word's spelling. Subtract that track's sync time from each source time to
+place it on the shared clock. The three instances of "four" now coincide
+at zero. Earlier audio has negative times and remains available for review.
+Word corrections and later cuts must not move a sync point.
+
+**Set start** and **Set end** act on the whole conversation. From text,
+use the beginning of the first word to keep or the end of the last word
+to keep. From a waveform, use the playhead, even in silence. Leave an
+unset boundary at the corresponding edge of the recordings. Let the editor
+move or clear either boundary without changing the other.
+
+Apply these bounds to the aligned presenter tracks for playback and
+export. Keep the excluded audio and its sync points in the project.
+An intro can start before the first retained word and an outro can
+continue after the last one. Neither should be trimmed with the speech.
+
+Check the result by listening to the count-in together, setting Start
+after the chat and reopening the project. Verify that the count-in stays
+out of the export and that moving Start back reveals the same alignment.
+
+One sync point per track corrects different start times. Linux Matters
+has not encountered clock drift. Defer drift detection and correction
+unless a real recording demonstrates the problem.
 
 ## Original assessment
 
@@ -508,7 +613,9 @@ The user does not necessarily need to know that Jive Vocals performed the prepar
 
 Whether that involves invoking the existing executable or extracting reusable Go packages is an engineering decision for later.
 
-We should also establish whether transcription works better on the original recordings or the processed recordings, and verify that processing preserves the timing required for alignment.
+The [current brief](BRIEF.md#align-the-recordings-and-mark-what-to-keep)
+supersedes the original proposal to compare raw and processed recordings.
+Use the same presenter files throughout the edit.
 
 ## 6. What I would investigate next
 

@@ -10,7 +10,12 @@ ideas, references and alternatives. Where the two differ, use this brief.
 
 ## Desktop experience
 
-Build the desktop interface in Go. Prioritise Linux and macOS. Support Windows
+Build [an independent Go application](decisions/001-build-jive-studio.md).
+Design for one producer editing a conversation. Keep waveforms visible
+but give the transcript the most space and attention. Collaborative
+editing is not a goal.
+
+Prioritise Linux and macOS. Support Windows
 if practical. [Guigui on Ebitengine](DESIGN.md#desktop-interface-proposal) is
 the first option to try, not a settled choice.
 
@@ -31,7 +36,7 @@ keyboard conventions, not Vim bindings. Text edits correct what someone
 said. They do not add speech. Allow copying text out, but not pasting
 text into the transcript.
 
-Keep the waveforms visible. **Transcript** shows horizontal tracks below
+**Transcript** shows horizontal tracks below
 the text. **Vertical** shows vertical tracks beside the text. Selecting words
 must not move the document to make room for audio controls.
 
@@ -73,6 +78,24 @@ Words alone do not describe coughs, silence or simultaneous speech. The editor
 needs to find and change those moments from the transcript too. A waveform can
 help refine a difficult cut without becoming the usual way to edit.
 
+Keep what the presenters actually said, including "um", "er", hesitations,
+repeated words and abandoned starts. Show laughter, coughs and claps where
+they happen, including during speech. Show a long pause with its duration.
+Recognising a sound is not a recommendation to remove it. The
+[transcription study](research/transcription.md) proposes how to test this.
+
+## Local transcription
+
+Start with English. Transcription must run locally on a CPU. Use a GPU
+when it works well on the editor's computer. An editor should be able to
+open an episode without choosing a model or configuring the hardware.
+
+Take one idea from Handy: offer a small selection of downloadable models
+with clear guidance on when to use each one. Recommend one by default.
+Fetch the files from their publishers rather than hosting copies. Distinguish
+the languages a publisher supports from those we have tested. Base advice
+on speed and accuracy on the language, hardware and editing task we measured.
+
 ## Manual editing and an automatic first cut
 
 Someone who prefers to edit by hand should be able to start with a synchronised,
@@ -90,13 +113,37 @@ the editor made them.
 
 Keep the recordings intact. Show what changed and why. Let the editor hear the
 original and the edit in context, adjust the boundaries or restore the audio.
-If automatic synchronisation fails, let the editor align the tracks manually.
 
 The aim is to make good results repeatable for different editors without
 requiring sound engineering expertise. Measure active editing time separately
 from unattended preparation. For a typical 35-minute Linux Matters episode,
 the ambition is a near-final cut in **under ten minutes of active work**.
 This is a target to test, not a measured result.
+
+## Align the recordings and mark what to keep
+
+Studio works with **one recording per presenter**. For Linux Matters,
+use the Jive Vocals outputs for transcription, alignment, playback and
+export. Do not ask for a matching set of raw recordings.
+
+For the [first proof of concept](DESIGN.md#proposed-first-proof-of-concept-edit-a-real-conversation),
+let the editor mark the same moment once on each presenter track. Studio
+then lines up the tracks. Select the start of a word such as "four", or
+mark a point on the waveform, such as a clap. Both gestures set the same
+sync point. Neither a transcript nor a particular count-in is essential
+for alignment.
+
+Use **Start** and **End** to mark the conversation to keep across all
+presenters. Start excludes the preamble and End excludes the postamble.
+Keep the full conversation until the editor sets a boundary. Linux Matters
+usually needs only Start because recording stops after the last segment.
+
+The sync points belong to the recordings, not the programme. Excluding the
+count-in must leave the tracks in sync. The editor can return to the
+count-in to check alignment without putting it back in the episode.
+
+The proof of concept only corrects different recording start times.
+Revisit clock drift if a recording falls out of sync after alignment.
 
 ## Reference workflow: Linux Matters
 
@@ -170,13 +217,20 @@ captions timed to the finished edit are further possibilities.
 
 ## What to investigate
 
+Start with the [Go transcription goal](goals/transcription.md). It covers
+the first part of the [episode 98 trial](research/transcription.md#episode-98-trial).
+Then test the edit itself.
+Can we select a hesitation in the transcript, hear a natural join and
+preserve a reply on another microphone? Use the [prior-art checks](research/prior-art.md#checks-for-jive-studio)
+to judge the complete edit, including listening, repairs and music placement.
+
 | Question | Evidence to look for |
 | --- | --- |
-| Can Studio synchronise recordings without a prescribed ritual? | Compare suggested offsets with manual alignment at the beginning and end. Include recordings without a shared count-in. |
+| How quickly can an editor align the tracks and mark what to keep? | Time the manual steps. Check that the export starts and ends where intended. Use this baseline to judge whether automatic suggestions would save time. |
 | Can an automatic edit preserve the conversation? | Listen to joins in context. Count lost words, lost replies, unnecessary cuts, missed distractions and manual repairs. |
 | Can someone review an episode in minutes? | Measure active work, including time spent dismissing poor suggestions. Compare results across editors. |
 | How much can run locally on modest hardware? | Measure preparation and playback separately on CPU and GPU. Test whether another computer can review a prepared project without repeating inference. |
-| What can Studio reuse from Jive Vocals? | Compare original and processed recordings for timing and transcription. Check which existing measurements help identify edits. |
+| What can Studio reuse from Jive Vocals? | Check whether existing measurements help identify edits without requiring a Vocals report. |
 
 Prefer local processing. A hosted service would exclude at least one of the
 current editors. Martin has enough compute to try preparing episodes for others,
@@ -190,6 +244,11 @@ necessary to evaluate editing existing recordings.
 
 ### Recordings for evaluation
 
+Start with the three processed episode 98 FLACs in `testdata/`. The raw
+files are spare test material, not part of this trial. Keep both sets and
+the accompanying reports out of Git. Use the [episode 98 trial](research/transcription.md#episode-98-trial)
+to compare engines on the same audio.
+
 The initial inventory of the local Jive Vocals `testdata/` directory found
 19 representative three-presenter source sets: episodes 68 to 85 and 89.
 Episodes 68 to 85 also have processed tracks. That gives 57 original and
@@ -198,8 +257,9 @@ Episodes 68 to 85 also have processed tracks. That gives 57 original and
 **Exclude `LMP-81s-*` from evaluation.** These clips exist for the README and
 website animations. The regular episode 81 is a separate, valid recording.
 
-First match recordings to finished FLAC masters where available. Published
-MP3s are a fallback. The matching masters have not yet been inventoried.
+For later evaluation, match processed recordings to finished FLAC masters
+where available. Published MP3s are a fallback. The matching masters have
+not yet been inventoried.
 Do not rely on retained Audacity projects. A mixed master can help locate cuts,
 but it cannot reliably explain every mute or the editor's intent.
 
