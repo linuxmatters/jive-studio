@@ -4,6 +4,166 @@ This initial assessment is a proposal for discussion, not a specification.
 Read the [current design brief](BRIEF.md) for the editing principles, reference
 workflow and research questions that emerged from later conversations.
 
+## Desktop interface proposal
+
+Try one readable transcript with playback controls and a slim episode overview.
+Borrow the link between text, audio and position from Ducking, not its full set
+of panels. Compare horizontal tracks below the transcript with vertical
+tracks beside it. Both layouts always show the waveforms. Switching layouts
+must preserve the selection, playhead and edits.
+
+Use [Guigui](https://github.com/guigui-gui/guigui) widgets wherever they meet
+the need. Compose existing widgets before writing a custom one. If a gap
+affects other applications too, isolate it in a small example for upstream
+discussion. Keep podcast-specific behaviour, such as mapping words to audio,
+in Studio. Use custom Ebitengine drawing only where the toolkit falls short.
+
+### First experiment: edit one exchange
+
+Run `just prototype` to try the [current layouts and review tasks](research/guigui.md).
+The experiment has its own Go module. It does not change the release command.
+
+The first experiment used a selectable Guigui text widget for each turn.
+[Guigui's text widget](https://github.com/guigui-gui/guigui/blob/215086d5f85d4009b06eb56e2cabe472096319ac/basicwidget/text.go#L575-L617)
+distinguishes a click on a marked range from a drag to select text. Those
+click targets stop working when the text is directly editable. The
+[first review](research/guigui.md#first-review) found that clicking to play
+and using a separate correction field got in the way of editing.
+
+### Second experiment: edit across speakers
+
+Use one editable Guigui document. Keep names, times and audio actions in
+the margins, outside the editable text. Mouse and keyboard selections can
+cross speaker turns. Typing, Backspace and Delete change only the text.
+Keep Space for typing and use Ctrl+Enter or Command+Enter for playback.
+
+Keep word times in source samples. Map the changing text back to these
+times rather than moving the audio to match a correction. Store cuts and
+mutes separately. A cut removes time across all tracks. A mute affects
+one microphone without removing time. Draw the waveforms from the edited
+tracks, not the original recordings.
+
+A marker previews the passage in context. Offer **Cut** or **Mute** for
+a suggestion. The toolbar offers the same audio edits for unmarked
+selections.
+
+After an edit, show **Restore** beside the marker. Restore acts on that
+edit alone, even if Studio made it before the editor opened the first cut.
+Undo and redo follow a single history of both text and audio changes.
+
+### Third experiment: select a pause
+
+In the [second review](research/guigui.md#second-review), the editor tried
+to select silence in the waveform. Test the same gesture in both layouts.
+Keep the exact time range when highlighting words that overlap it. Do not
+round a drag out to whole words. In a gap, place the caret between the
+surrounding words and show the playhead within the gap.
+
+Show an unusually long pause as a quiet divider with its duration, not
+as editable text. Selecting the divider selects the gap on every track.
+Preview the join in context. Offer **Shorten**, then **Restore**
+after shortening. Remove time from the middle, not from the edges of speech.
+
+Find candidate pauses where no presenter speaks in the edited mix. Compare
+gaps between turns with other handovers in the episode, and gaps within a
+turn with that speaker's usual pauses. Check for music, laughter and other
+audible events before suggesting a change. A gap in word timings alone is
+not evidence of silence. Leave uncertain cases for review.
+
+The [experiment](research/guigui.md#third-experiment) tests gaps between
+turns on synthetic tracks. It shows the timecode and selection duration
+beside the waveforms. The transport jumps to the episode start and the
+start of each audible turn. It skips muted and cut contributions.
+
+### Third experiment: correct text and edit overlapping speech
+
+Keep copy, but do not accept pasted text. Allow corrections within
+an existing utterance, including missing words and changes to word breaks.
+Do not let typing create a new turn in a pause. Backspace and Delete
+correct text only, even during an overlap.
+
+Start with an audible two-way interruption and a staggered three-way
+exchange. Mark only the words that coincide with another audible voice.
+Use an amber underline and a shared bracket in the margin. Keep speaker
+colours and reserve the selection highlight for the editor's own selection.
+
+When the editor selects one voice during an overlap, offer **Mute Tom**
+and show which other voices remain audible. Keep **Cut audio** distinct.
+Before removing time across tracks, show all affected words. If the cut
+would remove unselected speech, require an explicit **Cut all voices**
+action. Never silently change a cut into a mute. Test whether the editor
+can predict the result before playing it, then restore one voice alone.
+
+### Fourth experiment: finding the current turn
+
+The [third review](research/guigui.md#third-review) found that the caret
+alone was hard to follow. Highlight the current timecode even when paused.
+During an overlap, mark the turn the editor navigated to. Keep the amber
+underlines for simultaneous speech.
+
+The fourth experiment moved the playhead to the start of a turn but left
+the caret alone if it was already in that turn. The fifth experiment
+replaces this exception. Leave the clicked row under the pointer. For
+Previous and Next, centre the destination within the available scroll
+range. Do not centre the transcript again on every word during playback.
+
+On hover, draw a faint parallel line across the tracks at the pointer.
+Keep the actual playhead solid. Hover must not change playback or selection.
+
+Leaving a suggestion alone preserves the audio. The fourth experiment
+removes **Keep** because there is no review queue that needs a separate
+dismissal. **Cut**, **Mute** and **Shorten** each change to **Restore**
+in the same place.
+
+### Fifth experiment: follow the playhead and listen back
+
+The [fourth review](research/guigui.md#fourth-review) found that the
+highlighted timecode identifies the turn but not the insertion point.
+Clicking any timecode now moves both positions to the start of the turn
+without playing. During playback the caret follows the current word or
+pause unless the editor has selected text or time. Keep the insertion
+point visible when playback stops.
+
+Each marker has one **Play** control that changes to **Pause** during
+the preview. Play the current mix from just before the edit to just
+after it, then stop. Choose [preview boundaries](research/guigui.md#fifth-experiment)
+on the edited clock so a long cut does not use up the listening time.
+Pause and resume within that range. After the preview ends, pressing
+**Play** on the marker repeats the passage. This tests whether the editor
+can check a join without a separate rewind button.
+
+### Waveforms after an edit
+
+Keep both waveform layouts on the edited clock. A mute leaves time in
+place, so a faint source waveform would fit, but it would look like quiet
+speech. A cut removes time. Drawing the removed samples in place would
+either leave a false gap or cover the audio that moved into it.
+
+Use the transcript to show what changed and the waveforms to show what
+will play. If a join proves hard to find, test a thin mark at the join
+when the editor points at the corresponding transcript marker.
+
+### Proposed first proof of concept: edit a real conversation
+
+Keep the synthetic example for quick interaction checks. Use the current
+Guigui layouts to try the [first practical experiment](#the-first-practical-experiment)
+on five to ten minutes of a real episode. The next question is whether
+the edits sound right, not whether we can draw the controls.
+
+Start with three Jive Vocals outputs and verify their offsets manually.
+Transcribe each track locally and map its word times onto the shared clock.
+Keep the source recordings and edit decisions separate. Use the same
+decisions for preview and FLAC export. Reopen the edit without repeating
+transcription, restore one change and check the others still play as intended.
+
+Compare ten edits with a manual reference. Count joins that need repair,
+lost speech and changes to the wrong voice. Record active editing time
+separately from preparation. If a join fails, repeat it with checked word
+times to distinguish transcription errors from poor audio boundaries.
+Then test a whole episode before judging the editing time target.
+
+## Original assessment
+
 **I think Jive Studio is a very good idea, and technically achievable.** Your existing production workflow gives you several advantages that a general-purpose podcast editor would not have.
 
 I would approach this as building a **spoken-word document editor that understands audio**, rather than building an audio editor that also understands text.

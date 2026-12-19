@@ -8,6 +8,52 @@ This is the current direction from the design conversations, not a list of
 implemented features. The [initial assessment](DESIGN.md) preserves the original
 ideas, references and alternatives. Where the two differ, use this brief.
 
+## Desktop experience
+
+Build the desktop interface in Go. Prioritise Linux and macOS. Support Windows
+if practical. [Guigui on Ebitengine](DESIGN.md#desktop-interface-proposal) is
+the first option to try, not a settled choice.
+
+Use Zed as a reference for responsiveness and visual restraint. The lesson
+from OBS Studio is about preparation as much as appearance. An editor should
+be able to return after a break and produce an episode without rebuilding a
+workspace, configuring plugins or remembering a sequence of settings.
+
+Judge layouts by editing the same conversation in each one. In particular,
+can the editor hear an overlap, mute one contribution and check the result
+without losing their place in the transcript?
+
+The transcript should feel like one editable document. A click places the
+caret without starting playback. Select across lines and speakers, type
+over a selection or fix a letter in place. Keep common actions together
+in a small toolbar at the top. Follow Common User Access (CUA) and VS Code
+keyboard conventions, not Vim bindings. Text edits correct what someone
+said. They do not add speech. Allow copying text out, but not pasting
+text into the transcript.
+
+Keep the waveforms visible. **Transcript** shows horizontal tracks below
+the text. **Vertical** shows vertical tracks beside the text. Selecting words
+must not move the document to make room for audio controls.
+
+The transcript and waveforms share a playhead and selection. Clicking
+either places the playhead and caret without starting playback. Highlight
+the current timecode even when paused. Clicking a timecode moves both
+the playhead and the caret to the start of the turn, even in the current turn.
+Previous and Next centre the target turn where space allows. The editor
+should be able to see the exact word or pause at the playhead, even when
+the text does not have focus.
+
+Dragging across a waveform selects time across all tracks and highlights the
+corresponding transcript. A pause must be selectable even when there
+are no words to highlight.
+
+The [prototype](research/guigui.md) tests navigation and listening back
+without losing the current turn. Keep text correction, muting one voice
+and cutting time distinct. Leaving a suggestion alone keeps the audio.
+After an edit, offer **Restore** in place of the action.
+Give each marker a play button to hear the result in context without
+manually winding back or losing a selection. Stop just after the edit.
+
 ## What a good edit sounds like
 
 The presenters should sound like themselves, talking to one another. Remove
@@ -19,7 +65,7 @@ conversation. Shortening the episode is not a measure of success.
 | The transcript misspells a name | Correct the text without changing the recording. |
 | A presenter abandons a sentence and starts again | Cut the false start across the conversation, keeping all presenters in sync. |
 | One presenter coughs while another speaks | Mute the cough on that microphone without removing time from any track. |
-| Two people speak at once | Let the editor keep both or mute one contribution. Preserve laughter and natural responses. |
+| Two or more people speak at once | Show which words coincide. Let the editor mute one voice without cutting the others. Preserve laughter and natural responses. |
 | An unusually long pause interrupts the flow | Shorten it in context. Preserve deliberate pauses and music. Do not ask for a universal duration. |
 | A presenter takes a breath | Normally keep it. Consider reducing a long, intrusive breath only if the result sounds natural. |
 
@@ -37,6 +83,10 @@ For someone who wants an automatic edit, produce a playable first cut rather
 than a list of proposed chores. Apply reliable edits, draw attention to uncertain
 moments and favour keeping speech when the intended meaning is unclear. The
 editor can review just those moments, inspect every change or listen throughout.
+
+After a first cut, the editor should only need to act on edits they disagree
+with. Restoring one passage must leave later edits intact, whether Studio or
+the editor made them.
 
 Keep the recordings intact. Show what changed and why. Let the editor hear the
 original and the edit in context, adjust the boundaries or restore the audio.

@@ -1,0 +1,206 @@
+package main
+
+import "slices"
+
+func (e *editor) duration(a edit) int {
+	return e.player.OutputTime(a.End) - e.player.OutputTime(a.Start)
+}
+
+func (e *editor) rowAt(pos int) int {
+	row := 0
+	for i, t := range e.turns {
+		if t.start() > pos {
+			break
+		}
+		row = i
+	}
+	return row
+}
+
+// Prefer the most recent audible speaker during playback. A muted
+// interruption must not take the highlight away from the main speaker.
+func (e *editor) playbackRow(pos int) int {
+	row := e.rowAt(pos)
+	if e.turns[row].Speaker < 0 {
+		return row
+	}
+	for i := row; i >= 0; i-- {
+		if e.audible(i, pos, pos+1) {
+			return i
+		}
+	}
+	for row > 0 && len(e.live[row]) == 0 {
+		row--
+	}
+	return row
+}
+
+func (e *editor) textRow() int {
+	for i := len(e.turns) - 1; i > 0; i-- {
+		if e.rowStart(i) <= e.from {
+			return i
+		}
+	}
+	return 0
+}
+
+func (e *editor) protectedSelection() bool {
+	// Silence and disjoint highlights have no single editable phrase.
+	if e.window.start < e.window.end && e.from == e.to {
+		return true
+	}
+	for i, t := range e.turns {
+		if t.Speaker < 0 && e.from == e.rowStart(i) {
+			return true
+		}
+	}
+	return false
+}
+
+func (e *editor) seek(pos, row, caret int) {
+	e.player.Pause()
+	e.player.Seek(pos)
+	e.endPreview()
+	e.typing = false
+	e.window = span{}
+	e.currentRow = row
+	e.from, e.to = caret, caret
+	e.resetText = true
+}
+
+// A time selection can cover disjoint words in reading order. Use a
+// native selection only when it would not include unrelated speech.
+func (e *editor) selectTime(start, end, track int) {
+	e.seek(start, e.playbackRow(start), e.caretAt(start, track))
+	e.window = span{start, end}
+	e.reveal = true
+	if start == end {
+		e.currentRow = e.textRow()
+		return
+	}
+	first, last := -1, -1
+	skipped, disjoint := false, false
+	for i, t := range e.turns {
+		if t.Speaker < 0 {
+			continue
+		}
+		for j, w := range t.Words {
+			s := e.spans[i][j]
+			if !e.audible(i, max(start, w.Start), min(end, w.End)) {
+				skipped = first >= 0
+				continue
+			}
+			if first < 0 {
+				first = s.start
+			}
+			last = s.end
+			disjoint = disjoint || skipped
+		}
+	}
+	if first >= 0 {
+		e.from = first
+	}
+	e.to = e.from
+	if first >= 0 && !disjoint {
+		e.to = last
+	}
+}
+
+func (e *editor) caretAt(pos, track int) int {
+	row := e.rowAt(pos)
+	caret := e.rowStart(row)
+	if pos >= e.turns[row].end() {
+		caret = e.spans[row][len(e.spans[row])-1].end
+	}
+	for i, t := range e.turns {
+		if !e.audible(i, pos, pos+1) {
+			continue
+		}
+		for j, w := range t.Words {
+			if w.Start <= pos && pos < w.End {
+				caret = e.spans[i][j].start
+				if t.Speaker == track {
+					return caret
+				}
+				break
+			}
+		}
+	}
+	return caret
+}
+
+func (e *editor) seekStamp(row int) {
+	// A muted turn can share its timecode with another speaker. Honour
+	// the clicked row without scrolling the document under the pointer.
+	e.seek(e.turns[row].start(), row, e.rowStart(row))
+}
+
+func (e *editor) jump(direction int) bool {
+	pos := e.player.Position()
+	target, row := 0, 0
+	for i, parts := range e.live {
+		if len(parts) == 0 {
+			continue
+		}
+		start := parts[0].Start
+		if direction > 0 && start > pos {
+			target, row = start, i
+			break
+		}
+		if direction < 0 && start < pos {
+			target, row = start, i
+		}
+	}
+	if direction > 0 && target == 0 {
+		return false
+	}
+	e.seek(target, row, e.caretAt(target, e.turns[row].Speaker))
+	return true
+}
+
+// A cut can remove words the editor did not select. Name every affected
+// voice, including the third speaker in a staggered interruption.
+func (e *editor) atRisk(a edit) string {
+	var affected []string
+	for i, t := range e.turns {
+		if !e.audible(i, a.Start, a.End) {
+			continue
+		}
+		for j, w := range t.Words {
+			s := e.spans[i][j]
+			if !e.audible(i, max(w.Start, a.Start), min(w.End, a.End)) {
+				continue
+			}
+			selected := s.end > e.from && s.start < e.to && s.start != s.end
+			if e.window.end > e.window.start || selected {
+				if a.Speaker >= 0 || !e.overlapping(i, word{Start: max(a.Start, w.Start), End: min(a.End, w.End)}) {
+					continue
+				}
+			}
+			if slices.Contains(affected, names[t.Speaker]) {
+				continue
+			}
+			affected = append(affected, names[t.Speaker])
+			break
+		}
+	}
+	switch len(affected) {
+	case 1:
+		return affected[0]
+	case 2:
+		return affected[0] + " and " + affected[1]
+	case 3:
+		return "all three voices"
+	default:
+		return ""
+	}
+}
+
+func (e *editor) cutAudio(explicit bool) {
+	a, row, ok, _ := e.selectedAudio()
+	if !ok || (!explicit && e.atRisk(a) != "") {
+		return
+	}
+	a.Speaker = -1
+	e.applySelection(a, row)
+}

@@ -4,3 +4,7 @@ import 'just/loader.just'
 # List available recipes
 default:
     @just --list
+
+# Try transcript editing with three synthetic voices
+prototype:
+    nix shell --inputs-from . nixpkgs#espeak-ng -c go -C experiments/guigui run .

@@ -1,0 +1,407 @@
+package main
+
+import (
+	"fmt"
+	"image"
+	"image/color"
+	"log"
+	"runtime"
+
+	"github.com/guigui-gui/guigui"
+	bw "github.com/guigui-gui/guigui/basicwidget"
+	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/hajimehoshi/ebiten/v2/inpututil"
+	"github.com/hajimehoshi/ebiten/v2/vector"
+)
+
+var (
+	paper  = rgb(0x16191f)
+	chrome = rgb(0x1d212a)
+	line   = rgb(0x333946)
+	ink    = rgb(0xf1f2f5)
+	subtle = rgb(0xa0aaba)
+	voices = [3]color.RGBA{rgb(0x6edcc7), rgb(0xf2b577), rgb(0xb8a0ff)}
+)
+
+func rgb(n uint32) color.RGBA {
+	return color.RGBA{byte(n >> 16 & 255), byte(n >> 8 & 255), byte(n & 255), 255}
+}
+
+func label(t *bw.Text, value string, clr color.Color, scale float64, bold bool) {
+	var style bw.TextStyle
+	style.SetBold(bold)
+	style.SetColor(clr)
+	style.SetTabular(true)
+	t.SetBaseStyle(&style)
+	t.SetScale(scale)
+	t.SetVerticalAlign(bw.VerticalAlignMiddle)
+	t.SetValue(value)
+}
+
+type tool struct {
+	button bw.Button
+	tip    bw.TooltipArea
+}
+
+func (t *tool) add(c *guigui.Context, a *guigui.ChildAdder, glyph, text, tip string, enabled bool, act func()) {
+	a.AddWidget(&t.button)
+	a.AddWidget(&t.tip)
+	if glyph != "" {
+		t.button.SetIcon(icon(c, glyph))
+	} else {
+		t.button.SetIcon(nil)
+	}
+	t.button.SetText(text)
+	t.button.OnDown(func(*guigui.Context) { act() })
+	c.SetEnabled(&t.button, enabled)
+	t.tip.SetText(tip)
+}
+
+func (t *tool) place(l *guigui.ChildLayouter, rect image.Rectangle) {
+	l.LayoutWidget(&t.button, rect)
+	l.LayoutWidget(&t.tip, rect)
+}
+
+type studio struct {
+	guigui.DefaultWidget
+	editor
+	title, elapsed, episode, hint bw.Text
+	legend                        [3]bw.Text
+	undo, redo, play, cut, mute   tool
+	beginning, previous, next     tool
+	view                          bw.SegmentedControl[int]
+	vertical                      bool
+	panel                         bw.Panel
+	page                          transcript
+	overview                      waveform
+	now                           int
+	playing                       bool
+	dragging                      bool
+	waveDrag                      bool
+	anchor                        int
+}
+
+func main() {
+	turns, tracks, err := fixture()
+	if err != nil {
+		log.Fatal(err)
+	}
+	root := &studio{editor: firstCut(turns, tracks)}
+	ebiten.SetPreferredColorMode(ebiten.ColorModeDark)
+	if err := guigui.Run(root, &guigui.RunOptions{
+		Title:      "Jive Studio | The mint tin radio",
+		WindowSize: image.Pt(1150, 760), WindowMinSize: image.Pt(940, 560), AppScale: 1.125,
+	}); err != nil {
+		log.Fatal(err)
+	}
+}
+
+func (r *studio) Build(c *guigui.Context, a *guigui.ChildAdder) error {
+	a.AddWidget(&r.title)
+	a.AddWidget(&r.elapsed)
+	a.AddWidget(&r.episode)
+	a.AddWidget(&r.hint)
+	a.AddWidget(&r.view)
+	a.AddWidget(&r.panel)
+	label(&r.title, "Jive Studio", ink, 1.22, true)
+	label(&r.episode, "The mint tin radio", ink, 1.04, true)
+	elapsed := clock(r.player.OutputTime(r.now)) + "  /  " + clock(r.player.OutputTime(r.length))
+	mod := "Ctrl+"
+	if runtime.GOOS == "darwin" {
+		mod = "Command+"
+	}
+	r.undo.add(c, a, "undo", "", "Undo  "+mod+"Z", len(r.past) > 0, func() { r.history(false) })
+	r.redo.add(c, a, "redo", "", "Redo  "+mod+"Shift+Z", len(r.future) > 0, func() { r.history(true) })
+	glyph, action := "play", "Play"
+	if r.playing {
+		glyph, action = "pause", "Pause"
+	}
+	r.play.add(c, a, glyph, "", action+"  "+mod+"Enter", true, r.toggle)
+	r.play.button.SetTintColor(voices[0])
+	jumpKey := "Alt+"
+	if runtime.GOOS == "darwin" {
+		jumpKey = "Command+Option+"
+	}
+	r.beginning.add(c, a, "beginning", "", "Beginning  "+jumpKey+"Home", true, func() { r.navigate(0) })
+	r.previous.add(c, a, "previous", "", "Previous turn  "+jumpKey+"Left", true, func() { r.navigate(-1) })
+	r.next.add(c, a, "next", "", "Next turn  "+jumpKey+"Right", true, func() { r.navigate(1) })
+
+	s, row, canCut, canMute := r.selectedAudio()
+	risk := r.atRisk(s)
+	cut, tip := "Cut audio", "Remove time from all tracks  "+mod+"Shift+X"
+	var tint color.Color
+	if risk != "" {
+		cut, tip = "Cut all voices", "Remove this time from every track, including "+risk
+		tint = rgb(0xffac7a)
+	}
+	r.cut.add(c, a, "cut", cut, tip, canCut, func() { r.cutAudio(true) })
+	r.cut.button.SetTintColor(tint)
+	name := "Mute"
+	if canMute {
+		name += " " + names[s.Speaker]
+	}
+	r.mute.add(c, a, "mute", name, "Silence one presenter without removing time", canMute, func() { r.applySelection(s, row) })
+	if canMute && risk != "" {
+		r.mute.button.SetTintColor(voices[s.Speaker])
+	} else {
+		r.mute.button.SetTintColor(nil)
+	}
+	r.view.SetItems([]bw.SegmentedControlItem[int]{{Text: "Transcript", Value: 0}, {Text: "Vertical", Value: 1}})
+	mode := 0
+	if r.vertical {
+		mode = 1
+	}
+	r.view.SelectItemByIndex(mode)
+	r.view.OnItemSelected(func(_ *guigui.Context, i int) { r.vertical = i == 1 })
+
+	r.page.editor = &r.editor
+	r.page.vertical = r.vertical
+	r.page.now = r.now
+	r.panel.SetContent(&r.page)
+	r.panel.SetContentConstraints(bw.PanelContentConstraintsFixedWidth)
+	if !r.vertical {
+		a.AddWidget(&r.overview)
+		r.overview.editor = &r.editor
+		r.overview.now = r.now
+		for i := range r.legend {
+			a.AddWidget(&r.legend[i])
+			label(&r.legend[i], names[i], voices[i], 1, true)
+		}
+	}
+
+	hint := "Drag to select.    " + mod + "Enter to play or pause."
+	hintColour := subtle
+	if row >= 0 {
+		if canCut {
+			elapsed += fmt.Sprintf("     %.2f s selected", float64(r.duration(s))/playbackRate)
+		}
+		hint = "Cut audio removes time from all tracks."
+		if risk != "" {
+			hintColour = rgb(0xffbe87)
+			hint = "This cuts " + risk + "."
+			if canMute {
+				hint = name + " to keep " + risk + " audible."
+			}
+		}
+		if !canCut {
+			hint = "This passage is already cut. Restore it beside the transcript."
+		}
+	}
+	label(&r.elapsed, elapsed, ink, 1, true)
+	label(&r.hint, hint, hintColour, 1, false)
+	r.hint.SetHorizontalAlign(bw.HorizontalAlignEnd)
+	return nil
+}
+
+func (r *studio) bottom(u, h int) int {
+	if r.vertical {
+		return h - 3*u/2
+	}
+	return h - 11*u/2
+}
+
+func (r *studio) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.ChildLayouter) {
+	u := bw.UnitSize(c)
+	w, h := b.Bounds().Dx(), b.Bounds().Dy()
+	top, bottom := 5*u/2, r.bottom(u, h)
+	rect := func(x, y, width, height int) image.Rectangle {
+		return image.Rect(x, y, x+width, y+height).Add(b.Bounds().Min)
+	}
+	l.LayoutWidget(&r.title, rect(2*u, 0, 4*u, top))
+	size := bw.LineHeight(c) + 2*bw.RoundedCornerRadius(c)
+	y := (top - size) / 2
+	r.undo.place(l, rect(6*u, y, size, size))
+	r.redo.place(l, rect(15*u/2, y, size, size))
+	for i, t := range []*tool{&r.beginning, &r.previous, &r.play, &r.next} {
+		t.place(l, rect(37*u/4+i*3*u/2, y, size, size))
+	}
+	r.mute.place(l, rect(31*u/2, y, 17*u/4, size))
+	r.cut.place(l, rect(20*u, y, 21*u/4, size))
+	l.LayoutWidget(&r.view, rect(w-9*u, y, 33*u/4, size))
+	l.LayoutWidget(&r.panel, rect(0, top, w, bottom-top))
+	l.LayoutWidget(&r.elapsed, rect(u, bottom, 11*u, 3*u/2))
+	l.LayoutWidget(&r.episode, rect(12*u, bottom, 6*u, 3*u/2))
+	l.LayoutWidget(&r.hint, rect(18*u, bottom, w-19*u, 3*u/2))
+	if !r.vertical {
+		y := bottom + 3*u/2
+		height := h - y - u/3
+		l.LayoutWidget(&r.overview, rect(3*u, y, w-4*u, height))
+		for i := range r.legend {
+			l.LayoutWidget(&r.legend[i], rect(u, y+i*height/3, 2*u, height/3))
+		}
+	}
+}
+
+func (r *studio) Draw(c *guigui.Context, b *guigui.WidgetBounds, dst *ebiten.Image) {
+	u := bw.UnitSize(c)
+	rect := b.Bounds()
+	dst.Fill(paper)
+	block := func(x, y, w, h int, clr color.Color) {
+		vector.FillRect(dst, float32(rect.Min.X+x), float32(rect.Min.Y+y), float32(w), float32(h), clr, false)
+	}
+	top, bottom := 5*u/2, r.bottom(u, rect.Dy())
+	block(0, 0, rect.Dx(), top, chrome)
+	block(0, top-1, rect.Dx(), 1, line)
+	block(0, bottom, rect.Dx(), rect.Dy()-bottom, chrome)
+	block(0, bottom, rect.Dx(), 1, line)
+	for i, h := range []int{4, 8, 12, 7, 4} {
+		block(3*u/4+i*u/5, (top-h*u/12)/2, u/8, h*u/12, voices[i/2])
+	}
+}
+
+func (r *studio) WriteStateKey(_ *guigui.Context, k *guigui.StateKeyWriter) {
+	k.WriteBool(r.vertical)
+	k.WriteInt(r.now)
+	k.WriteBool(r.playing)
+	k.WriteInt(r.currentRow)
+	k.WriteInt(len(r.past))
+	k.WriteInt(len(r.future))
+	k.WriteInt(r.from)
+	k.WriteInt(r.to)
+	k.WriteInt(r.window.start)
+	k.WriteInt(r.window.end)
+	k.WriteBool(r.resetText)
+	k.WriteInt(r.generation)
+}
+
+func commandKey() bool {
+	if runtime.GOOS == "darwin" {
+		return ebiten.IsKeyPressed(ebiten.KeyMeta)
+	}
+	return ebiten.IsKeyPressed(ebiten.KeyControl)
+}
+
+func (r *studio) navigate(direction int) {
+	if !r.jump(direction) {
+		return
+	}
+	// The panel clamps this content offset at the beginning and end.
+	box := r.page.rows.At(r.currentRow).bounds
+	r.panel.ForceSetScrollOffset(0, float64(r.page.visible.Dy()-box.Min.Y-box.Max.Y)/2)
+}
+
+func (r *studio) Tick(c *guigui.Context, _ *guigui.WidgetBounds) error {
+	if commandKey() {
+		switch {
+		case inpututil.IsKeyJustPressed(ebiten.KeyZ):
+			r.history(ebiten.IsKeyPressed(ebiten.KeyShift))
+		case inpututil.IsKeyJustPressed(ebiten.KeyY):
+			r.history(true)
+		case ebiten.IsKeyPressed(ebiten.KeyShift) && inpututil.IsKeyJustPressed(ebiten.KeyX):
+			r.cutAudio(false)
+		case inpututil.IsKeyJustPressed(ebiten.KeyEnter), inpututil.IsKeyJustPressed(ebiten.KeyNumpadEnter):
+			r.toggle()
+		}
+	}
+	if transportModifier() {
+		switch {
+		case inpututil.IsKeyJustPressed(ebiten.KeyHome):
+			r.navigate(0)
+		case inpututil.IsKeyJustPressed(ebiten.KeyArrowLeft):
+			r.navigate(-1)
+		case inpututil.IsKeyJustPressed(ebiten.KeyArrowRight):
+			r.navigate(1)
+		}
+	}
+	r.scrollSelection(c)
+	r.waveformSelection()
+	a, b := r.page.speech.Selection()
+	if !r.reveal && !r.resetText && (r.from != a || r.to != b || (r.dragging && inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft))) {
+		r.typing = false
+		r.window = span{}
+		r.from, r.to = a, b
+		r.player.Pause()
+		r.endPreview()
+		pos := r.caretTime()
+		if s, _, ok, _ := r.selectedAudio(); ok {
+			pos = s.Start
+		}
+		r.player.Seek(pos)
+		r.currentRow = r.textRow()
+		if !ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft) {
+			r.page.revealCaret(c, &r.panel)
+		}
+	}
+	r.now = r.player.Position()
+	if r.reveal {
+		if !r.vertical || !r.waveDrag {
+			r.panel.EnsureRectangleVisible(r.page.rows.At(r.currentRow).bounds)
+		}
+		r.reveal = false
+	}
+	if r.previewEnd != 0 && r.now >= r.previewEnd {
+		r.player.Pause()
+		r.player.Seek(r.previewEnd)
+		r.now = r.player.Position()
+		r.followPlayback(r.now)
+		r.endPreview()
+	}
+	if r.player.Playing() || r.playing && r.now == r.length {
+		previous := r.currentRow
+		r.followPlayback(r.now)
+		if (!r.playing || r.currentRow != previous) && r.previewing == nil && r.from == r.to && !ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft) {
+			r.panel.EnsureRectangleVisible(r.page.rows.At(r.currentRow).bounds)
+		}
+	}
+	r.playing = r.player.Playing()
+	return nil
+}
+
+func transportModifier() bool {
+	return ebiten.IsKeyPressed(ebiten.KeyAlt) && (runtime.GOOS != "darwin" || commandKey())
+}
+
+// The vertical waveform spans several widgets. Keep one drag anchor
+// when the pointer moves from one speaker's row to another.
+func (r *studio) waveformSelection() {
+	cursor := image.Pt(ebiten.CursorPosition())
+	pressed := inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft)
+	if !pressed && !r.waveDrag {
+		return
+	}
+	w := &r.overview
+	if r.vertical {
+		if pressed && !cursor.In(r.page.visible) {
+			return
+		}
+		for _, row := range r.page.rows.All() {
+			w = &row.strip
+			if cursor.Y < w.rect.Max.Y {
+				break
+			}
+		}
+	}
+	if pressed && !cursor.In(w.rect) {
+		return
+	}
+	sample, track := w.sample(cursor)
+	if pressed {
+		r.anchor = sample
+	}
+	r.waveDrag = ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft)
+	start, end := min(sample, r.anchor), max(sample, r.anchor)
+	if pressed || r.window != (span{start, end}) {
+		r.selectTime(start, end, track)
+	}
+}
+
+// The document lives inside a Panel. Scroll that viewport when a drag
+// crosses its edge, without seeking or starting playback.
+func (r *studio) scrollSelection(c *guigui.Context) {
+	if !ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft) {
+		r.dragging = false
+		return
+	}
+	cursor := image.Pt(ebiten.CursorPosition())
+	visible := r.page.visible
+	if inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft) {
+		r.dragging = cursor.In(visible.Intersect(r.page.textBounds))
+	}
+	if r.dragging || r.vertical && r.waveDrag {
+		dy := cursor.Y - min(max(cursor.Y, visible.Min.Y), visible.Max.Y)
+		if dy != 0 {
+			speed := float64(bw.UnitSize(c)) / 2
+			r.panel.ForceSetScrollOffsetByDelta(0, max(-speed, min(speed, -float64(dy)/4)))
+		}
+	}
+}

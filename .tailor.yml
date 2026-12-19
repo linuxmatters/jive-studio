@@ -5,6 +5,7 @@ languages:
   go:
     enabled: true
     cgo: true
+    ebitengine: true
   rust: false
   python: false
   shell: false
