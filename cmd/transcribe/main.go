@@ -1,0 +1,131 @@
+//go:build crispasr && cgo
+
+// Command transcribe compares local transcription models without running the GUI.
+package main
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"flag"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"github.com/linuxmatters/jive-studio/internal/transcription"
+)
+
+func main() {
+	limit := flag.Duration("limit", 0, "transcribe the first part of each track, e.g. 6m")
+	flag.Parse()
+	if err := run(context.Background(), flag.Args(), *limit); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+}
+
+func run(ctx context.Context, args []string, limit time.Duration) error {
+	if len(args) == 1 && args[0] == "fetch" {
+		for _, m := range transcription.Models {
+			if err := m.Fetch(ctx, "models"); err != nil {
+				return err
+			}
+			fmt.Println(m.ID, "verified", m.SHA256)
+		}
+		return nil
+	}
+	if len(args) < 3 || limit < 0 {
+		return fmt.Errorf("usage: transcribe fetch | [-limit 6m] MODEL|review OUTPUT TRACK [TRACK ...]")
+	}
+	id, dir, paths := args[0], args[1], args[2:]
+	if id == "review" {
+		return compare(dir, paths)
+	}
+	for _, m := range transcription.Models {
+		if m.ID == id {
+			return prepare(ctx, m, dir, paths, limit)
+		}
+	}
+	return fmt.Errorf("unknown model %q", id)
+}
+
+func prepare(ctx context.Context, model transcription.Model, dir string, paths []string, limit time.Duration) error {
+	const threads = 8
+	start := time.Now()
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return err
+	}
+	engine, err := transcription.Open(model, "models", threads)
+	if err != nil {
+		return err
+	}
+	defer engine.Close()
+	fmt.Printf("%s backend=%s threads=%d load=%s\n", model.ID, engine.Backend, threads, engine.LoadTime)
+	var input, inference time.Duration
+	for _, path := range paths {
+		t, elapsed, err := engine.Transcribe(ctx, path, limit)
+		if err != nil {
+			return err
+		}
+		data, err := json.Marshal(t)
+		if err != nil {
+			return err
+		}
+		if err := os.WriteFile(filepath.Join(dir, t.Track+"."+model.ID+".json"), data, 0o600); err != nil {
+			return err
+		}
+		input += time.Duration(t.DurationMS) * time.Millisecond
+		inference += elapsed
+		fmt.Printf("%s words=%d inference=%s\n", t.Track, len(t.Words), elapsed)
+	}
+	fmt.Printf("input=%s inference=%s total=%s\n", input, inference, time.Since(start))
+	reportDevice()
+	return nil
+}
+
+// On Linux, report the process high-water mark and actual GPU work before
+// closing the device. A Vulkan loader alone is not evidence of acceleration.
+func reportDevice() {
+	files, _ := filepath.Glob("/proc/self/fdinfo/*")
+	for _, path := range append(files, "/proc/self/status") {
+		data, _ := os.ReadFile(path)
+		for line := range strings.SplitSeq(string(data), "\n") {
+			if strings.HasPrefix(line, "VmHWM:") || strings.HasPrefix(line, "drm-engine-") ||
+				strings.HasPrefix(line, "drm-pdev:") || strings.HasPrefix(line, "drm-driver:") {
+				fmt.Println(line)
+			}
+		}
+	}
+}
+
+func compare(dir string, paths []string) error {
+	for _, path := range paths {
+		prefix := filepath.Join(dir, filepath.Base(path))
+		var tracks []transcription.Transcript
+		for _, m := range transcription.Models {
+			data, err := os.ReadFile(prefix + "." + m.ID + ".json")
+			if os.IsNotExist(err) && len(tracks) == 2 {
+				break
+			}
+			if err != nil {
+				return err
+			}
+			var t transcription.Transcript
+			if err := json.Unmarshal(data, &t); err != nil {
+				return err
+			}
+			tracks = append(tracks, t)
+		}
+		var out bytes.Buffer
+		fmt.Println(filepath.Base(path))
+		if err := review(&out, tracks); err != nil {
+			return err
+		}
+		if err := os.WriteFile(prefix+".review.csv", out.Bytes(), 0o600); err != nil {
+			return err
+		}
+	}
+	return nil
+}

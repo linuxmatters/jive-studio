@@ -195,12 +195,12 @@ results, playback responsiveness and packaging on Linux and macOS.
 
 ### Comparing local transcription models
 
-The [transcription study](research/transcription.md) recommends testing
-Cohere Transcribe 2 Nano in verbatim mode against Parakeet TDT v3. Build
-the comparison into the [Go transcription engine](goals/transcription.md)
-so that Studio can use the same code. Try the larger Cohere Transcribe 2
-through the same integration to measure what the extra memory buys us.
-No model or runtime is settled.
+The [transcription study](research/transcription.md) led to a
+[comparison of three models](research/transcription-trial.md). The
+[experiment](goals/transcription.md) uses one Go entry point,
+`Engine.Transcribe`, for both the development command and the editor's
+count-in check. CrispASR runs both model families. The caller changes
+the weights, not the code. This does not commit Studio to that runtime.
 
 Keep three things distinct:
 
@@ -223,6 +223,11 @@ Transcribe each track locally and keep word times relative to its source.
 Use the track to identify the presenter. Map the times onto the shared
 clock after alignment. Keep overlapping contributions separate. A spelling
 correction must not change audio timing.
+
+Preserve the recogniser's word times as evidence, not as permission to
+cut. Even a pair of valid times can span a long quiet interval. If
+alignment fails, keep the words with unknown times. Do not estimate an
+end from the next word or replace a missing time with zero.
 
 Keep sound markers separate from editable words. A laugh can overlap a
 word and a cough can overlap a different presenter. A detector can suggest

@@ -2,9 +2,12 @@ module github.com/linuxmatters/jive-studio/experiments/guigui
 
 go 1.27.4
 
+replace github.com/linuxmatters/jive-studio => ../..
+
 require (
 	github.com/guigui-gui/guigui v0.2.0-alpha.0.20261213083211-215086d5f85d
 	github.com/hajimehoshi/ebiten/v2 v2.11.0-alpha.0.20261105142445-ab7a373dc140
+	github.com/linuxmatters/jive-studio v0.0.0
 )
 
 require (

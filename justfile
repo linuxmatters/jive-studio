@@ -8,3 +8,7 @@ default:
 # Try transcript editing with three synthetic voices
 prototype:
     nix shell --inputs-from . nixpkgs#espeak-ng -c go -C experiments/guigui run .
+
+# Compare the three local models on the processed episode 98 tracks
+transcription-trial:
+    bash experiments/transcription/trial.sh

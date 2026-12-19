@@ -10,7 +10,8 @@ Both scored well on disfluent English speech, but Nano located word
 boundaries much more accurately in Cohere's comparison [2] [3]. Test
 a separate sound detector for laughter, coughs and claps. Derive pauses
 from the aligned conversation, not from missing words [4] [20] [21].
-No engine has yet transcribed this episode in this study.
+See the [episode 98 measurements](transcription-trial.md) for the later
+local comparison. The model scores below come from published studies.
 
 The [Go transcription goal](../goals/transcription.md) defines the first
 experiment. It includes a check of the larger Cohere model where practical.

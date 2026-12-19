@@ -96,6 +96,11 @@ Fetch the files from their publishers rather than hosting copies. Distinguish
 the languages a publisher supports from those we have tested. Base advice
 on speed and accuracy on the language, hardware and editing task we measured.
 
+The [episode 98 results](research/transcription-trial.md) show why the
+waveform must remain available. A recogniser can miss one presenter's
+"four" or assign several seconds of quiet audio to a single word.
+Keep the source recording accessible even where the transcript looks complete.
+
 ## Manual editing and an automatic first cut
 
 Someone who prefers to edit by hand should be able to start with a synchronised,
@@ -217,9 +222,8 @@ captions timed to the finished edit are further possibilities.
 
 ## What to investigate
 
-Start with the [Go transcription goal](goals/transcription.md). It covers
-the first part of the [episode 98 trial](research/transcription.md#episode-98-trial).
-Then test the edit itself.
+Use the [Go comparison](research/transcription-trial.md) to choose passages
+for the listening part of the [episode 98 trial](research/transcription.md#episode-98-trial).
 Can we select a hesitation in the transcript, hear a natural join and
 preserve a reply on another microphone? Use the [prior-art checks](research/prior-art.md#checks-for-jive-studio)
 to judge the complete edit, including listening, repairs and music placement.
