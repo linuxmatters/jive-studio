@@ -1,0 +1,11 @@
+.direnv/
+result/
+/bin/
+/dist/
+
+# Local research inputs and outputs
+/recordings/
+/models/
+/renders/
+*.flac
+*.wav

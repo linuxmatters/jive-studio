@@ -1,0 +1,36 @@
+version: 2
+project_name: jive-studio
+
+git:
+  ignore_tags: [latest]
+
+builds:
+  - main: ./cmd/jive-studio
+    binary: jive-studio
+    # The stub has no native dependencies, so one runner can cross-compile it.
+    env: [CGO_ENABLED=0]
+    goos: [linux, darwin, windows]
+    goarch: [amd64, arm64]
+    flags: [-trimpath]
+    ldflags:
+      - "-s -w -X main.version={{ .Version }}"
+
+archives:
+  - formats: [binary]
+    name_template: "{{ .Binary }}-{{ .Os }}-{{ .Arch }}"
+
+nfpms:
+  - id: packages
+    vendor: Martin Wimpress
+    maintainer: "Martin Wimpress <code@wimpress.io>"
+    description: Edit multi-presenter podcasts by editing the transcript.
+    homepage: https://github.com/linuxmatters/jive-studio
+    license: GPL-3.0
+    file_name_template: "{{ .ConventionalFileName }}"
+    formats: [deb, rpm, apk, archlinux]
+
+checksum:
+  name_template: "{{ .ProjectName }}_{{ .Version }}_checksums.txt"
+
+release:
+  prerelease: auto
