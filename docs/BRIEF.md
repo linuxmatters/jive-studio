@@ -1,0 +1,158 @@
+# Jive Studio design brief
+
+Jive Studio is a transcript-based audio editor for multi-presenter podcasts.
+The editor can start with the original conversation or ask Studio to produce
+a first cut. **The transcript is the editing surface in both cases.**
+
+This is the current direction from the design conversations, not a list of
+implemented features. The [initial assessment](DESIGN.md) preserves the original
+ideas, references and alternatives. Where the two differ, use this brief.
+
+## What a good edit sounds like
+
+The presenters should sound like themselves, talking to one another. Remove
+distractions without changing meaning, comic timing or the character of the
+conversation. Shortening the episode is not a measure of success.
+
+| Situation | Intended behaviour |
+| --- | --- |
+| The transcript misspells a name | Correct the text without changing the recording. |
+| A presenter abandons a sentence and starts again | Cut the false start across the conversation, keeping all presenters in sync. |
+| One presenter coughs while another speaks | Mute the cough on that microphone without removing time from any track. |
+| Two people speak at once | Let the editor keep both or mute one contribution. Preserve laughter and natural responses. |
+| An unusually long pause interrupts the flow | Shorten it in context. Preserve deliberate pauses and music. Do not ask for a universal duration. |
+| A presenter takes a breath | Normally keep it. Consider reducing a long, intrusive breath only if the result sounds natural. |
+
+Words alone do not describe coughs, silence or simultaneous speech. The editor
+needs to find and change those moments from the transcript too. A waveform can
+help refine a difficult cut without becoming the usual way to edit.
+
+## Manual editing and an automatic first cut
+
+Someone who prefers to edit by hand should be able to start with a synchronised,
+unedited transcript and finish the episode without accepting any automatic cuts.
+Keep technical preparation separate from permission to change the conversation.
+
+For someone who wants an automatic edit, produce a playable first cut rather
+than a list of proposed chores. Apply reliable edits, draw attention to uncertain
+moments and favour keeping speech when the intended meaning is unclear. The
+editor can review just those moments, inspect every change or listen throughout.
+
+Keep the recordings intact. Show what changed and why. Let the editor hear the
+original and the edit in context, adjust the boundaries or restore the audio.
+If automatic synchronisation fails, let the editor align the tracks manually.
+
+The aim is to make good results repeatable for different editors without
+requiring sound engineering expertise. Measure active editing time separately
+from unattended preparation. For a typical 35-minute Linux Matters episode,
+the ambition is a near-final cut in **under ten minutes of active work**.
+This is a target to test, not a measured result.
+
+## Reference workflow: Linux Matters
+
+This is how one show works today. Other podcasts need not share its presenter
+count, recording format, naming scheme, count-in or programme structure.
+
+### Recording and preparation
+
+- Mark, Martin and Alan talk over a video call on Talky.io. Each records a
+  separate microphone locally in Audacity and exports a mono 44.1 kHz FLAC.
+- They count themselves in to start recording. One presenter counts "one, two,
+  three" and everyone says "four" together. The editor aligns the tracks on
+  that word. The team has not noticed drift over an episode.
+- They still record about 15 seconds of room tone out of habit. Audacity once
+  needed it for noise removal. Jive Vocals analyses the audio automatically.
+  Studio should not require a silence sample or assume it marks the start.
+- Each presenter uploads `LMP-<nn>-<presenter>.flac` to a private Telegram
+  channel. The rotating editor downloads all three files, runs Jive Vocals
+  and imports the processed recordings into Audacity.
+
+### What listeners hear
+
+```text
+Intro → segment 1 → sting → segment 2 → sting → segment 3 → outro
+```
+
+Each presenter leads one 10 to 15 minute conversation about something they
+have made, done, played or discovered. The order varies with the showrunner.
+The first segment starts straight after the jingle. There are no introductions,
+dates or routine greetings. Each subsequent segment starts directly too.
+
+The raw recording includes the count-in, room tone and up to a couple of
+minutes of chat before the first segment. Recording stops when the last
+segment ends. The count-in tells us how to align the recordings, **not where
+the programme starts**.
+
+The fourth Audacity track holds one intro, one outro and either one or two
+very similar stings. The music already contains its fades and reductions in
+volume. Speech starts over the trailing fade of the intro and each sting.
+There is no need to mix that music again every episode.
+
+A useful experiment is to mark once, on each asset, where the next voice
+should enter. When the editor inserts a sting between two paragraphs, Studio
+could align that cue with the first word of the next segment. Earlier edits
+should move the transition with the speech. This does not require Studio to
+guess where one topic ends and the next begins.
+
+### Editing, review and delivery
+
+The team records as live, rarely repeats a take, keeps no edit notes and does
+not normally rearrange segments. The editor removes flubs, false starts,
+obtrusive ums and ers, coughs and occasional competing speech. Jive Vocals
+already handles the noise floor. The editor does not routinely silence idle
+microphones or remove breaths.
+
+Today the editor shortens long silences on the rendered mix in Audacity,
+typically leaving about 0.75 to 1 second. That is a description of the current
+tool, not a proposed Studio setting. Assess pauses across the whole conversation,
+not the silence on any one microphone.
+
+Recordings usually last 30 to 45 minutes. Martin spends about 60 to 90 minutes
+editing a typical episode. The editor shares the mix on Telegram for the other
+two to check at normal speed, sometimes on headphones or in a car. Not everyone
+listens to the whole episode every time. The team needs a consistent process
+that any presenter can use, not simultaneous editing.
+
+The editor exports `LMP<nn>.flac`. Jive Encoder produces the MP3 for Cloudflare R2.
+Jive Visualiser produces the MP4 for PeerTube and YouTube and a PNG thumbnail.
+The team would like Studio to produce these outputs together. A transcript and
+captions timed to the finished edit are further possibilities.
+
+## What to investigate
+
+| Question | Evidence to look for |
+| --- | --- |
+| Can Studio synchronise recordings without a prescribed ritual? | Compare suggested offsets with manual alignment at the beginning and end. Include recordings without a shared count-in. |
+| Can an automatic edit preserve the conversation? | Listen to joins in context. Count lost words, lost replies, unnecessary cuts, missed distractions and manual repairs. |
+| Can someone review an episode in minutes? | Measure active work, including time spent dismissing poor suggestions. Compare results across editors. |
+| How much can run locally on modest hardware? | Measure preparation and playback separately on CPU and GPU. Test whether another computer can review a prepared project without repeating inference. |
+| What can Studio reuse from Jive Vocals? | Compare original and processed recordings for timing and transcription. Check which existing measurements help identify edits. |
+
+Prefer local processing. A hosted service would exclude at least one of the
+current editors. Martin has enough compute to try preparing episodes for others,
+but the project should investigate what is possible without a powerful GPU.
+Do not assume that every task needs a language model.
+
+Integrated voice preparation is desirable. How to provide it remains open.
+Recording local microphones and hosting a group video call are longer-term
+possibilities, either in Studio or in a separate Jive recorder. Neither is
+necessary to evaluate editing existing recordings.
+
+### Recordings for evaluation
+
+The initial inventory of the local Jive Vocals `testdata/` directory found
+19 representative three-presenter source sets: episodes 68 to 85 and 89.
+Episodes 68 to 85 also have processed tracks. That gives 57 original and
+54 processed presenter recordings.
+
+**Exclude `LMP-81s-*` from evaluation.** These clips exist for the README and
+website animations. The regular episode 81 is a separate, valid recording.
+
+First match recordings to finished FLAC masters where available. Published
+MP3s are a fallback. The matching masters have not yet been inventoried.
+Do not rely on retained Audacity projects. A mixed master can help locate cuts,
+but it cannot reliably explain every mute or the editor's intent.
+
+Use previous edits as examples, not as the only acceptable result. Reserve
+some episodes for evaluation rather than tuning. Keep recordings, private
+transcripts and generated media out of Git.

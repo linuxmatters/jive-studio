@@ -4,7 +4,7 @@ Jive Studio is a transcript-based audio editor for multi-presenter podcasts.
 We want to keep the presenters in sync, preserve the original recordings
 and make it easy to place stings between sections.
 
-Start with the [design assessment](docs/DESIGN.md). The command currently
+Start with the [current design brief](docs/BRIEF.md). The command currently
 reports its version. It does not edit audio yet.
 
 ## Development

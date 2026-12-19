@@ -1,6 +1,8 @@
 # Jive Studio design
 
 This initial assessment is a proposal for discussion, not a specification.
+Read the [current design brief](BRIEF.md) for the editing principles, reference
+workflow and research questions that emerged from later conversations.
 
 **I think Jive Studio is a very good idea, and technically achievable.** Your existing production workflow gives you several advantages that a general-purpose podcast editor would not have.
 
