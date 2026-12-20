@@ -1,5 +1,53 @@
 # Editing one exchange in Guigui
 
+## Reference for editor changes
+
+[Revision df818f1](https://github.com/linuxmatters/jive-studio/tree/df818f149b6934f548adad699fca5cb3d94b7d89)
+is the first committed prototype, after five rounds of experiments.
+It records the interactions we reviewed, not a specification for every
+later feature. The notes below explain which earlier ideas it replaced.
+The [brief](../BRIEF.md#desktop-experience) records the intended experience.
+
+To run that revision without changing the current checkout, start in
+the repository root with Nix available:
+
+```sh
+reference=$(mktemp -d)
+git archive df818f149b6934f548adad699fca5cb3d94b7d89 | tar -x -C "$reference"
+(cd "$reference" && nix develop --command just prototype)
+```
+
+In the current checkout, `just prototype` runs the synthetic conversation
+with today's shared widgets. It is not a snapshot. `just review` opens the
+older read-only marker trial. `just episode` opens the current editor on
+private episode 98 recordings. Use `just studio` for another project.
+
+### Comparing an interaction
+
+Check the same task in the reference and a prepared project. For a change
+to Studio, repeat it before and after on the same material. Match the
+window size, playhead, selection, sync and applied edits. Check Transcript
+and Vertical at normal and small sizes. Use a copy of the project because
+Studio saves changes. Record what the producer could find, predict and
+undo. A screenshot cannot show whether a click changed the selection.
+
+| Task | Reviewed reference | Difference to check in the prepared editor at 0dd6755 |
+| --- | --- | --- |
+| Find a manual edit | Mute and Cut stay in the toolbar, disabled when unavailable. | Marker navigation occupies that space until a suitable selection exists. |
+| Check a suggestion | A label and Play sit beside Cut, Mute or Shorten. The action becomes Restore. No Keep button is needed. | The active candidate and sync determine which actions appear. The action replaces the label. A pause has no Shorten action. |
+| Follow a passage | The waveforms show the short edited conversation with elapsed and total time. | The horizontal view follows a moving window. The source and mix clocks differ. |
+| Edit an interruption | Amber indicates simultaneous speech. Selection shows the other words at risk. | Underlines also identify other candidates. Word times alone do not prove overlap. |
+| Correct a word | The demo accepts corrections across words, including changes to word breaks. Delete edits text. | Typing corrects one timed word. Delete on a selection now cuts shared time. |
+| Return from music | The demo has no music workflow. | Music replaces the transcript. During a transition a label replaces the clickable timecode and the caret disappears. |
+
+The producer specifically requested shared Delete for interruptions,
+independent microphone sync and programme boundaries in silence after
+the synthetic trial. Preserve these and the ability to save, reopen and
+export. Do not assume that every later difference was agreed, or that
+restoring the old executable would solve the editing problems.
+
+## Synthetic conversation
+
 Run `just prototype` from the development shell. The
 [experiment](../../experiments/guigui/) generates three synthetic voices
 locally with eSpeak NG. The one-minute conversation opens as a simulated
@@ -89,7 +137,7 @@ to select a pause across all three tracks in the waveform. Playback began
 instead. The example contains about 2.6 seconds of silence from 00:17.6
 to 00:20.2 in the first cut, between Kit's question about changing
 stations and Bea's reply. Use this gap to test [selection without
-speech](../DESIGN.md#third-experiment-select-a-pause).
+speech](#third-experiment).
 
 ## Third experiment
 
@@ -103,6 +151,10 @@ Amber underlines mark words that other voices overlap. Selecting one
 voice shades the additional words a cut would remove. The audio cut
 shortcut cannot remove those words. Use **Cut all voices** explicitly.
 Studio recalculates the overlaps after each audio edit.
+
+The pause divider shows duration without adding editable text.
+Selecting it selects the gap across all tracks. Shorten removes time
+from the middle, leaving the speech edges intact.
 
 The pause experiment measures positive gaps between turns across all
 three tracks. It leaves the upper quartile plus 1.5 times the interquartile
@@ -122,7 +174,7 @@ Martin found the overlapping speech clear. On the longer transcript,
 Previous and Next made it hard to tell which turn was current. He
 expected the timecodes to navigate, a faint playhead on hover rather
 than a crosshair, and no need to accept unchanged audio. The
-[fourth experiment](../DESIGN.md#fourth-experiment-finding-the-current-turn)
+[fourth experiment](#fourth-experiment)
 tests orientation without changing the overlap display.
 
 ## Fourth experiment
@@ -132,7 +184,9 @@ timecode has a tinted background and a solid edge in the speaker's colour.
 Clicking a muted turn targets that row, even if someone else is speaking.
 Playback and transport navigation follow audible contributions instead.
 
-Previous and Next centre the destination using the height of the wrapped
+A timecode click originally left the caret alone within the current turn.
+The fifth experiment superseded that exception. A direct click keeps the
+row under the pointer. Previous and Next centre the destination using the height of the wrapped
 turn. The scroll stops at the document edges. Playback only scrolls when
 needed to keep the current turn visible. Moving the pointer over a waveform
 redraws the hover line without seeking or changing the selection.
@@ -151,11 +205,15 @@ preview. Only the pause marker had a visible play button.
 
 ## Fifth experiment
 
-The [fifth experiment](../DESIGN.md#fifth-experiment-follow-the-playhead-and-listen-back)
-uses Guigui's text layout to draw a steady caret at the insertion point.
+The fifth experiment uses Guigui's text layout to draw a steady caret at the insertion point.
 The widget alone did not always show the caret at the left edge or after
 a preview stopped. Check visibility as well as position. After clicking
 Kit's timecode, Shift+Right should select the "H" in "How".
+
+The caret follows playback unless the producer has selected text or time.
+A marker preview uses the edited clock so a cut does not consume the
+context. Pause and resume stay inside that interval. Play after the end
+repeats the passage.
 
 Each marker now shows a play or pause icon. For context on each side,
 look for a turn or punctuation boundary between half a second and three

@@ -9,8 +9,8 @@ The fade cannot fix a misplaced word or protect a reply inside the cut.
 ## Frozen comparison
 
 Baseline `dbd16e0` spliced the retained frames directly. We reserved
-all 18 other complete processed trios (68 to 85, never 81s) before
-choosing parameters. Use only 98 to choose the method. Run the
+all 18 other complete processed trios (68 to 85, excluding `LMP-81s-*`)
+before choosing parameters. Use only 98 to choose the method. Run the
 [comparison](../../experiments/guigui/joins_test.go) once on the reserved
 recordings. Count each episode once. Do not use a finished mix or guess
 which passage a producer intended to remove.

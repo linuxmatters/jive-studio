@@ -1,9 +1,11 @@
 # Episode 98: what the listener heard
 
 **Keep the full-track pass.** Changing the surrounding audio corrected
-one misplaced phrase but lost short contributions. Test a retry only
-where the first pass gives a reason to doubt the timing. Do not replace
-the transcript automatically.
+one misplaced phrase but lost short contributions. This initially
+suggested testing a retry only where the first pass gave a reason to
+doubt the timing. The later [variant trial](prepared-variants.md) found
+no timing improvement over the unmodified 2B pass. Do not replace the
+transcript automatically.
 
 The listening pilot ran on 19 December 2026. The [context trial](#context-trial)
 followed on 20 December. [Reproduce both comparisons](#run-the-go-comparison).
@@ -69,8 +71,8 @@ precise word boundaries.
 The original track's 100 ms blocks from 4.0 to 10.9 seconds all had
 root mean square levels below -75 dBFS. The next sound reached -14 dBFS.
 Both sounds fall in the **same** recognition window. There was no split
-between them. The [next test](../proposals/transcription-accuracy.md)
-must preserve the complete phrase once and check both ends of its span.
+between them. The [context trial](#context-trial) required keeping the
+complete phrase once and checking both ends of its span.
 
 No model placed a word on the mouth noise or in the quiet clip.
 Around the latter, Parakeet had two untimed words on CPU and three on
@@ -84,6 +86,24 @@ Keep all inputs and per-clip results private. The local pack contains
 `results.html` with the original answers, audio, model rows and a longer
 version of the clip. The separate `02-tail.wav` contains only seconds
 8 to 14 of that version. The listener's follow-up is in `02-tail.json`.
+The original listening page is `renders/episode-98-reference/index.html`
+and its manifest is `renders/episode-98-reference/manifest.json`.
+For a fresh pack, the fixed annotation instructions were:
+
+1. Write what you hear, including fillers, repeated words and mistakes.
+   End an abandoned word with a hyphen rather than completing it.
+2. Use `[quiet]` for no audible sound, `[unclear]` for uncertain speech
+   and labels such as `[laugh]` or `[cough]` for other sounds. A blank
+   is unfinished. Do not enter timestamps or suggest edits.
+3. Choose **Save answers**. Keep the original answers unchanged and each
+   pack, its answers and follow-up separate. Do not commit or upload them.
+
+If answers are missing, prepare the scoring path and report unscored
+clips separately. Never fill in a missing human answer.
+The count-in was a familiar navigation check rather than independent
+recognition evidence. The pilot was diagnostic, not a blind sample of
+the episode.
+
 From the repository root, this local
 analysis rechecks the frozen inputs and builds the page without inference:
 
@@ -116,12 +136,24 @@ outputs. The script and pack are outside Git. The comparison used:
 
 ## Context trial
 
-The [experiment](../goals/transcription-accuracy.md) changed where each
+The completed experiment changed where each
 eight-second clip fell within 28 seconds of audio. The first window had
 six seconds before the clip and 14 after. The second had 14 before and
 six after. Both contained the full follow-up. This changes the audio
 on both sides, not just the amount of preceding speech. Compare the two
 positions within a model. Neither is the original full-track pass.
+
+The fixed protocol compared the saved CPU baseline and identical decoded
+samples per model. Reproducing the original window first was the control:
+differences in words or source times needed explaining before attributing
+changes to context. Success on the snigger required the complete phrase
+once across the clip and tail (joining split initials for word scoring),
+with every edge inside seconds 8 to 14. Early starts, late ends, untimed
+words, duplications and omissions were separate measures. The word
+scorer was not to reuse exclusions that depended on particular model
+predictions. The experiment excluded editor changes, production default
+selection, automatic cuts and detector, vocabulary, precision or gap
+repair tests.
 
 ### Did the phrase move to the right passage?
 
@@ -248,7 +280,7 @@ not model weights. Running with sockets denied from a directory without
 models produced a byte-identical report. The scorer rejects different
 control words or times, inconsistent input hashes and wrong window offsets.
 
-### What deserves another trial?
+### Recommendation at the time
 
 Test **selective retries**, not a fixed window for every passage.
 Before looking at new answers, fix a rule for flagging suspect spans,
@@ -262,3 +294,8 @@ do not assume that the new version is right.
 
 This pilot supplied one confirmed placement fault, not a success rate.
 We did not test automatic selection, exact word edges or the sound of a cut.
+
+Subsequent work compared [fixed-text word alignment](word-alignment.md)
+on these recognition chunks and [selective retries, agreement and
+refinement](prepared-variants.md) on separate dialogues. Those results
+did not justify automatic timing repair.

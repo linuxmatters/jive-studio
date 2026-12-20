@@ -16,7 +16,8 @@ draft where somebody has already reviewed the edits.
 
 Keep the neighbouring `decisions.json` private. `Trials` compares methods
 independently. **Only** the `apply` entries under `Draft` were added to
-the project. `review` leaves audio intact and flags a passage to audition.
+the project. `review` leaves audio intact and flags a passage to audition
+in the private log, not as a new desktop marker.
 `keep` needs no action. Divide Start and End by 22,050 for seconds on
 the aligned recording clock, not the shorter export. Speaker is zero-based
 or -1 for all microphones. MuteTrack uses the project's one-based numbering,
@@ -24,7 +25,7 @@ where zero removes time from all microphones.
 
 ## Protocol fixed before the historical comparison
 
-Use the [proposal's episode groups](../../docs/proposals/first-cut.md#evidence-for-a-draft)
+The trial used the [episode groups](../../docs/research/first-cut.md#evidence-for-a-draft)
 and [cue table](../../docs/research/passage-joins.md#individual-episodes).
 Episode 98 is development only, from 113 to 2,171 seconds. For every
 historical trio with cues, start 120 seconds after the common cue and

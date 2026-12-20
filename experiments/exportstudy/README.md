@@ -1,11 +1,18 @@
 # Recognition across edits
 
-Use the same aligned recordings, Start and End for both mixes. Remove all
-decisions for the baseline only. Run `transcribe prepare` once on both
-mixes, unedited first. Keep the inputs and transcripts outside Git.
+Use the same aligned recordings, explicit Start and End for both mixes,
+and a saved project with the edits. This scorer assumes speech-only mixes
+without intro, stings, breaks or outro. Remove the cut and mute decisions
+for the baseline only. Keep inputs and transcripts outside Git.
+
+In the development shell, with the [transcription runtime and model](../../README.md#edit-an-episode)
+ready, prepare transcripts for both mixes in one run, unedited first.
+Use a new, empty output directory:
 
 ```sh
-go run ./experiments/exportstudy trial.jive transcripts/0.json transcripts/1.json
+out=$(mktemp -d)
+bash experiments/transcription/prepare.sh "$out" unedited.flac edited.flac
+go run ./experiments/exportstudy trial.jive "$out/0.json" "$out/1.json"
 ```
 
 The scorer checks each duration to 1 ms. It uses the saved presenter

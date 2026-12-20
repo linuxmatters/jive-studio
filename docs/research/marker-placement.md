@@ -1,8 +1,9 @@
 # Episode 98: reviewing the unedited conversation
 
 20 December 2026. **Use the markers to find passages, not to make cuts.**
-The desktop trial covers all 36:12.3 of the recording. It found 80 places
-to check. The [original listening pilot](transcription-accuracy-trial.md)
+The original read-only desktop trial covered all 36:12.3 of the
+recording. It found 80 places to check. The
+[original listening pilot](transcription-accuracy-trial.md)
 shows a weakness: none of its eight hesitations, repeated runs or restarts
 got the right marker type. We do not know which the producer would remove.
 
@@ -16,7 +17,8 @@ Then play each proposed range on its own. Judge the first play before
 replaying it. Save `episode-98-marker-answers.json` under `testdata/` before
 closing the page. Nothing uploads or saves automatically.
 
-From the project root in the development shell, open the prepared review:
+From the project root in the development shell, open the original
+read-only CPU review, not the current editor:
 
 ```sh
 just review
@@ -38,8 +40,8 @@ Click a timecode, word or waveform to seek without playing. Drag to
 select. Use the buttons beside a turn to hear a marker or cycle through
 several. **Transcript** shows about 12 seconds of audio, more for a long
 pause. **Vertical** puts the tracks beside the words. The review cannot
-change text or audio. Use `just prototype` for the [synthetic editing
-example](guigui.md).
+change text or audio. For the current editing workflow, see the
+[README](../../README.md).
 
 ### Passages worth hearing
 
@@ -85,7 +87,8 @@ prove that the voices sounded simultaneous. Changing the quiet threshold
 by 2 dB moved individual estimates by up to 20 ms. A 5 dB change lost
 the leader's cue. In a separate check, removing Mark's cue from a copy
 of the cached text produced three source diagnostics and no new review.
-No clock drift correction or programme boundaries were inferred.
+No clock drift correction or programme boundaries were inferred. New
+sessions use the [refined cue](sync-refinement.md), not this detector.
 
 ### Counts and omissions
 
@@ -145,10 +148,11 @@ needs a separate check of the mix.
 
 ## What still needs a listener
 
-The [goal](../goals/marker-placement.md) targets 95% correct events on
-the right microphone and occurrence on first audition, and 90% complete
+The trial targeted 95% correct events on the right microphone and
+occurrence on first audition, and 90% complete
 ranges without extra speech or adjustment. **Both remain unscored.**
-A longer preview containing the event does not count as a correct range.
+A wide preview that happens to contain the event does not count as a
+correct occurrence or range. These targets do not establish cut safety.
 
 The private exercise mixes eight fresh candidates with two unmarked
 controls. It excludes the pilot, follow-up and count-in. The blind pass
@@ -161,7 +165,11 @@ remain unscored. Have a producer mark all distracting events in continuous,
 previously unseen passages before revealing predictions. Match by type,
 microphone and occurrence. Divide false alarms by the reviewed hours and
 matched events by all listener-labelled eligible events. Report both by
-type. Check missed short contributions before trying automatic edits.
+type. Report missed events, unplaced words and unmarked passages as well
+as false alarms. The original 12 clips and follow-up are diagnostic
+cases, not representative samples. Report model or detector agreement
+separately from human judgements. Check missed short contributions before
+trying automatic edits.
 
 ## Reproduce and verify
 

@@ -8,7 +8,10 @@ stop, whether a word belongs in the programme or how the join will sound.
 
 This is a review of published evidence, the installed runtime and
 [saved episode 98 results](transcription-accuracy-trial.md#context-trial).
-We have not run a separate aligner or listened to edited joins.
+At the time of this review we had not run a separate aligner or listened
+to edited joins. The subsequent [fixed-text alignment](word-alignment.md)
+and [held-out variants](prepared-variants.md) found no basis for replacing
+the original times automatically. See the [final benchmark](prepared-benchmark.md).
 
 ## Different jobs need different evidence
 
@@ -156,7 +159,7 @@ ambiguous. A [wildcard](https://docs.pytorch.org/audio/stable/tutorials/ctc_forc
 can absorb omitted audio at a known position, not locate an unspoken
 word. Treat these as algorithms to study, not dependencies.
 
-## The next experiment
+## Original experimental proposal
 
 1. **Check the occurrence before scoring spelling.** Start with the
    known count-in and misplaced phrase as diagnostic cases. Reserve

@@ -6,6 +6,9 @@ driver check passes. Keep the saved transcript rather than regenerating
 it on another device. The two runs returned identical text for all 167
 words, but two starts and four ends differed by 10 to 40 ms.
 
+The [synthetic pair study](prepared-pair.md) records the exact source
+cue positions and the review markers both runs produced.
+
 ## What the timings cover
 
 On 20 December 2026 I ran the [preparation helper](../../experiments/transcription/prepare.sh)

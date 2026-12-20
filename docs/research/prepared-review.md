@@ -1,10 +1,12 @@
 # Prepare a conversation for review
 
-20 December 2026. Run `just episode` in the development shell to open
-the prepared episode 98. Studio restores the analysis, sync points,
-Start, End and passage cuts. It never rewrites the original recordings.
-Keep the original word times. The independent timing tests did not
-justify replacing them or making cuts automatically.
+20 December 2026. This experiment tested local preparation, sync,
+programme bounds and reopening on episode 98 and an unrelated
+two-presenter example without a count-in. The independent timing tests
+did not justify replacing the original word times or making cuts
+automatically. See the [README](../../README.md) for current editing
+and project saving. The cache and controls below describe the trial,
+not the current project workflow.
 
 For a blind listening check, [do the original exercise](marker-placement.md#try-it)
 before opening either version of the episode. We did not open the
@@ -12,9 +14,12 @@ exercise or supply answers.
 
 ## Try the desktop
 
-1. The prepared episode opens paused on **Sync**. Press Enter to
-   check the count-in. Click a word, timecode or waveform to seek
-   without starting playback.
+The original trial opened episode 98 in the development shell with
+`just episode`. This command now opens the current editor, not a
+frozen copy of the trial. The following was the trial's check sequence.
+
+1. Open paused on **Sync**. Press Enter to check the count-in. Click a
+   word, timecode or waveform to seek without starting playback.
 2. Press Alt+Down twice to reach the first possible restart. Use
    Enter for the first attempt and Shift+Enter for the second.
    Check whether each highlight includes the intended words. The
@@ -30,34 +35,20 @@ exercise or supply answers.
 5. Close the window and run the same command. Check the count-in
    again. Start and End should still exclude it.
 
-Alt+Up and Alt+Down move between markers. Alt+Left and Alt+Right
-move between turns. Scroll over the horizontal waveform to seek.
-Switch to **Vertical** for tracks beside the transcript.
+The original sync control highlighted the selected microphone. In the
+paused horizontal view, Sync showed two seconds of audio. Dragging its
+blue handle realigned that microphone on release, while a click alone
+left the point unchanged. The handles lined up again on the new clock.
+New sessions use a [refined suggestion](sync-refinement.md), but saved
+points take precedence. Setting Start or End from words kept up to
+100 ms of quiet before or 200 ms after them. Clicking in silence set
+an exact End instead.
 
-Click a presenter's name by the waveform to return to their sync point.
-The highlighted band shows which microphone you selected. In the paused
-horizontal view, Sync shows two seconds of audio. Drag the blue handle
-to the matching sound on that microphone. Release to realign. Clicking
-without dragging does not change the point. The handles line up again
-because each track now has its own delay. New sessions use a
-[refined suggestion](sync-refinement.md). Saved points take precedence.
+The later passage test exercised Delete, **Cut all voices**, explicit
+waveform cuts, join preview, Restore, Undo and Redo. See the
+[passage checks](#passage-checks) for results.
 
-Thin lines mark Sync, Start and End in the transcript. The green and
-pink tabs point towards the programme. When setting Start or End from
-words, Studio keeps up to 100 ms of quiet before or 200 ms after them.
-For a precise end, click in the silence and press Alt+O.
-
-Select several turns and press Delete. Studio strikes through the words
-and skips that time on every microphone. If unselected speech overlaps,
-Delete stops. Use **Cut all voices** only if that speech should go too.
-Dragging on a waveform selects all voices by time, even in silence.
-Press Enter after a cut to hear the join. Choose **Restore** beside the
-cut to bring back just that passage. Ctrl+Z and Ctrl+Shift+Z undo and
-redo passage changes during this session. Restore also works after reopening.
-
-For other episodes, run `just studio` and drop one file per presenter
-from one folder into the window. Alternatively pass paths to the same
-command. For example, on this workstation:
+To reproduce the trial with unrelated material on this workstation:
 
 ```sh
 just studio renders/prepared/pair/*.wav
@@ -71,25 +62,29 @@ both points are set, the shared clock shows both claps at 2.100 s.
 The mouse resolution depends on window size. Studio displays milliseconds
 but saves exact positions on the 22,050 Hz playback clock.
 
-The earlier `just review` opens the [frozen CPU trial](marker-placement.md).
-Use `just prototype` for the separate synthetic editing demonstration.
-Neither command is needed to prepare recordings.
+The earlier `just review` opens the [read-only CPU trial](marker-placement.md)
+with the original sync detector. Neither it nor the separate synthetic
+demonstration (`just prototype`) is needed for normal preparation.
 
 ## What Studio saves
 
-The [session loader](../../internal/review/cache.go) sorts the absolute
-paths and hashes each recording. The key includes paths and contents.
-Changing the order reopens the session. Replacing a file, moving it or
-renaming it starts a different session. This is a local cache, not a
-portable project format. Keep the original recordings.
+The trial used a local analysis cache. The
+[later export trial](episode-export.md) added portable projects. See
+the [README](../../README.md) for the distinction between cached
+analysis and an explicit `.jive` project save.
 
-Under `renders/prepared/sessions/<key>/`, each microphone has a numbered
-transcript and 10 ms sound measurements. Studio saves the producer's
-points, cuts and the last shared origin in `session.json`. It replaces that
-file only after a valid change. An interrupted preparation does not
-publish a partial session. Studio checks the inputs again after decoding.
-Words without times stay in the saved transcript. The desktop reports
-their count and omits them from timed selection. It needs some timed
+The original [session loader](../../internal/review/cache.go) sorted the
+absolute paths and hashed each recording. The key included paths and
+contents. Changing the order reopened the session. Replacing, moving or
+renaming a file started a different session.
+
+Under `renders/prepared/sessions/<key>/`, each microphone had a numbered
+transcript and 10 ms sound measurements. Studio saved the producer's
+points, cuts and the last shared origin in `session.json`. It replaced that
+file only after a valid change. An interrupted preparation did not
+publish a partial session. Studio checked the inputs again after decoding.
+Words without times remained in the saved transcript. The desktop reported
+their count and omitted them from timed selection. It needed some timed
 speech across the recordings to open.
 
 A unique spoken count plus one clear onset per microphone can supply
@@ -158,6 +153,17 @@ devices or extrapolate these costs to a producer's laptop.
 
 ## Did the word times improve?
 
+The frozen comparison criteria required identical audio for baseline
+and candidate. The original 12 clips and follow-up were for diagnosis,
+not validation. Controlled recordings with known gaps, offsets and
+overlaps tested clocks and playback, not natural speech accuracy.
+The protocol called for counts, denominators and uncertainty by event
+type, with missing or unplaced words, word errors and false alarms per
+reviewed hour. When a method abstained, it had to report the change in
+coverage. Detector agreement was separate from listener agreement.
+Unsupported measures remained unscored. The final comparison was not
+a tuning set, and inconclusive results retained the baseline.
+
 We used [human word boundaries](timing-corpus.md), not the previous
 episode 98 clips. The [benchmark](prepared-benchmark.md) counts a
 substitution if the occurrence matches and the time is right. It counts
@@ -171,7 +177,8 @@ word. The targets were 95% of starts and 90% of ranges within 100 ms.
 | Parakeet | 122/233 | 68/233 | Not run | Not run |
 | [Whisper small.en](prepared-alternative.md) | 33/233 | 13/233 | Not run | Not run |
 
-The ranking reversed on eight further speakers. On replication 2B
+Neither recogniser met both timing targets on replication. The ranking
+reversed on eight further speakers. On replication 2B
 placed both edges for 292/329 ordinary words but only 33/55 words in
 short replies and 5/12 fillers. These are map directions, not a podcast.
 The benchmark reports uncertainty, errors and coverage by group.
@@ -249,9 +256,9 @@ or replays. This is not a measured editing time.
 
 ## What still needs ears
 
-Score the [original blind exercise](marker-placement.md#try-it) separately
-from this session. Was the first audition the right event, voice and
-occurrence? Did the proposed range capture it without other speech?
-The 95% and 90% targets remain unscored. A producer must also mark
-distractions throughout uninterrupted passages before we can measure
-80% coverage or editorial false alarms per hour.
+The [original blind exercise and scoring criteria](marker-placement.md#what-still-needs-a-listener)
+remain separate from this session. The same first-audition and range
+targets apply, with no scores yet. The preparation trial also targeted
+80% coverage of conspicuous editorial distractions. That requires a
+producer to label uninterrupted passages before seeing the predictions.
+Neither that target nor editorial false alarms per hour has been scored.

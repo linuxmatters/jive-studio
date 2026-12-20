@@ -6,7 +6,35 @@ matched an independent reconstruction at every sample. The next check is
 to listen to the joins, especially the overlap 12.10 seconds into the edit.
 This is a scripted trial, not a producer's choice of what to remove.
 
-## What to try
+## Trial scope and criteria
+
+The purpose was to complete a speech edit through the existing desktop,
+save it, reopen without inference and export it. The trial used only
+the processed episode 98 trio and a mixed-rate pair with different names
+and no spoken count-in. No raw recordings or producer sessions were
+edited. The trial excluded music placement, recording, mastering,
+publishing, codec and resampler settings in the interface, and automatic
+editorial decisions.
+
+The fixed acceptance criteria were exact output length, no cumulative
+shift, no contribution from the muted voice within its mute and identical
+decoded samples from FLAC and WAV. The sample prediction had to be
+independent of Studio's renderer. These checks had to pass after moving
+and reopening the project, and again after restoring one edit without
+losing the others. A five- to ten-minute passage with ten scripted
+actions and a full episode render tested the same editor and exporter.
+The unedited control used the same aligned tracks and programme bounds.
+
+The local recogniser comparison was a separate check for lost neighbours,
+unexpected survivors and shifts of retained speech. Overlaps, baseline
+recognition misses and ambiguous matches had to be counted separately.
+Neither matching words nor sample agreement established producer
+acceptance.
+
+## Review the trial project
+
+For current Studio usage, see the [README](../../README.md). The controls
+below describe the speech trial.
 
 Open the private `Edit.jive` project, not the original recordings. Keep
 the three FLACs in the folder above it. The two mixes are `Unedited.flac`
@@ -139,7 +167,9 @@ words, 169 were outside the bounds and three crossed an edge. The
 [scorer](../../experiments/exportstudy/README.md) requires a unique match
 within 750 ms. It excludes baseline misses and ambiguous matches before
 counting losses or unexpected survivors. Neighbours and partners are
-subsets of retained words.
+subsets of retained words. The scorer requires sync and explicit Start
+and End. It assumes a speech-only edit and does not account for music
+or time inserted by the arrangement.
 
 | Source group | Words | Baseline missed / ambiguous | Edited ambiguous | Missing or unexpectedly present | Start error over 100 ms |
 | --- | ---: | ---: | ---: | ---: | ---: |

@@ -1,16 +1,17 @@
 # Audio input and export with ffmpeg-statigo
 
-20 December 2026. Try the `embedded` build of `ffmpeg-statigo` for reading
-presenter recordings and writing the final mix. Both builds preserved every
-sample in the FLAC and WAV trials on Linux. The smaller build needs no
-video acceleration for this work. This is a recommendation for the next
-experiment, not a dependency decision. The [subsequent desktop trial](episode-export.md)
-used this profile with [standalone SoXR](resampler.md).
+20 December 2026. This study recommended the `embedded` build of
+`ffmpeg-statigo` for reading presenter recordings and writing the final
+mix. Both builds preserved every sample in the FLAC and WAV trials on
+Linux. The smaller build needs no
+video acceleration for this work. The [subsequent desktop trial](episode-export.md)
+used this profile with [standalone SoXR](resampler.md). That combination
+is in use, but this study did not settle a permanent dependency choice.
 
 Statigo links FFmpeg libraries into the Go process. This removes the need
 to run an `ffmpeg` executable. It does **not** make `libswresample` a
-non-FFmpeg resampler. Test a separate converter for Studio and use
-`libswresample` as the comparison. When all recordings share a sample
+non-FFmpeg resampler. The separate converter trial used
+`libswresample` as the control. When all recordings share a sample
 rate, keep that rate for the master and avoid conversion altogether.
 
 ## What Studio needs

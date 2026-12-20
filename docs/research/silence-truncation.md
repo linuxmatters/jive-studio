@@ -164,6 +164,10 @@ loops. On [unmodified Jive Vocals outputs](processed-pauses.md),
 a simple level check found the reference gaps without adding
 processing.
 
+The [conversational timing study](conversational-timing.md) then found
+that separating handovers from pauses within turns improved predictions
+of usual timing, but not the selection of gaps to shorten.
+
 Compare unedited, shortened and proportionally compressed gaps
 without revealing which method made each version. Ask whether the
 response still sounds natural and conveys the same intent. Keep manual

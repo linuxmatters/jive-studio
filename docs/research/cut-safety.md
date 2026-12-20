@@ -18,8 +18,10 @@ listening only to the result cannot reveal every missing reply.
 
 Start at `1c1f652`. Use the original Cohere 2B words, microphone levels
 and [complete dialogues](prepared-events.md#reference-and-method).
-Develop on q1ec1, q2ec1 and processed episode 98. Reserve q3ec1 through
-q8ec1 for one comparison. Earlier studies used these recordings. They
+Develop on q1ec1, q2ec1 and processed episode 98, excluding `LMP-81s-*`.
+Use the cached recordings and hypotheses under `renders/prepared/events/`.
+Reserve q3ec1 through q8ec1 for one comparison.
+Earlier studies used these recordings. They
 do not establish accuracy on new podcasts.
 
 For each spoken row, select its middle word (later if even), the whole

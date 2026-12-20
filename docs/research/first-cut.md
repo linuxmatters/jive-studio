@@ -6,7 +6,7 @@ episodes with matching count-in words, Studio made 14 edits in 5 hours
 results show the cost of being cautious. They do not establish that the
 remaining audio needs no work.
 
-The [goal](../goals/first-cut.md) was to make the draft playable and
+The trial aimed to make the draft playable and
 measure its behaviour without deciding for the producer what sounds good.
 The [Go experiment](../../experiments/firstcut/README.md) writes a new
 project and a private record of every candidate. It does not change the
@@ -84,6 +84,32 @@ side. Reopening does not reapply a restored change. The private log
 distinguishes a review recommendation from a decision to leave sound
 alone. It does not hide existing markers in the desktop.
 
+## Evidence for a draft
+
+The trial used processed episode 98 and controlled examples for
+development, with the manual editor at `62933a0` as the baseline.
+The [cue table](passage-joins.md#individual-episodes) defined three
+groups before scoring. It describes count-in evidence, not verified
+alignment.
+
+| Historical episodes | Count-in evidence | Use |
+| --- | --- | --- |
+| 70, 71, 77, 79, 81, 82, 83, 84, 85 | Matching words on all three tracks | Main comparison, with offset sensitivity checks |
+| 68, 69, 72, 74, 76, 78, 80 | One cue inferred from sound | Separate sensitivity check |
+| 73, 75 | No usable count | Check refusal of shared edits without sync |
+
+The existing episode 98 export bounds were 113 to 2,171 seconds.
+The trial kept its scripted edits out of the baseline and did not
+use them as editorial targets. Earlier episodes test a new editing
+policy on the same show, not accuracy on unseen podcasts. The
+[timed conversations](timing-corpus.md) test damage to known speech,
+not the producer's intended cuts. Count conversations, not microphones.
+
+The [frozen protocol](../../experiments/firstcut/README.md#protocol-fixed-before-the-historical-comparison)
+required positive controls and rejected methods that damaged protected
+speech, laughter, breaths or replies. It kept uncertain speech intact.
+The draft was a separate project, not a queue of proposed cuts to approve.
+
 ## Podcast results
 
 We used one set of processed recordings per episode. We excluded raw
@@ -108,7 +134,7 @@ detected. The edit removed that time across all tracks. It left all 32
 immediate repeats and deferred the seven-word restart. The second attempt
 came 15.86 seconds later, with other sound in between.
 
-For the [nine matched episodes](../proposals/first-cut.md#evidence-for-a-draft),
+For the [nine matched episodes](#evidence-for-a-draft),
 the original editor had 185 pause markers, 178 hesitations, 242 immediate
 repetitions, two restarts and 75 overlaps in the trial windows. A pause
 marker and a gap between timed words are different populations. We
@@ -414,5 +440,7 @@ the edit for? Note distractions in the continuous excerpts too.
 Then compare a complete draft with a normal edit. Record time spent
 finding missed edits, repairing cuts and checking the result separately
 from preparation and export. Do not treat the small review count as
-proof that a producer can finish in ten minutes. Collect examples of
-missed edits before changing thresholds or adding another detector.
+proof that a producer can finish in ten minutes. The subsequent
+[historical study](historical-edits.md) measured agreement with published
+timing, not editorial quality. Collect producer examples of missed edits
+before changing thresholds or adding another detector.

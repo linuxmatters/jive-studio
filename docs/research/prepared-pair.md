@@ -5,6 +5,9 @@ adjusting the levels recovered a missed overlap. But it pointed at the
 wrong speaker even on the original pair. This is a controlled check of
 timing and detection, not a test of natural speech or editorial value.
 
+See [preparation measurements](prepared-compute.md) for the same
+synthetic pair, including the CPU and GPU comparison.
+
 ## Reproduce the recordings
 
 From the repository root, with Go, eSpeak NG 1.52.0.1 and FFmpeg 9.0.2

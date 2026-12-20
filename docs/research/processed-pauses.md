@@ -19,7 +19,7 @@ in their projects and the Jive Vocals outputs. All matched. All 51
 processing reports recorded noise removal and an enabled soft speech
 gate. The detector did not need the reports.
 
-We used the [aligned programmes](historical-edits-preparation.md)
+We used the [aligned programmes](historical-edits.md#corpus-preparation-and-provenance)
 from episodes 68 to 85 except 73 and 75, which lacked alignment.
 We also used the [episode 98 baseline](episode-export.md#episode-98)
 before any scripted cuts. Across 17 programmes we measured 36,556.57

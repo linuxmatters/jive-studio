@@ -4,8 +4,8 @@
 found 68 of 120 labelled fillers and repetitions instead of eight. They
 also raised the number of unmatched prompts from one to 42 in 46 minutes.
 No listener judged these passages for editorial relevance. Finding a sound
-does not mean it distracted anyone. The 80% target and editorial false
-alarms per hour remain unscored.
+does not mean it distracted anyone. The [80% editorial coverage target](prepared-review.md#what-still-needs-ears)
+and editorial false alarms per hour remain unscored.
 
 ## Reference and method
 

@@ -1,14 +1,49 @@
 # Mixing a complete episode from the transcript
 
 Use the transcript to mark the incoming voice. Let Studio place the sting.
-The [desktop trial](../goals/episode-mix.md) produced matching mono and
-stereo masters from a full episode and a second show. The next useful test
+The 20 December 2026 desktop trial produced matching mono and stereo
+masters from a full episode and a mixed-rate pair. The next useful test
 is to try the actual intro, stings and outro. We had the processed voices
 but no show music. All music in this trial is original generated audio.
 
 The breaks are timing tests, not suggested edits. One deliberately splits
 a sentence between words. The tests establish which samples play, not
 whether a transition sounds natural.
+
+## Trial scope and criteria
+
+The original proposal used a regular Linux Matters running order as an
+example, not a required template. The producer would mark two segment
+breaks after setting Start and End, without opening another audio editor.
+Shows with missing roles, no music or a different number of segments
+were also in scope. The producer would set a voice entry once for each
+intro or sting and reuse it without copying the speech or edits.
+The entry is the intended beginning of the incoming voice, not
+necessarily the start or end of a fade. Changes to a reusable cue
+must not change the arrangement of an earlier episode.
+
+The proposed defaults were mono for voices alone or with mono music,
+and stereo when using stereo music. An explicit choice would survive
+asset changes and reopening. Changing the channel layout must not move
+any cue or change the source recording. The music would remain outside
+recognition, microphone sync and automatic speech edits.
+
+The trial required exact predicted sample counts and placement, no lost
+or duplicated speech, no cumulative shift and no premature music cutoff.
+The controls included known channel signals, short, absent and longer
+gaps, a quiet reply, a removed anchor and restoration. Speech-only
+reference exports tested compatibility with the renderer at `85c09be`.
+
+The proposed interface check was whether a producer could find a late
+voice entry, correct it and hear the result without losing their place.
+The proposal called for a comparison of a single music waveform with the
+same cue shown only in the transcript, in both layouts, rather than
+shipping two display modes. The saved captures and desktop checks are
+engineering evidence, not a producer's assessment of this workflow.
+
+Recording, a general mixer, automatic mastering, topic detection,
+codec and mastering controls, Jive Encoder and Jive Visualiser
+integration and publishing were outside the trial.
 
 ## Listen or open a copy
 
@@ -24,6 +59,8 @@ xdg-open "$D/screens"
 
 Studio saves changes automatically. Copy the project beside the original
 to keep its relative paths valid. Change `98` to `pair` for the short example.
+The [README](../../README.md) describes current Studio usage. The steps
+below reproduce the trial workflow.
 
 ```sh
 ep="$D/trial/moved/98"
@@ -70,6 +107,9 @@ The conversation uses 22,050 frames per second relative to sync. A clip
 stores its voice entry in native frames. Output counts the retained
 speech and any inserted time at the preview or master rate. Convert
 absolute positions to the nearest frame, not a series of rounded lengths.
+The proposed five-second sting with a 3.5-second cue reused a clear
+half-second gap, inserted three seconds and left 1.5 seconds of music
+under speech. The trial checked that example and its controls.
 
 - **Intro:** use Start, or the opening word within 100 ms of Start to
   allow for the editor's word padding. Keep the intervening audio.
@@ -181,8 +221,11 @@ so this does not independently verify the resampler.
 
 ## Full episodes
 
-Start from `85c09be`. Use private copies of the processed episode 98
-trio, not raw files or episode 81s. The [speech trial](episode-export.md#episode-98)
+The baseline was `85c09be`. The trial used fresh private copies of the
+processed episode 98 trio, the mixed-rate pair and generated fixtures,
+not raw recordings or `LMP-81s-*`. The existing producer projects,
+listening exercises and answers were left untouched.
+The [speech trial](episode-export.md#episode-98)
 supplied the 113 to 2,171 s bounds, eight shared cuts and two Martin mutes.
 The scripted incoming points were Martin at 805.740 s and Popey at
 1,485.000 s. They tested clear intervals, not topics.

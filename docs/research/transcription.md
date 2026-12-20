@@ -1,6 +1,6 @@
 # Local transcription for editing a conversation
 
-Research note, 19 December 2026. This is a trial recommendation, not a dependency decision.
+Research note, 19 December 2026. These are the original trial recommendations, not a dependency decision.
 
 ## Summary
 
@@ -13,10 +13,11 @@ from the aligned conversation, not from missing words [4] [20] [21].
 See the [episode 98 measurements](transcription-trial.md) for the later
 local comparison. The model scores below come from published studies.
 
-The [Go transcription goal](../goals/transcription.md) defines the first
-experiment. It includes a check of the larger Cohere model where practical.
-The [full trial](#episode-98-trial) below also covers later listening
-and editing tests.
+The first [Go comparison](transcription-trial.md) tested all three models,
+including the larger Cohere model. The [listening pilot](transcription-accuracy-trial.md)
+and later [timing benchmark](prepared-benchmark.md) checked different
+aspects of accuracy. The original [trial protocol](#episode-98-trial)
+below also covers listening and editing tests.
 
 ## Findings
 
@@ -260,9 +261,11 @@ intentional. Check the synchronised tracks before drawing either conclusion.
 
 ## Episode 98 trial
 
-Use the [existing proof of concept](../DESIGN.md#proposed-first-proof-of-concept-edit-a-real-conversation)
-as the listening test. No raw companion files, Vocals reports, hosted
-inference, speaker identification model or automatic synchronisation.
+The original protocol proposed using the editor for a listening test.
+The model comparison and subsequent pilot are complete, but did not
+judge ten edited joins. The protocol excluded raw companion files,
+Vocals reports, hosted inference, speaker identification and automatic
+synchronisation.
 
 1. **Make a private reference before seeing predictions.** Mark "four"
    on each waveform and set programme Start and End. Keep the count-in
@@ -308,6 +311,10 @@ inference, speaker identification model or automatic synchronisation.
 | Was review faster? | Active minutes, false markers per hour of programme, preparation time, peak memory and model size. Report both track minutes and programme minutes per minute of processing. |
 
 ## Open questions
+
+These were questions from the original study. See the later
+[timing benchmark](prepared-benchmark.md), [independent alignment](word-alignment.md)
+and [event comparison](prepared-events.md) for the evidence since collected.
 
 - Does the released Nano model keep British "erm" and "er" and brief
   replies when the speaker has been quiet for a minute?

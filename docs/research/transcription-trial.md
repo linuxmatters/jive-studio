@@ -1,14 +1,39 @@
 # Episode 98: local transcription in Go
 
-**Start the listening trial with Cohere Transcribe 2 Nano.** On this
+**Nano was the initial recommendation for the listening trial.** On this
 workstation it prepared all three recordings in 88 seconds on CPU and
-43 seconds on the Radeon. Compare it with Cohere 2B before choosing an
-English default. The larger model found more count-in words and returned
-fewer long word spans. We have not established which needs fewer repairs.
+43 seconds on the Radeon. Cohere 2B found more count-in words and returned
+fewer long word spans. The comparison did not establish which needed
+fewer repairs.
 
-19 December 2026. [Experiment objective](../goals/transcription.md) and
-[prior research](transcription.md). These results compare local builds,
-not just the underlying models.
+19 December 2026. These results compare local builds, not just the
+underlying models. See the [prior research](transcription.md) and the
+later [human-checked pilot](transcription-accuracy-trial.md) and
+[reserved-dialogue benchmark](prepared-benchmark.md).
+
+## Original comparison protocol
+
+The aim was to use one Go entry point for the editor and development
+command, with a small catalogue rather than a plugin loader, model
+browser or new controls. The candidates were Cohere Transcribe 2 Nano
+(450M, verbatim), NVIDIA Parakeet TDT 0.6B v3 and Cohere Transcribe 2
+(2B) through the same Cohere integration. If a baseline could not run,
+the comparison was to remain incomplete rather than substitute published
+numbers.
+
+The comparison required five to ten minutes of identical samples per
+model, then full processed episode 98 tracks, CPU first and a verified
+GPU where supported. It required verified model identity and offline
+operation after setup, track identity, verbatim words and original
+source positions, with unknown times preserved. Audio, model weights,
+reference annotations, transcripts and per-word output stayed local
+and out of Git. The original [scoring measures](transcription.md#what-to-record-for-each-run)
+included fillers, unfinished words, repetitions, quiet replies, overlap,
+technical names and invented speech. With no human reference the trial
+reported coverage and disagreements, not accuracy. Listening samples
+included empty outputs and agreements, not just suspected errors.
+Automatic edits, sound detection, synchronisation and the ten edited
+joins were outside this comparison.
 
 ## What matters to the editor
 

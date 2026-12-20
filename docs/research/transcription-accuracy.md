@@ -7,11 +7,14 @@
 ## Summary
 
 Changing the audio context corrected one misplaced phrase but lost
-short contributions elsewhere. Test selective retries on fresh examples. The
-best evidence from the editors is for **protecting a short contribution**,
+short contributions elsewhere. This initially favoured testing selective
+retries on fresh examples. The best evidence from the editors is for
+**protecting a short contribution**,
 not for a universally better decoder [1, 2]. Our runtime already retries
 some passages [6, 7]. An automatic switch from Nano to 2B is a hypothesis,
-not a published result.
+not a published result. The subsequent [variant trial](prepared-variants.md)
+found no timing improvement over 2B from selective retries, recogniser
+agreement or acoustic refinement. See [the final comparison](prepared-benchmark.md).
 
 ## Findings
 
@@ -103,7 +106,33 @@ clips [19]. That ranks detectors under those test conditions, not
 transcription accuracy or preservation of laughter in a podcast.
 No evidence here establishes that replacing Vocals would improve Studio.
 
-## Open questions
+## Conditional tests proposed after the pilot
+
+The context trial came first. The original proposal deferred vocabulary,
+detector selection, precision and Parakeet gap repair. The pilot had no
+missed technical names or independently verified quiet replies.
+These alternatives and their rejection criteria were proposed before
+the later timing trials:
+
+| Observation | Controlled test | Evidence against adoption |
+| --- | --- | --- |
+| Missing speech or words in quiet audio | Compare Parakeet gap repair on and off. Retry Nano with surrounding audio. | More invented speech, lost replies or repetitions. |
+| Window boundary errors | Change split points using speech evidence, retaining every sample. | Clipped or duplicated contributions or shifted source positions. |
+| Wrong names | Fix vocabulary independently of the answers, including absent terms. | Inserting a preferred name nobody said. |
+| Right words, wrong times | Mark several edges by ear and waveform. Hold words fixed and compare alignments. | Better average error obtained by dropping hard words or boundaries. |
+| Different output across builds | Compare Q8_0 with F16 on the same model and passages. | Extra memory or time without fewer verified errors. |
+
+The acoustic control was relative energy per track, with WebRTC and
+Silero through the existing runtime as alternatives if speech and
+non-speech needed to be distinguished. Detections were to remain
+separate from recognised words, never suppressing a quiet reply merely
+because the two disagree.
+
+## Original questions
+
+The [independent alignment study](word-alignment.md) and
+[reserved-dialogue trials](prepared-benchmark.md) investigated the timing
+and retry questions below. They do not establish safe cut boundaries.
 
 - Which apparent omissions are speech rather than breath, laughter or noise?
 - Does giving Nano different context recover those words, or does it take 2B?
