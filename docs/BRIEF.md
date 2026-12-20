@@ -103,6 +103,16 @@ Words alone do not describe coughs, silence or simultaneous speech. The editor
 needs to find and change those moments from the transcript too. A waveform can
 help refine a difficult cut without becoming the usual way to edit.
 
+For automatic pause shortening, [calculate the silence threshold](research/silence-truncation.md)
+from the recording. Do not use a fixed decibel level or ask the editor
+to choose one. Deciding whether a gap is quiet is separate from deciding
+how much of it to keep. On [processed Linux Matters tracks](research/processed-pauses.md),
+a simple level check found the reference gaps. It also found many
+ordinary pauses. Leave noise removal to Jive Vocals. Do not shorten
+a pause solely because it is quiet. [Handovers](research/conversational-timing.md)
+typically take longer than pauses within a turn. Preserve how a reply
+comes across, not just the words.
+
 Keep what the presenters actually said, including "um", "er", hesitations,
 repeated words and abandoned starts. Show laughter, coughs and claps where
 they happen, including during speech. Show a long pause with its duration.
@@ -257,10 +267,13 @@ obtrusive ums and ers, coughs and occasional competing speech. Jive Vocals
 already handles the noise floor. The editor does not routinely silence idle
 microphones or remove breaths.
 
-Today the editor shortens long silences on the rendered mix in Audacity,
-typically leaving about 0.75 to 1 second. That is a description of the current
-tool, not a proposed Studio setting. Assess pauses across the whole conversation,
-not the silence on any one microphone.
+The editor cuts some pauses by hand, sometimes to remove a hesitation.
+After mixing the voices and music, the editor runs Audacity's Truncate
+Silence effect. It shortens silent gaps automatically. The team uses the
+defaults without measuring or adjusting them. The recollection of about
+0.75 to 1 second remaining is not a verified setting for each episode.
+Studio should assess pauses across the whole conversation, not the silence
+on any one microphone. Do not turn that estimate into a default.
 
 Recordings usually last 30 to 45 minutes. Martin spends about 60 to 90 minutes
 editing a typical episode. The editor shares the mix on Telegram for the other
@@ -335,11 +348,15 @@ Episodes 68 to 85 also have processed tracks. That gives 57 original and
 **Exclude `LMP-81s-*` from evaluation.** These clips exist for the README and
 website animations. The regular episode 81 is a separate, valid recording.
 
-For later evaluation, match processed recordings to finished FLAC masters
-where available. Published MP3s are a fallback. The matching masters have
-not yet been inventoried.
-Do not rely on retained Audacity projects. A mixed master can help locate cuts,
-but it cannot reliably explain every mute or the editor's intent.
+The [historical inventory](research/historical-edits-preparation.md) now
+pairs all 19 trios with published MP3s. Jive Vocals processed the extra
+trio for episode 89. Episode 80 also has a matching FLAC master.
+The [historical comparison](research/historical-edits.md) found that
+Studio rarely shortened the same pauses as the published edit. Even
+when both shortened a pause, they left different amounts of time.
+Keep the first cut experimental. The release combines automatic silence
+truncation and manual edits. It cannot tell us how many pauses a producer
+chose to cut or which version sounds natural.
 
 Use previous edits as examples, not as the only acceptable result. Reserve
 some episodes for evaluation rather than tuning. Keep recordings, private

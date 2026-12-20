@@ -401,6 +401,52 @@ can leave part of it behind if its speaker's cue moves. Check all microphones
 even in a gap between words. Do not mute unexplained sounds automatically.
 The detector frequently selected speech, laughter and breaths.
 
+The [historical study](research/historical-edits.md) matched each microphone
+to the release before reading Studio's decisions. Measure the time between
+the same sounds, not the position of a splice in silence. Only pause
+shortening passed the [proposed checks](proposals/historical-edits.md).
+The method missed too many known speech cuts to score them. A missing
+voice does not prove a mute. Keep both classes out of the comparison.
+
+Test automatic silence shortening separately from removing a hesitation.
+The [silence trial](research/silence-truncation.md) found that a locally
+calculated threshold protected quiet fragments in a controlled test but
+could cut an intro fade. Exclude known music from the estimate and from
+cuts. Find gaps in the edited mix, then check every audible microphone
+and timed word before removing any shared time. Without a reliable
+background estimate, leave the audio alone. The estimator is still open.
+
+The [adaptive pause trial](research/adaptive-pauses.md) protected sounds
+that cancelled in the mix. The same microphone checks rejected 15 of
+16 proposed cuts in long gaps with artificially amplified backgrounds.
+Some breaths passed as silence on separate Map Task recordings.
+Neither result justifies another noise removal stage.
+
+On [unmodified Jive Vocals outputs](research/processed-pauses.md),
+one calculated threshold per programme found quiet audio at all
+102 historical gap midpoints. Using a fixed duration would also
+shorten many pauses that the releases kept. Start with the simple
+mix check. Flag microphone disagreements for listening rather than
+assuming they identify speech.
+
+The [timing study](research/conversational-timing.md) found that two
+groups, handovers and pauses within a turn, predicted usual timing
+better than one. More detailed presenter and punctuation rules added
+no consistent benefit. At equal review counts, unusual pauses did
+not identify more historical reductions than the longest gaps. Compare
+the cases where these rules disagree by ear. Test which gaps to
+shorten separately from how much time to leave.
+
+For manual cuts, compare the aligned sources with the edit before
+truncation. A producer would still need to identify which cuts removed
+hesitations.
+
+Do not relax the sound check at the edges of a word gap. The trial added
+two cuts but no full match. Check cue sensitivity before acting on a gap.
+On episode 89, moving one microphone by 90 ms changed a decision from
+shorten to keep. Test shorter acoustic gaps separately from missing words
+and speech that the recogniser timed incorrectly.
+
 ### Music and delivery experiments
 
 The [episode mix trial](research/episode-mix.md) tests the
