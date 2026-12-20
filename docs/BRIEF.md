@@ -159,10 +159,11 @@ from unattended preparation. For a typical 35-minute Linux Matters episode,
 the ambition is a near-final cut in **under ten minutes of active work**.
 This is a target to test, not a measured result.
 
-The [first-cut proposal](proposals/first-cut.md) tests this on separate
-copies of prepared conversations. Compare what Studio changes, what it
-leaves for review and what it misses. Never count a shorter running time
-as time saved by the producer.
+The [first-cut trial](research/first-cut.md) produced separate, reversible
+drafts. It made only 14 edits across nine episodes with matching count-ins.
+Keep this experimental. Ask producers what they would restore, what they
+still had to edit and how long that took. Never count a shorter running
+time as time saved by the producer.
 
 ## Align the recordings and mark what to keep
 

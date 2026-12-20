@@ -1,6 +1,7 @@
 # Goal: produce and evaluate a reversible first cut
 
-Draft, not started. Use the [proposal](../proposals/first-cut.md) and
+Completed the [unattended trial](../research/first-cut.md). Producer listening
+remains open. Use the [proposal](../proposals/first-cut.md) and
 [brief](../BRIEF.md). The manual editor at `62933a0` is the baseline.
 
 Build a local Go experiment that turns a prepared conversation into a

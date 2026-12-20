@@ -5,9 +5,9 @@ the producer to approve. Start with unusually long pauses. Test isolated
 hesitations and accidental repeats separately. Keep uncertain speech
 intact and make it easy to hear what Studio left alone and why.
 
-The [goal prompt](../goals/first-cut.md) covers the unattended work.
-No change to the default editor is proposed. The producer can still
-start with the original conversation.
+The [unattended trial](../research/first-cut.md) completed the
+[goal](../goals/first-cut.md). Keep the draft separate from the manual
+editor until producers have assessed both the changes and the missed edits.
 
 ## What we know
 

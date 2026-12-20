@@ -391,10 +391,15 @@ unless a real recording demonstrates the problem.
 
 The [export trial](research/episode-export.md) proved that a specified
 edit can survive reopening and render exactly. It did not test whether
-Studio should choose that edit. The [first-cut proposal](proposals/first-cut.md)
-tests those choices in a separate project using the same playback, Restore
-and export paths. Keep the producer's project as the baseline. The
-[goal prompt](goals/first-cut.md) describes the unattended comparison.
+Studio should choose that edit. The [first-cut trial](research/first-cut.md)
+tested the [proposal](proposals/first-cut.md) on separate projects. Store
+ordinary cuts in the draft, not a rule to run on open. This lets the
+existing playback, Restore and export paths honour a producer's changes.
+
+Check sync before generating a draft. A cut that fits an isolated filler
+can leave part of it behind if its speaker's cue moves. Check all microphones
+even in a gap between words. Do not mute unexplained sounds automatically.
+The detector frequently selected speech, laughter and breaths.
 
 ### Music and delivery experiments
 
