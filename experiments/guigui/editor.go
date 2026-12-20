@@ -3,6 +3,8 @@ package main
 import (
 	"fmt"
 	"slices"
+
+	"github.com/linuxmatters/jive-studio/internal/review"
 )
 
 // Markers refer to source samples, never to the changing output clock.
@@ -23,25 +25,35 @@ type revision struct {
 
 type editor struct {
 	revision
-	readOnly     bool
-	reviewIndex  int // Current candidate, or -1 after a manual seek.
-	turns        []turn
-	live         [][]edit
-	currentRow   int
-	reveal       bool
-	player       *playback
-	length       int
-	past, future []revision
-	resetText    bool
-	typing       bool
-	previewEnd   int
-	previewing   *marker
-	generation   int
+	session          *review.Session
+	suggestions      []marker
+	cutUndo, cutRedo [][]review.Cut
+	presenters       []string
+	selectedTrack    int
+	cueDrag          bool
+	wordEnd          int // End of the word clicked in the text, never a waveform position.
+	notice           string
+	unplaced         int // Words retained in the transcript without a timed selection.
+	readOnly         bool
+	reviewIndex      int // Current candidate, or -1 after a manual seek.
+	turns            []turn
+	live             [][]edit
+	currentRow       int
+	reveal           bool
+	player           *playback
+	length           int
+	past, future     []revision
+	resetText        bool
+	typing           bool
+	previewEnd       int
+	previewing       *marker
+	secondAttempt    span
+	generation       int
 }
 
 func firstCut(turns []turn, tracks [3][]int16) editor {
 	turns, suggestions := conversation(turns, tracks)
-	e := editor{turns: turns, length: len(tracks[0]), player: newPlayback(tracks, 32768)}
+	e := editor{turns: turns, length: len(tracks[0]), player: newPlayback(tracks[:], 32768)}
 	e.document = newDocument(turns)
 	// Simulate a confident cut and leave the hesitation for review.
 	e.markers = []marker{
@@ -60,6 +72,10 @@ func (e *editor) remember() {
 }
 
 func (e *editor) history(redo bool) {
+	if e.session != nil {
+		e.passageHistory(redo)
+		return
+	}
 	if e.readOnly {
 		return
 	}
@@ -115,7 +131,7 @@ func (e *editor) correct(value string, a, b int) {
 func (e *editor) remix(position int) {
 	var edits []edit
 	for _, m := range e.markers {
-		if !e.readOnly && m.applied {
+		if m.applied {
 			edits = append(edits, m.edit)
 		}
 	}
@@ -199,16 +215,17 @@ func (e *editor) selectedAudio() (a edit, row int, canCut, canMute bool) {
 	return a, row, e.duration(a) > 0, canMute && a.Speaker >= 0
 }
 
-func (e *editor) caretTime() int {
+func (e *editor) caretWord() word {
 	for i, t := range e.turns {
 		for j, w := range t.Words {
 			s := e.spans[i][j]
 			if s.end > e.from || s.start == e.from || (e.from == e.to && s.end == e.from) {
-				return w.Start
+				return w
 			}
 		}
 	}
-	return e.turns[len(e.turns)-1].end()
+	end := e.turns[len(e.turns)-1].end()
+	return word{Start: end, End: end}
 }
 
 // Follow the sound without replacing a deliberate text or time selection.
@@ -216,6 +233,10 @@ func (e *editor) followPlayback(pos int) {
 	e.currentRow = e.playbackRow(pos)
 	if e.from != e.to || e.window.start < e.window.end {
 		return
+	}
+	e.wordEnd = 0
+	if e.previewing == nil {
+		e.selectedTrack = e.turns[e.currentRow].Speaker
 	}
 	caret := e.caretAt(pos, e.turns[e.currentRow].Speaker)
 	if caret != e.from {
@@ -228,30 +249,7 @@ func (e *editor) followPlayback(pos int) {
 func (e *editor) endPreview() {
 	e.previewing = nil
 	e.previewEnd = 0
-}
-
-func (e *editor) playFrom(sample int) {
-	e.endPreview()
-	e.player.Seek(sample)
-	e.player.Play()
-}
-
-func (e *editor) preview(i int) {
-	m := &e.markers[i]
-	if e.previewing == m {
-		e.toggle()
-		return
-	}
-	start, end := e.previewRange(*m)
-	if e.player.OutputTime(start) >= e.player.OutputTime(end) {
-		return
-	}
-	e.playFrom(start)
-	if e.readOnly {
-		e.reviewIndex = i
-	}
-	e.previewing = m
-	e.previewEnd = end
+	e.secondAttempt = span{}
 }
 
 func (e *editor) toggle() {
@@ -260,16 +258,23 @@ func (e *editor) toggle() {
 		e.player.Pause()
 		e.followPlayback(e.player.Position())
 	case e.previewing != nil:
-		e.player.Play()
+		e.player.PlayUntil(e.previewEnd)
 	default:
-		e.previewEnd = 0
+		// An explicit selection can audition audio outside the programme.
+		var start, end int
 		if a, _, ok, _ := e.selectedAudio(); ok {
-			if pos := e.player.Position(); pos < a.Start || pos >= a.End {
-				e.player.Seek(a.Start)
-			}
-			e.previewEnd = a.End
+			start, end = a.Start, a.End
+		} else if e.session != nil {
+			start, end = e.programme()
+		} else {
+			e.player.Play()
+			return
 		}
-		e.player.Play()
+		if pos := e.player.Position(); pos < start || pos >= end {
+			e.player.Seek(start)
+		}
+		e.previewEnd = end
+		e.player.PlayUntil(end)
 	}
 }
 

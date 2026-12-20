@@ -43,7 +43,7 @@ func Prepare(ctx context.Context, full string) (Episode, error) {
 	var syncMS int64
 	for i := range ep.Tracks {
 		t := &ep.Tracks[i]
-		s, err := analyse(ctx, filepath.Join("testdata", t.File), t.Words, cue)
+		s, err := Analyse(ctx, filepath.Join("testdata", t.File), t.Words, cue)
 		if err != nil {
 			return ep, err
 		}
@@ -70,7 +70,7 @@ func Prepare(ctx context.Context, full string) (Episode, error) {
 	}
 	ep.Markers = []Marker{{Kind: "Sync", Speaker: -1, StartMS: syncMS, EndMS: end}}
 	ep.Markers = append(ep.Markers, conversation(ep.Tracks)...)
-	ep.Markers = append(ep.Markers, speakerMarkers(ep.Tracks)...)
+	ep.Markers = append(ep.Markers, SpeakerMarkers(ep.Tracks)...)
 	slices.SortStableFunc(ep.Markers, func(a, b Marker) int { return cmp.Compare(a.StartMS, b.StartMS) })
 	return ep, nil
 }

@@ -48,9 +48,10 @@ Previous and Next centre the target turn where space allows. The editor
 should be able to see the exact word or pause at the playhead, even when
 the text does not have focus.
 
-Dragging across a waveform selects time across all tracks and highlights the
-corresponding transcript. A pause must be selectable even when there
-are no words to highlight.
+Clicking a waveform should make it clear which microphone the editor
+can adjust for sync. Dragging across a waveform selects time across all
+tracks and highlights the corresponding transcript. A pause must be
+selectable even when there are no words to highlight.
 
 The [prototype](research/guigui.md) tests navigation and listening back
 without losing the current turn. Keep text correction, muting one voice
@@ -64,6 +65,17 @@ editing. Can the producer find the right occurrence on the right microphone
 on the first listen? Judge the highlighted range separately. A useful
 preview can still include the wrong words in the selection. Keep the
 recording intact while testing both questions.
+
+In the [prepared review](research/prepared-review.md), compare the first
+and second attempts at a restart without selecting the conversation
+between them. A marker points to a passage to check. It does not say
+which attempt the producer should keep.
+
+For an interruption such as a telephone call, select the whole passage
+across turns and press Delete. Remove that time from every microphone
+but leave the words struck through. If the cut would also remove speech
+outside the text selection, ask the producer to confirm **Cut all voices**.
+Let the producer hear the join and restore that passage after reopening.
 
 ## What a good edit sounds like
 
@@ -111,6 +123,11 @@ words match. The editor should not have to fix a transcript to audition
 a phrase. Accurate wording still matters for finding material, suggesting
 what to remove and publishing captions.
 
+Do not hide a word because another microphone picked up the same sound.
+The [independent comparison](research/prepared-benchmark.md) found fewer
+duplicates but also lost genuine speech. Keep the source transcript.
+If a word has no reliable time, say so rather than guessing where to seek.
+
 ## Manual editing and an automatic first cut
 
 Someone who prefers to edit by hand should be able to start with a synchronised,
@@ -146,16 +163,25 @@ let the editor mark the same moment once on each presenter track. Studio
 then lines up the tracks. Select the start of a word such as "four", or
 mark a point on the waveform, such as a clap. Both gestures set the same
 sync point. Neither a transcript nor a particular count-in is essential
-for alignment.
+for alignment. Suggest points when the spoken cue and the sound agree.
+The producer can drag one microphone's sync point without moving the
+others. Until every microphone has a point,
+show individual suggestions but do not infer pauses or interruptions
+across presenters.
 
 Use **Start** and **End** to mark the conversation to keep across all
 presenters. Start excludes the preamble and End excludes the postamble.
 Keep the full conversation until the editor sets a boundary. Linux Matters
 usually needs only Start because recording stops after the last segment.
+Leave a little quiet around the first and last words when available.
+Respect exact waveform choices, including points in silence. Mark the
+programme and sync with thin breaks in the transcript, not extra rows.
 
 The sync points belong to the recordings, not the programme. Excluding the
 count-in must leave the tracks in sync. The editor can return to the
 count-in to check alignment without putting it back in the episode.
+Reopening the same recordings should restore the points, programme
+and analysis without running the recogniser again.
 
 The proof of concept only corrects different recording start times.
 Revisit clock drift if a recording falls out of sync after alignment.

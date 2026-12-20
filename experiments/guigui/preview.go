@@ -2,8 +2,69 @@ package main
 
 import "strings"
 
-func (e *editor) previewIcon(i int) (string, string) {
-	if e.previewing != &e.markers[i] {
+func (e *editor) hasSecondAttempt() bool {
+	if e.reviewIndex < 0 {
+		return false
+	}
+	_, end := e.secondOccurrence(e.reviewIndex)
+	return end > 0
+}
+
+// Both attempts share a marker number. Move the highlight, not the
+// selection, so the speech between the attempts is never selected.
+func (e *editor) displayedMarker(i int) marker {
+	m := e.markers[i]
+	if i == e.reviewIndex && e.secondAttempt.end > 0 {
+		m.Start, m.End = e.secondAttempt.start, e.secondAttempt.end
+	}
+	return m
+}
+
+func (e *editor) preview(i int, second bool) {
+	m := e.markers[i]
+	if e.previewing == &e.markers[i] && second == (e.secondAttempt.end > 0) {
+		e.toggle()
+		return
+	}
+	next, last := e.secondOccurrence(i)
+	lo, hi := 0, e.length
+	attempt := span{}
+	if second {
+		if last <= next {
+			return
+		}
+		lo = m.End
+		m.Start, m.End = next, last
+		attempt = span{next, last}
+	} else if next >= m.End {
+		hi = next
+	}
+	start, end := e.previewRange(m)
+	start, end = max(lo, start), min(hi, end)
+	if e.player.OutputTime(start) >= e.player.OutputTime(end) {
+		return
+	}
+	if e.readOnly {
+		if attempt != e.secondAttempt {
+			e.currentRow = e.playbackRow(m.Start)
+			e.reveal = true
+		}
+		if m.Speaker >= 0 && e.from == e.to && e.window.start == e.window.end {
+			e.selectedTrack = m.Speaker
+		}
+		e.reviewIndex = i
+	}
+	e.secondAttempt = attempt
+	e.notice = ""
+	e.previewing = &e.markers[i]
+	e.previewEnd = end
+	e.player.Pause()
+	e.player.Seek(start)
+	e.player.PlayUntil(end)
+}
+
+func (e *editor) previewIcon(i int, second bool) (string, string) {
+	if e.previewing != &e.markers[i] || second != (e.secondAttempt.end > 0) {
 		return "play", "Play this passage in context"
 	}
 	if e.player.Playing() {

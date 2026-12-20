@@ -1,4 +1,8 @@
-# Proposed goal: prepare a podcast for review from local recordings
+# Goal: prepare a podcast for review from local recordings
+
+Completed 20 December 2026. [Open the prepared review and check the results](../research/prepared-review.md).
+The word timing targets did not hold on replication. The editorial
+targets still need listener judgements.
 
 Give a producer one workflow: open one recording per presenter, check sync,
 mark the programme boundaries, audition likely distractions and reopen the

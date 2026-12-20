@@ -24,6 +24,8 @@ type Marker struct {
 	Kind           string
 	Speaker        int
 	StartMS, EndMS int64
+	RepeatStartMS  int64 `json:",omitempty"`
+	RepeatEndMS    int64 `json:",omitempty"`
 }
 
 // Episode contains no audio. File names refer to the original processed tracks.

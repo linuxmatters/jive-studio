@@ -3,11 +3,18 @@ package main
 import (
 	"image"
 	"image/color"
+	"slices"
 
 	"github.com/guigui-gui/guigui"
 	bw "github.com/guigui-gui/guigui/basicwidget"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
+)
+
+var (
+	syncColour  = rgb(0x79caff)
+	startColour = rgb(0x89eaa9)
+	endColour   = rgb(0xff8fa3)
 )
 
 // A vertical strip covers one row, up to the start of the next turn.
@@ -19,6 +26,8 @@ type waveform struct {
 	start, end, now int
 	rect            image.Rectangle
 	hover           int // Pixel along the time axis, or -1 outside the waveform.
+	hotCue          int // Microphone under the pointer, or -1 away from a handle.
+	gripRadius      int
 }
 
 func (w *waveform) WriteStateKey(_ *guigui.Context, k *guigui.StateKeyWriter) {
@@ -27,7 +36,10 @@ func (w *waveform) WriteStateKey(_ *guigui.Context, k *guigui.StateKeyWriter) {
 	k.WriteInt(w.end)
 	k.WriteInt(w.now)
 	k.WriteInt(w.generation)
+	k.WriteInt(w.selectedTrack)
+	k.WriteBool(w.cueDrag)
 	k.WriteInt(w.reviewIndex)
+	k.WriteInt(w.secondAttempt.start)
 	k.WriteInt(w.from)
 	k.WriteInt(w.to)
 	k.WriteInt(w.window.start)
@@ -42,53 +54,128 @@ func (w *waveform) framePlayhead() {
 		w.start, w.end = 0, w.length
 		return
 	}
-	centre, width := w.now, 12*playbackRate
+	centre, width := w.player.OutputTime(w.now), 12*playbackRate
 	if w.reviewIndex >= 0 {
-		m := w.markers[w.reviewIndex]
-		centre = (m.Start + m.End) / 2
-		width = max(width, m.End-m.Start+6*playbackRate)
-	} else if w.now >= w.start && w.now <= w.end && w.end > 0 {
+		m := w.displayedMarker(w.reviewIndex)
+		duration := w.duration(m.edit)
+		centre = w.player.OutputTime(m.Start) + duration/2
+		width = max(width, duration+6*playbackRate)
+		if w.session != nil && m.title == "Sync" && w.previewing == nil && w.now == m.Start {
+			// Show the onset closely when paused, the whole count for playback.
+			centre, width = w.player.OutputTime(m.Start), 2*playbackRate
+		}
+	} else if w.now >= w.start && w.now <= w.end && w.end > 0 && w.end <= w.length {
 		return
 	}
-	w.start = max(0, min(centre-width/2, w.length-width))
-	w.end = min(w.length, w.start+width)
+	start := max(0, min(centre-width/2, w.player.OutputTime(w.length)-width))
+	w.start = w.player.SourceTime(start)
+	w.end = w.player.SourceTime(start + width)
 }
 
 func (w *waveform) extent() (int, int) {
 	return w.player.OutputTime(w.start), w.player.OutputTime(w.end)
 }
 
-func (w *waveform) Layout(_ *guigui.Context, b *guigui.WidgetBounds, _ *guigui.ChildLayouter) {
+func (w *waveform) Layout(c *guigui.Context, b *guigui.WidgetBounds, _ *guigui.ChildLayouter) {
 	w.rect = b.Bounds()
+	w.gripRadius = bw.UnitSize(c) / 4
+}
+
+// Use time first, then the microphone axis, in both layouts.
+func (w *waveform) axes(p image.Point) image.Point {
+	if w.vertical {
+		p.X, p.Y = p.Y, p.X
+	}
+	return p
 }
 
 func (w *waveform) sample(cursor image.Point) (int, int) {
-	p := cursor.Sub(w.rect.Min)
-	size := w.rect.Size()
-	if w.vertical {
-		p.X, p.Y = p.Y, p.X
-		size.X, size.Y = size.Y, size.X
-	}
+	p, size := w.axes(cursor.Sub(w.rect.Min)), w.axes(w.rect.Size())
 	start, end := w.extent()
 	offset := max(0, min(p.X, size.X-1))
-	out := start + (end-start)*offset/max(1, size.X-1)
-	return w.player.SourceTime(out), 3 * p.Y / max(1, size.Y)
+	out := start + ((end-start)*offset+(size.X-1)/2)/max(1, size.X-1)
+	tracks := len(w.player.tracks)
+	// Invert the rounded-down lane boundaries used by Draw.
+	track := ((p.Y+1)*tracks - 1) / max(1, size.Y)
+	return w.player.SourceTime(out), min(tracks-1, max(0, track))
+}
+
+func (w *waveform) position(sample int) int {
+	start, end := w.extent()
+	size := w.axes(w.rect.Size()).X
+	return ((w.player.OutputTime(sample)-start)*(size-1) + (end-start)/2) / max(1, end-start)
+}
+
+func (w *waveform) cuePoint(track int) (image.Point, bool) {
+	at := w.cueSample(track)
+	if w.cueDrag && track == w.selectedTrack {
+		at = w.now
+	}
+	if at < w.start || at > w.end || w.vertical && at == w.end && w.end < w.length {
+		return image.Point{}, false
+	}
+	span := w.axes(w.rect.Size()).Y
+	y := (2*track + 1) * span / (2 * len(w.player.tracks))
+	return image.Pt(w.position(at), y), true
+}
+
+func (w *waveform) hitCue(cursor image.Point, track int) (image.Point, bool) {
+	p, ok := w.cuePoint(track)
+	centre := w.rect.Min.Add(w.axes(p))
+	r := w.gripRadius * 3 / 2
+	return centre, ok && cursor.Sub(centre).In(image.Rect(-r, -r, r+1, r+1))
+}
+
+func (w *waveform) CursorShape(_ *guigui.Context, b *guigui.WidgetBounds) (ebiten.CursorShapeType, bool) {
+	if !b.IsHitAtCursor() || w.hotCue < 0 && !w.cueDrag {
+		return ebiten.CursorShapeDefault, false
+	}
+	if w.vertical {
+		return ebiten.CursorShapeNSResize, true
+	}
+	return ebiten.CursorShapeEWResize, true
 }
 
 func (w *waveform) Tick(_ *guigui.Context, b *guigui.WidgetBounds) error {
-	hover := -1
+	hover, hot := -1, -1
 	if b.IsHitAtCursor() {
-		p := image.Pt(ebiten.CursorPosition()).Sub(w.rect.Min)
-		hover = p.X
-		if w.vertical {
-			hover = p.Y
+		cursor := image.Pt(ebiten.CursorPosition())
+		hover = w.axes(cursor.Sub(w.rect.Min)).X
+		_, track := w.sample(cursor)
+		if _, hit := w.hitCue(cursor, track); hit && !w.cueDrag {
+			hot = track
+		}
+		if _, dy := ebiten.Wheel(); !w.vertical && dy != 0 && w.session != nil && !ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft) {
+			at := w.player.SourceTime(w.player.OutputTime(w.player.Position()) - int(dy*3*playbackRate))
+			w.selectTime(at, at, track)
 		}
 	}
-	if hover != w.hover {
-		w.hover = hover
+	if hover != w.hover || hot != w.hotCue {
+		w.hover, w.hotCue = hover, hot
 		guigui.RequestRedraw(w)
 	}
 	return nil
+}
+
+// A cached peak covers about 10 ms. At close range measure the actual
+// samples under the bar so a short clap does not start a block early.
+func (w *waveform) peak(track, from, to int) float32 {
+	if to-from < peakBlock {
+		peak := 0
+		for out := from; out < to; out++ {
+			src, speakers := w.player.sourceAt(out)
+			if slices.Contains(speakers, track) {
+				s := int(w.player.tracks[track][src])
+				peak = max(peak, s, -s)
+			}
+		}
+		return float32(peak) / 32768
+	}
+	peak := float32(0)
+	for _, a := range w.player.peaks[track][from/peakBlock : (to+peakBlock-1)/peakBlock] {
+		peak = max(peak, a)
+	}
+	return peak
 }
 
 func (w *waveform) Draw(c *guigui.Context, b *guigui.WidgetBounds, dst *ebiten.Image) {
@@ -107,7 +194,9 @@ func (w *waveform) Draw(c *guigui.Context, b *guigui.WidgetBounds, dst *ebiten.I
 	if start >= end {
 		return
 	}
-	pos := func(sample int) int { return (w.player.OutputTime(sample) - start) * (size - 1) / (end - start) }
+	pos := w.position
+	tracks := len(w.player.tracks)
+	lane := func(i int) int { return i * span / tracks }
 	u := bw.UnitSize(c)
 	if a, row, _, _ := w.selectedAudio(); row >= 0 {
 		x, z := max(0, pos(a.Start)), min(size, pos(a.End))
@@ -116,14 +205,16 @@ func (w *waveform) Draw(c *guigui.Context, b *guigui.WidgetBounds, dst *ebiten.I
 		}
 	}
 	if w.readOnly {
-		for i, m := range w.markers {
-			if m.End <= start || m.Start >= end {
+		for i := range w.markers {
+			m := w.displayedMarker(i)
+			if m.End <= w.start || m.Start >= w.end || m.applied || w.session != nil && m.title == "Sync" {
 				continue
 			}
 			x, z := max(0, pos(m.Start)), min(size, pos(m.End))
 			y, h := 0, span
 			if m.Speaker >= 0 {
-				y, h = m.Speaker*span/3, span/3
+				y = lane(m.Speaker)
+				h = lane(m.Speaker+1) - y
 			}
 			tint := color.NRGBA{amber.R, amber.G, amber.B, 36}
 			if i == w.reviewIndex {
@@ -134,27 +225,83 @@ func (w *waveform) Draw(c *guigui.Context, b *guigui.WidgetBounds, dst *ebiten.I
 		}
 	}
 	step := max(2, u/12)
-	for i, peaks := range w.player.peaks {
-		middle := (2*i + 1) * span / 6
+	for i := range w.player.peaks {
+		height := lane(i+1) - lane(i)
+		middle := lane(i) + height/2
 		fill(0, middle, size, 1, line)
 		for x := 0; x < size; x += step {
-			from := (start + x*(end-start)/size) / peakBlock
-			to := (start + min(size, x+step)*(end-start)/size + peakBlock - 1) / peakBlock
-			peak := float32(0)
-			for _, a := range peaks[from:to] {
-				peak = max(peak, a)
-			}
+			from := start + x*(end-start)/size
+			to := start + min(size, x+step)*(end-start)/size
+			peak := w.peak(i, from, to)
 			if peak < 0.003 {
 				continue
 			}
-			h := max(1, min(span/6-1, int(peak*float32(span)/3)))
+			h := max(1, min(height/2-1, int(peak*float32(height))))
 			fill(x, middle-h, step-1, h*2, voices[i])
 		}
 	}
-	if w.hover >= 0 {
+	tab := u / 3
+	if w.session != nil && w.session.Synced() {
+		lo, hi := w.programme()
+		shade := color.NRGBA{paper.R, paper.G, paper.B, 150}
+		if lo > w.start {
+			fill(0, 0, min(size, pos(lo)), span, shade)
+		}
+		if hi < w.end {
+			x := max(0, pos(hi))
+			fill(x, 0, size-x, span, shade)
+		}
+		if w.session.StartMS != nil && lo >= w.start && lo <= w.end {
+			x := pos(lo)
+			fill(x, 0, step, span, startColour)
+			fill(x, 0, tab, 2*step, startColour)
+			fill(x, span-2*step, tab, 2*step, startColour)
+		}
+		if w.session.EndMS != nil && hi >= w.start && hi <= w.end {
+			x := pos(hi) + 1
+			fill(x-step, 0, step, span, endColour)
+			fill(x-tab, 0, tab, 2*step, endColour)
+			fill(x-tab, span-2*step, tab, 2*step, endColour)
+		}
+	}
+	if i := w.selectedTrack; w.session != nil && i >= 0 {
+		clr := voices[i]
+		height := lane(i+1) - lane(i)
+		fill(0, lane(i), size, height, color.NRGBA{clr.R, clr.G, clr.B, 34})
+		if w.vertical {
+			fill(0, lane(i), size, step, clr)
+		} else {
+			fill(0, lane(i), step, height, clr)
+		}
+	}
+	if w.hover >= 0 && w.hotCue < 0 && !w.cueDrag {
 		fill(w.hover, 0, 1, span, color.NRGBA{ink.R, ink.G, ink.B, 96})
 	}
-	if now := w.player.OutputTime(w.now); now >= start && (now < end || w.now == w.length && w.end == w.length) {
+	if now := w.player.OutputTime(w.now); !w.cueDrag && now >= start && (now < end || now == end && (!w.vertical || w.end == w.length)) {
 		fill(min(pos(w.now), size-2), 0, 2, span, ink)
+	}
+	if w.session != nil {
+		for i := range tracks {
+			p, ok := w.cuePoint(i)
+			if !ok {
+				continue
+			}
+			// Break the line between microphones. Leave the blue grips
+			// above the shared playhead even when all points coincide.
+			x, y := p.X, p.Y
+			h := (lane(i+1) - lane(i)) / 3
+			fill(x, y-h, step, 2*h, syncColour)
+			r, edge := min(w.gripRadius, h), paper
+			if i == w.hotCue || w.cueDrag && i == w.selectedTrack {
+				edge = ink
+			}
+			fill(x-r-step, y-r-step, 2*(r+step)+1, 2*(r+step)+1, edge)
+			fill(x-r, y-r, 2*r+1, 2*r+1, syncColour)
+			for _, dx := range []int{-step, step} {
+				for _, dy := range []int{-step, 0, step} {
+					fill(x+dx, y+dy, max(1, step/2), max(1, step/2), paper)
+				}
+			}
+		}
 	}
 }

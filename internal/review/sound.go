@@ -35,7 +35,8 @@ next:
 	return cue
 }
 
-func analyse(ctx context.Context, path string, words []transcription.Word, cueMS int64) (Sound, error) {
+// Analyse measures the source on its own clock, before adding a sync delay.
+func Analyse(ctx context.Context, path string, words []transcription.Word, cueMS int64) (Sound, error) {
 	cmd := exec.CommandContext(ctx, "ffmpeg", "-nostdin", "-v", "error", "-protocol_whitelist", "file",
 		"-i", path, "-ac", "1", "-ar", "44100", "-f", "s16le", "pipe:1")
 	pipe, err := cmd.StdoutPipe()
@@ -86,6 +87,8 @@ func analyse(ctx context.Context, path string, words []transcription.Word, cueMS
 	return sound, nil
 }
 
+const cueBlocks = 20 // 200 ms of sustained sound
+
 func cueOnset(words []transcription.Word, cueMS int64, levels []float64) int64 {
 	if cueMS == 0 {
 		return 0
@@ -108,8 +111,8 @@ func cueOnset(words []transcription.Word, cueMS int64, levels []float64) int64 {
 	// Look for a single rise from quiet into sustained sound. The transcript
 	// can place the end inside the first syllable, so do not clip to that end.
 	var onset int64
-	for i := max(5, start/10-25); i <= min(int64(len(levels))-20, start/10+25); i++ {
-		after := levels[i : i+20]
+	for i := max(5, start/10-25); i <= min(int64(len(levels))-cueBlocks, start/10+25); i++ {
+		after := levels[i : i+cueBlocks]
 		if slices.Max(levels[i-5:i]) < -60 && slices.Min(after) >= -60 && slices.Max(after) >= -23 {
 			if onset != 0 {
 				return 0
@@ -118,4 +121,21 @@ func cueOnset(words []transcription.Word, cueMS int64, levels []float64) int64 {
 		}
 	}
 	return onset
+}
+
+// The /f/ in "four" varies in length and level. Align the first
+// sustained rise into the vowel rather than the start of the hiss.
+func spokenCue(words []transcription.Word, cueMS int64, levels []float64) int64 {
+	onset := cueOnset(words, cueMS, levels)
+	if onset == 0 {
+		return 0
+	}
+	blocks := levels[onset/10 : onset/10+cueBlocks]
+	threshold := slices.Max(blocks) - 12
+	for i := range len(blocks) - 1 {
+		if min(blocks[i], blocks[i+1]) >= threshold {
+			return onset + int64(i)*10
+		}
+	}
+	return 0
 }

@@ -36,7 +36,7 @@ func run(ctx context.Context, args []string, limit time.Duration) error {
 		}
 		return nil
 	}
-	const usage = "usage: transcribe fetch | [-limit 6m] MODEL|review OUTPUT TRACK [TRACK ...] | windows nano|cohere OUTPUT | score CPU_FULL OUTPUT"
+	const usage = "usage: transcribe fetch | [-limit 6m] MODEL|review|prepare OUTPUT TRACK [TRACK ...] | windows nano|cohere OUTPUT | score CPU_FULL OUTPUT"
 	if len(args) < 3 || limit < 0 {
 		return fmt.Errorf("%s", usage)
 	}
@@ -57,15 +57,19 @@ func run(ctx context.Context, args []string, limit time.Duration) error {
 	if id == "review" {
 		return compare(dir, paths)
 	}
+	indexed := id == "prepare"
+	if indexed {
+		id = "cohere"
+	}
 	for _, m := range transcription.Models {
 		if m.ID == id {
-			return prepare(ctx, m, dir, paths, limit)
+			return prepare(ctx, m, dir, paths, limit, indexed)
 		}
 	}
 	return fmt.Errorf("unknown model %q", id)
 }
 
-func prepare(ctx context.Context, model transcription.Model, dir string, paths []string, limit time.Duration) error {
+func prepare(ctx context.Context, model transcription.Model, dir string, paths []string, limit time.Duration, indexed bool) error {
 	const threads = 8
 	start := time.Now()
 	if err := os.MkdirAll(dir, 0o700); err != nil {
@@ -76,9 +80,13 @@ func prepare(ctx context.Context, model transcription.Model, dir string, paths [
 		return err
 	}
 	defer engine.Close()
-	fmt.Printf("%s backend=%s threads=%d load=%s\n", model.ID, engine.Backend, threads, engine.LoadTime)
+	log := os.Stdout
+	if indexed {
+		log = os.Stderr
+	}
+	fmt.Fprintf(log, "%s backend=%s threads=%d load=%s\n", model.ID, engine.Backend, threads, engine.LoadTime)
 	var input, inference time.Duration
-	for _, path := range paths {
+	for i, path := range paths {
 		t, elapsed, err := engine.Transcribe(ctx, path, limit)
 		if err != nil {
 			return err
@@ -87,28 +95,35 @@ func prepare(ctx context.Context, model transcription.Model, dir string, paths [
 		if err != nil {
 			return err
 		}
-		if err := os.WriteFile(filepath.Join(dir, t.Track+"."+model.ID+".json"), data, 0o600); err != nil {
+		name := t.Track + "." + model.ID + ".json"
+		if indexed {
+			name = fmt.Sprintf("%d.json", i)
+		}
+		if err := os.WriteFile(filepath.Join(dir, name), data, 0o600); err != nil {
 			return err
+		}
+		if indexed {
+			fmt.Println(i)
 		}
 		input += time.Duration(t.DurationMS) * time.Millisecond
 		inference += elapsed
-		fmt.Printf("%s words=%d inference=%s\n", t.Track, len(t.Words), elapsed)
+		fmt.Fprintf(log, "%s words=%d inference=%s\n", t.Track, len(t.Words), elapsed)
 	}
-	fmt.Printf("input=%s inference=%s total=%s\n", input, inference, time.Since(start))
-	reportDevice()
+	fmt.Fprintf(log, "input=%s inference=%s total=%s\n", input, inference, time.Since(start))
+	reportDevice(log)
 	return nil
 }
 
 // On Linux, report the process high-water mark and actual GPU work before
 // closing the device. A Vulkan loader alone is not evidence of acceleration.
-func reportDevice() {
+func reportDevice(log *os.File) {
 	files, _ := filepath.Glob("/proc/self/fdinfo/*")
 	for _, path := range append(files, "/proc/self/status") {
 		data, _ := os.ReadFile(path)
 		for line := range strings.SplitSeq(string(data), "\n") {
 			if strings.HasPrefix(line, "VmHWM:") || strings.HasPrefix(line, "drm-engine-") ||
 				strings.HasPrefix(line, "drm-pdev:") || strings.HasPrefix(line, "drm-driver:") {
-				fmt.Println(line)
+				fmt.Fprintln(log, line)
 			}
 		}
 	}

@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-var names = [3]string{"Bea", "Kit", "Tom"}
+var names = []string{"Bea", "Kit", "Tom"}
 
 type turn struct {
 	Speaker int

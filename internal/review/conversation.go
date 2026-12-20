@@ -8,12 +8,18 @@ func conversation(tracks []Track) []Marker {
 	}
 	// Skip the shared count-in and stop where the shortest recording ends.
 	cue := tracks[0].Sound.SyncMS + tracks[0].OffsetMS
-	start := cue + 1000
-	end := tracks[0].OffsetMS + int64(len(tracks[0].Sound.Levels))*10
 	for _, track := range tracks {
 		if track.Sound.SyncMS == 0 || track.Sound.SyncMS+track.OffsetMS != cue {
 			return nil
 		}
+	}
+	return sharedMarkers(tracks, cue+1000)
+}
+
+func sharedMarkers(tracks []Track, start int64) []Marker {
+	end := tracks[0].OffsetMS + int64(len(tracks[0].Sound.Levels))*10
+	for _, track := range tracks {
+		start = max(start, track.OffsetMS)
 		end = min(end, track.OffsetMS+int64(len(track.Sound.Levels))*10)
 	}
 	if end <= start {

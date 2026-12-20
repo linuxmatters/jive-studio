@@ -17,6 +17,15 @@ prepare-review:
 review:
     go -C experiments/guigui run . -review ../../renders/episode-98-review/episode.json
 
+# Drop presenter recordings into the window or supply them as arguments
+[positional-arguments]
+studio *tracks:
+    go -C experiments/guigui run . -studio -- "$@"
+
+# Open the prepared episode 98 session with editable sync and programme points
+episode:
+    just studio testdata/LMP-98-*-LUFS-16-processed.flac
+
 # Compare the three local models on the processed episode 98 tracks
 transcription-trial:
     bash experiments/transcription/trial.sh

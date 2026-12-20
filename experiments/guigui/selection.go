@@ -58,6 +58,7 @@ func (e *editor) protectedSelection() bool {
 }
 
 func (e *editor) seek(pos, row, caret int) {
+	e.notice = ""
 	e.player.Pause()
 	e.player.Seek(pos)
 	e.endPreview()
@@ -65,6 +66,8 @@ func (e *editor) seek(pos, row, caret int) {
 	e.typing = false
 	e.window = span{}
 	e.currentRow = row
+	e.selectedTrack = e.turns[row].Speaker
+	e.wordEnd = 0
 	e.from, e.to = caret, caret
 	e.resetText = true
 }
@@ -73,6 +76,8 @@ func (e *editor) seek(pos, row, caret int) {
 // native selection only when it would not include unrelated speech.
 func (e *editor) selectTime(start, end, track int) {
 	e.seek(start, e.playbackRow(start), e.caretAt(start, track))
+	// The nearest word can belong to a different mic, especially in silence.
+	e.selectedTrack = track
 	e.window = span{start, end}
 	e.reveal = true
 	if start == end {
@@ -105,6 +110,26 @@ func (e *editor) selectTime(start, end, track int) {
 	if first >= 0 && !disjoint {
 		e.to = last
 	}
+}
+
+// A caret keeps the whole clicked word. A waveform click keeps its exact
+// sample, even at zero or in the middle of a word.
+func (e *editor) markSample(end bool) int {
+	if a, row, _, _ := e.selectedAudio(); row >= 0 {
+		if end {
+			return a.End
+		}
+		return a.Start
+	}
+	if e.wordEnd > 0 {
+		if end {
+			return e.wordEnd
+		}
+		// Seeking into a cut skips to its end. The clicked word still
+		// identifies the original source position.
+		return e.caretWord().Start
+	}
+	return e.player.Position()
 }
 
 func (e *editor) caretAt(pos, track int) int {
@@ -213,6 +238,9 @@ func (e *editor) atRisk(a edit) string {
 				continue
 			}
 			selected := s.end > e.from && s.start < e.to && s.start != s.end
+			if e.session != nil && (e.window.end > e.window.start || selected) {
+				continue // A deliberate time range or explicitly selected speech.
+			}
 			if e.window.end > e.window.start || selected {
 				if a.Speaker >= 0 || !e.overlapping(i, word{Start: max(a.Start, w.Start), End: min(a.End, w.End)}) {
 					continue
@@ -232,14 +260,26 @@ func (e *editor) atRisk(a edit) string {
 		return affected[0] + " and " + affected[1]
 	case 3:
 		return "all three voices"
-	default:
+	case 0:
 		return ""
+	default:
+		return "other voices"
 	}
 }
 
 func (e *editor) cutAudio(explicit bool) {
 	a, row, ok, _ := e.selectedAudio()
-	if !ok || (!explicit && e.atRisk(a) != "") {
+	if !ok {
+		return
+	}
+	if !explicit && e.atRisk(a) != "" {
+		if e.session != nil {
+			e.notice = "Other speech overlaps. Use Cut all voices to confirm."
+		}
+		return
+	}
+	if e.session != nil {
+		e.changePassage(a, false)
 		return
 	}
 	a.Speaker = -1

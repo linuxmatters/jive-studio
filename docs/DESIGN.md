@@ -34,7 +34,8 @@ and using a separate correction field got in the way of editing.
 
 Use one editable Guigui document. Keep names, times and audio actions in
 the margins, outside the editable text. Mouse and keyboard selections can
-cross speaker turns. Typing, Backspace and Delete change only the text.
+cross speaker turns. In the synthetic example, typing, Backspace and
+Delete change only the text.
 Keep Space for typing and use Ctrl+Enter or Command+Enter for playback.
 
 Keep word times in source samples. Map the changing text back to these
@@ -79,8 +80,8 @@ start of each audible turn. It skips muted and cut contributions.
 
 Keep copy, but do not accept pasted text. Allow corrections within
 an existing utterance, including missing words and changes to word breaks.
-Do not let typing create a new turn in a pause. Backspace and Delete
-correct text only, even during an overlap.
+Do not let typing create a new turn in a pause. In this text correction
+experiment, Backspace and Delete correct text only, even during an overlap.
 
 Start with an audible two-way interruption and a staggered three-way
 exchange. Mark only the words that coincide with another audible voice.
@@ -179,6 +180,29 @@ simultaneous words and sound on separate microphones before marking
 an overlap. A candidate identifies where to listen, not whom to mute.
 This trial does not require other programmes to use a count-in.
 
+Run `just episode` to try the [prepared review](research/prepared-review.md)
+on the same recordings. Run `just studio` to drop in another set.
+Keep the transcript, sound measurements and producer's choices separate.
+Save each change to sync, Start, End or cuts without changing the transcript.
+Build the mix, waveform and markers from the same offsets each time.
+For a possible restart, store both ranges. Let the producer play either
+attempt with context, without selecting the intervening speech.
+
+### Cut a passage in a prepared episode
+
+The prepared transcript does not accept typing. Delete acts on a selection,
+not a caret. Use the earliest start and latest end of the selected words,
+including intervening silence. If unselected speech overlaps that range,
+require **Cut all voices**. A waveform selection already includes every
+microphone. Neither gesture means mute the highlighted microphone.
+
+Save each cut separately in milliseconds relative to sync. Derive playback,
+waveforms, seeking and preview from the same retained intervals. Keep the
+transcript on the source clock and cross out the removed words. Restore
+one passage by removing its cut, not by rolling back subsequent changes.
+The [first checks](research/prepared-review.md#passage-checks) verify the
+samples at a join. They do not establish how natural it sounds.
+
 ### Proposed first proof of concept: edit a real conversation
 
 Keep the synthetic example for quick interaction checks. Use the current
@@ -189,7 +213,8 @@ the edits sound right, not whether we can draw the controls.
 Start with the three complete Jive Vocals outputs for episode 98 so the
 count-in is available. These are the only audio inputs for the trial.
 Use [manual sync points and programme boundaries](#sync-points-and-programme-boundaries).
-Do not automate alignment or programme boundaries in the proof of concept.
+Keep the checked count-in suggestion where available. Leave the choice
+of programme boundaries to the producer.
 Use the boundaries to isolate five to ten minutes for the editing trial.
 Keep the source recordings and edit decisions separate. Use the same
 decisions for preview and FLAC export. Reopen the edit without repeating
@@ -254,6 +279,13 @@ only 20 ms each. Keep the original times for now. Use disagreements to
 find passages to check. Neither a second estimate nor agreement between
 models proves a cut is safe.
 
+The [independent timing benchmark](research/prepared-benchmark.md)
+scored both edges even for a misspelt word. Nano led on the first
+comparison and 2B on the replication. The [second passes](research/prepared-variants.md)
+did not improve both edges consistently. Keep the full 2B pass for
+this experiment. Do not suppress a quieter duplicate automatically.
+The same rule also removed a genuine contribution during overlap.
+
 ### What belongs in the transcript
 
 Show one transcript regardless of the model. Preserve what was said
@@ -268,6 +300,10 @@ Preserve the recogniser's word times as evidence, not as permission to
 cut. Even a pair of valid times can span a long quiet interval. If
 alignment fails, keep the words with unknown times. Do not estimate an
 end from the next word or replace a missing time with zero.
+
+The [event comparison](research/prepared-events.md) recovered more
+labelled sounds at the cost of many more prompts. Keep untyped sounds
+out of the review queue until we can show which ones need attention.
 
 Keep sound markers separate from editable words. A laugh can overlap a
 word and a cough can overlap a different presenter. A detector can suggest
@@ -285,7 +321,11 @@ the pause if there is doubt.
 start of the selected word on that presenter's track. On the waveform,
 use the exact point on the chosen track, even without a transcript.
 Show the same mark in both views so the editor can refine a word time
-by ear or mark a clap that has no text. Moving the mark replaces it.
+by ear or mark a clap that has no text. Highlight the selected microphone.
+Drag its blue handle to replace just that point. Show two seconds around
+Sync in the paused horizontal view. For new spoken cues, try the
+[rise into the vowel](research/sync-refinement.md). Never recalculate
+saved points on opening.
 
 Store each point as a position in the source audio, independent of the
 word's spelling. Subtract that track's sync time from each source time to
@@ -293,9 +333,18 @@ place it on the shared clock. The three instances of "four" now coincide
 at zero. Earlier audio has negative times and remains available for review.
 Word corrections and later cuts must not move a sync point.
 
+The [desktop experiment](research/prepared-review.md#what-studio-saves)
+displays time from the earliest recording rather than showing negative
+times. Add the latest source cue to the shared clock for display.
+Remember that origin if a cue is cleared. When sync changes, move the
+displayed programme boundaries by the change in origin. Correcting one
+microphone must not move the programme on the other microphones.
+
 **Set start** and **Set end** act on the whole conversation. From text,
-use the beginning of the first word to keep or the end of the last word
-to keep. From a waveform, use the playhead, even in silence. Leave an
+allow up to 100 ms before the first word or 200 ms after the last.
+Stop at a timed word, a missing measurement or a 10 ms block at or above
+-50 dBFS on any microphone. From a waveform, use the playhead or selection
+edge without adding time, even in silence. Leave an
 unset boundary at the corresponding edge of the recordings. Let the editor
 move or clear either boundary without changing the other.
 

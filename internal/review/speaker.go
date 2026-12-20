@@ -11,9 +11,18 @@ type heardWord struct {
 	comma, stop      bool
 }
 
-func speakerMarkers(tracks []Track) []Marker {
+// SpeakerMarkers finds review candidates on each microphone independently.
+func SpeakerMarkers(tracks []Track) []Marker {
+	return detectSpeakers(tracks, false, false)
+}
+
+func detectSpeakers(tracks []Track, adaptive, broad bool) []Marker {
 	var markers []Marker
 	for speaker, track := range tracks {
+		threshold := -30.0
+		if adaptive {
+			threshold = eventThreshold(track.Sound.Levels)
+		}
 		// Keep unsupported words in place so a missing time cannot join two runs.
 		words := make([]heardWord, len(track.Words))
 		for i, w := range track.Words {
@@ -26,7 +35,7 @@ func speakerMarkers(tracks []Track) []Marker {
 			}
 			var loud int64
 			for _, level := range track.Sound.Levels[start/10 : end/10] {
-				if level >= -30 {
+				if level >= threshold {
 					loud += 10
 				}
 			}
@@ -40,25 +49,30 @@ func speakerMarkers(tracks []Track) []Marker {
 		}
 		for i := 0; i < len(words); i++ {
 			w := words[i]
-			kind, length := "", 1
+			kind, length, repeat := "", 1, 0
 			switch w.key {
 			case "", "yeah", "yes", "yep", "no", "okay", "mm-hmm", "uh-huh":
 				continue
 			case "um", "uh", "er", "erm":
-				if w.loud >= 400 && w.loud*3 >= 2*(w.end-w.start) {
+				if broad || w.loud >= 400 && w.loud*3 >= 2*(w.end-w.start) {
 					kind = "Hesitation"
 				}
 			default:
-				kind, length = repeatedPhrase(words[i:])
+				kind, length, repeat = repeatedPhrase(words[i:], broad)
 			}
 			if kind == "" {
 				continue
 			}
 			// Select the first occurrence, not the intervening speech or the repeat.
-			markers = append(markers, Marker{
+			marker := Marker{
 				Kind: kind, Speaker: speaker,
 				StartMS: w.start + track.OffsetMS, EndMS: words[i+length-1].end + track.OffsetMS,
-			})
+			}
+			if kind == "Restart" {
+				marker.RepeatStartMS = words[i+repeat].start + track.OffsetMS
+				marker.RepeatEndMS = words[i+repeat+length-1].end + track.OffsetMS
+			}
+			markers = append(markers, marker)
 			i += length - 1
 			if kind == "Repetition" {
 				i += length
@@ -68,9 +82,9 @@ func speakerMarkers(tracks []Track) []Marker {
 	return markers
 }
 
-func repeatedPhrase(words []heardWord) (string, int) {
+func repeatedPhrase(words []heardWord, broad bool) (kind string, length, repeat int) {
 	if words[0].stop {
-		return "", 0
+		return "", 0, 0
 	}
 	for j := 1; j < len(words); j++ {
 		if words[j].start-words[0].start > 30000 {
@@ -88,14 +102,14 @@ func repeatedPhrase(words []heardWord) (string, int) {
 			}
 			n++
 		}
-		if n >= 6 && gap >= 1000 {
-			return "Restart", n
+		if (n >= 6 || broad && n >= 3) && gap >= 1000 {
+			return "Restart", n, j
 		}
 		if n == j && n <= 3 && gap >= 0 && gap <= 450 {
-			if n > 1 || (words[0].comma && gap > 0 && words[j].end-words[0].start >= 500) {
-				return "Repetition", n
+			if broad || n > 1 || (words[0].comma && gap > 0 && words[j].end-words[0].start >= 500) {
+				return "Repetition", n, j
 			}
 		}
 	}
-	return "", 0
+	return "", 0, 0
 }
