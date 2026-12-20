@@ -192,9 +192,15 @@ attempt with context, without selecting the intervening speech.
 
 The prepared transcript does not accept typing. Delete acts on a selection,
 not a caret. Use the earliest start and latest end of the selected words,
-including intervening silence. If unselected speech overlaps that range,
+including intervening silence. If an unselected audible word overlaps that range,
 require **Cut all voices**. A waveform selection already includes every
 microphone. Neither gesture means mute the highlighted microphone.
+
+The check uses timed words, not proof that no other voice is present.
+In the [cut safety trial](research/cut-safety.md), comparing levels
+rejected a quieter copy but also missed quiet replies. Both sound
+checks exceeded the confirmation limit on episode 98. Keep them out
+of Delete. Assess missed replies separately from misplaced word edges.
 
 Save each cut separately as a half-open range of 22,050 Hz playback
 frames relative to sync. Derive playback,

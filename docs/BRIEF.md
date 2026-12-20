@@ -79,8 +79,10 @@ Let the producer hear the join and restore that passage after reopening.
 Keep the exact selection on every microphone. Do not move the cut to
 a quieter spot. The [join comparison](research/passage-joins.md) found
 that even a short search usually changed the chosen passage. A shared
-cut still removes a reply inside it. An untranscribed reply can escape
-the overlap warning.
+cut still removes a reply inside it. The overlap warning can miss a
+reply absent from the transcript. Keep the warning for timed words.
+Do not interrupt routine cuts for sound alone. The [cut safety trial](research/cut-safety.md)
+found that even a check comparing microphone levels asked too often.
 
 ## What a good edit sounds like
 
