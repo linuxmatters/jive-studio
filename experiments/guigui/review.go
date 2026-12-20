@@ -1,19 +1,17 @@
-package main
+package desktop
 
 import (
 	"cmp"
 	"context"
-	"encoding/binary"
 	"encoding/json"
 	"fmt"
-	"io"
+	"math"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
-	"strconv"
 	"strings"
 
+	"github.com/linuxmatters/jive-studio/internal/media"
 	"github.com/linuxmatters/jive-studio/internal/review"
 )
 
@@ -38,7 +36,7 @@ func loadReview(path string) (editor, error) {
 		if filepath.Base(t.File) != t.File {
 			return e, fmt.Errorf("invalid demo track %q", t.Name)
 		}
-		ep.Tracks[i].File = filepath.Join("../../testdata", t.File)
+		ep.Tracks[i].File = filepath.Join("testdata", t.File)
 		ep.Tracks[i].PaddingFrames = reviewSample(t.OffsetMS)
 	}
 	return projectReview(context.Background(), ep, nil)
@@ -130,7 +128,7 @@ func projectReview(ctx context.Context, ep review.Episode, previous *editor) (ed
 			return e, fmt.Errorf("empty %s marker at %d ms", m.Kind, m.StartMS)
 		}
 		if m.Kind == "Pause" {
-			e.turns = append(e.turns, turn{-1, []word{{"", a.Start, a.End}}})
+			e.turns = append(e.turns, turn{-1, []word{{Start: a.Start, End: a.End}}})
 		}
 		e.markers = append(e.markers, marker{edit: a, title: m.Kind})
 	}
@@ -169,47 +167,18 @@ func projectReview(ctx context.Context, ep review.Episode, previous *editor) (ed
 }
 
 func reviewAudio(ctx context.Context, t review.Track, dst []int16) (int, error) {
-	path := t.File
-	cmd := exec.CommandContext(ctx, "ffmpeg", "-nostdin", "-v", "error", "-protocol_whitelist", "file", "-i", path, "-ac", "1", "-ar", strconv.Itoa(playbackRate), "-f", "s16le", "pipe:1")
-	pipe, err := cmd.StdoutPipe()
+	pcm, err := media.Load(ctx, t.File, playbackRate)
 	if err != nil {
 		return 0, err
 	}
-	if err := cmd.Start(); err != nil {
-		return 0, err
+	delta := len(pcm) - reviewSample(t.Sound.DurationMS)
+	if len(pcm) > len(dst) || delta < -1 || delta > playbackRate/1000+1 {
+		return 0, fmt.Errorf("review does not match the length of %s", t.File)
 	}
-	// Decode directly into the padded track, not a second full-length buffer.
-	var block [32768]byte
-	used := 0
-	for {
-		n, readErr := io.ReadFull(pipe, block[:])
-		if readErr != nil && readErr != io.EOF && readErr != io.ErrUnexpectedEOF {
-			err = readErr
-			break
-		}
-		if n%2 != 0 || used+n/2 > len(dst) {
-			err = fmt.Errorf("unexpected audio length")
-			break
-		}
-		if _, err = binary.Decode(block[:n], binary.LittleEndian, dst[used:used+n/2]); err != nil {
-			break
-		}
-		used += n / 2
-		if readErr != nil {
-			break
-		}
+	for i, v := range pcm {
+		dst[i] = int16(math.Round(float64(max(-32768, min(32767, v*32768)))))
 	}
-	pipe.Close()
-	if waitErr := cmd.Wait(); err == nil {
-		err = waitErr
-	}
-	if err != nil {
-		return 0, fmt.Errorf("decode %s: %w", path, err)
-	}
-	if delta := used - reviewSample(t.Sound.DurationMS); delta < -1 || delta > playbackRate/1000+1 {
-		return 0, fmt.Errorf("review does not match the length of %s", path)
-	}
-	return used, nil
+	return len(pcm), nil
 }
 
 // Break long contributions into readable rows, without changing word positions.
@@ -217,7 +186,7 @@ func (e *editor) reviewTurns(speaker int, t review.Track) ([]turn, error) {
 	var rows []turn
 	var words []word
 	padding := t.PaddingFrames
-	for _, w := range t.Words {
+	for index, w := range t.Words {
 		if w.StartMS == nil && w.EndMS == nil {
 			e.unplaced++
 			continue
@@ -238,7 +207,7 @@ func (e *editor) reviewTurns(speaker int, t review.Track) ([]turn, error) {
 				words = nil
 			}
 		}
-		words = append(words, word{w.Text, a, b})
+		words = append(words, word{Text: w.Text, Start: a, End: b, Source: index})
 	}
 	if len(words) > 0 {
 		rows = append(rows, turn{speaker, words})

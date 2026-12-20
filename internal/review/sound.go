@@ -1,17 +1,13 @@
 package review
 
 import (
-	"bufio"
 	"context"
-	"encoding/binary"
-	"fmt"
-	"io"
 	"math"
-	"os/exec"
 	"slices"
 	"strings"
 	"unicode"
 
+	"github.com/linuxmatters/jive-studio/internal/media"
 	"github.com/linuxmatters/jive-studio/internal/transcription"
 )
 
@@ -37,52 +33,20 @@ next:
 
 // Analyse measures the source on its own clock, before adding a sync delay.
 func Analyse(ctx context.Context, path string, words []transcription.Word, cueMS int64) (Sound, error) {
-	cmd := exec.CommandContext(ctx, "ffmpeg", "-nostdin", "-v", "error", "-protocol_whitelist", "file",
-		"-i", path, "-ac", "1", "-ar", "44100", "-f", "s16le", "pipe:1")
-	pipe, err := cmd.StdoutPipe()
+	const rate = 44100
+	pcm, err := media.Load(ctx, path, rate)
 	if err != nil {
 		return Sound{}, err
 	}
-	if err := cmd.Start(); err != nil {
-		return Sound{}, err
-	}
-	var sound Sound
-	var samples int64
-	var pcm [441]int16 // 10 ms at the source sample rate
-	var block [len(pcm) * 2]byte
-	reader := bufio.NewReader(pipe)
-	for {
-		n, readErr := io.ReadFull(reader, block[:])
-		if readErr == io.EOF {
-			break
-		}
-		if readErr != nil && readErr != io.ErrUnexpectedEOF {
-			err = readErr
-			break
-		}
-		frame := pcm[:(n+1)/2]
-		if _, err = binary.Decode(block[:n], binary.LittleEndian, frame); err != nil {
-			break
-		}
+	sound := Sound{DurationMS: int64(len(pcm)) * 1000 / rate}
+	for frame := range slices.Chunk(pcm, rate/100) {
 		var energy float64
 		for _, sample := range frame {
-			v := float64(sample) / 32768
+			v := float64(sample)
 			energy += v * v
 		}
 		sound.Levels = append(sound.Levels, max(-120, 10*math.Log10(energy/float64(len(frame)))))
-		samples += int64(len(frame))
 	}
-	pipe.Close()
-	if waitErr := cmd.Wait(); err == nil {
-		err = waitErr
-	}
-	if err != nil {
-		return Sound{}, fmt.Errorf("decode %s: %w", path, err)
-	}
-	if samples == 0 {
-		return Sound{}, fmt.Errorf("no audio in %s", path)
-	}
-	sound.DurationMS = samples * 1000 / 44100
 	sound.SyncMS = cueOnset(words, cueMS, sound.Levels)
 	return sound, nil
 }

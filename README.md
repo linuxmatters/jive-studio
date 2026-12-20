@@ -4,8 +4,35 @@ Jive Studio is a transcript-based audio editor for multi-presenter podcasts.
 We want to keep the presenters in sync, preserve the original recordings
 and make it easy to place stings between sections.
 
-Start with the [current design brief](docs/BRIEF.md). The command currently
-reports its version. It does not edit audio yet.
+The desktop can edit speech and export a mono mix. See the
+[design brief](docs/BRIEF.md) for the intended workflow and the
+[episode 98 trial](docs/research/episode-export.md) for what works today.
+
+## Edit an episode
+
+In the development shell, run `just studio` and drop a saved `.jive` project
+or a set of presenter recordings into the window. You can also pass paths:
+
+```sh
+just studio recordings/fern.wav recordings/moss.flac
+just studio recordings/recordings.jive
+```
+
+New recordings need the [local transcription runtime and model](docs/research/prepared-compute.md#reproduce-the-comparison)
+on Linux x86-64. Use one FLAC or PCM WAV per presenter. Saved projects
+open without the recogniser. Neither path runs `ffmpeg` or `ffprobe`.
+
+1. Check the sync points. If there is no count-in, click the same sound
+   on each microphone and press Alt+S each time. Use Alt+I and Alt+O
+   to set Start and End, including in silence.
+2. Use Alt+Down to review suggestions and Enter to listen. Cut a passage
+   across all microphones or mute one voice. Choose **Restore** to reverse
+   one edit. Type over a word to correct the transcript without cutting audio.
+3. Press Ctrl+S to save a project beside the first recording. Studio uses
+   the episode prefix or folder name and saves further changes automatically.
+   Reopen the project, not the recordings. Keep the relative paths when moving them.
+4. Press Ctrl+E to write 24-bit FLAC and WAV beside the project. Studio
+   numbers new files to avoid replacing existing ones.
 
 ## Development
 
@@ -39,8 +66,9 @@ the version in `nix/version`. This lets Nix build the same version without
 changing the default branch.
 
 Haberdasher reads the latest release of registered projects. Jive Studio is
-not registered. The current release builds use pure Go. Revisit cross-compilation
-before adding a native dependency.
+not registered. Do not tag a desktop release yet. The release workflow
+still assumes pure Go. The desktop needs CGO, the pinned Statigo archive,
+SoXR and the Ebitengine libraries supplied by Nix.
 
 ## Research
 

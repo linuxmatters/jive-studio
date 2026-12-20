@@ -4,31 +4,37 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/linuxmatters/jive-studio/internal/media"
 )
 
 func preparedRecordings(t *testing.T) (root, a, b string) {
 	t.Helper()
 	root = t.TempDir()
-	write := func(name, data string, mode os.FileMode) string {
+	file := func(name string) string {
 		t.Helper()
 		path := filepath.Join(root, name)
 		if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(path, []byte(data), mode); err != nil {
-			t.Fatal(err)
-		}
 		return path
 	}
-	t.Setenv("PATH", root+":"+os.Getenv("PATH"))
-	write("ffmpeg", "#!/bin/sh\nhead -c 88200 /dev/zero\n", 0o700)
-	script := write("experiments/transcription/prepare.sh", `
+	script := file("experiments/transcription/prepare.sh")
+	if err := os.WriteFile(script, []byte(`
 for i in 0 1; do
-    printf '{"Track":"mic.wav","DurationMS":1000,"Words":[{"Text":"%d","StartMS":20,"EndMS":100}]}' "$i" > "$1/$i.json"
+    printf '{"Track":"mic.wav","DurationMS":1000,"Words":[{"Text":"%d","StartMS":20,"EndMS":100},{"Text":"untimed"},{"Text":"cafe","StartMS":200,"EndMS":600}]}' "$i" > "$1/$i.json"
 done
-`, 0o600)
-	a = write("a/mic.wav", "first", 0o600)
-	b = write("b/mic.wav", "other", 0o600)
+`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	a, b = file("a/mic.wav"), file("b/mic.wav")
+	for i, path := range []string{a, b} {
+		pcm := make([]int32, 44100)
+		pcm[i] = 1 << 24
+		if err := media.Encode(t.Context(), path, pcm, 44100); err != nil {
+			t.Fatal(err)
+		}
+	}
 	if _, err := OpenSession(t.Context(), root, []string{a, b}, nil); err != nil {
 		t.Fatal(err)
 	}
@@ -47,7 +53,12 @@ func TestSessionRejectsReplacedRecording(t *testing.T) {
 	if s.Tracks[0].File != a || s.Tracks[0].Words[0].Text != "0" || s.Tracks[1].Words[0].Text != "1" {
 		t.Fatal("recordings with the same basename lost their transcripts")
 	}
-	if err := os.WriteFile(a, []byte("later"), 0o600); err != nil {
+	other, err := os.ReadFile(b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// #nosec G703 -- Both files belong to this test's temporary directory.
+	if err := os.WriteFile(a, other, 0o600); err != nil {
 		t.Fatal(err)
 	}
 	if err := s.CheckRecordings(t.Context()); err == nil {

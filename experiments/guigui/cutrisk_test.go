@@ -1,6 +1,6 @@
 //go:build cutsafety
 
-package main
+package desktop
 
 import "github.com/linuxmatters/jive-studio/internal/review"
 
@@ -12,13 +12,13 @@ func (e *editor) extraRisk(a edit, relative bool) string {
 	}
 	selected := e.session.Tracks[a.Speaker]
 	for _, p := range e.player.parts {
-		for _, mic := range p.speakers {
+		for _, mic := range p.Speakers {
 			if mic == a.Speaker {
 				continue
 			}
 			track := e.session.Tracks[mic]
-			from := max(p.start, a.Start) - track.PaddingFrames
-			to := min(p.end, a.End) - track.PaddingFrames
+			from := max(p.Start, a.Start) - track.PaddingFrames
+			to := min(p.End, a.End) - track.PaddingFrames
 			run := 0
 			for i := max(0, from*100/playbackRate); i < len(track.Sound.Levels); i++ {
 				if review.Frame(int64(i)*10) < from {

@@ -1,7 +1,6 @@
-package main
+package desktop
 
 import (
-	"cmp"
 	"encoding/binary"
 	"io"
 	"math"
@@ -10,6 +9,7 @@ import (
 	"time"
 
 	"github.com/hajimehoshi/ebiten/v2/audio"
+	"github.com/linuxmatters/jive-studio/internal/render"
 	"github.com/linuxmatters/jive-studio/internal/review"
 )
 
@@ -18,9 +18,7 @@ const (
 	peakBlock    = 220
 )
 
-type edit struct {
-	Start, End, Speaker int
-}
+type edit render.Edit
 
 type playback struct {
 	mix
@@ -33,31 +31,15 @@ type playback struct {
 type mix struct {
 	tracks [][]int16
 	peak   int
-	parts  []passage
+	parts  []render.Passage
 }
 
-// A retained source interval with the same audible speakers throughout.
-type passage struct {
-	start, end, output int
-	speakers           []int
-	left, right        int // Source limits of the continuous run, including through mutes.
-}
-
-// Apply the same half-millisecond ramp to every microphone. The nearest
-// frame keeps 1/12 of its level. Never borrow samples from the cut.
-const rampFrames = 11
-
-func (p passage) gain(src int) float32 {
-	distance := min(rampFrames+1, src-p.left+1, p.right-src)
-	return float32(distance) / (rampFrames + 1)
-}
-
-func (p passage) peak(samples []int16, from, to int) float32 {
-	if from < p.left+rampFrames || to > p.right-rampFrames {
+func passagePeak(p render.Passage, samples []int16, from, to int) float32 {
+	if p.Gain(from) < 1 || p.Gain(to-1) < 1 {
 		var peak float32
 		for i := from; i < to; i++ {
 			s := int(samples[i])
-			peak = max(peak, float32(max(s, -s))*p.gain(i))
+			peak = max(peak, float32(max(s, -s))*float32(p.Gain(i)))
 		}
 		return peak / 32768
 	}
@@ -97,13 +79,13 @@ func (p *playback) Apply(edits []edit) {
 		clear(p.peaks[i])
 	}
 	for _, part := range p.parts {
-		for _, speaker := range part.speakers {
+		for _, speaker := range part.Speakers {
 			peaks := p.peaks[speaker]
-			for src, out := part.start, part.output; src < part.end; {
-				n := min(part.end-src, peakBlock-out%peakBlock)
+			for src, out := part.Start, part.Output; src < part.End; {
+				n := min(part.End-src, peakBlock-out%peakBlock)
 				// A block can span several edits.
 				block := out / peakBlock
-				peaks[block] = max(peaks[block], part.peak(p.tracks[speaker], src, src+n))
+				peaks[block] = max(peaks[block], passagePeak(part, p.tracks[speaker], src, src+n))
 				src += n
 				out += n
 			}
@@ -124,60 +106,13 @@ func (p *playback) Apply(edits []edit) {
 }
 
 func (p *playback) applyEdits(edits []edit) int {
-	type edge struct {
-		at, speaker, delta int
+	decisions := make([]render.Edit, len(edits))
+	for i, e := range edits {
+		decisions[i] = render.Edit(e)
 	}
-	n := len(p.tracks[0])
-	edges := make([]edge, 0, 2*len(edits)+1)
-	for _, e := range edits {
-		start, end := max(0, e.Start), min(n, e.End)
-		if start < end && e.Speaker >= -1 && e.Speaker < len(p.tracks) {
-			edges = append(edges, edge{start, e.Speaker, 1}, edge{end, e.Speaker, -1})
-		}
-	}
-	slices.SortFunc(edges, func(a, b edge) int { return cmp.Compare(a.at, b.at) })
-	edges = append(edges, edge{at: n})
-
-	// Count overlaps so ending one cut or mute cannot undo another.
-	// Index zero counts shared cuts. The remaining indices count mutes.
-	active := make([]int, len(p.tracks)+1)
-	p.parts = p.parts[:0]
-	start, output := 0, 0
-	for _, e := range edges {
-		if start < e.at && active[0] == 0 {
-			part := passage{start: start, end: e.at, output: output}
-			for i := range p.tracks {
-				if active[i+1] == 0 {
-					part.speakers = append(part.speakers, i)
-				}
-			}
-			p.parts = append(p.parts, part)
-			output += e.at - start
-		}
-		active[e.speaker+1] += e.delta
-		start = e.at
-	}
-	// A mute can split a ramp. Only a jump in source time starts a new
-	// run. Extend the outer edges so one-sided trims have no ramp.
-	for i := 0; i < len(p.parts); {
-		j := i + 1
-		for j < len(p.parts) && p.parts[j-1].end == p.parts[j].start {
-			j++
-		}
-		left, right := p.parts[i].start, p.parts[j-1].end
-		if i == 0 {
-			left -= rampFrames
-		}
-		if j == len(p.parts) {
-			right += rampFrames
-		}
-		for ; i < j; i++ {
-			p.parts[i].left, p.parts[i].right = left, right
-		}
-	}
-	// Even a trailing cut must map the end of playback to the source end.
-	p.parts = append(p.parts, passage{start: n, end: n, output: output})
-	return output
+	var frames int
+	p.parts, frames = render.Plan(len(p.tracks[0]), len(p.tracks), playbackRate, decisions)
+	return frames
 }
 
 // Each player reads one stereo float32 frame at a time.
@@ -187,16 +122,16 @@ func (m mix) ReadAt(dst []byte, offset int64) (int, error) {
 	for n < len(dst) {
 		pos := offset + int64(n)
 		part := m.partAt(int(pos / 8))
-		if pos < 0 || part.start == part.end {
+		if pos < 0 || part.Start == part.End {
 			return n, io.EOF
 		}
-		for src := part.start + int(pos/8) - part.output; src < part.end && n < len(dst); src++ {
+		for src := part.Start + int(pos/8) - part.Output; src < part.End && n < len(dst); src++ {
 			sum := 0
-			for _, speaker := range part.speakers {
+			for _, speaker := range part.Speakers {
 				sum += int(m.tracks[speaker][src])
 			}
 			value := float32(min(m.peak, max(-m.peak, sum))) / float32(m.peak)
-			bits := math.Float32bits(value * part.gain(src))
+			bits := math.Float32bits(value * float32(part.Gain(src)))
 			binary.LittleEndian.PutUint32(frame[:], bits)
 			binary.LittleEndian.PutUint32(frame[4:], bits)
 			n += copy(dst[n:], frame[(offset+int64(n))%8:])
@@ -206,9 +141,9 @@ func (m mix) ReadAt(dst []byte, offset int64) (int, error) {
 }
 
 func (p *playback) OutputTime(source int) int {
-	i := sort.Search(len(p.parts)-1, func(i int) bool { return p.parts[i].end >= source })
+	i := sort.Search(len(p.parts)-1, func(i int) bool { return p.parts[i].End >= source })
 	part := p.parts[i]
-	return part.output + max(0, min(source, part.end)-part.start)
+	return part.Output + max(0, min(source, part.End)-part.Start)
 }
 
 func (m *mix) SourceTime(output int) int {
@@ -218,11 +153,11 @@ func (m *mix) SourceTime(output int) int {
 
 func (m *mix) sourceAt(output int) (int, []int) {
 	part := m.partAt(output)
-	return part.start + min(max(0, output-part.output), part.end-part.start), part.speakers
+	return part.Start + min(max(0, output-part.Output), part.End-part.Start), part.Speakers
 }
 
-func (m *mix) partAt(output int) passage {
-	i := sort.Search(len(m.parts)-1, func(i int) bool { return m.parts[i+1].output > output })
+func (m *mix) partAt(output int) render.Passage {
+	i := sort.Search(len(m.parts)-1, func(i int) bool { return m.parts[i+1].Output > output })
 	return m.parts[i]
 }
 

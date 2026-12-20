@@ -1,4 +1,4 @@
-package main
+package desktop
 
 import (
 	"image"
@@ -170,13 +170,13 @@ func (w *waveform) peak(track, from, to int) float32 {
 			continue
 		}
 		part := w.player.partAt(from)
-		src := part.start + from - part.output
-		count := min(to-from, peakBlock-from%peakBlock, part.end-src)
+		src := part.Start + from - part.Output
+		count := min(to-from, peakBlock-from%peakBlock, part.End-src)
 		if count <= 0 {
 			break
 		}
-		if slices.Contains(part.speakers, track) {
-			peak = max(peak, part.peak(w.player.tracks[track], src, src+count))
+		if slices.Contains(part.Speakers, track) {
+			peak = max(peak, passagePeak(part, w.player.tracks[track], src, src+count))
 		}
 		from += count
 	}

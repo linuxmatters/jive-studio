@@ -1,4 +1,4 @@
-package main
+package desktop
 
 import (
 	"fmt"
@@ -13,10 +13,11 @@ import (
 
 type row struct {
 	guigui.DefaultWidget
-	name, stamp       bw.Text
+	name, stamp, kind bw.Text
 	cue, action, next tool
 	gap               tool
 	overlap           bool
+	hasAction         bool
 	strip             waveform
 	bounds            image.Rectangle
 	indices           []int
@@ -39,7 +40,7 @@ type transcript struct {
 func (p *transcript) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	a.AddWidget(&p.speech)
 	t := &p.speech
-	t.SetEditable(!p.readOnly)
+	t.SetEditable(!p.readOnly || p.session != nil)
 	t.SetSelectable(true)
 	t.SetMultiline(true)
 	t.SetWrapMode(bw.WrapModeNormal)
@@ -65,6 +66,7 @@ func (p *transcript) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	t.OnValueChanged(func(_ *guigui.Context, value string, _ bool) {
 		a, b := t.Selection()
 		p.correct(value, a, b)
+		p.wrapWidth = 0
 	})
 	// The application history includes both speech edits and typing.
 	t.OnHandleButtonInput(func(*guigui.Context, *guigui.WidgetBounds) guigui.HandleInputResult {
@@ -75,7 +77,8 @@ func (p *transcript) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		audioCut := commandKey() && shift && held(ebiten.KeyX)
 		markerJump := p.readOnly && (held(ebiten.KeyArrowUp) || held(ebiten.KeyArrowDown))
 		jump := transportModifier() && (markerJump || held(ebiten.KeyArrowLeft) || held(ebiten.KeyArrowRight) || held(ebiten.KeyHome))
-		if paste || history || audioCut || jump || p.session != nil && held(ebiten.KeyDelete) || held(ebiten.KeyEnter) || held(ebiten.KeyNumpadEnter) {
+		audioDelete := p.session != nil && held(ebiten.KeyDelete) && (p.from != p.to || p.window.start < p.window.end)
+		if paste || history || audioCut || jump || audioDelete || held(ebiten.KeyEnter) || held(ebiten.KeyNumpadEnter) {
 			return guigui.HandleInputByWidget(t)
 		}
 		return guigui.HandleInputResult{}
@@ -115,7 +118,8 @@ func (p *transcript) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 
 		prevCount := len(r.indices)
 		r.indices = r.indices[:0]
-		for j, m := range p.markers {
+		for j := range p.markers {
+			m := p.displayedMarker(j)
 			if m.row != i {
 				continue
 			}
@@ -172,6 +176,7 @@ func (p *transcript) styleWords(styles *bw.TextStyles, i int, selection edit) bo
 			continue
 		}
 
+		atRisk := false
 		if p.readOnly {
 			// Mark only saved candidates. Word times alone are not
 			// evidence of an overlap on a real recording.
@@ -184,6 +189,9 @@ func (p *transcript) styleWords(styles *bw.TextStyles, i int, selection edit) bo
 					continue
 				}
 				if m.Speaker >= 0 && m.Speaker != turn.Speaker && m.title != "Overlap" {
+					if k == p.reviewIndex && p.session != nil && p.session.Synced() {
+						atRisk = p.audible(i, max(m.Start, w.Start), min(m.End, w.End))
+					}
 					continue
 				}
 				overlap = overlap || m.title == "Overlap"
@@ -212,7 +220,7 @@ func (p *transcript) styleWords(styles *bw.TextStyles, i int, selection edit) bo
 		case hit && p.window.end > p.window.start:
 			styles.SetBackgroundColorInRange(s.start, s.end, rgb(0x275794))
 			styles.SetColorInRange(s.start, s.end, ink)
-		case hit && (s.end <= p.from || s.start >= p.to):
+		case atRisk || hit && (s.end <= p.from || s.start >= p.to):
 			styles.SetBackgroundColorInRange(s.start, s.end, rgb(0x714029))
 			styles.SetColorInRange(s.start, s.end, ink)
 		case p.now >= w.Start && p.now < w.End && p.player.Playing() && p.audible(i, p.now, p.now+1) && (s.end <= p.from || s.start >= p.to || p.from == p.to):
@@ -379,7 +387,7 @@ func (p *transcript) rowEnd(i int) int {
 func (p *transcript) markerTools(c *guigui.Context, a *guigui.ChildAdder, r *row) {
 	r.current = min(r.current, len(r.indices)-1)
 	i := r.indices[r.current]
-	m := p.markers[i]
+	m := p.displayedMarker(i)
 	title := m.title
 	if title == "" {
 		title = "Audio cut"
@@ -390,20 +398,43 @@ func (p *transcript) markerTools(c *guigui.Context, a *guigui.ChildAdder, r *row
 	if m.applied && m.Speaker >= 0 {
 		title = "Muted " + names[m.Speaker]
 	}
-	glyph, tip := p.previewIcon(i, false)
+	second := i == p.reviewIndex && p.secondAttempt.end > 0
+	glyph, tip := p.previewIcon(i, second)
 	if p.readOnly && m.title == "Pause" {
 		title = "Preview"
 	}
 	if p.session != nil && m.title == "Restart" {
 		title = "Restart?"
 	}
-	if p.session != nil && m.applied {
-		title, tip = "", "Preview the join  Enter"
-		r.action.add(c, a, "restore", "Restore", "Restore this passage on all microphones", true, func() {
-			p.changePassage(m.edit, true)
-		})
+	action, risk := p.markerAction(i)
+	r.hasAction = action != ""
+	if p.session != nil {
+		// Keep Play under the pointer. A second click to pause a preview
+		// must not hit the action that appeared beside it.
+		if !r.hasAction {
+			a.AddWidget(&r.kind)
+			label(&r.kind, title, subtle, 1, true)
+		}
+		tip, title = title+": "+tip, ""
 	}
-	r.cue.add(c, a, glyph, title, tip, true, func() { p.preview(i, false) })
+	if r.hasAction {
+		description := action + " across all microphones"
+		var tint color.Color
+		switch {
+		case m.applied:
+			description = "Restore just this edit"
+		case m.title == "Overlap":
+			description = action + " without removing time"
+			tint = voices[m.Speaker]
+		case risk != "":
+			description = action + " also removes speech from " + risk
+			action = "Cut all voices"
+			tint = amber
+		}
+		r.action.add(c, a, "", action, description, true, func() { p.actOnMarker(i, risk != "") })
+		r.action.button.SetTintColor(tint)
+	}
+	r.cue.add(c, a, glyph, title, tip, true, func() { p.preview(i, second) })
 	if p.readOnly {
 		r.cue.button.SetTintColor(nil)
 		if i == p.reviewIndex {
@@ -449,6 +480,9 @@ func (p *transcript) textRect(c *guigui.Context, width int) image.Rectangle {
 	right := width - x - 10*u
 	if p.readOnly {
 		right = width - x - 15*u/2
+		if p.session != nil {
+			right -= u
+		}
 	} else {
 		for _, r := range p.rows.All() {
 			if len(r.indices) > 1 {
@@ -481,7 +515,7 @@ func (p *transcript) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui
 	p.visible = b.VisibleBounds()
 	l.LayoutWidget(&p.speech, p.textBounds)
 
-	// Read-only text wraps only when the available width or scale changes.
+	// Corrections reset wrapWidth. Otherwise reuse the layout of a long recording.
 	// Keep all row positions for navigation but build only nearby controls.
 	measure := !p.readOnly || p.wrapWidth != tr.Dx() || p.unit != u
 	p.wrapWidth, p.unit = tr.Dx(), u
@@ -522,14 +556,19 @@ func (p *transcript) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui
 		}
 		switch {
 		case p.readOnly && len(r.indices) > 0:
-			if p.markers[r.indices[r.current]].applied {
-				r.cue.place(l, box(right-5*u, u))
-				r.action.place(l, box(right-15*u/4, 15*u/4))
+			if p.session != nil {
+				r.cue.place(l, box(right-6*u, 5*u/4))
+				action := box(right-9*u/2, 9*u/2)
+				if r.hasAction {
+					r.action.place(l, action)
+				} else {
+					l.LayoutWidget(&r.kind, action)
+				}
 			} else {
 				r.cue.place(l, box(right-5*u, 5*u))
 			}
 			if len(r.indices) > 1 {
-				r.next.place(l, box(right-7*u, 7*u/4))
+				r.next.place(l, box(tr.Max.X+u/2, 7*u/4))
 			}
 		case len(r.indices) > 0:
 			if gap {

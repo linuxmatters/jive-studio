@@ -1,4 +1,4 @@
-package main
+package desktop
 
 import (
 	"fmt"
@@ -25,31 +25,33 @@ type revision struct {
 
 type editor struct {
 	revision
-	session          *review.Session
-	suggestions      []marker
-	cutUndo, cutRedo [][]review.Cut
-	presenters       []string
-	selectedTrack    int
-	cueDrag          bool
-	wordEnd          int // End of the word clicked in the text, never a waveform position.
-	notice           string
-	unplaced         int // Words retained in the transcript without a timed selection.
-	readOnly         bool
-	reviewIndex      int // Current candidate, or -1 after a manual seek.
-	turns            []turn
-	live             [][]edit
-	currentRow       int
-	reveal           bool
-	player           *playback
-	sourceLengths    []int
-	length           int
-	past, future     []revision
-	resetText        bool
-	typing           bool
-	previewEnd       int
-	previewing       *marker
-	secondAttempt    span
-	generation       int
+	session            *review.Session
+	suggestions        []marker
+	editUndo, editRedo []decisions
+	saveCountdown      int
+	presenters         []string
+	selectedTrack      int
+	cueDrag            bool
+	wordEnd            int // End of the word clicked in the text, never a waveform position.
+	notice             string
+	unplaced           int  // Words retained in the transcript without a timed selection.
+	readOnly           bool // Original recording view. Sessions allow single-word corrections.
+	reviewIndex        int  // Current candidate, or -1 after a manual seek.
+	turns              []turn
+	live               [][]edit
+	currentRow         int
+	reveal             bool
+	player             *playback
+	sourceLengths      []int
+	length             int
+	past, future       []revision
+	resetText          bool
+	typing             bool
+	previewEnd         int
+	previewing         *marker
+	secondAttempt      span
+	secondRow          int
+	generation         int
 }
 
 func firstCut(turns []turn, tracks [3][]int16) editor {
@@ -101,7 +103,17 @@ func (e *editor) history(redo bool) {
 }
 
 func (e *editor) correct(value string, a, b int) {
-	if e.readOnly || value == e.text {
+	if value == e.text {
+		return
+	}
+	if e.session != nil {
+		if a != b || !e.correctWord(value, a) {
+			e.resetText = true
+			e.notice = "Correct one timed word at a time"
+		}
+		return
+	}
+	if e.readOnly {
 		return
 	}
 	if e.protectedSelection() {
@@ -184,8 +196,12 @@ func (e *editor) applySelection(a edit, row int) {
 // time of the last word in reading order: the last turn can be an overlap.
 func (e *editor) selectedAudio() (a edit, row int, canCut, canMute bool) {
 	if e.window.end > e.window.start {
-		a = edit{e.window.start, e.window.end, -1}
-		return a, e.rowAt(a.Start), e.duration(a) > 0, false
+		a = edit{Start: e.window.start, End: e.window.end, Speaker: -1}
+		if e.session != nil && e.selectedTrack >= 0 {
+			a.Speaker = e.selectedTrack
+			canMute = e.canMute(a)
+		}
+		return a, e.rowAt(a.Start), e.duration(a) > 0, canMute
 	}
 	row = -1
 	if e.from == e.to {

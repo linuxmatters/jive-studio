@@ -10,3 +10,5 @@ result/
 /renders/
 *.flac
 *.wav
+*.jive
+/third_party/ffmpeg-statigo

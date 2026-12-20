@@ -4,7 +4,8 @@
 presenter recordings and writing the final mix. Both builds preserved every
 sample in the FLAC and WAV trials on Linux. The smaller build needs no
 video acceleration for this work. This is a recommendation for the next
-experiment, not a dependency decision.
+experiment, not a dependency decision. The [subsequent desktop trial](episode-export.md)
+used this profile with [standalone SoXR](resampler.md).
 
 Statigo links FFmpeg libraries into the Go process. This removes the need
 to run an `ffmpeg` executable. It does **not** make `libswresample` a
@@ -14,7 +15,7 @@ rate, keep that rate for the master and avoid conversion altogether.
 
 ## What Studio needs
 
-The prototype runs `ffmpeg` separately for [transcription](../../internal/transcription/track.go)
+The original prototype ran `ffmpeg` separately for [transcription](../../internal/transcription/track.go)
 (16 kHz), [sound measurements](../../internal/review/sound.go) (44.1 kHz)
 and [playback](../../experiments/guigui/review.go) (22.05 kHz). These are
 working copies. None should determine the quality of the master.

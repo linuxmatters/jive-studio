@@ -1,6 +1,7 @@
 # Goal: edit, reopen and export a real episode
 
-Draft, not started. See the [Statigo trials](../research/statigo-audio.md).
+Completed on Linux x86-64. See the [episode results](../research/episode-export.md),
+[resampler comparison](../research/resampler.md) and [Statigo trials](../research/statigo-audio.md).
 
 Give one producer a complete speech edit in `jive-studio`. Open the
 presenter recordings, act on transcript markers, save a project, reopen

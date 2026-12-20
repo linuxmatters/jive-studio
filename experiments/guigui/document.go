@@ -1,8 +1,12 @@
-package main
+package desktop
 
 import (
+	"slices"
 	"strings"
+	"unicode"
 	"unicode/utf8"
+
+	"github.com/linuxmatters/jive-studio/internal/review"
 )
 
 type span struct{ start, end int }
@@ -12,7 +16,11 @@ type document struct {
 	spans [][]span // UTF-8 byte ranges indexed by original turn and word.
 }
 
-func newDocument(turns []turn) document {
+func newDocument(turns []turn, corrections ...review.Correction) document {
+	replacements := make(map[[2]int]string, len(corrections))
+	for _, c := range corrections {
+		replacements[[2]int{c.Track, c.Word}] = c.Text
+	}
 	var text strings.Builder
 	spans := make([][]span, len(turns))
 	for i, t := range turns {
@@ -25,11 +33,73 @@ func newDocument(turns []turn) document {
 				text.WriteByte(' ')
 			}
 			start := text.Len()
-			text.WriteString(w.Text)
+			if replacement, ok := replacements[[2]int{t.Speaker, w.Source}]; ok {
+				text.WriteString(replacement)
+			} else {
+				text.WriteString(w.Text)
+			}
 			spans[i][j] = span{start, text.Len()}
 		}
 	}
 	return document{text.String(), spans}
+}
+
+// Keep the original word, timing and marker analysis. Only the displayed
+// spelling can change, even when two adjacent words have identical text.
+func (e *editor) correctWord(value string, caret int) bool {
+	row := e.textRow()
+	turn := e.turns[row]
+	if turn.Speaker < 0 || e.window.start < e.window.end {
+		return false
+	}
+	for j, s := range e.spans[row] {
+		if e.from < s.start || e.to > s.end {
+			continue
+		}
+		end := s.end + len(value) - len(e.text)
+		if end <= s.start || caret < s.start || caret > end ||
+			!strings.HasPrefix(value, e.text[:s.start]) || !strings.HasSuffix(value, e.text[s.end:]) {
+			return false
+		}
+		text := value[s.start:end]
+		if strings.IndexFunc(text, unicode.IsSpace) >= 0 {
+			return false
+		}
+		w := turn.Words[j]
+		if !e.typing {
+			e.editUndo = append(e.editUndo, e.decisions())
+			e.editRedo = nil
+		}
+		corrections := slices.DeleteFunc(slices.Clone(e.session.Corrections), func(c review.Correction) bool {
+			return c.Track == turn.Speaker && c.Word == w.Source
+		})
+		if text != w.Text {
+			corrections = append(corrections, review.Correction{Track: turn.Speaker, Word: w.Source, Text: strings.Clone(text)})
+		}
+		e.session.Corrections = corrections
+		e.document = newDocument(e.turns, corrections...)
+		e.player.Pause()
+		e.endPreview()
+		e.reviewIndex = -1
+		e.from, e.to = caret, caret
+		e.typing = true
+		e.notice = ""
+		e.saveCountdown = 30 // Coalesce keystrokes before writing a full project.
+		return true
+	}
+	return false
+}
+
+func (e *editor) flushCorrections() error {
+	if e.saveCountdown == 0 {
+		return nil
+	}
+	if err := e.session.Save(); err != nil {
+		e.saveCountdown = -1 // Retry on the next change, explicit save or close.
+		return err
+	}
+	e.saveCountdown = 0
+	return nil
 }
 
 func (d document) rowStart(row int) int {

@@ -22,6 +22,7 @@
         in
         {
           ${package.pname} = package;
+          inherit (package) ffmpeg-statigo;
           default = package;
         }
       );
@@ -32,13 +33,27 @@
         in
         {
           default = pkgs.mkShell {
-            shellHook = import ./nix/hooks.nix { inherit pkgs; };
+            shellHook = import ./nix/hooks.nix { inherit pkgs; } + ''
+              if [[ -f go.mod && ! -L third_party ]] && grep -Fxq 'module github.com/linuxmatters/jive-studio' go.mod; then
+                export JIVE_STUDIO_ROOT="$PWD"
+                mkdir -p third_party
+                statigo_link=third_party/ffmpeg-statigo
+                if [[ ! -e $statigo_link && ! -L $statigo_link ]] ||
+                   [[ -L $statigo_link && $(readlink "$statigo_link") == ${builtins.storeDir}/*-ffmpeg-statigo-* ]]; then
+                  ln -sfnT ${self.packages.${system}.ffmpeg-statigo} "$statigo_link"
+                fi
+                unset statigo_link
+              fi
+            '';
+            GOFLAGS = "-tags=embedded";
             packages =
               with pkgs;
               [
                 actionlint
                 gh
                 just
+                pkg-config
+                soxr
               ]
               ++ (pkgs.lib.optionals pkgs.stdenv.hostPlatform.isLinux [
                 vulkan-loader

@@ -1,6 +1,6 @@
 //go:build joinstudy
 
-package main
+package desktop
 
 import (
 	"bufio"

@@ -2,6 +2,7 @@ package review
 
 import (
 	"cmp"
+	"crypto/sha256"
 	"fmt"
 	"slices"
 )
@@ -14,7 +15,17 @@ func Frame(ms int64) int { return int((ms*PlaybackRate + 500) / 1000) }
 func Milliseconds(frame int) int64 { return (int64(frame)*1000 + PlaybackRate/2) / PlaybackRate }
 
 // Cut stores a half-open frame range relative to the shared cue.
-type Cut struct{ StartFrame, EndFrame int }
+type Cut struct {
+	StartFrame, EndFrame int
+	MuteTrack            int `json:",omitempty"` // Zero cuts time. Otherwise mute this one-based track.
+}
+
+// Correction replaces displayed text only. Both indices refer to the
+// original zero-based slices, including words without timings.
+type Correction struct {
+	Track, Word int
+	Text        string
+}
 
 // Session keeps source cues independent of the shared programme boundaries.
 // A nil cue is unset. Zero is a valid point at the start of a recording.
@@ -24,7 +35,11 @@ type Session struct {
 	CueFrames            []*int
 	StartFrame, EndFrame *int
 	Cuts                 []Cut
+	Corrections          []Correction
 	dir                  string
+	projectPath          string
+	projectHash          [sha256.Size]byte
+	recordingHashes      []string
 }
 
 func (s *Session) initialise() error {
@@ -111,12 +126,16 @@ func (s *Session) rebuild() error {
 	}
 	s.Markers = append(s.Markers, SpeakerMarkers(s.Tracks)...)
 	slices.SortStableFunc(s.Markers, func(a, b Marker) int { return cmp.Compare(a.StartMS, b.StartMS) })
-	// Analysis truncates duration to ms. Check again after decoding.
+	return s.CheckBounds(s.frameLimit())
+}
+
+// Analysis truncates duration to ms. Check again after decoding.
+func (s *Session) frameLimit() int {
 	var upper int
 	for _, t := range s.Tracks {
 		upper = max(upper, t.PaddingFrames+Frame(t.Sound.DurationMS+1)+1)
 	}
-	return s.CheckBounds(upper)
+	return upper
 }
 
 func (s *Session) syncMarker(at int64) Marker {
@@ -153,11 +172,16 @@ func (s *Session) DurationMS() int64 {
 // cue is cleared, keep the bounds dormant until the tracks line up again.
 func (s *Session) CheckBounds(length int) error {
 	if !s.Synced() {
-		return nil
+		// The exact padding is unknown until sync returns. The previous
+		// origin is the most padding any microphone could have had.
+		length = s.OriginFrame + s.frameLimit()
 	}
 	start, end := 0, length
 	origin := s.OriginFrame
 	for _, c := range s.Cuts {
+		if c.MuteTrack < 0 || c.MuteTrack > len(s.Tracks) {
+			return fmt.Errorf("unknown microphone %d for mute", c.MuteTrack)
+		}
 		if c.StartFrame < -origin || c.EndFrame > end-origin || c.StartFrame >= c.EndFrame {
 			return fmt.Errorf("cut falls outside the recordings")
 		}

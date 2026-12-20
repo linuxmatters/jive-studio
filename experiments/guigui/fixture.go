@@ -1,4 +1,4 @@
-package main
+package desktop
 
 import (
 	"context"
@@ -18,6 +18,7 @@ type turn struct {
 type word struct {
 	Text       string
 	Start, End int
+	Source     int // Index in the recording's original transcript, including untimed words.
 }
 
 func fixture() ([]turn, [3][]int16, error) {
@@ -129,7 +130,7 @@ func fixture() ([]turn, [3][]int16, error) {
 		t := turn{Speaker: line.speaker}
 		line.starts = append(line.starts, n)
 		for i, text := range strings.Fields(line.speech) {
-			t.Words = append(t.Words, word{text, start + line.starts[i], start + line.starts[i+1]})
+			t.Words = append(t.Words, word{Text: text, Start: start + line.starts[i], End: start + line.starts[i+1]})
 		}
 		turns = append(turns, t)
 	}

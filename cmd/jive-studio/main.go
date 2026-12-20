@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 
+	"github.com/linuxmatters/jive-studio/experiments/guigui"
 	"github.com/linuxmatters/jive-studio/internal/cli"
 )
 
@@ -13,9 +14,9 @@ var version = "dev"
 
 func main() {
 	showVersion := flag.Bool("version", false, "Show version information")
-	flag.Usage = func() { fmt.Fprintln(os.Stderr, "Usage: jive-studio --version") }
+	flag.Usage = func() { fmt.Fprintln(os.Stderr, "Usage: jive-studio [PROJECT.jive | RECORDINGS... | --version]") }
 	flag.Parse()
-	if flag.NArg() != 0 {
+	if *showVersion && flag.NArg() != 0 {
 		flag.Usage()
 		os.Exit(2)
 	}
@@ -23,5 +24,8 @@ func main() {
 		cli.PrintVersion(version)
 		return
 	}
-	flag.Usage()
+	if err := desktop.Run(flag.Args()); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
 }

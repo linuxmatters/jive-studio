@@ -190,8 +190,8 @@ attempt with context, without selecting the intervening speech.
 
 ### Cut a passage in a prepared episode
 
-The prepared transcript does not accept typing. Delete acts on a selection,
-not a caret. Use the earliest start and latest end of the selected words,
+Typing corrects one timed word without changing its source time or audio.
+Delete acts on a selection, not a caret. Use the earliest start and latest end of the selected words,
 including intervening silence. If an unselected audible word overlaps that range,
 require **Cut all voices**. A waveform selection already includes every
 microphone. Neither gesture means mute the highlighted microphone.
@@ -207,6 +207,13 @@ frames relative to sync. Derive playback,
 waveforms, seeking and preview from the same retained intervals. Keep the
 transcript on the source clock and cross out the removed words. Restore
 one passage by removing its cut, not by rolling back subsequent changes.
+
+The [desktop trial](research/episode-export.md) uses the same range for
+a single-microphone mute, but keeps the time. Preview a restart before
+choosing which attempt to cut. On an overlap, name the microphone that
+the action will mute. Save the original words, corrections, sound levels,
+sync points, bounds and decisions in a `.jive` project. Store relative
+recording paths and check their contents before reuse.
 
 At a jump between retained samples, apply the same [11-frame ramp](research/passage-joins.md)
 on each microphone. Use only retained audio. Do not move an edge, shorten
@@ -240,15 +247,14 @@ Then test a whole episode before judging the editing time target.
 
 ### Choosing the audio tools
 
-The [Statigo trials](research/statigo-audio.md) support trying
-`ffmpeg-statigo` for decoding and lossless export. Keep sample rate
-conversion separate. Calling `libswresample` from Go still uses FFmpeg.
-The [draft episode export goal](goals/episode-export.md) compares it
-with a non-FFmpeg converter. Preserve the original sample positions
-when resampling for speech recognition. Check that seeking, previewing
-and exporting find the same passage, including after a long gap. Judge
-the audio tools on those results, playback responsiveness and packaging
-on Linux and macOS.
+The [Statigo trials](research/statigo-audio.md) led to embedded
+`ffmpeg-statigo` for decoding and lossless export. The
+[converter comparison](research/resampler.md) favours standalone SoXR
+for analysis, playback and mixed rates. Render from the recordings,
+not the preview. Use the highest input rate and convert each absolute
+boundary once. Use one plan for cuts, mutes and ramps in preview and
+export. The [episode export results](research/episode-export.md) cover
+Linux x86-64. macOS packaging and playback still need testing.
 
 ### Comparing local transcription models
 

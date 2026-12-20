@@ -7,7 +7,7 @@ default:
 
 # Try transcript editing with three synthetic voices
 prototype:
-    nix shell --inputs-from . nixpkgs#espeak-ng -c go -C experiments/guigui run .
+    nix shell --inputs-from . nixpkgs#espeak-ng -c go run ./experiments/guigui/demo
 
 # Prepare read-only markers from the saved episode 98 CPU transcripts
 prepare-review:
@@ -15,12 +15,12 @@ prepare-review:
 
 # Open the saved episode 98 review without running inference
 review:
-    go -C experiments/guigui run . -review ../../renders/episode-98-review/episode.json
+    go run ./experiments/guigui/demo -review renders/episode-98-review/episode.json
 
 # Drop presenter recordings into the window or supply them as arguments
 [positional-arguments]
 studio *tracks:
-    go -C experiments/guigui run . -studio -- "$@"
+    go run ./cmd/jive-studio -- "$@"
 
 # Open the prepared episode 98 session with editable sync and programme points
 episode:

@@ -131,8 +131,10 @@ The first opening needs the [cached runtime and weights](prepared-compute.md#rep
 The [helper](../../experiments/transcription/prepare.sh) runs Cohere
 Transcribe 2 2B locally. It uses the tested Radeon Vulkan driver here
 and the AVX-512 CPU path when the driver check fails. It does not fetch
-models. Reopening needs the original files, Go dependencies and FFmpeg,
-not the recogniser, GPU or weights. This is a Linux x86-64 experiment.
+models. The timings below used the original FFmpeg command. The
+[desktop export trial](episode-export.md) replaced that command and
+opened a moved project with only the installed application and recordings.
+This is a Linux x86-64 experiment.
 We did not test macOS, Windows or another CPU instruction set.
 
 | Episode 98 operation | Wall time | Peak resident memory |

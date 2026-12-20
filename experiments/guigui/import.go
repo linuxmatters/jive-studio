@@ -1,4 +1,4 @@
-package main
+package desktop
 
 import (
 	"context"
@@ -82,6 +82,9 @@ func (v *importer) wait() {
 	if v.pending != nil {
 		<-v.pending
 	}
+	if v.child != nil && v.child.exporting != nil {
+		<-v.child.exporting
+	}
 }
 
 func (v *importer) Tick(*guigui.Context, *guigui.WidgetBounds) error {
@@ -140,7 +143,7 @@ func (v *importer) Build(_ *guigui.Context, a *guigui.ChildAdder) error {
 	}
 	a.AddWidget(&v.heading)
 	a.AddWidget(&v.detail)
-	title, detail, colour := "Drop recordings here", v.message, subtle
+	title, detail, colour := "Drop recordings or a project here", v.message, subtle
 	switch {
 	case v.pending != nil:
 		title = "Preparing review"
@@ -152,7 +155,7 @@ func (v *importer) Build(_ *guigui.Context, a *guigui.ChildAdder) error {
 			v.retry.OnDown(func(*guigui.Context) { v.open(v.paths, nil) })
 		}
 	default:
-		detail = "Select one file per presenter. Drop the same files to reopen a review."
+		detail = "Choose one FLAC or WAV per presenter, or open a saved .jive project."
 	}
 	label(&v.heading, title, ink, 1.5, true)
 	label(&v.detail, detail, colour, 1, false)

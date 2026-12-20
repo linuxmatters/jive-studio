@@ -1,6 +1,6 @@
 //go:build crispasr && cgo
 
-package main
+package desktop
 
 import (
 	"strings"
@@ -30,8 +30,9 @@ func TestCountIn(t *testing.T) {
 			for _, w := range track.Words {
 				if w.StartMS != nil && w.EndMS != nil {
 					row.Words = append(row.Words, word{
-						w.Text,
-						int(*w.StartMS * playbackRate / 1000), int(*w.EndMS * playbackRate / 1000),
+						Text:  w.Text,
+						Start: int(*w.StartMS * playbackRate / 1000),
+						End:   int(*w.EndMS * playbackRate / 1000),
 					})
 				}
 			}

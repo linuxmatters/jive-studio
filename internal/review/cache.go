@@ -20,11 +20,16 @@ import (
 	"github.com/linuxmatters/jive-studio/internal/transcription"
 )
 
-type sessionEdits struct {
+type frameEdits struct {
 	CueFrames            []*int
 	OriginFrame          int
 	StartFrame, EndFrame *int
-	FrameCuts            []Cut `json:",omitempty"`
+	FrameCuts            []Cut        `json:",omitempty"`
+	Corrections          []Correction `json:",omitempty"`
+}
+
+type sessionEdits struct {
+	frameEdits
 
 	// Read the first desktop sessions without changing their saved selection.
 	Cues           []*int64                         `json:",omitempty"`
@@ -44,7 +49,7 @@ func OpenSession(ctx context.Context, root string, paths []string, progress func
 	paths = slices.Clone(paths)
 	slices.Sort(paths)
 	progress("Checking recordings")
-	key, err := recordingKey(ctx, paths)
+	key, _, err := recordingKey(ctx, paths)
 	if err != nil {
 		return nil, err
 	}
@@ -76,6 +81,7 @@ func OpenSession(ctx context.Context, root string, paths []string, progress func
 		}
 		s.CueFrames, s.StartFrame, s.EndFrame = edits.CueFrames, edits.StartFrame, edits.EndFrame
 		s.OriginFrame, s.Cuts = edits.OriginFrame, edits.FrameCuts
+		s.Corrections = edits.Corrections
 		if edits.Cues != nil {
 			s.OriginFrame = Frame(edits.OriginMS)
 			s.CueFrames = make([]*int, len(edits.Cues))
@@ -99,7 +105,10 @@ func OpenSession(ctx context.Context, root string, paths []string, progress func
 			s.EndFrame = new(Frame(*edits.EndMS))
 		}
 		for _, c := range edits.Cuts {
-			s.Cuts = append(s.Cuts, Cut{Frame(c.StartMS+edits.OriginMS) - s.OriginFrame, Frame(c.EndMS+edits.OriginMS) - s.OriginFrame})
+			s.Cuts = append(s.Cuts, Cut{
+				StartFrame: Frame(c.StartMS+edits.OriginMS) - s.OriginFrame,
+				EndFrame:   Frame(c.EndMS+edits.OriginMS) - s.OriginFrame,
+			})
 		}
 	}
 	names := make(map[string]int)
@@ -138,10 +147,13 @@ func OpenSession(ctx context.Context, root string, paths []string, progress func
 		s.Title = prefix[:len(prefix)-1]
 	}
 	if !fresh {
+		if err := s.checkCorrections(); err != nil {
+			return nil, err
+		}
 		return s, s.rebuild()
 	}
 	// Inference can take minutes. Never publish timings under a stale key.
-	after, err := recordingKey(ctx, paths)
+	after, _, err := recordingKey(ctx, paths)
 	if err != nil {
 		return nil, err
 	}
@@ -167,49 +179,74 @@ func OpenSession(ctx context.Context, root string, paths []string, progress func
 // CheckRecordings closes the gap between opening a session and decoding
 // the last waveform. Do not install a mix made from changed recordings.
 func (s *Session) CheckRecordings(ctx context.Context) error {
+	_, err := s.checkedHashes(ctx)
+	return err
+}
+
+func (s *Session) checkedHashes(ctx context.Context) ([]string, error) {
 	paths := make([]string, len(s.Tracks))
 	for i, track := range s.Tracks {
 		paths[i] = track.File
 	}
-	key, err := recordingKey(ctx, paths)
+	key, hashes, err := recordingKey(ctx, paths)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	if key != filepath.Base(s.dir) {
-		return errors.New("recordings changed while opening, open them again")
+	if s.dir != "" && key != filepath.Base(s.dir) {
+		return nil, errors.New("recordings changed while opening, open them again")
 	}
-	return nil
+	if s.projectPath != "" {
+		if len(hashes) != len(s.recordingHashes) {
+			return nil, errors.New("project recording count changed")
+		}
+		for i, hash := range hashes {
+			if hash != s.recordingHashes[i] {
+				return nil, fmt.Errorf("recording changed: %s", paths[i])
+			}
+		}
+	}
+	return hashes, nil
 }
 
-func recordingKey(ctx context.Context, paths []string) (string, error) {
+func recordingKey(ctx context.Context, paths []string) (string, []string, error) {
 	key := sha256.New()
-	for i, path := range paths {
+	var hashes []string
+	var files []os.FileInfo
+	for _, path := range paths {
 		if err := ctx.Err(); err != nil {
-			return "", err
+			return "", nil, err
 		}
-		if !filepath.IsAbs(path) || (i > 0 && path == paths[i-1]) {
-			return "", fmt.Errorf("expected distinct absolute recording paths: %q", path)
+		if !filepath.IsAbs(path) {
+			return "", nil, fmt.Errorf("expected absolute recording path: %q", path)
 		}
 		info, err := os.Stat(path)
 		if err != nil {
-			return "", err
+			return "", nil, err
 		}
 		if !info.Mode().IsRegular() {
-			return "", fmt.Errorf("choose a recording file: %q", path)
+			return "", nil, fmt.Errorf("choose a recording file: %q", path)
 		}
+		for _, prev := range files {
+			if os.SameFile(prev, info) {
+				return "", nil, fmt.Errorf("duplicate recording: %q", path)
+			}
+		}
+		files = append(files, info)
 		f, err := os.Open(path)
 		if err != nil {
-			return "", err
+			return "", nil, err
 		}
 		digest := sha256.New()
 		_, err = io.Copy(digest, f)
 		f.Close()
 		if err != nil {
-			return "", err
+			return "", nil, err
 		}
-		fmt.Fprintf(key, "%q%x", path, digest.Sum(nil))
+		hash := fmt.Sprintf("%x", digest.Sum(nil))
+		hashes = append(hashes, hash)
+		fmt.Fprintf(key, "%q%s", path, hash)
 	}
-	return fmt.Sprintf("%x", key.Sum(nil)), nil
+	return fmt.Sprintf("%x", key.Sum(nil)), hashes, nil
 }
 
 func transcribe(ctx context.Context, root, dir string, paths []string, progress func(string)) error {
@@ -262,13 +299,8 @@ func loadTrack(ctx context.Context, dir string, i int, path string, fresh bool) 
 	if tr.Track != filepath.Base(path) || tr.DurationMS <= 0 {
 		return Track{}, fmt.Errorf("invalid transcript for %s", path)
 	}
-	for _, w := range tr.Words {
-		if w.StartMS == nil && w.EndMS == nil {
-			continue
-		}
-		if w.StartMS == nil || w.EndMS == nil || *w.StartMS < 0 || *w.EndMS <= *w.StartMS || *w.EndMS > tr.DurationMS {
-			return Track{}, fmt.Errorf("invalid word timing for %s", path)
-		}
+	if err := checkWords(path, tr.Words, tr.DurationMS); err != nil {
+		return Track{}, err
 	}
 	t := Track{File: path, Words: tr.Words}
 	var sound struct {
@@ -298,6 +330,40 @@ func loadTrack(ctx context.Context, dir string, i int, path string, fresh bool) 
 	return t, nil
 }
 
+func checkWords(path string, words []transcription.Word, durationMS int64) error {
+	for _, w := range words {
+		if w.StartMS == nil && w.EndMS == nil {
+			continue
+		}
+		if w.StartMS == nil || w.EndMS == nil || *w.StartMS < 0 || *w.EndMS <= *w.StartMS || *w.EndMS > durationMS {
+			return fmt.Errorf("invalid word timing for %s", path)
+		}
+	}
+	return nil
+}
+
+func (s *Session) checkCorrections() error {
+	seen := make(map[[2]int]bool)
+	for _, c := range s.Corrections {
+		if c.Track < 0 || c.Track >= len(s.Tracks) || c.Word < 0 || c.Word >= len(s.Tracks[c.Track].Words) {
+			return errors.New("correction refers to a missing word")
+		}
+		w := s.Tracks[c.Track].Words[c.Word]
+		if w.StartMS == nil || w.EndMS == nil {
+			return errors.New("cannot correct a word without timings")
+		}
+		if c.Text == "" || strings.IndexFunc(c.Text, unicode.IsSpace) >= 0 {
+			return errors.New("a correction must be a single word")
+		}
+		key := [2]int{c.Track, c.Word}
+		if seen[key] {
+			return errors.New("multiple corrections for one word")
+		}
+		seen[key] = true
+	}
+	return nil
+}
+
 func readJSON(path string, dst any) error {
 	data, err := os.ReadFile(path)
 	if err != nil {
@@ -309,24 +375,51 @@ func readJSON(path string, dst any) error {
 	return nil
 }
 
-// Save replaces only the producer's decisions, never the source analysis.
+// Save writes edits to the active project or the local preparation cache.
 func (s *Session) Save() error {
+	if s.projectPath != "" {
+		return s.writeProject(context.Background())
+	}
 	if s.dir == "" {
 		return errors.New("no session directory")
 	}
-	f, err := os.CreateTemp(s.dir, ".session-")
+	if err := s.checkCorrections(); err != nil {
+		return err
+	}
+	data, err := json.Marshal(s.edits())
+	if err != nil {
+		return err
+	}
+	return writeSession(context.Background(), filepath.Join(s.dir, "session.json"), data, true)
+}
+
+func (s *Session) edits() frameEdits {
+	return frameEdits{
+		CueFrames: s.CueFrames, OriginFrame: s.OriginFrame, StartFrame: s.StartFrame, EndFrame: s.EndFrame,
+		FrameCuts: s.Cuts, Corrections: s.Corrections,
+	}
+}
+
+func writeSession(ctx context.Context, path string, data []byte, replace bool) error {
+	f, err := os.CreateTemp(filepath.Dir(path), ".session-")
 	if err != nil {
 		return err
 	}
 	defer os.Remove(f.Name())
-	err = json.NewEncoder(f).Encode(sessionEdits{
-		CueFrames: s.CueFrames, OriginFrame: s.OriginFrame, StartFrame: s.StartFrame, EndFrame: s.EndFrame, FrameCuts: s.Cuts,
-	})
+	if _, err = f.Write(data); err == nil {
+		err = f.Sync()
+	}
 	if closeErr := f.Close(); err == nil {
 		err = closeErr
 	}
 	if err != nil {
 		return err
 	}
-	return os.Rename(f.Name(), filepath.Join(s.dir, "session.json"))
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if !replace {
+		return os.Link(f.Name(), path)
+	}
+	return os.Rename(f.Name(), path)
 }

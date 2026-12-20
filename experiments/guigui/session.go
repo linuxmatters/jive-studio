@@ -1,18 +1,29 @@
-package main
+package desktop
 
 import (
 	"context"
+	"errors"
+	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/linuxmatters/jive-studio/internal/review"
 )
 
 func prepareEditor(ctx context.Context, paths []string, progress func(string)) (editor, error) {
-	root, err := filepath.Abs("../..")
-	if err != nil {
-		return editor{}, err
+	var s *review.Session
+	var err error
+	if len(paths) == 1 && strings.EqualFold(filepath.Ext(paths[0]), ".jive") {
+		progress("Opening project")
+		s, err = review.OpenProject(ctx, paths[0])
+	} else {
+		// Never run the transcription helper from an arbitrary working directory.
+		root := os.Getenv("JIVE_STUDIO_ROOT")
+		if !filepath.IsAbs(root) {
+			return editor{}, errors.New("start Studio in the development shell to transcribe recordings, or open a .jive project")
+		}
+		s, err = review.OpenSession(ctx, root, paths, progress)
 	}
-	s, err := review.OpenSession(ctx, root, paths, progress)
 	if err != nil {
 		return editor{}, err
 	}
@@ -40,12 +51,12 @@ func (e *editor) initPresenters() {
 	}
 }
 
-func (e *editor) secondOccurrence(i int) (int, int) {
-	if e.session == nil || i < 0 || i >= len(e.markers) || e.markers[i].title != "Restart" {
+func (e *editor) secondOccurrence(first marker) (int, int) {
+	if e.session == nil || first.title != "Restart" {
 		return 0, 0
 	}
 	for j, m := range e.suggestions {
-		if m == e.markers[i] {
+		if m == first {
 			s := e.session.Markers[j]
 			t := e.session.Tracks[s.Speaker]
 			start := markerFrame(s.RepeatStartMS, t)
@@ -117,7 +128,7 @@ func (r *studio) setCue(track int, clear bool) {
 	}
 	e.generation = r.generation + 1
 	e.attachSession(next)
-	e.cutUndo, e.cutRedo = r.cutUndo, r.cutRedo
+	e.editUndo, e.editRedo = r.editUndo, r.editRedo
 	if !clear {
 		pos = e.cueSample(track)
 	}
@@ -163,6 +174,7 @@ func (r *studio) setBoundary(start, clear bool) {
 	r.player.Pause()
 	r.endPreview()
 	r.session = &next
+	r.saveCountdown = 0
 	r.generation++
 	r.notice = ""
 }

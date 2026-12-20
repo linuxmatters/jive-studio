@@ -1,4 +1,4 @@
-package main
+package desktop
 
 import "strings"
 
@@ -6,7 +6,7 @@ func (e *editor) hasSecondAttempt() bool {
 	if e.reviewIndex < 0 {
 		return false
 	}
-	_, end := e.secondOccurrence(e.reviewIndex)
+	_, end := e.secondOccurrence(e.markers[e.reviewIndex])
 	return end > 0
 }
 
@@ -15,7 +15,7 @@ func (e *editor) hasSecondAttempt() bool {
 func (e *editor) displayedMarker(i int) marker {
 	m := e.markers[i]
 	if i == e.reviewIndex && e.secondAttempt.end > 0 {
-		m.Start, m.End = e.secondAttempt.start, e.secondAttempt.end
+		m.Start, m.End, m.row = e.secondAttempt.start, e.secondAttempt.end, e.secondRow
 	}
 	return m
 }
@@ -26,7 +26,7 @@ func (e *editor) preview(i int, second bool) {
 		e.toggle()
 		return
 	}
-	next, last := e.secondOccurrence(i)
+	next, last := e.secondOccurrence(m)
 	lo, hi := 0, e.length
 	attempt := span{}
 	if second {
@@ -36,6 +36,11 @@ func (e *editor) preview(i int, second bool) {
 		lo = m.End
 		m.Start, m.End = next, last
 		attempt = span{next, last}
+		m.row = markerRow(e.turns, m.title, m.edit)
+		if m.row < 0 {
+			return
+		}
+		e.secondRow = m.row
 	} else if next >= m.End {
 		hi = next
 	}
@@ -46,7 +51,7 @@ func (e *editor) preview(i int, second bool) {
 	}
 	if e.readOnly {
 		if attempt != e.secondAttempt {
-			e.currentRow = e.playbackRow(m.Start)
+			e.currentRow = m.row
 			e.reveal = true
 		}
 		if m.Speaker >= 0 && e.from == e.to && e.window.start == e.window.end {

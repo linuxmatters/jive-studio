@@ -1,4 +1,4 @@
-package main
+package desktop
 
 import "slices"
 
@@ -27,7 +27,7 @@ func conversation(turns []turn, tracks [3][]int16) ([]turn, []marker) {
 		gap := t.start() - end
 		if end > 0 && gap > 2*keep && silent(tracks, end, t.start()) {
 			// An empty, protected line puts the gap in reading order.
-			rows = append(rows, turn{-1, []word{{"", end, t.start()}}})
+			rows = append(rows, turn{-1, []word{{Start: end, End: t.start()}}})
 			start := end + keep/2
 			markers = append(markers, marker{edit{start, start + gap - keep, -1}, len(rows) - 1, "Pause", false})
 		}

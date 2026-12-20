@@ -304,6 +304,11 @@ files are spare test material, not part of this trial. Keep both sets and
 the accompanying reports out of Git. Use the [episode 98 trial](research/transcription.md#episode-98-trial)
 to compare engines on the same audio.
 
+The [speech edit trial](research/episode-export.md) uses copies of those
+tracks to test one producer's workflow from import to a saved project
+and a lossless mix. Test the joins by listening before judging the edit.
+The ability to reproduce a cut exactly does not tell us whether to make it.
+
 The initial inventory of the local Jive Vocals `testdata/` directory found
 19 representative three-presenter source sets: episodes 68 to 85 and 89.
 Episodes 68 to 85 also have processed tracks. That gives 57 original and

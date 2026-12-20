@@ -77,6 +77,7 @@ linters:
         linters:
           - gosec
     paths:
+      - ^renders(/|$)
       - (^|/)third_party(/|$)
       - (^|/)builtin(/|$)
       - (^|/)examples(/|$)
@@ -86,6 +87,7 @@ formatters:
   exclusions:
     generated: lax
     paths:
+      - ^renders(/|$)
       - (^|/)third_party(/|$)
       - (^|/)builtin(/|$)
       - (^|/)examples(/|$)

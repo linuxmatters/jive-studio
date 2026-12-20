@@ -1,12 +1,11 @@
-package main
+package desktop
 
 import (
 	"context"
-	"flag"
+	"errors"
 	"fmt"
 	"image"
 	"image/color"
-	"log"
 	"path/filepath"
 	"runtime"
 
@@ -72,6 +71,8 @@ type studio struct {
 	legend                        guigui.WidgetSlice[*bw.Text]
 	track                         bw.Text
 	syncPoint, start, end         pointTool
+	save, export                  tool
+	exporting                     <-chan string
 	undo, redo, play, cut, mute   tool
 	beginning, previous, next     tool
 	prevMark, cueMark, nextMark   tool
@@ -90,26 +91,22 @@ type studio struct {
 	cueGrip                       image.Point
 }
 
-func main() {
-	if err := run(); err != nil {
-		log.Fatal(err)
-	}
+func Run(paths []string) error {
+	return run(paths, "", true)
 }
 
-func run() error {
-	path := flag.String("review", "", "Open a saved episode 98 review without editing")
-	prepare := flag.Bool("studio", false, "Open local recordings or a prepared review")
-	flag.Parse()
+// Demo keeps the original synthetic and read-only studies out of the application controls.
+func Demo(path string) error {
+	return run(nil, path, false)
+}
+
+func run(paths []string, path string, prepare bool) (err error) {
 	root := &studio{}
 	var window guigui.Widget = root
 	title := "Jive Studio"
 	switch {
-	case *prepare:
-		paths := flag.Args()
+	case prepare:
 		for i, p := range paths {
-			if !filepath.IsAbs(p) {
-				p = filepath.Join("../..", p)
-			}
 			abs, err := filepath.Abs(p)
 			if err != nil {
 				return err
@@ -122,9 +119,12 @@ func run() error {
 		defer func() {
 			cancel()
 			loader.wait()
+			if loader.child != nil {
+				err = errors.Join(err, loader.child.flushCorrections())
+			}
 		}()
-	case *path != "":
-		e, err := loadReview(*path)
+	case path != "":
+		e, err := loadReview(path)
 		if err != nil {
 			return err
 		}
@@ -153,13 +153,15 @@ func run() error {
 }
 
 func (r *studio) Build(c *guigui.Context, a *guigui.ChildAdder) error {
-	a.AddWidget(&r.title)
+	if r.session == nil {
+		a.AddWidget(&r.title)
+		label(&r.title, "Jive Studio", ink, 1.22, true)
+	}
 	a.AddWidget(&r.elapsed)
 	a.AddWidget(&r.episode)
 	a.AddWidget(&r.hint)
 	a.AddWidget(&r.view)
 	a.AddWidget(&r.panel)
-	label(&r.title, "Jive Studio", ink, 1.22, true)
 	elapsed := clock(r.player.OutputTime(r.now)) + "  /  " + clock(r.player.OutputTime(r.length))
 	if r.session != nil {
 		elapsed = exactClock(sampleMS(r.now)) + "  /  " + exactClock(sampleMS(r.length))
@@ -167,6 +169,14 @@ func (r *studio) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	mod := "Ctrl+"
 	if runtime.GOOS == "darwin" {
 		mod = "Command+"
+	}
+	if r.session != nil {
+		r.save.add(c, a, "", "Save", "Save the project beside the recordings  "+mod+"S", true, r.saveProject)
+		text := "Export"
+		if r.exporting != nil {
+			text = "Busy…"
+		}
+		r.export.add(c, a, "", text, "Write the mix as FLAC and WAV  "+mod+"E", r.session.Synced() && r.exporting == nil, r.exportMix)
 	}
 	glyph, action := "play", "Play"
 	if r.playing {
@@ -225,8 +235,8 @@ func (r *studio) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	r.hint.SetHorizontalAlign(bw.HorizontalAlignEnd)
 	if r.readOnly {
 		if r.session != nil {
-			r.undo.add(c, a, "undo", "", "Undo passage change  "+mod+"Z", len(r.cutUndo) > 0 && r.session.Synced(), func() { r.history(false) })
-			r.redo.add(c, a, "redo", "", "Redo passage change  "+mod+"Shift+Z", len(r.cutRedo) > 0 && r.session.Synced(), func() { r.history(true) })
+			r.undo.add(c, a, "undo", "", "Undo  "+mod+"Z", r.canRestore(r.editUndo), func() { r.history(false) })
+			r.redo.add(c, a, "redo", "", "Redo  "+mod+"Shift+Z", r.canRestore(r.editRedo), func() { r.history(true) })
 			r.sessionTools(c, a, jumpKey)
 			if canCut {
 				title, hint := "Cut passage", "Remove the selected time on all microphones  Delete"
@@ -237,6 +247,11 @@ func (r *studio) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 				}
 				r.cut.add(c, a, "cut", title, hint, r.session.Synced(), func() { r.cutAudio(true) })
 				r.cut.button.SetTintColor(tint)
+				if canMute {
+					name := "Mute " + names[s.Speaker]
+					r.mute.add(c, a, "mute", name, name+" without removing time", r.session.Synced(), r.muteAudio)
+					r.mute.button.SetTintColor(voices[s.Speaker])
+				}
 				return nil
 			}
 		} else {
@@ -306,6 +321,9 @@ func (r *studio) reviewTools(c *guigui.Context, a *guigui.ChildAdder, key string
 		title = fmt.Sprintf("%s   %.2f s", m.title, float64(m.End-m.Start)/playbackRate)
 		if m.applied {
 			title = "Preview join"
+			if m.Speaker >= 0 {
+				title = "Preview mute"
+			}
 		}
 		glyph, tip = r.previewIcon(i, false)
 		tip += "  Enter"
@@ -342,26 +360,38 @@ func (r *studio) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.Chi
 	rect := func(x, y, width, height int) image.Rectangle {
 		return image.Rect(x, y, x+width, y+height).Add(b.Bounds().Min)
 	}
-	titleWidth := 4 * u
-	if r.session != nil && w < 38*u {
-		titleWidth = 0
-	}
-	l.LayoutWidget(&r.title, rect(2*u, 0, titleWidth, top))
 	size := bw.LineHeight(c) + 2*bw.RoundedCornerRadius(c)
 	y := (top - size) / 2
+	if r.session == nil {
+		l.LayoutWidget(&r.title, rect(2*u, 0, 4*u, top))
+	} else {
+		r.save.place(l, rect(u/2, y, 2*u, size))
+		r.export.place(l, rect(11*u/4, y, 11*u/4, size))
+	}
 	transport := 37 * u / 4
 	if r.readOnly {
-		transport = titleWidth + 2*u
+		transport = 6 * u
 		x := (w - 10*u) / 2
 		if r.session != nil {
 			r.undo.place(l, rect(transport+6*u, y, size, size))
 			r.redo.place(l, rect(transport+15*u/2, y, size, size))
 			x = max(x, transport+9*u)
 		}
-		if _, _, ok, _ := r.selectedAudio(); ok && r.session != nil {
-			r.cut.place(l, rect(x+3*u, y, 6*u, size))
+		if _, _, ok, canMute := r.selectedAudio(); ok && r.session != nil {
+			cutX, width := x+3*u, 6*u
+			if canMute {
+				width = min(width, (w-9*u-x-u/2)/2)
+				r.mute.place(l, rect(x, y, width, size))
+				cutX = x + width + u/4
+			}
+			r.cut.place(l, rect(cutX, y, width, size))
 		} else {
-			l.LayoutWidget(&r.markerCount, rect(x, y, 4*u, size))
+			countWidth := 4 * u
+			if r.session != nil && w < 38*u {
+				countWidth = 0
+				x = transport + 5*u
+			}
+			l.LayoutWidget(&r.markerCount, rect(x, y, countWidth, size))
 			r.prevMark.place(l, rect(x+4*u, y, size, size))
 			if r.hasSecondAttempt() {
 				r.cueMark.place(l, rect(x+11*u/2, y, 5*u/2, size))
@@ -434,6 +464,7 @@ func (r *studio) WriteStateKey(_ *guigui.Context, k *guigui.StateKeyWriter) {
 	k.WriteInt(r.secondAttempt.start)
 	k.WriteInt(r.selectedTrack)
 	k.WriteString(r.notice)
+	k.WriteBool(r.exporting != nil)
 	k.WriteInt(len(r.past))
 	k.WriteInt(len(r.future))
 	k.WriteInt(r.from)
@@ -469,6 +500,10 @@ func (r *studio) shortcuts() {
 	switch {
 	case commandKey():
 		switch {
+		case r.session != nil && !transportModifier() && inpututil.IsKeyJustPressed(ebiten.KeyS):
+			r.saveProject()
+		case r.session != nil && !transportModifier() && inpututil.IsKeyJustPressed(ebiten.KeyE):
+			r.exportMix()
 		case inpututil.IsKeyJustPressed(ebiten.KeyZ):
 			r.history(ebiten.IsKeyPressed(ebiten.KeyShift))
 		case inpututil.IsKeyJustPressed(ebiten.KeyY):
@@ -503,6 +538,18 @@ func (r *studio) shortcuts() {
 }
 
 func (r *studio) Tick(c *guigui.Context, _ *guigui.WidgetBounds) error {
+	select {
+	case r.notice = <-r.exporting:
+		r.exporting = nil
+	default:
+	}
+	if r.saveCountdown > 1 {
+		r.saveCountdown--
+	} else if r.saveCountdown == 1 {
+		if err := r.flushCorrections(); err != nil {
+			r.notice = "Correction not saved: " + err.Error()
+		}
+	}
 	// A shortcut must not change the target microphone mid-drag.
 	if !r.cueDrag {
 		r.shortcuts()

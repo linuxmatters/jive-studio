@@ -1,4 +1,4 @@
-package main
+package desktop
 
 import "slices"
 
@@ -197,6 +197,10 @@ func (e *editor) seekMarker(i int) {
 		}
 	}
 	e.seek(m.Start, m.row, caret)
+	if m.Speaker >= 0 {
+		// A waveform mute in silence can sit beside another voice's row.
+		e.selectedTrack = m.Speaker
+	}
 	e.reviewIndex = i
 	e.reveal = true
 }
@@ -227,6 +231,10 @@ func (e *editor) jump(direction int) bool {
 // A cut can remove words the editor did not select. Name every affected
 // voice, including the third speaker in a staggered interruption.
 func (e *editor) atRisk(a edit) string {
+	return e.cutRisk(a, false)
+}
+
+func (e *editor) cutRisk(a edit, marker bool) string {
 	var affected []string
 	for i, t := range e.turns {
 		if !e.audible(i, a.Start, a.End) {
@@ -237,12 +245,14 @@ func (e *editor) atRisk(a edit) string {
 			if !e.audible(i, max(w.Start, a.Start), min(w.End, a.End)) {
 				continue
 			}
-			selected := s.end > e.from && s.start < e.to && s.start != s.end
-			if e.session != nil && (e.window.end > e.window.start || selected) {
-				continue // A deliberate time range or explicitly selected speech.
-			}
-			if e.window.end > e.window.start || selected {
-				if a.Speaker >= 0 || !e.overlapping(i, word{Start: max(a.Start, w.Start), End: min(a.End, w.End)}) {
+			if marker {
+				// Previewing a marker leaves any previous selection intact.
+				// Only the indicated speaker's phrase belongs to this cut.
+				if t.Speaker == a.Speaker && w.Start >= a.Start && w.End <= a.End {
+					continue
+				}
+			} else if e.window.end > e.window.start || s.end > e.from && s.start < e.to && s.start != s.end {
+				if e.session != nil || a.Speaker >= 0 || !e.overlapping(i, word{Start: max(a.Start, w.Start), End: min(a.End, w.End)}) {
 					continue
 				}
 			}
@@ -278,10 +288,27 @@ func (e *editor) cutAudio(explicit bool) {
 		}
 		return
 	}
+	a.Speaker = -1
 	if e.session != nil {
 		e.changePassage(a, false)
 		return
 	}
-	a.Speaker = -1
 	e.applySelection(a, row)
+}
+
+// A waveform can select a cough without any timed words. Check the
+// retained microphone, not the transcript, for an existing mute.
+func (e *editor) canMute(a edit) bool {
+	for _, part := range e.player.parts {
+		if part.Start < a.End && part.End > a.Start && slices.Contains(part.Speakers, a.Speaker) {
+			return true
+		}
+	}
+	return false
+}
+
+func (e *editor) muteAudio() {
+	if a, _, _, ok := e.selectedAudio(); e.session != nil && ok {
+		e.changePassage(a, false)
+	}
 }

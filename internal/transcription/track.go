@@ -4,36 +4,22 @@ package transcription
 
 import (
 	"context"
-	"encoding/binary"
-	"fmt"
-	"os/exec"
-	"path/filepath"
-	"strconv"
 	"time"
+
+	"github.com/linuxmatters/jive-studio/internal/media"
 )
 
 const sampleRate = 16000
 
 func decode(ctx context.Context, path string, limit time.Duration) ([]float32, error) {
-	path, err := filepath.Abs(path)
+	pcm, err := media.Load(ctx, path, sampleRate)
 	if err != nil {
 		return nil, err
 	}
-	args := []string{"-nostdin", "-v", "error", "-protocol_whitelist", "file", "-i", path}
-	if limit > 0 {
-		args = append(args, "-t", strconv.FormatFloat(limit.Seconds(), 'f', -1, 64))
+	if limit > 0 && limit < time.Duration(len(pcm))*time.Second/sampleRate {
+		pcm = pcm[:(limit*sampleRate+time.Second/2)/time.Second]
 	}
-	args = append(args, "-ac", "1", "-ar", strconv.Itoa(sampleRate), "-f", "f32le", "pipe:1")
-	raw, err := exec.CommandContext(ctx, "ffmpeg", args...).Output()
-	if err != nil {
-		return nil, fmt.Errorf("decode %s: %w", path, err)
-	}
-	if len(raw) == 0 {
-		return nil, fmt.Errorf("no audio in %s", path)
-	}
-	pcm := make([]float32, len(raw)/4)
-	_, err = binary.Decode(raw, binary.LittleEndian, pcm)
-	return pcm, err
+	return pcm, nil
 }
 
 // Split at the centre of the quietest 100 ms in the last five seconds

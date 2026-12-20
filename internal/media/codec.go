@@ -1,0 +1,249 @@
+package media
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"math"
+	"os"
+	"path/filepath"
+	"strings"
+	"unsafe"
+
+	ff "github.com/linuxmatters/ffmpeg-statigo"
+	"github.com/linuxmatters/ffmpeg-statigo/av"
+)
+
+// Decode reads a local recording at its original rate, averaging stereo channels.
+func Decode(ctx context.Context, path string) ([]float32, int, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, 0, err
+	}
+	info, err := os.Stat(path)
+	if err != nil {
+		return nil, 0, err
+	}
+	if !info.Mode().IsRegular() {
+		return nil, 0, fmt.Errorf("%s is not a regular file", path)
+	}
+
+	// Restrict probing before FFmpeg can follow references from a playlist.
+	var options *ff.AVDictionary
+	defer ff.AVDictFree(&options)
+	for key, value := range map[string]string{
+		"protocol_whitelist": "file",
+		"format_whitelist":   "flac,wav",
+	} {
+		k, v := ff.ToCStr(key), ff.ToCStr(value)
+		_, err := ff.AVDictSet(&options, k, v, 0)
+		k.Free()
+		v.Free()
+		if err != nil {
+			return nil, 0, err
+		}
+	}
+	name := ff.ToCStr("file:" + path)
+	defer name.Free()
+	var input *ff.AVFormatContext
+	if _, err := ff.AVFormatOpenInput(&input, name, nil, &options); err != nil {
+		return nil, 0, fmt.Errorf("open %s as FLAC or WAV: %w", path, err)
+	}
+	defer ff.AVFormatCloseInput(&input)
+	if _, err := ff.AVFormatFindStreamInfo(input, nil); err != nil {
+		return nil, 0, fmt.Errorf("read %s: %w", path, err)
+	}
+	index, err := ff.AVFindBestStream(input, ff.AVMediaTypeAudio, -1, -1, nil, 0)
+	if err != nil {
+		return nil, 0, fmt.Errorf("no audio in %s: %w", path, err)
+	}
+	stream := input.Streams().Get(uintptr(index))
+	params := stream.Codecpar()
+	switch params.CodecId() {
+	case ff.AVCodecIdFlac, ff.AVCodecIdPcmS16Le, ff.AVCodecIdPcmS24Le, ff.AVCodecIdPcmS32Le, ff.AVCodecIdPcmF32Le:
+	default:
+		return nil, 0, fmt.Errorf("%s: expected FLAC or 16-, 24- or 32-bit PCM WAV", path)
+	}
+	rate, channels := params.SampleRate(), params.ChLayout().NbChannels()
+	if rate <= 0 || channels < 1 || channels > 2 {
+		return nil, 0, fmt.Errorf("%s: invalid sample rate or channel count (%d Hz, %d channels)", path, rate, channels)
+	}
+	decoder, err := av.NewDecoder(stream)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer decoder.Close()
+	packet := ff.AVPacketAlloc()
+	if packet == nil {
+		return nil, 0, errors.New("cannot allocate audio packet")
+	}
+	defer ff.AVPacketFree(&packet)
+
+	var expected int64
+	if stream.Duration() > 0 && input.DurationEstimationMethod() == ff.AVFmtDurationFromStream {
+		expected = ff.AVRescaleQ(stream.Duration(), stream.TimeBase(), ff.AVMakeQ(1, rate))
+	}
+	// Do not reserve an arbitrary amount of memory on the strength of a header.
+	mono := make([]float32, 0, max(0, min(expected, info.Size()*8)))
+	consume := func(frame *ff.AVFrame) error {
+		if frame.SampleRate() != rate || frame.ChLayout().NbChannels() != channels {
+			return fmt.Errorf("%s: audio format changed within the recording", path)
+		}
+		if frame.DecodeErrorFlags() != 0 || frame.Flags()&ff.AVFrameFlagCorrupt != 0 {
+			return fmt.Errorf("%s: corrupt audio frame", path)
+		}
+		switch frame.Format() {
+		case int(ff.AVSampleFmtS16):
+			mono = appendMono[int16](mono, frame, channels, 1<<15)
+		case int(ff.AVSampleFmtS32):
+			mono = appendMono[int32](mono, frame, channels, 1<<31)
+		case int(ff.AVSampleFmtFlt):
+			start := len(mono)
+			mono = appendMono[float32](mono, frame, channels, 1)
+			for _, sample := range mono[start:] {
+				if math.IsNaN(float64(sample)) || math.IsInf(float64(sample), 0) {
+					return fmt.Errorf("%s: non-finite audio sample", path)
+				}
+			}
+		default:
+			return fmt.Errorf("%s: unsupported sample format %d", path, frame.Format())
+		}
+		return nil
+	}
+	for {
+		if err := ctx.Err(); err != nil {
+			return nil, 0, err
+		}
+		_, err := ff.AVReadFrame(input, packet)
+		if errors.Is(err, ff.AVErrorEOF) {
+			if err := ff.WrapErr(input.Pb().Error()); err != nil {
+				return nil, 0, fmt.Errorf("read %s: %w", path, err)
+			}
+			break
+		}
+		if err != nil {
+			return nil, 0, fmt.Errorf("read %s: %w", path, err)
+		}
+		if packet.StreamIndex() == index {
+			if packet.Flags()&ff.AVPktFlagCorrupt != 0 {
+				return nil, 0, fmt.Errorf("%s: corrupt audio packet", path)
+			}
+			if err := decoder.Decode(packet, consume); err != nil {
+				return nil, 0, fmt.Errorf("decode %s: %w", path, err)
+			}
+		}
+		ff.AVPacketUnref(packet)
+	}
+	if err := decoder.Flush(consume); err != nil {
+		return nil, 0, fmt.Errorf("decode %s: %w", path, err)
+	}
+	if len(mono) == 0 {
+		return nil, 0, fmt.Errorf("no audio in %s", path)
+	}
+	if expected > 0 && int64(len(mono)) != expected {
+		return nil, 0, fmt.Errorf("%s: decoded %d samples, expected %d", path, len(mono), expected)
+	}
+	return mono, rate, nil
+}
+
+func appendMono[T int16 | int32 | float32](dst []float32, frame *ff.AVFrame, channels int, scale float64) []float32 {
+	data := unsafe.Slice((*T)(frame.Data().Get(0)), frame.NbSamples()*channels)
+	for i := 0; i < len(data); i += channels {
+		v := float64(data[i])
+		if channels == 2 {
+			v = (v + float64(data[i+1])) / 2
+		}
+		dst = append(dst, float32(v/scale))
+	}
+	return dst
+}
+
+// Encode writes mono signed 24-bit samples, left-aligned in int32, to a temporary file.
+func Encode(ctx context.Context, path string, samples []int32, rate int) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if strings.IndexByte(path, 0) >= 0 {
+		return errors.New("invalid output path")
+	}
+	if rate <= 0 || rate > math.MaxInt32 || len(samples) == 0 {
+		return errors.New("invalid sample rate or empty audio")
+	}
+	var id ff.AVCodecID
+	switch strings.ToLower(filepath.Ext(path)) {
+	case ".flac":
+		id = ff.AVCodecIdFlac
+	case ".wav":
+		id = ff.AVCodecIdPcmS24Le
+	default:
+		return errors.New("output must be a .flac or .wav file")
+	}
+	output, err := av.CreateOutput("file:" + path)
+	if err != nil {
+		return err
+	}
+	defer output.Close()
+	encoder, err := av.NewEncoderByID(id, func(c *ff.AVCodecContext) {
+		c.SetSampleFmt(ff.AVSampleFmtS32)
+		c.SetBitsPerRawSample(24)
+		c.SetSampleRate(rate)
+		c.SetTimeBase(ff.AVMakeQ(1, rate))
+		ff.AVChannelLayoutDefault(c.ChLayout(), 1)
+		if output.Raw().Oformat().Flags()&ff.AVFmtGlobalheader != 0 {
+			c.SetFlags(c.Flags() | ff.AVCodecFlagGlobalHeader)
+		}
+	})
+	if err != nil {
+		return err
+	}
+	defer encoder.Close()
+	stream, err := output.AddStream(encoder)
+	if err != nil {
+		return err
+	}
+	if err := output.WriteHeader(); err != nil {
+		return err
+	}
+	write := func(packet *ff.AVPacket) error {
+		packet.SetStreamIndex(stream.Index())
+		ff.AVPacketRescaleTs(packet, encoder.Raw().TimeBase(), stream.TimeBase())
+		return output.WritePacket(packet)
+	}
+	size := encoder.Raw().FrameSize()
+	if size == 0 {
+		size = 4096
+	}
+	frame := ff.AVFrameAlloc()
+	if frame == nil {
+		return errors.New("cannot allocate audio frame")
+	}
+	defer ff.AVFrameFree(&frame)
+	frame.SetNbSamples(size)
+	frame.SetFormat(int(ff.AVSampleFmtS32))
+	frame.SetSampleRate(rate)
+	ff.AVChannelLayoutDefault(frame.ChLayout(), 1)
+	if _, err := ff.AVFrameGetBuffer(frame, 0); err != nil {
+		return err
+	}
+	for start := 0; start < len(samples); start += size {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if _, err := ff.AVFrameMakeWritable(frame); err != nil {
+			return err
+		}
+		n := min(size, len(samples)-start)
+		frame.SetNbSamples(n)
+		frame.SetPts(int64(start))
+		copy(unsafe.Slice((*int32)(frame.Data().Get(0)), n), samples[start:start+n])
+		if err := encoder.Encode(frame, write); err != nil {
+			return err
+		}
+	}
+	if err := encoder.Flush(write); err != nil {
+		return err
+	}
+	if err := output.WriteTrailer(); err != nil {
+		return err
+	}
+	return output.Close()
+}

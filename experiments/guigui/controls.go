@@ -1,4 +1,4 @@
-package main
+package desktop
 
 import (
 	"fmt"
@@ -92,6 +92,8 @@ func (r *studio) sessionTools(c *guigui.Context, a *guigui.ChildAdder, key strin
 			hint = "Use Restore beside the cut to bring it back"
 		case r.atRisk(selection) != "":
 			hint = "Cut all voices also removes the highlighted speech"
+		case r.window.start == r.window.end:
+			hint = "Type to correct one word. Delete cuts all voices."
 		default:
 			hint = "Delete cuts time on all microphones"
 		}
@@ -102,6 +104,9 @@ func (r *studio) sessionTools(c *guigui.Context, a *guigui.ChildAdder, key strin
 	case r.reviewIndex >= 0 && r.markers[r.reviewIndex].applied:
 		m := r.markers[r.reviewIndex]
 		hint = fmt.Sprintf("%.2f s cut   ·   Enter to hear the join", float64(m.End-m.Start)/playbackRate)
+		if m.Speaker >= 0 {
+			hint = fmt.Sprintf("%s muted for %.2f s   ·   Enter to preview", names[m.Speaker], float64(m.End-m.Start)/playbackRate)
+		}
 	case sampleMS(r.now) < sampleMS(lo) || sampleMS(r.now) >= sampleMS(hi):
 		hint = "Outside programme   ·   Drag to select"
 	case !r.vertical:

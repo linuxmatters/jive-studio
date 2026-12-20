@@ -1,6 +1,6 @@
 //go:build cutsafety
 
-package main
+package desktop
 
 import (
 	"archive/zip"
