@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/binary"
+	"io"
 	"math"
 	"slices"
 	"time"
@@ -19,17 +20,23 @@ type edit struct {
 }
 
 type playback struct {
-	tracks [3][]int16
+	mix
 	peaks  [3][]float32
-	source []int
 	player *audio.Player
 }
 
-func newPlayback(tracks [3][]int16) *playback {
+type mix struct {
+	tracks [3][]int16
+	peak   int
+	source []int // Nil for an unedited mix.
+	mask   []byte
+}
+
+func newPlayback(tracks [3][]int16, peak int) *playback {
 	if audio.CurrentContext() == nil {
 		audio.NewContext(playbackRate)
 	}
-	p := &playback{tracks: tracks}
+	p := &playback{mix: mix{tracks: tracks, peak: peak}}
 	p.Apply(nil)
 	return p
 }
@@ -38,61 +45,103 @@ func (p *playback) Apply(edits []edit) {
 	position := 0
 	if p.player != nil {
 		p.player.PauseAndStopReading()
+		if len(edits) == 0 && p.source == nil {
+			return
+		}
 		position = p.Position()
 	}
-	p.player = audio.CurrentContext().NewPlayerF32FromBytes(p.mix(edits))
+	player, err := audio.CurrentContext().NewPlayerF32(p.stream(edits))
+	if err != nil {
+		panic(err)
+	}
+	p.player = player
 	p.Seek(position)
 }
 
-func (p *playback) mix(edits []edit) []byte {
+func (p *playback) stream(edits []edit) *io.SectionReader {
+	p.applyEdits(edits)
+	frames := p.OutputTime(len(p.tracks[0]))
+	for speaker := range p.tracks {
+		peaks := make([]float32, (frames+peakBlock-1)/peakBlock)
+		for block := range peaks {
+			peak := 0
+			for out := block * peakBlock; out < min(frames, (block+1)*peakBlock); out++ {
+				sample := p.sample(speaker, p.SourceTime(out))
+				peak = max(peak, sample, -sample)
+			}
+			peaks[block] = float32(peak) / 32768
+		}
+		p.peaks[speaker] = peaks
+	}
+	return io.NewSectionReader(p.mix, 0, int64(frames)*8)
+}
+
+func (p *playback) applyEdits(edits []edit) {
+	if len(edits) == 0 {
+		p.source, p.mask = nil, nil
+		return
+	}
 	n := len(p.tracks[0])
 	// Bit 0 cuts the frame. Bits 1 to 3 mute individual speakers.
-	mask := make([]byte, n)
+	p.mask = make([]byte, n)
 	for _, e := range edits {
 		for i := max(0, e.Start); i < min(n, e.End); i++ {
-			mask[i] |= 1 << (e.Speaker + 1)
+			p.mask[i] |= 1 << (e.Speaker + 1)
 		}
 	}
 
 	// Include the end position so a trailing cut still maps to the source end.
 	p.source = make([]int, 0, n+1)
-	for i, m := range mask {
+	for i, m := range p.mask {
 		if m&1 == 0 {
 			p.source = append(p.source, i)
 		}
 	}
-	frames := len(p.source)
 	p.source = append(p.source, n)
-	for i := range p.peaks {
-		p.peaks[i] = make([]float32, (frames+peakBlock-1)/peakBlock)
-	}
+}
 
-	pcm := make([]byte, 0, frames*8)
-	for out, src := range p.source[:frames] {
-		var sum float32
-		for speaker, track := range p.tracks {
-			if mask[src]&(1<<(speaker+1)) != 0 {
-				continue
-			}
-			sample := float32(track[src]) / 32768
-			sum += sample
-			block := out / peakBlock
-			p.peaks[speaker][block] = max(p.peaks[speaker][block], sample, -sample)
-		}
-		bits := math.Float32bits(min(1, max(-1, sum)))
-		pcm = binary.LittleEndian.AppendUint32(pcm, bits)
-		pcm = binary.LittleEndian.AppendUint32(pcm, bits)
+func (m *mix) sample(speaker, src int) int {
+	if m.mask != nil && m.mask[src]&(1<<(speaker+1)) != 0 {
+		return 0
 	}
-	return pcm
+	return int(m.tracks[speaker][src])
+}
+
+// Each player reads a snapshot of the mix, one stereo float32 frame at a time.
+func (m mix) ReadAt(dst []byte, offset int64) (int, error) {
+	var frame [8]byte
+	n := 0
+	for n < len(dst) {
+		pos := offset + int64(n)
+		src := m.SourceTime(int(pos / 8))
+		if pos < 0 || src == len(m.tracks[0]) {
+			return n, io.EOF
+		}
+		sum := 0
+		for speaker := range m.tracks {
+			sum += m.sample(speaker, src)
+		}
+		bits := math.Float32bits(float32(min(m.peak, max(-m.peak, sum))) / float32(m.peak))
+		binary.LittleEndian.PutUint32(frame[:], bits)
+		binary.LittleEndian.PutUint32(frame[4:], bits)
+		n += copy(dst[n:], frame[pos%8:])
+	}
+	return n, nil
 }
 
 func (p *playback) OutputTime(source int) int {
+	if p.source == nil {
+		return min(max(source, 0), len(p.tracks[0]))
+	}
 	out, _ := slices.BinarySearch(p.source, min(source, len(p.tracks[0])))
 	return out
 }
 
-func (p *playback) SourceTime(output int) int {
-	return p.source[min(max(output, 0), len(p.source)-1)]
+func (m *mix) SourceTime(output int) int {
+	if m.source == nil {
+		return min(max(output, 0), len(m.tracks[0]))
+	}
+	return m.source[min(max(output, 0), len(m.source)-1)]
 }
 
 func (p *playback) Seek(source int) {
@@ -109,7 +158,7 @@ func (p *playback) Position() int {
 }
 
 func (p *playback) Play() {
-	if len(p.source) == 1 {
+	if p.OutputTime(len(p.tracks[0])) == 0 {
 		return
 	}
 	if p.Position() == len(p.tracks[0]) {

@@ -26,18 +26,20 @@ type row struct {
 type transcript struct {
 	guigui.DefaultWidget
 	*editor
-	vertical   bool
-	now        int
-	rows       guigui.WidgetSlice[*row]
-	speech     bw.Text
-	textBounds image.Rectangle
-	visible    image.Rectangle
+	vertical        bool
+	now             int
+	rows            guigui.WidgetSlice[*row]
+	speech          bw.Text
+	textBounds      image.Rectangle
+	visible         image.Rectangle
+	inView, built   span // Rows near the viewport, and the rows added in Build.
+	wrapWidth, unit int
 }
 
 func (p *transcript) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	a.AddWidget(&p.speech)
 	t := &p.speech
-	t.SetEditable(true)
+	t.SetEditable(!p.readOnly)
 	t.SetSelectable(true)
 	t.SetMultiline(true)
 	t.SetWrapMode(bw.WrapModeNormal)
@@ -68,7 +70,8 @@ func (p *transcript) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		paste := (held(ebiten.KeyControl) || held(ebiten.KeyMeta)) && held(ebiten.KeyV) || shift && held(ebiten.KeyInsert)
 		history := commandKey() && (held(ebiten.KeyZ) || held(ebiten.KeyY))
 		audioCut := commandKey() && shift && held(ebiten.KeyX)
-		jump := transportModifier() && (held(ebiten.KeyArrowLeft) || held(ebiten.KeyArrowRight) || held(ebiten.KeyHome))
+		markerJump := p.readOnly && (held(ebiten.KeyArrowUp) || held(ebiten.KeyArrowDown))
+		jump := transportModifier() && (markerJump || held(ebiten.KeyArrowLeft) || held(ebiten.KeyArrowRight) || held(ebiten.KeyHome))
 		if paste || history || audioCut || jump || held(ebiten.KeyEnter) || held(ebiten.KeyNumpadEnter) {
 			return guigui.HandleInputByWidget(t)
 		}
@@ -77,7 +80,12 @@ func (p *transcript) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	var styles bw.TextStyles
 	selection, _, _, _ := p.selectedAudio()
 	p.rows.SetLen(len(p.turns))
-	for i, r := range p.rows.All() {
+	p.built = span{0, len(p.turns)}
+	if p.readOnly {
+		p.built = p.inView
+	}
+	for i := p.built.start; i < p.built.end; i++ {
+		r := p.rows.At(i)
 		turn := p.turns[i]
 		if turn.Speaker >= 0 {
 			a.AddWidget(&r.name)
@@ -104,13 +112,16 @@ func (p *transcript) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 			if m.row != i {
 				continue
 			}
-			if !m.applied && (m.title == "Overlap" && !r.overlap || m.title == "Pause" && p.duration(m.edit) < m.End-m.Start) {
+			if !p.readOnly && !m.applied && (m.title == "Overlap" && !r.overlap || m.title == "Pause" && p.duration(m.edit) < m.End-m.Start) {
 				continue
+			}
+			if p.readOnly && j == p.reviewIndex {
+				r.current = len(r.indices)
 			}
 			r.indices = append(r.indices, j)
 		}
 		if len(r.indices) > 0 {
-			if len(r.indices) > prevCount {
+			if !p.readOnly && len(r.indices) > prevCount {
 				r.current = len(r.indices) - 1
 			}
 			p.markerTools(c, a, r)
@@ -147,7 +158,24 @@ func (p *transcript) styleWords(styles *bw.TextStyles, i int, selection edit) bo
 			continue
 		}
 
-		if p.overlapping(i, w) {
+		if p.readOnly {
+			// Mark only saved candidates. Word times alone are not
+			// evidence of an overlap on a real recording.
+			for k, m := range p.markers {
+				if m.End <= w.Start || m.Start >= w.End || m.title == "Pause" {
+					continue
+				}
+				if m.Speaker >= 0 && m.Speaker != turn.Speaker && m.title != "Overlap" {
+					continue
+				}
+				overlap = overlap || m.title == "Overlap"
+				styles.SetUnderlineInRange(s.start, s.end, true)
+				styles.SetColorInRange(s.start, s.end, amber)
+				if k == p.reviewIndex {
+					styles.SetBackgroundColorInRange(s.start, s.end, rgb(0x594327))
+				}
+			}
+		} else if p.overlapping(i, w) {
 			overlap = true
 			styles.SetUnderlineInRange(s.start, s.end, true)
 			styles.SetColorInRange(s.start, s.end, amber)
@@ -185,7 +213,9 @@ func stampColour(t turn) color.RGBA {
 func (p *transcript) pauseTool(c *guigui.Context, a *guigui.ChildAdder, r *row, t turn) {
 	duration := p.player.OutputTime(t.end()) - p.player.OutputTime(t.start())
 	text := fmt.Sprintf("Pause   %.1f s", float64(duration)/playbackRate)
-	if duration < t.end()-t.start() {
+	if p.readOnly {
+		text = fmt.Sprintf("Pause   %.2f s", float64(duration)/playbackRate)
+	} else if duration < t.end()-t.start() {
 		text = fmt.Sprintf("Pause   %.1f s → %.1f s", float64(t.end()-t.start())/playbackRate, float64(duration)/playbackRate)
 	}
 	r.gap.add(c, a, "", text, "Select this pause on all tracks", true, func() {
@@ -203,6 +233,9 @@ func (p *transcript) WriteStateKey(_ *guigui.Context, k *guigui.StateKeyWriter) 
 	k.WriteString(p.text)
 	k.WriteBool(p.vertical)
 	k.WriteInt(p.currentRow)
+	k.WriteInt(p.reviewIndex)
+	k.WriteInt(p.inView.start)
+	k.WriteInt(p.inView.end)
 	k.WriteInt(p.from)
 	k.WriteInt(p.to)
 }
@@ -219,7 +252,8 @@ func (p *transcript) Draw(c *guigui.Context, b *guigui.WidgetBounds, dst *ebiten
 			vector.FillRect(dst, float32(top.X-width), float32(top.Y), float32(width), float32(bottom.Y-top.Y), ink, false)
 		}
 	}
-	for i, r := range p.rows.All() {
+	for i := p.built.start; i < p.built.end; i++ {
+		r := p.rows.At(i)
 		box := r.bounds.Add(b.Bounds().Min)
 		if i == p.currentRow {
 			clr := stampColour(p.turns[i])
@@ -268,15 +302,23 @@ func (p *transcript) markerTools(c *guigui.Context, a *guigui.ChildAdder, r *row
 	if m.applied && m.Speaker >= 0 {
 		title = "Muted " + names[m.Speaker]
 	}
-	glyph, tip := "play", "Play this passage in context"
-	if p.previewing == &p.markers[i] {
-		if p.player.Playing() {
-			glyph, tip = "pause", "Pause this preview"
-		} else {
-			tip = "Resume this preview"
-		}
+	glyph, tip := p.previewIcon(i)
+	if p.readOnly && m.title == "Pause" {
+		title = "Preview"
 	}
-	r.cue.add(c, a, glyph, title, tip, true, func() { p.preview(&p.markers[i]) })
+	r.cue.add(c, a, glyph, title, tip, true, func() { p.preview(i) })
+	if p.readOnly {
+		r.cue.button.SetTintColor(nil)
+		if i == p.reviewIndex {
+			r.cue.button.SetTintColor(amber)
+		}
+		if len(r.indices) > 1 {
+			r.next.add(c, a, "", fmt.Sprintf("%d/%d", r.current+1, len(r.indices)), "Next marker in this turn", true, func() {
+				p.seekMarker(r.indices[(r.current+1)%len(r.indices)])
+			})
+		}
+		return
+	}
 	if p.turns[m.row].Speaker < 0 {
 		r.cue.button.SetText("")
 	} else {
@@ -308,10 +350,14 @@ func (p *transcript) textRect(c *guigui.Context, width int) image.Rectangle {
 		left += 7 * u / 2
 	}
 	right := width - x - 10*u
-	for _, r := range p.rows.All() {
-		if len(r.indices) > 1 {
-			right -= 2 * u
-			break
+	if p.readOnly {
+		right = width - x - 15*u/2
+	} else {
+		for _, r := range p.rows.All() {
+			if len(r.indices) > 1 {
+				right -= 2 * u
+				break
+			}
 		}
 	}
 	h := p.speech.Measure(c, guigui.FixedWidthConstraints(right-left)).Y
@@ -338,13 +384,28 @@ func (p *transcript) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui
 	p.visible = b.VisibleBounds()
 	l.LayoutWidget(&p.speech, p.textBounds)
 
-	// Ask the same widget that draws the words how they wrapped.
+	// Read-only text wraps only when the available width or scale changes.
+	// Keep all row positions for navigation but build only nearby controls.
+	measure := !p.readOnly || p.wrapWidth != tr.Dx() || p.unit != u
+	p.wrapWidth, p.unit = tr.Dx(), u
+	first, last := len(p.turns), 0
 	y := tr.Min.Y
 	for i, r := range p.rows.All() {
-		start, end := p.rowStart(i), p.rowEnd(i)
-		boxes := p.speech.AppendBoundsOfTextRange(nil, c, p.textBounds, start, end)
-		h := max(1, len(boxes)) * 2 * u
+		h := r.bounds.Dy()
+		if measure {
+			boxes := p.speech.AppendBoundsOfTextRange(nil, c, p.textBounds, p.rowStart(i), p.rowEnd(i))
+			h = max(1, len(boxes)) * 2 * u
+		}
 		r.bounds = image.Rect(x, y, right, y+h)
+		y += h
+		if r.bounds.Add(origin).Overlaps(p.visible) {
+			first, last = min(first, i), i+1
+		}
+	}
+	p.inView = span{max(0, first-1), min(len(p.turns), last+1)}
+	for i := p.built.start; i < p.built.end; i++ {
+		r := p.rows.At(i)
+		y, h := r.bounds.Min.Y, r.bounds.Dy()
 		place := func(x, w int) image.Rectangle {
 			return image.Rect(x, y, x+w, y+2*u).Add(origin)
 		}
@@ -362,7 +423,13 @@ func (p *transcript) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui
 		if gap {
 			r.gap.place(l, box(tr.Min.X, 9*u))
 		}
-		if len(r.indices) > 0 {
+		switch {
+		case p.readOnly && len(r.indices) > 0:
+			r.cue.place(l, box(right-5*u, 5*u))
+			if len(r.indices) > 1 {
+				r.next.place(l, box(right-7*u, 7*u/4))
+			}
+		case len(r.indices) > 0:
 			if gap {
 				r.cue.place(l, box(right-6*u, 5*u/4))
 			} else {
@@ -372,10 +439,9 @@ func (p *transcript) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui
 			if len(r.indices) > 1 {
 				r.next.place(l, box(right-23*u/2, 7*u/4))
 			}
-		} else if !gap && p.rowStart(i) == p.rowEnd(i) {
+		case !gap && p.rowStart(i) == p.rowEnd(i):
 			r.cue.place(l, box(right-4*u, 4*u))
 		}
-		y += h
 	}
 }
 

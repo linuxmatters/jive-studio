@@ -61,6 +61,7 @@ func (e *editor) seek(pos, row, caret int) {
 	e.player.Pause()
 	e.player.Seek(pos)
 	e.endPreview()
+	e.reviewIndex = -1
 	e.typing = false
 	e.window = span{}
 	e.currentRow = row
@@ -133,6 +134,46 @@ func (e *editor) seekStamp(row int) {
 	// A muted turn can share its timecode with another speaker. Honour
 	// the clicked row without scrolling the document under the pointer.
 	e.seek(e.turns[row].start(), row, e.rowStart(row))
+}
+
+// Step from the candidate, not the end of its preview. Two markers can
+// share a time, and one preview can run past the next candidate.
+func (e *editor) adjacentMarker(direction int) int {
+	if e.reviewIndex >= 0 {
+		return e.reviewIndex + direction
+	}
+	pos := e.player.Position()
+	prev := -1
+	for i, m := range e.markers {
+		if m.Start >= pos {
+			if direction > 0 {
+				return i
+			}
+			break
+		}
+		prev = i
+	}
+	if direction > 0 {
+		return len(e.markers)
+	}
+	return prev
+}
+
+func (e *editor) seekMarker(i int) {
+	if i < 0 || i >= len(e.markers) {
+		return
+	}
+	m := e.markers[i]
+	caret := e.rowStart(m.row)
+	for j, w := range e.turns[m.row].Words {
+		if w.End > m.Start {
+			caret = e.spans[m.row][j].start
+			break
+		}
+	}
+	e.seek(m.Start, m.row, caret)
+	e.reviewIndex = i
+	e.reveal = true
 }
 
 func (e *editor) jump(direction int) bool {

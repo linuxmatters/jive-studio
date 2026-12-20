@@ -163,6 +163,22 @@ to evaluate Jive Studio. Three cases deserve particular attention:
 These are [design proposals to test](research/prior-art.md#editing-methods-to-test),
 not a change to the synthetic prototype.
 
+### Review a real conversation before editing
+
+Run `just review` to open the [read-only episode 98 trial](research/marker-placement.md).
+Use the same Guigui layouts and transport as the synthetic example.
+Load the saved transcript and candidates without running a recogniser.
+Keep the original word times on each microphone. Add its delay once to
+place words, playback and waveforms on the episode clock. Keep marker
+ranges separate from the longer passages that play around them.
+
+For this recording, match the spoken count-in against a rise in sound
+on each microphone. Withhold shared markers if those checks fail.
+Check the sound on every microphone before marking a pause. Look for
+simultaneous words and sound on separate microphones before marking
+an overlap. A candidate identifies where to listen, not whom to mute.
+This trial does not require other programmes to use a count-in.
+
 ### Proposed first proof of concept: edit a real conversation
 
 Keep the synthetic example for quick interaction checks. Use the current
@@ -230,12 +246,13 @@ existing retries and why a detector tuned for representative speech
 in Vocals need not find every interjection.
 
 The [acoustic verification review](research/acoustic-verification.md)
-suggests a test that keeps the text fixed. Use the installed CrispASR
-runtime with separate English wav2vec2 weights to locate the same
-phrase. Then change only the words supplied to the aligner. Check that
-the selection still finds the intended occurrence, particularly across
-repetitions. Score the sound of the edited mix separately. Neither a
-second estimate nor agreement between models proves a cut is safe.
+led to a [fixed-text comparison](research/word-alignment.md) using
+CrispASR and English wav2vec2. Two spellings of the same sound gave
+identical times on the count-in. The aligner also placed a displaced
+phrase inside the listener's interval, but gave some repeated words
+only 20 ms each. Keep the original times for now. Use disagreements to
+find passages to check. Neither a second estimate nor agreement between
+models proves a cut is safe.
 
 ### What belongs in the transcript
 

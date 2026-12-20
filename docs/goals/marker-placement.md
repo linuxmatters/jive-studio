@@ -1,4 +1,7 @@
-# Draft goal: review real episode markers without editing
+# Goal: review real episode markers without editing
+
+Completed 20 December 2026. [Open the review and check the results](../research/marker-placement.md).
+The listening targets still need human judgements.
 
 Open a real passage from episode 98 in the existing Guigui prototype.
 Let the producer jump between a few useful markers and hear each in

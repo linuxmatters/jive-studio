@@ -12,20 +12,6 @@ import (
 	"time"
 )
 
-// Transcript times are relative to the source, before any sync or edits.
-type Transcript struct {
-	Track      string
-	DurationMS int64
-	Words      []Word
-}
-
-// Word keeps untimed speech visible without inventing a cut point.
-type Word struct {
-	Text    string
-	StartMS *int64
-	EndMS   *int64
-}
-
 const sampleRate = 16000
 
 func decode(ctx context.Context, path string, limit time.Duration) ([]float32, error) {

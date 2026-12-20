@@ -11,7 +11,7 @@ import (
 )
 
 // A vertical strip covers one row, up to the start of the next turn.
-// The horizontal overview always spans the edited conversation.
+// The horizontal waveform shows the full demo or a passage of the review.
 type waveform struct {
 	guigui.DefaultWidget
 	*editor
@@ -27,17 +27,35 @@ func (w *waveform) WriteStateKey(_ *guigui.Context, k *guigui.StateKeyWriter) {
 	k.WriteInt(w.end)
 	k.WriteInt(w.now)
 	k.WriteInt(w.generation)
+	k.WriteInt(w.reviewIndex)
 	k.WriteInt(w.from)
 	k.WriteInt(w.to)
 	k.WriteInt(w.window.start)
 	k.WriteInt(w.window.end)
 }
 
-func (w *waveform) extent() (int, int) {
-	if w.vertical {
-		return w.player.OutputTime(w.start), w.player.OutputTime(w.end)
+// A hesitation would be narrower than one pixel on a whole-episode
+// overview. Keep both edges and the preview in view, without sliding the
+// waveform under the pointer during a drag.
+func (w *waveform) framePlayhead() {
+	if !w.readOnly {
+		w.start, w.end = 0, w.length
+		return
 	}
-	return 0, w.player.OutputTime(w.length)
+	centre, width := w.now, 12*playbackRate
+	if w.reviewIndex >= 0 {
+		m := w.markers[w.reviewIndex]
+		centre = (m.Start + m.End) / 2
+		width = max(width, m.End-m.Start+6*playbackRate)
+	} else if w.now >= w.start && w.now <= w.end && w.end > 0 {
+		return
+	}
+	w.start = max(0, min(centre-width/2, w.length-width))
+	w.end = min(w.length, w.start+width)
+}
+
+func (w *waveform) extent() (int, int) {
+	return w.player.OutputTime(w.start), w.player.OutputTime(w.end)
 }
 
 func (w *waveform) Layout(_ *guigui.Context, b *guigui.WidgetBounds, _ *guigui.ChildLayouter) {
@@ -95,6 +113,24 @@ func (w *waveform) Draw(c *guigui.Context, b *guigui.WidgetBounds, dst *ebiten.I
 		x, z := max(0, pos(a.Start)), min(size, pos(a.End))
 		if z > x {
 			fill(x, 0, z-x, span, rgb(0x31435c))
+		}
+	}
+	if w.readOnly {
+		for i, m := range w.markers {
+			if m.End <= start || m.Start >= end {
+				continue
+			}
+			x, z := max(0, pos(m.Start)), min(size, pos(m.End))
+			y, h := 0, span
+			if m.Speaker >= 0 {
+				y, h = m.Speaker*span/3, span/3
+			}
+			tint := color.NRGBA{amber.R, amber.G, amber.B, 36}
+			if i == w.reviewIndex {
+				tint.A = 78
+			}
+			fill(x, y, max(2, z-x), h, tint)
+			fill(x, y, max(2, z-x), max(2, u/12), amber)
 		}
 	}
 	step := max(2, u/12)

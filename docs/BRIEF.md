@@ -59,6 +59,12 @@ After an edit, offer **Restore** in place of the action.
 Give each marker a play button to hear the result in context without
 manually winding back or losing a selection. Stop just after the edit.
 
+The [episode 98 review](research/marker-placement.md) tests a step before
+editing. Can the producer find the right occurrence on the right microphone
+on the first listen? Judge the highlighted range separately. A useful
+preview can still include the wrong words in the selection. Keep the
+recording intact while testing both questions.
+
 ## What a good edit sounds like
 
 The presenters should sound like themselves, talking to one another. Remove
@@ -228,10 +234,13 @@ captions timed to the finished edit are further possibilities.
 
 Keep the original transcript available. The [context trial](research/transcription-accuracy-trial.md#context-trial)
 corrected one misplaced phrase but lost a short reply elsewhere.
-Can we identify passages worth checking without making the editor
-review every change? [Compare independent alignment](research/acoustic-verification.md#the-next-experiment)
-with the existing times before asking a recogniser to change the text.
+[Independent alignment](research/word-alignment.md) located the phrase
+without changing the words, but reduced some repetitions to 20 ms.
+Check fresh marked and unmarked passages before trusting either method.
 Test selective retries separately on fresh recordings.
+Count missed distractions as well as unnecessary interruptions. A listener
+who hears a hesitation does not necessarily want it removed.
+
 For the [episode 98 edits](research/transcription.md#episode-98-trial),
 can we select a hesitation in the transcript, hear a natural join and
 preserve a reply on another microphone? Use the [prior-art checks](research/prior-art.md#checks-for-jive-studio)

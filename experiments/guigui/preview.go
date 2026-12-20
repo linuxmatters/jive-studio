@@ -2,7 +2,22 @@ package main
 
 import "strings"
 
+func (e *editor) previewIcon(i int) (string, string) {
+	if e.previewing != &e.markers[i] {
+		return "play", "Play this passage in context"
+	}
+	if e.player.Playing() {
+		return "pause", "Pause this preview"
+	}
+	return "play", "Resume this preview"
+}
+
 func (e *editor) previewRange(m marker) (int, int) {
+	// Hear the lead into the shared count, even if the transcript
+	// places a sentence boundary immediately before it.
+	if e.readOnly && m.title == "Sync" {
+		return max(0, m.Start-4*playbackRate), min(e.length, m.End+playbackRate)
+	}
 	// Measure context on the edited clock so a cut costs no listening time.
 	edge := func(sample, direction int) int {
 		const limit = 3 * playbackRate

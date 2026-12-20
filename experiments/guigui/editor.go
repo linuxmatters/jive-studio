@@ -23,6 +23,8 @@ type revision struct {
 
 type editor struct {
 	revision
+	readOnly     bool
+	reviewIndex  int // Current candidate, or -1 after a manual seek.
 	turns        []turn
 	live         [][]edit
 	currentRow   int
@@ -39,7 +41,7 @@ type editor struct {
 
 func firstCut(turns []turn, tracks [3][]int16) editor {
 	turns, suggestions := conversation(turns, tracks)
-	e := editor{turns: turns, length: len(tracks[0]), player: newPlayback(tracks)}
+	e := editor{turns: turns, length: len(tracks[0]), player: newPlayback(tracks, 32768)}
 	e.document = newDocument(turns)
 	// Simulate a confident cut and leave the hesitation for review.
 	e.markers = []marker{
@@ -58,6 +60,9 @@ func (e *editor) remember() {
 }
 
 func (e *editor) history(redo bool) {
+	if e.readOnly {
+		return
+	}
 	src, dst := &e.past, &e.future
 	if redo {
 		src, dst = dst, src
@@ -79,7 +84,7 @@ func (e *editor) history(redo bool) {
 }
 
 func (e *editor) correct(value string, a, b int) {
-	if value == e.text {
+	if e.readOnly || value == e.text {
 		return
 	}
 	if e.protectedSelection() {
@@ -110,7 +115,7 @@ func (e *editor) correct(value string, a, b int) {
 func (e *editor) remix(position int) {
 	var edits []edit
 	for _, m := range e.markers {
-		if m.applied {
+		if !e.readOnly && m.applied {
 			edits = append(edits, m.edit)
 		}
 	}
@@ -127,6 +132,9 @@ func (e *editor) leadIn(start int) int {
 }
 
 func (e *editor) toggleMarker(i int) {
+	if e.readOnly {
+		return
+	}
 	e.remember()
 	e.markers = slices.Clone(e.markers)
 	m := e.markers[i]
@@ -139,6 +147,9 @@ func (e *editor) toggleMarker(i int) {
 }
 
 func (e *editor) applySelection(a edit, row int) {
+	if e.readOnly {
+		return
+	}
 	for i, m := range e.markers {
 		if m.edit == a {
 			if !m.applied {
@@ -225,7 +236,8 @@ func (e *editor) playFrom(sample int) {
 	e.player.Play()
 }
 
-func (e *editor) preview(m *marker) {
+func (e *editor) preview(i int) {
+	m := &e.markers[i]
 	if e.previewing == m {
 		e.toggle()
 		return
@@ -235,6 +247,9 @@ func (e *editor) preview(m *marker) {
 		return
 	}
 	e.playFrom(start)
+	if e.readOnly {
+		e.reviewIndex = i
+	}
 	e.previewing = m
 	e.previewEnd = end
 }
