@@ -240,11 +240,15 @@ Then test a whole episode before judging the editing time target.
 
 ### Choosing the audio tools
 
-Treat `ffmpeg-statigo` as a candidate, not a requirement. For the first
-trial, preserve the original sample positions when resampling for speech
-recognition. Check that seeking, previewing and exporting find the same
-passage, including after a long gap. Judge the audio tools on those
-results, playback responsiveness and packaging on Linux and macOS.
+The [Statigo trials](research/statigo-audio.md) support trying
+`ffmpeg-statigo` for decoding and lossless export. Keep sample rate
+conversion separate. Calling `libswresample` from Go still uses FFmpeg.
+The [draft episode export goal](goals/episode-export.md) compares it
+with a non-FFmpeg converter. Preserve the original sample positions
+when resampling for speech recognition. Check that seeking, previewing
+and exporting find the same passage, including after a long gap. Judge
+the audio tools on those results, playback responsiveness and packaging
+on Linux and macOS.
 
 ### Comparing local transcription models
 

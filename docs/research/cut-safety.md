@@ -331,16 +331,69 @@ bash renders/safety/triple/run.sh
 bash renders/safety/state/run.sh
 ```
 
-## Next study: what prompted the episode 98 warnings?
+## Blind listening: what prompted the episode 98 warnings?
 
-Prepare a short, private listening set before testing another rule.
-Sample four passages from each group: current warnings, new Relative
-warnings, Level-only warnings and selections all three checks allow.
-Avoid repeated audio and include two-row selections. Keep the rule
-hidden and show the proposed selection. This deliberately balanced
-sample can explain failures, not estimate their frequency.
+Open `renders/cut-listening/index.html` locally. The 16 comparisons
+contain 3 minutes 25 seconds of audio in total. The page shows only
+the words selected for removal, not the warning or the rule. Nothing
+uploads. Keep the page private because it contains unpublished audio.
 
-Listen to the original first. Was the other sound a distinct reply,
-a copy of the speaker, laughter or noise? Would the producer keep it?
-Then compare the join. Did the cut also clip the selected voice?
-These answers are separate. No listener rated this study.
+1. Play the original. The highlighted interval would disappear from
+   every microphone. What else do you hear during that interval?
+   Would you keep it? If you cannot tell, choose **Unsure**.
+2. Play the edit. Did the join cut through a word? Judge the edges
+   separately from whether you agree with removing the passage.
+3. After clip 16, choose **Download answers**. Save the file as
+   `testdata/episode-98-cut-answers.json`. The browser draft is not
+   the answer file.
+
+### How we chose the clips
+
+We reproduced the 1,324 decisions from `b34959c` in a temporary session.
+The four disjoint groups contained 180 current warnings, 152 new
+Relative warnings, 23 Level-only warnings and 969 selections that
+all three checks allowed. For each group we drew a middle word,
+two whole rows separately and one two-row passage. Each group covers
+all three presenters. We shuffled the 16 cases before assigning IDs.
+
+We required a single selected speaker so that every group could
+include the same kind of selection. We allowed 0.2 to 9 seconds of
+selected audio and added 2.5 seconds of context on each side. We kept
+the complete clips between 140 and 2,160 seconds on the shared clock.
+We excluded the earlier marker clips and the pilot clips with 14 seconds
+of extra context on either side. At least one second separates clips.
+We sampled without reading the text or listening to the audio.
+
+This deliberately balanced set can explain failures, not estimate
+their frequency. It does not test mixed-speaker selections. The three
+microphones play together, so a listener cannot always distinguish a
+quiet reply from microphone bleed. The sample contains no independent
+word boundaries. No producer has rated these cuts yet.
+
+### Checks and scoring
+
+For each case we used Delete, confirmed if required, captured the
+edited playback and checked that Undo restored the original. We
+compared all 2,760,662 original and 1,764,000 edited frames against
+an independent sum of the processed recordings, including the 11-frame
+ramps. Both stereo channels matched. Each embedded mono WAV retained
+one channel at 22,050 Hz in 32-bit floating point without changing gain.
+
+We tested the local page in muted Chromium with synthetic responses.
+We checked playback of all 32 clips, keyboard controls, narrow and wide
+layouts, progress after reload and the downloaded answer format. This
+verifies the exercise, not the sound of an edit.
+
+After listening, run the private scorer from the repository root:
+
+```sh
+export GOPROXY=off GOSUMDB=off GOTOOLCHAIN=local
+go run renders/cut-listening/score.go \
+  renders/cut-listening/.checks/key.json testdata/episode-98-cut-answers.json
+```
+
+The scorer checks the pack and all 16 IDs before reporting group
+counts. Look for a distinct reply the producer would keep, other
+sounds worth keeping and cut words separately. Report uncertainty
+rather than assigning it to either side. The key, page, scorer and
+generation scripts are local research files, not part of a clean checkout.
