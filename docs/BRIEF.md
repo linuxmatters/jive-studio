@@ -100,6 +100,10 @@ The [episode 98 results](research/transcription-trial.md) show why the
 waveform must remain available. A recogniser can miss one presenter's
 "four" or assign several seconds of quiet audio to a single word.
 Keep the source recording accessible even where the transcript looks complete.
+Judge a manual selection by the sound it selects, not just whether the
+words match. The editor should not have to fix a transcript to audition
+a phrase. Accurate wording still matters for finding material, suggesting
+what to remove and publishing captions.
 
 ## Manual editing and an automatic first cut
 
@@ -225,7 +229,9 @@ captions timed to the finished edit are further possibilities.
 Keep the original transcript available. The [context trial](research/transcription-accuracy-trial.md#context-trial)
 corrected one misplaced phrase but lost a short reply elsewhere.
 Can we identify passages worth checking without making the editor
-review every change? Test selective retries on fresh recordings.
+review every change? [Compare independent alignment](research/acoustic-verification.md#the-next-experiment)
+with the existing times before asking a recogniser to change the text.
+Test selective retries separately on fresh recordings.
 For the [episode 98 edits](research/transcription.md#episode-98-trial),
 can we select a hesitation in the transcript, hear a natural join and
 preserve a reply on another microphone? Use the [prior-art checks](research/prior-art.md#checks-for-jive-studio)

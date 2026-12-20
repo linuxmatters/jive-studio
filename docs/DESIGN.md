@@ -229,6 +229,14 @@ review](research/transcription-accuracy.md) describes the runtime's
 existing retries and why a detector tuned for representative speech
 in Vocals need not find every interjection.
 
+The [acoustic verification review](research/acoustic-verification.md)
+suggests a test that keeps the text fixed. Use the installed CrispASR
+runtime with separate English wav2vec2 weights to locate the same
+phrase. Then change only the words supplied to the aligner. Check that
+the selection still finds the intended occurrence, particularly across
+repetitions. Score the sound of the edited mix separately. Neither a
+second estimate nor agreement between models proves a cut is safe.
+
 ### What belongs in the transcript
 
 Show one transcript regardless of the model. Preserve what was said
