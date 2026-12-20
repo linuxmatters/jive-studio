@@ -1,5 +1,8 @@
 # Proposal: can we put the words on the right sound?
 
+The [completed trial](../research/transcription-accuracy-trial.md#context-trial)
+supports testing selective retries, not changing every window.
+
 Test Nano and Cohere 2B with the same speech at different positions in
 a fixed-length window. The [listening pilot](../research/transcription-accuracy-trial.md)
 found words on a quiet snigger, missed count-in words and lost repetitions.
@@ -71,7 +74,7 @@ not suppress a quiet reply simply because it disagrees with a recogniser.
 
 ## Recommendation
 
-The [draft goal](../goals/transcription-accuracy.md) tests context first.
+The [experiment](../goals/transcription-accuracy.md) tested context first.
 Defer vocabulary changes, detector selection and Parakeet gap repair.
 The pilot found no missed names or verified quiet replies. Check any
 proposed default on fresh passages chosen without looking at model output.

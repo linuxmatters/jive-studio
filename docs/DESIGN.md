@@ -219,10 +219,15 @@ three models recognised the same phrase. One started it too early and
 another ended it too late. Check both ends of the selected audio.
 Deleting apparently invented words could remove a snigger and leave
 the speech the editor meant to cut.
-The [next experiment](proposals/transcription-accuracy.md) varies where
-the passage falls in the recognition window. The [accuracy review](research/transcription-accuracy.md)
-also describes the runtime's existing retries and why a detector tuned
-for representative speech in Vocals need not find every interjection.
+
+The [context trial](research/transcription-accuracy-trial.md#context-trial)
+recovered one misplaced phrase by changing the surrounding audio. The
+same treatment lost a short contribution elsewhere. Keep the full-track
+pass and test a retry only for suspect timings. Compare the words as
+well as their positions before accepting a replacement. The [accuracy
+review](research/transcription-accuracy.md) describes the runtime's
+existing retries and why a detector tuned for representative speech
+in Vocals need not find every interjection.
 
 ### What belongs in the transcript
 

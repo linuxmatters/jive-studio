@@ -1,4 +1,6 @@
-# Draft goal: test whether audio context improves word placement
+# Goal: test whether audio context improves word placement
+
+Completed 20 December 2026. [Results and reproduction commands](../research/transcription-accuracy-trial.md#context-trial).
 
 Can Nano or Cohere 2B put speech on the right sound without losing
 hesitations or short contributions? Read the [listening pilot](../research/transcription-accuracy-trial.md),

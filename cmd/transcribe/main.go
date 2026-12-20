@@ -36,8 +36,22 @@ func run(ctx context.Context, args []string, limit time.Duration) error {
 		}
 		return nil
 	}
+	const usage = "usage: transcribe fetch | [-limit 6m] MODEL|review OUTPUT TRACK [TRACK ...] | windows nano|cohere OUTPUT | score CPU_FULL OUTPUT"
 	if len(args) < 3 || limit < 0 {
-		return fmt.Errorf("usage: transcribe fetch | [-limit 6m] MODEL|review OUTPUT TRACK [TRACK ...]")
+		return fmt.Errorf("%s", usage)
+	}
+	if args[0] == "windows" || args[0] == "score" {
+		if len(args) != 3 || limit != 0 {
+			return fmt.Errorf("%s", usage)
+		}
+		clips, answers, tail, err := loadPack()
+		if err != nil {
+			return err
+		}
+		if args[0] == "windows" {
+			return windows(ctx, args[1], args[2], clips)
+		}
+		return score(args[1], args[2], clips, answers, tail)
 	}
 	id, dir, paths := args[0], args[1], args[2:]
 	if id == "review" {

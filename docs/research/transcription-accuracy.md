@@ -2,12 +2,12 @@
 
 19 December 2026. [Trial results](transcription-trial.md),
 [listening pilot](transcription-accuracy-trial.md) and
-[proposed experiment](../proposals/transcription-accuracy.md).
+[context trial](transcription-accuracy-trial.md#context-trial).
 
 ## Summary
 
-The listening pilot found both missing speech and suspect word times.
-Test whether changing the audio context helps either without losing words. The
+Changing the audio context corrected one misplaced phrase but lost
+short contributions elsewhere. Test selective retries on fresh examples. The
 best evidence from the editors is for **protecting a short contribution**,
 not for a universally better decoder [1, 2]. Our runtime already retries
 some passages [6, 7]. An automatic switch from Nano to 2B is a hypothesis,
