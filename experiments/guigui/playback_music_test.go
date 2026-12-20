@@ -1,0 +1,110 @@
+package desktop
+
+import (
+	"bytes"
+	"encoding/binary"
+	"math"
+	"path/filepath"
+	"testing"
+
+	"github.com/linuxmatters/jive-studio/internal/media"
+	"github.com/linuxmatters/jive-studio/internal/review"
+)
+
+func TestMusicPreviewKeepsInsertedFramesAndLinkedGain(t *testing.T) {
+	const cue, speech = 221, 442
+	const anchor = speech - 1
+	const sting, outro = cue + anchor, 2*cue + speech
+	const frames = outro + cue + 1
+	path := filepath.Join(t.TempDir(), "theme.wav")
+	pcm := make([]int32, 2*(cue+1))
+	pcm[0], pcm[1] = 1<<30, -1<<30
+	pcm[2*cue], pcm[2*cue+1] = 3<<29, -1<<29
+	if err := media.EncodeChannels(t.Context(), path, pcm, playbackRate, 2); err != nil {
+		t.Fatal(err)
+	}
+	clip, err := review.OpenClip(t.Context(), path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	clip.Cue = cue
+	s := review.Session{Music: review.Music{Intro: clip, Sting: clip, Outro: clip, Breaks: []review.Break{{Anchor: anchor}}}}
+	s.Tracks = []review.Track{{Sound: review.Sound{Levels: []float64{-80, 0, -80}}}}
+	track := make([]int16, speech)
+	track[0], track[speech-1] = 24576, 12288
+	p := newPlayback([][]int16{track}, 32768)
+	for _, channels := range []int{2, 1} {
+		s.Music.Channels = channels
+		if err := p.ApplySession(nil, &s); err != nil {
+			t.Fatal(err)
+		}
+		if p.OutputTime(0) != cue || p.OutputTime(anchor) != sting+cue || p.OutputTime(speech) != frames || p.stream.Size() != frames*8 {
+			t.Fatal("music was clipped to the speech bounds")
+		}
+		w := waveform{editor: &editor{player: p}}
+		if w.peak(0, 0, cue) != 0 || w.peak(0, cue-1, cue+1) != 0.75 || w.peak(0, outro, frames) != 0 {
+			t.Fatal("waveform moved the voice into music-only time")
+		}
+		if w.peak(1, 0, peakBlock) != float32(channels-1)/2 {
+			t.Fatal("the music waveform did not follow stereo cancellation in mono")
+		}
+		raw := make([]byte, frames*8)
+		if _, err := p.stream.ReadAt(raw, 0); err != nil {
+			t.Fatal(err)
+		}
+		want := map[int][2]float32{
+			0: {1.0 / 3, -1.0 / 3}, cue: {1, 1.0 / 3},
+			sting: {1.0 / 3, -1.0 / 3}, sting + cue: {0.75, 1.0 / 12},
+			outro: {1.0 / 3, -1.0 / 3}, frames - 1: {0.5, -1.0 / 6},
+		}
+		if channels == 1 {
+			want = map[int][2]float32{cue: {1, 1}, sting + cue: {0.625, 0.625}, frames - 1: {0.25, 0.25}}
+		}
+		for i := range frames {
+			for ch, sample := range want[i] {
+				if got := math.Float32frombits(binary.LittleEndian.Uint32(raw[8*i+4*ch:])); got != sample {
+					t.Fatalf("%d channels, frame %d, side %d: got %g, want %g", channels, i, ch, got, sample)
+				}
+			}
+		}
+		for _, seek := range []struct {
+			out, source int
+			music       bool
+		}{
+			{cue - 1, 0, true},
+			{cue, 0, false},
+			{sting + 1, anchor, true},
+			{sting + cue, anchor, false},
+			{frames - 1, speech, true},
+			{frames, speech, false},
+		} {
+			p.SeekOutput(seek.out)
+			if p.Playing() || p.OutputPosition() != seek.out || p.Position() != seek.source || p.MusicOnly(seek.out) != seek.music {
+				t.Fatalf("wrong seek at %d: got output %d, source %d", seek.out, p.OutputPosition(), p.Position())
+			}
+		}
+		partial := make([]byte, len(raw)-5)
+		if _, err := p.stream.ReadAt(partial, 5); err != nil || !bytes.Equal(partial, raw[5:]) {
+			t.Fatal("an unaligned read changed the mix")
+		}
+		p.SeekOutput(cue - 1)
+		p.PlayUntilOutput(cue + 1)
+		p.Pause()
+		if p.stream.Size() != 8*(cue+1) || p.OutputPosition() != cue-1 {
+			t.Fatal("bounding the preview skipped the music lead-in")
+		}
+		p.PlayUntil(anchor)
+		p.Pause()
+		if p.stream.Size() != 8*sting || p.SpeechEnd(speech) != outro {
+			t.Fatal("the selected passage included music after its end")
+		}
+		p.Play()
+		p.Pause()
+		if p.stream.Size() != 8*frames {
+			t.Fatal("the selection cut the outro from full playback")
+		}
+	}
+	if err := p.ApplySession([]edit{{anchor, speech, -1}}, &s); err == nil || p.stream.Size() != 8*anchor || len(p.music) != 0 {
+		t.Fatal("a cut removed a break anchor without warning or disabled speech editing")
+	}
+}

@@ -1,0 +1,277 @@
+# Mixing a complete episode from the transcript
+
+Use the transcript to mark the incoming voice. Let Studio place the sting.
+The [desktop trial](../goals/episode-mix.md) produced matching mono and
+stereo masters from a full episode and a second show. The next useful test
+is to try the actual intro, stings and outro. We had the processed voices
+but no show music. All music in this trial is original generated audio.
+
+The breaks are timing tests, not suggested edits. One deliberately splits
+a sentence between words. The tests establish which samples play, not
+whether a transition sounds natural.
+
+## Listen or open a copy
+
+Run these commands from the project root on the trial machine. The private
+page contains five comparisons, nine clips and 100 seconds of audio. It
+does not need a server. Any notes download locally.
+
+```sh
+D="$PWD/renders/episode-mix-GfUbXi6V"
+xdg-open "$D/Listen.html"
+xdg-open "$D/screens"
+```
+
+Studio saves changes automatically. Copy the project beside the original
+to keep its relative paths valid. Change `98` to `pair` for the short example.
+
+```sh
+ep="$D/trial/moved/98"
+copy=$(mktemp --suffix=.jive "$ep/Review-XXXXXXXX")
+cp "$ep/Stereo.jive" "$copy"
+just studio "$copy"
+```
+
+Each directory contains `Mono.jive`, `Stereo.jive` and the matching
+`.flac` and `.wav` files. The `98/Edited` files have the same speech edits
+without music. Keep the adjacent `music/` directory when moving either
+project. Studio stores references, not copies of the media.
+
+1. Open **Music**. Select **Intro**, **Default sting** or **Outro**, then
+   drop one local FLAC or WAV. Alternatively, drop an earlier `.jive` into
+   this panel. This copies the three roles and their cues, not the breaks,
+   individual overrides, channel choice, microphones or transcript.
+2. Click or drag on the intro or sting to place **Voice entry**. Use
+   **Clip end** to wait. **Preview** plays the transition with up to two
+   seconds of context on each side. The default sting needs a break to
+   preview. An estimate labelled **Suggested** is a starting point.
+3. Choose **Done**. Click an incoming word or an exact waveform point.
+   Use **+ Break** with a default sting, **Alt+B** (Command+Option+B on
+   macOS) or **Add break** in Music. Click **Segment end** to seek.
+   The pink waveform seeks without playing or selecting a microphone.
+4. To move a break, choose the new point first. Open **Music**, select
+   the break and click **Move here**. A different file or cue on that row
+   overrides only that break. **Use default** rejoins the shared sting.
+   **Remove break** keeps all speech. Undo and Redo cover these choices.
+5. Choose **Mono** or **Stereo** beside **Export**. Press Play to hear
+   the layout. Clicking the initial choice also saves it. Export writes
+   one 24-bit FLAC and PCM WAV pair. A name collision gives the next
+   free suffix, not a replacement file.
+
+Compare `screens/98-horizontal.png` and `98-vertical.png` with the
+corresponding `-without.png` images. Only the waveform area changed.
+The comparison used a private build, not a display preference. The
+`-panel` and `-min` images show cue editing and the 940 × 560 window.
+
+## Placement and recovery
+
+The [arrangement](../../internal/render/music.go) keeps three clocks.
+The conversation uses 22,050 frames per second relative to sync. A clip
+stores its voice entry in native frames. Output counts the retained
+speech and any inserted time at the preview or master rate. Convert
+absolute positions to the nearest frame, not a series of rounded lengths.
+
+- **Intro:** use Start, or the opening word within 100 ms of Start to
+  allow for the editor's word padding. Keep the intervening audio.
+- **Break:** measure backwards from the incoming point. Stop at a timed
+  word, activity on any microphone, the previous break or Start. Count
+  retained time only. Insert `max(0, cue - clear gap)` frames before the
+  incoming passage. Start the clip one cue length before the shifted
+  entry. Every subsequent voice moves together. Long pauses stay intact.
+- **Outro:** start at End. Keep the last sample of every clip, including
+  a tail that extends beyond the last voice. Start and End limit speech
+  only. The editor can still reach the preamble and postamble.
+
+The guard uses the saved 10 ms levels, not transcript gaps alone.
+A block at or above -50 decibels relative to full scale counts as active.
+A word across the split or activity on both sides on one microphone
+blocks the break. An active partial block needs a timed onset. This
+conservative rule can reject a usable point. It cannot prove that
+quieter unrecognised speech is absent.
+
+A transcript break remembers its track and original word index. If sync
+moves that word, Studio asks for a new point. A waveform break keeps the
+exact position relative to sync. A cut covering the anchor or a mute of
+its incoming word also needs repair. The desktop names the break, falls
+back to speech and blocks export. Restore recovers the original placement.
+A text correction never changes the audio.
+
+[Project version 2](../../internal/review/project.go) records the mix or
+an explicit channel choice. Without either, Studio still writes version 1.
+Reopening resolves relative paths and checks SHA-256 hashes. It never
+recalculates a saved cue. A moved project opened with an empty home and
+cache, no model and no executable on the search path. Missing music and
+a one-byte change to an otherwise valid WAV both named the file and wrote
+neither output. Failed saves preserved the previous project. Restore the
+original file at its recorded path to reopen it.
+
+## Can the level suggest a voice entry?
+
+[Essentia FadeDetection](https://essentia.upf.edu/reference/std_FadeDetection.html)
+uses relative root mean square levels and a minimum duration.
+[Mixxx](https://manual.mixxx.org/2.5/en/chapters/djing_with_mixxx)
+distinguishes sound boundaries at -60 dB from points chosen for a mix.
+Neither method tells us where a producer wants speech.
+
+[Studio's estimate](../../internal/media/entry.go) scans 100 ms blocks
+backwards for at least five reduced blocks 10 to 30 dB below the first
+half. It sums channel powers so opposite polarities cannot fake silence.
+These thresholds are trial choices. On a first assignment without an
+estimate the cue stays at clip end.
+
+| Generated example | Manual cue | Estimate | Error | Waiting for clip end |
+| --- | ---: | ---: | ---: | ---: |
+| Stereo intro, also with a false ending | 6.000 s | 5.700 s | 300 ms early | 2,000 ms late |
+| Stereo sting, also with a quiet middle | 3.500 s | 3.400 s | 100 ms early | 1,500 ms late |
+| Mono sting | 3.161293 s | 3.100 s | 61 ms early | 1,339 ms late |
+
+Five clips had a known end to the programmed gain reduction. The manual
+cue matches that label by construction. The estimator declined all three
+controls: a level recovery without a final reduction, a quiet middle
+alone and no clear cue. The eight checks took 0.05 s and peaked at
+22,308 KiB. The examples use the manual cues, not the estimates.
+Try the actual show music before changing the estimator.
+
+## What determines a sample
+
+The [decoder](../../internal/media/codec.go) uses embedded ffmpeg-statigo.
+It averages stereo presenters for speech and keeps the music channels
+separate. [SoXR](resampler.md) converts whole sources to the highest
+rate among the recordings and placed clips. An unused default sting
+does not choose the rate or the channel count.
+
+Let `V` be the sum of the retained voices after the speech join ramp.
+For each clip use `L` and `R`, repeating a mono clip on both sides.
+Stereo is `(V + sum(L), V + sum(R))`. Mono is `V + sum((L + R) / 2)`.
+No speech ramp or extra ducking applies to the music.
+
+The [master](../../internal/render/export.go) measures both polarities
+across all channels. With `F = 8388608`, the common gain is the smallest
+of 1, `1 / abs(negative peak)` and `(F - 1) / (F * positive peak)`.
+Ignore absent polarities. Round once after multiplying by gain and F.
+This protects signed 24-bit sample peaks. It does not measure loudness
+or true peaks. The preview uses the same placements and fold-down but
+measures its own peaks on the full editable timeline at 22,050 Hz.
+It is not the source of the master.
+
+## Checks against known audio
+
+A separate program used libsndfile 1.2.2 for input and output. It
+predicted the retained samples, offsets, sums and rounding without
+calling Studio's planner or mixer. It did share the SoXR conversion,
+so this does not independently verify the resampler.
+
+- With a five-second sting and a 3.5 s cue, gaps of 0.5, 0 and 4 s
+  needed 3, 3.5 and 0 s of extra time. An untranscribed -45 dB reply
+  across the break and a removed anchor both stopped export. Restore
+  and reopening recovered the expected samples.
+- Left-only, right-only, identical and opposite sides exposed swaps,
+  doubling and failed cancellation. Simultaneous peaks required gains
+  of 0.761905 mono and 0.666667 stereo at 44,100 Hz. At 48,000 Hz
+  mono stayed at unity and stereo needed 0.644204.
+- The two masters contained 939,332 and 1,022,402 frames respectively.
+  All 13,732,138 predicted samples per format matched across ten pairs,
+  including an off-grid cue and a final impulse. This took 0.71 s and
+  peaked at 137,968 KiB. A separate regression covers a padded recording
+  where converting the preview end back lost one native frame.
+- Six speech-only files matched the pre-change renderer byte for byte.
+  Explicit stereo without music duplicated all 2,980,800 reference
+  frames on both sides of both files. Sequential and partial preview
+  reads matched. Bounded selections ended before the next lead-in.
+
+## Full episodes
+
+Start from `85c09be`. Use private copies of the processed episode 98
+trio, not raw files or episode 81s. The [speech trial](episode-export.md#episode-98)
+supplied the 113 to 2,171 s bounds, eight shared cuts and two Martin mutes.
+The scripted incoming points were Martin at 805.740 s and Popey at
+1,485.000 s. They tested clear intervals, not topics.
+
+| At 48,000 Hz | Before music | Reused gap | Inserted time | Incoming frame |
+| --- | ---: | ---: | ---: | ---: |
+| Episode 98, first break | 26,905,441 | 16,799 | 151,201 | 27,344,642 |
+| Episode 98, second break | 59,509,921 | 15,839 | 152,161 | 60,101,283 |
+| Pair, first break | 1,098,240 | 168,000 | 0 | 1,386,240 |
+| Pair, second break | 1,981,440 | 20,160 | 131,582 | 2,401,022 |
+
+The intro added 288,000 frames. Episode 98 retained 92,437,921 frames
+of speech and started the outro at 93,029,283. The [mixed-rate pair](prepared-pair.md)
+reused the three roles from the mono project, then used a distinct mono
+sting at its second break. The 44,100 Hz cue at frame 139,413 became
+151,742 at 48,000 Hz. Each outro added 288,000 frames.
+
+| Master | Frames per file | Gain | Export both files | Peak memory |
+| --- | ---: | ---: | ---: | ---: |
+| Episode 98 mono | 93,317,283 | 0.743346 | 5.61 s | 2,393,072 KiB |
+| Episode 98 stereo | 93,317,283 | 0.743346 | 6.27 s | 2,395,304 KiB |
+| Pair mono | 3,688,382 | 0.571177 | 0.17 s | 83,784 KiB |
+| Pair stereo | 3,688,382 | 0.571177 | 0.21 s | 98,592 KiB |
+
+All 582,033,990 decoded samples in the eight music files matched the
+predictions. The check took 9.66 s and peaked at 5,091,492 KiB. Repeating
+the run reproduced all 14 files byte for byte. Input and reference hashes
+matched. The delayed listening example moved only the first cue from
+3.5 to 5 s. It added exactly 72,000 frames. Samples matched before the
+entry and after accounting for the delay.
+
+## Desktop and limits
+
+Linux amd64, Go 1.27.5, AMD Ryzen AI Max+ 395. Xvfb used software
+rendering and a null ALSA device. X11 clicks exercised cue adjustment,
+break placement, movement and removal, all four previews, Beginning,
+Play, channel selection, Save and both pair exports. The test called
+the file drop, cut, mute and Restore handlers directly. It did not test
+dragging from a file manager. A separate click on the transcript kept
+track 2, original word index 23, at source frame 504,504 through typing
+a correction, Undo, Redo and reopening.
+
+The desktop run deliberately kept an extra one-second cut. Its FLAC
+and WAV matched in each layout at 3,640,382 frames. Both outro stops
+per project reached the exact preview end. The two mix durations differed
+from their masters by 0.006 ms for episode 98 and 0.024 ms for the pair,
+consistent with frame rounding. The first run exposed a playhead beyond
+the bounded stream and an ignored click on the initial Mono choice.
+Both passed after fixes. The desktop checks took 23.00 s and 26.05 s,
+peaking at 1,713,260 and 333,568 KiB respectively.
+
+These checks did not assess the sound. The offline player ran muted in Chromium.
+We did not test physical audio output, macOS or Windows. Listen for a
+late entry, a voice hidden by music, loss of detail in mono and an
+abrupt end. The automatic first-cut rules, blind studies and source
+recordings did not change. Nothing was published.
+
+## Repeat the checks
+
+The repository checks passed, including the race detector and lint:
+
+```sh
+go build ./...
+just build
+just test
+go test -race -count=1 ./...
+go vet ./...
+just lint
+git diff --check
+```
+
+These additional commands need the ignored files and the trial machine's
+Nix tools. Run from the project root. Use a fresh destination each time.
+
+```sh
+D="$PWD/renders/episode-mix-GfUbXi6V"
+T="$D/trial"
+out=$(mktemp -d "$T/recheck-XXXXXXXX")
+go run "$D/music/analyse.go" "$D/music"
+go build -tags=embedded -o "$D/proof/proof" "$D/proof/proof.go"
+env PATH=/nonexistent "$D/proof/proof"
+go run "$D/stale.go" "$D"
+bash "$T/run.sh" "$out"
+"$T/predict" "$T/moved" "$out"
+(cd "$out" && sha256sum --quiet -c "$T/renders.sha256")
+go run "$D/speech.go" "$D" "$D/desktop/check-KcBYpZ9x"
+bash "$D/desktop/run-word"
+bash "$D/desktop/run"
+bash "$D/screens/capture.sh"
+sha256sum --quiet -c "$D/sources.sha256" "$D/ref.sha256"
+(cd "$D/music" && sha256sum --quiet -c music.sha256)
+```

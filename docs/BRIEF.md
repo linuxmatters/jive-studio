@@ -239,18 +239,15 @@ very similar stings. The music already contains its fades and reductions in
 volume. Speech starts over the trailing fade of the intro and each sting.
 There is no need to mix that music again every episode.
 
-A useful experiment is to mark once, on each asset, where the next voice
-should enter. When the editor inserts a sting between two paragraphs, Studio
-could align that cue with the first word of the next segment. Earlier edits
-should move the transition with the speech. This does not require Studio to
-guess where one topic ends and the next begins.
+The [episode mix trial](research/episode-mix.md) uses Start for the intro
+and End for the outro. Reuse the music and its voice cues from a previous
+episode. For a typical Linux Matters episode, the producer then marks
+the first words of the second and third segments. Studio fits each sting
+to the incoming speech and keeps it there through earlier edits. Other
+shows can use any number of breaks or no music at all.
 
-Explore semi-automatic placement. The producer marks **Intro**, **Segment end**
-and **Outro** in the transcript and associates each with the appropriate
-music. Studio handles the timing. Try an extra waveform for the music to
-check its overlap with speech. Keep the transcript central. These are
-[ideas to test](DESIGN.md#music-and-delivery-experiments), not a requirement
-for a fixed number of segments or a separate music editor.
+The trial used generated music and scripted breaks. Listen with the
+show's own clips before deciding whether the voice entries feel natural.
 
 ### Editing, review and delivery
 
@@ -271,7 +268,12 @@ two to check at normal speed, sometimes on headphones or in a car. Not everyone
 listens to the whole episode every time. The team needs a consistent process
 that any presenter can use, not simultaneous editing.
 
-The editor exports `LMP<nn>.flac`. Jive Encoder produces the MP3 for Cloudflare R2.
+Studio previews and exports **mono or stereo** in FLAC and WAV. Mono is
+common for podcasts, even when the music is stereo. The desktop starts
+in mono unless the mix contains stereo music. A producer's choice takes
+precedence and stays with the project. Switching channels keeps every cue.
+
+Today the editor exports `LMP<nn>.flac`. Jive Encoder produces the MP3 for Cloudflare R2.
 Jive Visualiser produces the MP4 for PeerTube and YouTube and a PNG thumbnail.
 The team would like Studio to produce these outputs together. A transcript and
 captions timed to the finished edit are further possibilities.

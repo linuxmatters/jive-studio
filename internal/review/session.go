@@ -36,6 +36,7 @@ type Session struct {
 	StartFrame, EndFrame *int
 	Cuts                 []Cut
 	Corrections          []Correction
+	Music                Music
 	dir                  string
 	projectPath          string
 	projectHash          [sha256.Size]byte

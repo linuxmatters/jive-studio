@@ -3,6 +3,14 @@ package desktop
 import "slices"
 
 func (e *editor) duration(a edit) int {
+	if len(e.player.placements) > 0 {
+		// A selection removes source time, never a music lead-in.
+		n := 0
+		for _, p := range e.player.parts {
+			n += max(0, min(p.End, a.End)-max(p.Start, a.Start))
+		}
+		return n
+	}
 	return e.player.OutputTime(a.End) - e.player.OutputTime(a.Start)
 }
 

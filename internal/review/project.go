@@ -62,7 +62,14 @@ func (s *Session) writeProject(ctx context.Context) error {
 	if err := s.CheckBounds(s.frameLimit()); err != nil {
 		return err
 	}
-	p := projectFile{Version: 1, Title: s.Title, frameEdits: s.edits()}
+	edits, err := s.edits(ctx, filepath.Dir(s.projectPath))
+	if err != nil {
+		return err
+	}
+	p := projectFile{Version: 1, Title: s.Title, frameEdits: edits}
+	if !p.Music.IsZero() {
+		p.Version = 2 // Older editors would discard the mix on save.
+	}
 	for i, t := range s.Tracks {
 		path, err := filepath.Rel(filepath.Dir(s.projectPath), t.File)
 		if err != nil {
@@ -105,26 +112,61 @@ func readProject(path string) ([]byte, error) {
 	return os.ReadFile(path)
 }
 
+func (p *projectFile) load(path string) ([sha256.Size]byte, error) {
+	data, err := readProject(path)
+	if err != nil {
+		return [sha256.Size]byte{}, err
+	}
+	if err := json.Unmarshal(data, p); err != nil {
+		return [sha256.Size]byte{}, fmt.Errorf("%s: %w", path, err)
+	}
+	if p.Version != 1 && p.Version != 2 {
+		return [sha256.Size]byte{}, fmt.Errorf("unsupported project version %d", p.Version)
+	}
+	if p.Version == 2 && p.Music.IsZero() {
+		return [sha256.Size]byte{}, fmt.Errorf("missing music settings: %s", path)
+	}
+	return sha256.Sum256(data), nil
+}
+
+// ReuseMusic reads only the reusable roles. The old episode's microphones
+// and any clips specific to individual breaks need not be present.
+func ReuseMusic(ctx context.Context, path string) (Music, error) {
+	path, err := filepath.Abs(path)
+	if err != nil {
+		return Music{}, err
+	}
+	var p projectFile
+	if _, err := p.load(path); err != nil {
+		return Music{}, err
+	}
+	m := Music{Intro: p.Music.Intro, Sting: p.Music.Sting, Outro: p.Music.Outro}
+	if m.IsZero() {
+		return Music{}, fmt.Errorf("no reusable music in %s", path)
+	}
+	if err := m.resolve(ctx, filepath.Dir(path)); err != nil {
+		return Music{}, err
+	}
+	return m, nil
+}
+
 // OpenProject rebuilds the shared clock and suggestions from saved source analysis.
 func OpenProject(ctx context.Context, path string) (*Session, error) {
 	path, err := filepath.Abs(path)
 	if err != nil {
 		return nil, err
 	}
-	data, err := readProject(path)
+	var p projectFile
+	hash, err := p.load(path)
 	if err != nil {
 		return nil, err
 	}
-	var p projectFile
-	if err := json.Unmarshal(data, &p); err != nil {
-		return nil, fmt.Errorf("%s: %w", path, err)
-	}
-	if p.Version != 1 {
-		return nil, fmt.Errorf("unsupported project version %d", p.Version)
+	if err := p.Music.resolve(ctx, filepath.Dir(path)); err != nil {
+		return nil, err
 	}
 	s := &Session{
 		Title: p.Title, CueFrames: p.CueFrames, StartFrame: p.StartFrame, EndFrame: p.EndFrame,
-		Cuts: p.FrameCuts, Corrections: p.Corrections, projectPath: path, projectHash: sha256.Sum256(data),
+		Cuts: p.FrameCuts, Corrections: p.Corrections, Music: p.Music, projectPath: path, projectHash: hash,
 	}
 	s.OriginFrame = p.OriginFrame
 	for _, t := range p.Tracks {

@@ -62,6 +62,7 @@ func (e *editor) preview(i int, second bool) {
 	e.secondAttempt = attempt
 	e.notice = ""
 	e.previewing = &e.markers[i]
+	e.mixEnd = 0
 	e.previewEnd = end
 	e.player.Pause()
 	e.player.Seek(start)

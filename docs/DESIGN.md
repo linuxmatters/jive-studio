@@ -403,18 +403,24 @@ The detector frequently selected speech, laughter and breaths.
 
 ### Music and delivery experiments
 
-Try attaching **Intro** to the first retained speech, **Segment end**
-to a transition and **Outro** to the last retained speech. Start and End
-still trim speech, not music. Let the producer associate a reusable clip
-with each marker. A clip's voice entry point aligns the next words with
-its existing fade. Test a conversation with no gap between segments:
-make room for the sting without cutting either voice or ducking it twice.
-If an edit removes the speech that anchors a cue, flag it for review.
+The [episode mix trial](research/episode-mix.md) tests the
+[proposal](proposals/episode-mix.md) in both desktop layouts. Start and
+End still bound speech. The [shared arrangement](../internal/render/music.go)
+maps the retained voices and music to output frames. The mix clock includes
+the intro, inserted time at breaks and the full outro. The source clock
+stops during inserted time. One extra waveform shows music without
+adding a microphone to sync, transcription or automatic editing.
 
-Compare an extra music waveform in both layouts with transcript markers
-alone. Can a producer check the overlap and spot a misplaced sting faster?
-Check stereo playback and export with mono voices, including after an
-earlier cut, Restore and reopen. The current speech master is mono.
+Save breaks relative to sync and voice cues in the clip's original frames.
+Keep the original word index for breaks set in the transcript. If a cut,
+mute or sync change invalidates a break, keep it for repair and stop export.
+Reuse the previous project's roles, not a live link to its decisions.
+
+Average stereo presenters for speech, but preserve both music channels
+until the producer chooses a layout. Start in mono unless a placed clip
+is stereo. Preview that choice and render the master from the original
+recordings. Compare the generated examples with the show's real music
+before relying on the suggested voice entry.
 
 For delivery, give Jive Encoder and Jive Visualiser the same finished
 master, artwork and metadata. Use their MP3, MP4 and PNG outputs as

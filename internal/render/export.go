@@ -12,7 +12,7 @@ import (
 	"github.com/linuxmatters/jive-studio/internal/review"
 )
 
-// Export writes the same mono 24-bit master to base.flac and base.wav.
+// Export writes the same 24-bit master to base.flac and base.wav.
 func Export(ctx context.Context, s *review.Session, base string) error {
 	if len(s.Tracks) < 2 || !s.Synced() {
 		return errors.New("set sync on each microphone before exporting")
@@ -29,13 +29,14 @@ func Export(ctx context.Context, s *review.Session, base string) error {
 		return err
 	}
 	defer os.RemoveAll(dir)
-	samples, rate, err := master(ctx, s)
+	channels := s.Music.OutputChannels()
+	samples, rate, err := master(ctx, s, channels)
 	if err != nil {
 		return err
 	}
 	flac, wav := filepath.Join(dir, "mix.flac"), filepath.Join(dir, "mix.wav")
 	for _, path := range []string{flac, wav} {
-		if err := media.Encode(ctx, path, samples, rate); err != nil {
+		if err := media.EncodeChannels(ctx, path, samples, rate, channels); err != nil {
 			return fmt.Errorf("encode %s: %w", filepath.Base(path), err)
 		}
 		if err := os.Chmod(path, 0o600); err != nil {
@@ -55,14 +56,15 @@ func Export(ctx context.Context, s *review.Session, base string) error {
 	return nil
 }
 
-func master(ctx context.Context, s *review.Session) ([]int32, int, error) {
+func master(ctx context.Context, s *review.Session, channels int) ([]int32, int, error) {
 	type source struct {
 		samples       []float32
 		rate, padding int
 		playbackEnd   int
 	}
 	tracks := make([]source, len(s.Tracks))
-	var rate, playbackLength int
+	rate := MusicRate(s.Music)
+	var playbackLength int
 	for i, t := range s.Tracks {
 		audio, hz, err := media.Decode(ctx, t.File)
 		if err != nil {
@@ -128,34 +130,61 @@ func master(ctx context.Context, s *review.Session) ([]int32, int, error) {
 	if frames == 0 {
 		return nil, 0, errors.New("no programme left to export")
 	}
+	// An explicit End at EOF must use the native end, including padding.
+	// Rounding that padded length back to playback can shift it by a frame.
+	programme := *s
+	if s.EndFrame != nil && *s.EndFrame == playbackLength {
+		programme.EndFrame = nil
+	}
+	mix, err := Arrange(&programme, parts, rate)
+	if err != nil {
+		return nil, 0, err
+	}
+	music, err := LoadMusic(ctx, mix.Clips, rate)
+	if err != nil {
+		return nil, 0, err
+	}
+	if err := s.Music.Check(ctx); err != nil {
+		return nil, 0, err
+	}
 
 	// Sum twice rather than storing a second full mix. The first pass sets
-	// one gain for both polarities. Keep unity wherever 24-bit PCM allows.
+	// one gain for both channels and polarities, at most unity.
 	const full = 1 << 23
 	low, high := -1.0, float64(full-1)/full
 	var pcm []int32
 	for pass := range 2 {
 		scale := min(-full/low, (full-1)/high)
 		if pass == 1 {
-			pcm = make([]int32, frames)
+			pcm = make([]int32, mix.Frames*channels)
 		}
-		for _, p := range parts {
-			for src := p.Start; src < p.End; src++ {
-				if src%65536 == 0 && ctx.Err() != nil {
+		// Include the gap before each passage. The final empty passage
+		// brings the cursor to the end of the last music clip.
+		out := 0
+		for _, p := range mix.Parts {
+			for ; out < p.Output+p.End-p.Start; out++ {
+				if out%65536 == 0 && ctx.Err() != nil {
 					return nil, 0, ctx.Err()
 				}
-				var sum float64
-				for _, i := range p.Speakers {
-					t := &tracks[i]
-					if j := src - t.padding; j >= 0 && j < len(t.samples) {
-						sum += float64(t.samples[j])
+				var voice float64
+				if out >= p.Output {
+					src := p.Start + out - p.Output
+					for _, i := range p.Speakers {
+						t := &tracks[i]
+						if j := src - t.padding; j >= 0 && j < len(t.samples) {
+							voice += float64(t.samples[j])
+						}
 					}
+					voice *= p.Gain(src)
 				}
-				value := sum * p.Gain(src)
+				left, right := AddMusic(voice, mix.Clips, music, out, channels)
 				if pass == 0 {
-					low, high = min(low, value), max(high, value)
+					low, high = min(low, left, right), max(high, left, right)
 				} else {
-					pcm[p.Output+src-p.Start] = int32(math.Round(value*scale)) << 8
+					pcm[out*channels] = int32(math.Round(left*scale)) << 8
+					if channels == 2 {
+						pcm[out*channels+1] = int32(math.Round(right*scale)) << 8
+					}
 				}
 			}
 		}

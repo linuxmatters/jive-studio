@@ -8,6 +8,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/linuxmatters/jive-studio/internal/media"
 )
 
 func preparedSession(t *testing.T) (*Session, string) {
@@ -71,6 +73,100 @@ func TestMoveProjectWithoutCache(t *testing.T) {
 	after, err := OpenProject(ctx, path)
 	if err != nil || !slices.Equal(after.Cuts, s.Cuts[1:]) || !slices.Equal(after.Corrections, s.Corrections) {
 		t.Fatalf("restoring the cut did not preserve the mute and correction: %v", err)
+	}
+}
+
+func musicClip(t *testing.T, path string, channels int) *Clip {
+	t.Helper()
+	if err := media.EncodeChannels(t.Context(), path, make([]int32, 4801*channels), 48000, channels); err != nil {
+		t.Fatal(err)
+	}
+	c, err := OpenClip(t.Context(), path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return c
+}
+
+func TestMoveAndReuseMusic(t *testing.T) {
+	s, root := preparedSession(t)
+	ctx := t.Context()
+	sting := musicClip(t, filepath.Join(root, "sting.flac"), 2)
+	other := musicClip(t, filepath.Join(root, "other.wav"), 1)
+	if sting.Rate != 48000 || sting.Frames != 4801 || sting.Cue != sting.Frames {
+		t.Fatalf("lost the end of the native clip: %+v", sting)
+	}
+	sting.Cue = 3789
+	s.Music = Music{Sting: sting, Breaks: []Break{{Anchor: 89, Clip: other}}}
+	if s.Music.OutputChannels() != 1 {
+		t.Fatal("an unused stereo sting changed the layout")
+	}
+	s.Music.Breaks = append(s.Music.Breaks, Break{Anchor: 2701})
+	if s.Music.OutputChannels() != 2 {
+		t.Fatal("the default sting lost its stereo channels")
+	}
+	s.Music.Channels = 1
+	s.Music.Intro, s.Music.Outro = sting, sting
+	if err := s.Save(); err != nil {
+		t.Fatal(err)
+	}
+	cached, err := OpenSession(ctx, root, []string{s.Tracks[0].File, s.Tracks[1].File}, nil)
+	if err != nil || !reflect.DeepEqual(cached.Music, s.Music) {
+		t.Fatalf("lost music in the preparation cache: %v", err)
+	}
+	if err := cached.SaveProject(ctx, filepath.Join(root, "mix.jive")); err != nil {
+		t.Fatal(err)
+	}
+	moved := filepath.Join(t.TempDir(), "episode")
+	if err := os.Rename(root, moved); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(moved, "mix.jive")
+	got, err := OpenProject(ctx, path)
+	sting.File, other.File = filepath.Join(moved, "sting.flac"), filepath.Join(moved, "other.wav")
+	if err != nil || !reflect.DeepEqual(got.Music, s.Music) || got.Music.OutputChannels() != 1 {
+		t.Fatalf("moving the project changed the mix: %v", err)
+	}
+	for _, file := range []string{other.File, got.Tracks[0].File} {
+		if err := os.Remove(file); err != nil {
+			t.Fatal(err)
+		}
+	}
+	reused, err := ReuseMusic(ctx, path)
+	if err != nil || !reflect.DeepEqual(reused, Music{Intro: sting, Sting: sting, Outro: sting}) {
+		t.Fatalf("could not reuse just the roles and cues: %v", err)
+	}
+}
+
+func TestMissingOrChangedMusicKeepsLastProject(t *testing.T) {
+	s, root := preparedSession(t)
+	ctx := t.Context()
+	path, music := filepath.Join(root, "mix.jive"), filepath.Join(root, "intro.wav")
+	s.Music.Intro = musicClip(t, music, 1)
+	if err := s.SaveProject(ctx, path); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename(music, music+".original"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := OpenProject(ctx, path); !errors.Is(err, os.ErrNotExist) || !strings.Contains(err.Error(), music) {
+		t.Fatalf("missing music: %v", err)
+	}
+	if err := os.Link(s.Tracks[0].File, music); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := OpenProject(ctx, path); err == nil || !strings.Contains(err.Error(), music) {
+		t.Fatalf("changed music: %v", err)
+	}
+	s.Music.Channels = 2
+	if err := s.Save(); err == nil {
+		t.Fatal("saved a new mix over the last good project")
+	}
+	if err := os.Rename(music+".original", music); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := OpenProject(ctx, path); err != nil || got.Music.OutputChannels() != 1 {
+		t.Fatalf("restoring the file did not recover the last good project: %v", err)
 	}
 }
 

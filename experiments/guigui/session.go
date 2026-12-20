@@ -174,6 +174,9 @@ func (r *studio) setBoundary(start, clear bool) {
 	r.player.Pause()
 	r.endPreview()
 	r.session = &next
+	if !next.Music.IsZero() {
+		r.applyPassages(r.player.Position())
+	}
 	r.saveCountdown = 0
 	r.generation++
 	r.notice = ""

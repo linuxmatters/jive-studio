@@ -15,7 +15,7 @@ func (e *editor) attachSession(s *review.Session) {
 	if len(s.Corrections) > 0 {
 		e.document = newDocument(e.turns, s.Corrections...)
 	}
-	if len(s.Cuts) > 0 {
+	if len(s.Cuts) > 0 || !s.Music.IsZero() {
 		e.applyPassages(0)
 	}
 }
@@ -106,16 +106,18 @@ func (e *editor) actOnMarker(i int, confirmed bool) {
 type decisions struct {
 	cuts        []review.Cut
 	corrections []review.Correction
+	music       review.Music
 }
 
 func (e *editor) decisions() decisions {
-	return decisions{e.session.Cuts, e.session.Corrections}
+	return decisions{e.session.Cuts, e.session.Corrections, e.session.Music}
 }
 
 // Write first. A failed save must not change playback or consume an undo.
 func (e *editor) saveDecisions(d decisions, pos int) bool {
 	next := *e.session
 	next.Cuts, next.Corrections = d.cuts, d.corrections
+	next.Music = d.music
 	if err := next.CheckBounds(e.length); err != nil {
 		e.notice = err.Error()
 		return false
@@ -124,10 +126,19 @@ func (e *editor) saveDecisions(d decisions, pos int) bool {
 		e.notice = err.Error()
 		return false
 	}
-	audioChanged := !slices.Equal(e.session.Cuts, d.cuts)
+	old := e.session.Music
+	audioChanged := !slices.Equal(e.session.Cuts, d.cuts) || old.Channels != d.music.Channels ||
+		old.Intro != d.music.Intro || old.Sting != d.music.Sting || old.Outro != d.music.Outro ||
+		!slices.Equal(old.Breaks, d.music.Breaks)
 	e.session, e.saveCountdown, e.typing = &next, 0, false
 	if audioChanged {
+		out := e.player.OutputPosition()
+		keepPosition := old.Channels != d.music.Channels && e.player.MusicOnly(out)
 		e.applyPassages(pos)
+		// A source position alone cannot identify a point in a lead-in.
+		if keepPosition {
+			e.seekMix(out)
+		}
 	} else {
 		e.document = newDocument(e.turns, d.corrections...)
 		e.selectTime(pos, pos, e.selectedTrack)
@@ -150,7 +161,7 @@ func (e *editor) changePassage(a edit, restore bool) {
 		cuts = append(cuts, c)
 	}
 	prior := e.decisions()
-	if !e.saveDecisions(decisions{cuts, s.Corrections}, a.Start) {
+	if !e.saveDecisions(decisions{cuts, s.Corrections, s.Music}, a.Start) {
 		return
 	}
 	e.editUndo = append(e.editUndo, prior)

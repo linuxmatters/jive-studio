@@ -16,6 +16,19 @@ import (
 
 // Decode reads a local recording at its original rate, averaging stereo channels.
 func Decode(ctx context.Context, path string) ([]float32, int, error) {
+	audio, rate, err := decode(ctx, path, true)
+	if err != nil {
+		return nil, 0, err
+	}
+	return audio[0], rate, nil
+}
+
+// DecodeChannels returns one sample slice per channel at the recording's original rate.
+func DecodeChannels(ctx context.Context, path string) ([][]float32, int, error) {
+	return decode(ctx, path, false)
+}
+
+func decode(ctx context.Context, path string, mono bool) ([][]float32, int, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, 0, err
 	}
@@ -83,7 +96,14 @@ func Decode(ctx context.Context, path string) ([]float32, int, error) {
 		expected = ff.AVRescaleQ(stream.Duration(), stream.TimeBase(), ff.AVMakeQ(1, rate))
 	}
 	// Do not reserve an arbitrary amount of memory on the strength of a header.
-	mono := make([]float32, 0, max(0, min(expected, info.Size()*8)))
+	output := channels
+	if mono {
+		output = 1
+	}
+	audio := make([][]float32, output)
+	for i := range audio {
+		audio[i] = make([]float32, 0, max(0, min(expected, info.Size()*8/int64(output))))
+	}
 	consume := func(frame *ff.AVFrame) error {
 		if frame.SampleRate() != rate || frame.ChLayout().NbChannels() != channels {
 			return fmt.Errorf("%s: audio format changed within the recording", path)
@@ -93,15 +113,17 @@ func Decode(ctx context.Context, path string) ([]float32, int, error) {
 		}
 		switch frame.Format() {
 		case int(ff.AVSampleFmtS16):
-			mono = appendMono[int16](mono, frame, channels, 1<<15)
+			appendSamples[int16](audio, frame, channels, 1<<15)
 		case int(ff.AVSampleFmtS32):
-			mono = appendMono[int32](mono, frame, channels, 1<<31)
+			appendSamples[int32](audio, frame, channels, 1<<31)
 		case int(ff.AVSampleFmtFlt):
-			start := len(mono)
-			mono = appendMono[float32](mono, frame, channels, 1)
-			for _, sample := range mono[start:] {
-				if math.IsNaN(float64(sample)) || math.IsInf(float64(sample), 0) {
-					return fmt.Errorf("%s: non-finite audio sample", path)
+			start := len(audio[0])
+			appendSamples[float32](audio, frame, channels, 1)
+			for _, channel := range audio {
+				for _, sample := range channel[start:] {
+					if math.IsNaN(float64(sample)) || math.IsInf(float64(sample), 0) {
+						return fmt.Errorf("%s: non-finite audio sample", path)
+					}
 				}
 			}
 		default:
@@ -136,29 +158,42 @@ func Decode(ctx context.Context, path string) ([]float32, int, error) {
 	if err := decoder.Flush(consume); err != nil {
 		return nil, 0, fmt.Errorf("decode %s: %w", path, err)
 	}
-	if len(mono) == 0 {
+	if len(audio[0]) == 0 {
 		return nil, 0, fmt.Errorf("no audio in %s", path)
 	}
-	if expected > 0 && int64(len(mono)) != expected {
-		return nil, 0, fmt.Errorf("%s: decoded %d samples, expected %d", path, len(mono), expected)
+	if expected > 0 && int64(len(audio[0])) != expected {
+		return nil, 0, fmt.Errorf("%s: decoded %d samples, expected %d", path, len(audio[0]), expected)
 	}
-	return mono, rate, nil
+	return audio, rate, nil
 }
 
-func appendMono[T int16 | int32 | float32](dst []float32, frame *ff.AVFrame, channels int, scale float64) []float32 {
+func appendSamples[T int16 | int32 | float32](dst [][]float32, frame *ff.AVFrame, channels int, scale float64) {
 	data := unsafe.Slice((*T)(frame.Data().Get(0)), frame.NbSamples()*channels)
+	if len(dst) == 2 {
+		for i := 0; i < len(data); i += 2 {
+			dst[0] = append(dst[0], float32(float64(data[i])/scale))
+			dst[1] = append(dst[1], float32(float64(data[i+1])/scale))
+		}
+		return
+	}
+	mono := dst[0]
 	for i := 0; i < len(data); i += channels {
 		v := float64(data[i])
 		if channels == 2 {
 			v = (v + float64(data[i+1])) / 2
 		}
-		dst = append(dst, float32(v/scale))
+		mono = append(mono, float32(v/scale))
 	}
-	return dst
+	dst[0] = mono
 }
 
 // Encode writes mono signed 24-bit samples, left-aligned in int32, to a temporary file.
 func Encode(ctx context.Context, path string, samples []int32, rate int) error {
+	return EncodeChannels(ctx, path, samples, rate, 1)
+}
+
+// EncodeChannels writes interleaved mono or stereo signed 24-bit samples, left-aligned in int32.
+func EncodeChannels(ctx context.Context, path string, samples []int32, rate, channels int) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -167,6 +202,9 @@ func Encode(ctx context.Context, path string, samples []int32, rate int) error {
 	}
 	if rate <= 0 || rate > math.MaxInt32 || len(samples) == 0 {
 		return errors.New("invalid sample rate or empty audio")
+	}
+	if channels < 1 || channels > 2 || len(samples)%channels != 0 {
+		return errors.New("expected complete mono or stereo frames")
 	}
 	var id ff.AVCodecID
 	switch strings.ToLower(filepath.Ext(path)) {
@@ -187,7 +225,7 @@ func Encode(ctx context.Context, path string, samples []int32, rate int) error {
 		c.SetBitsPerRawSample(24)
 		c.SetSampleRate(rate)
 		c.SetTimeBase(ff.AVMakeQ(1, rate))
-		ff.AVChannelLayoutDefault(c.ChLayout(), 1)
+		ff.AVChannelLayoutDefault(c.ChLayout(), channels)
 		if output.Raw().Oformat().Flags()&ff.AVFmtGlobalheader != 0 {
 			c.SetFlags(c.Flags() | ff.AVCodecFlagGlobalHeader)
 		}
@@ -220,21 +258,22 @@ func Encode(ctx context.Context, path string, samples []int32, rate int) error {
 	frame.SetNbSamples(size)
 	frame.SetFormat(int(ff.AVSampleFmtS32))
 	frame.SetSampleRate(rate)
-	ff.AVChannelLayoutDefault(frame.ChLayout(), 1)
+	ff.AVChannelLayoutDefault(frame.ChLayout(), channels)
 	if _, err := ff.AVFrameGetBuffer(frame, 0); err != nil {
 		return err
 	}
-	for start := 0; start < len(samples); start += size {
+	frames := len(samples) / channels
+	for start := 0; start < frames; start += size {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
 		if _, err := ff.AVFrameMakeWritable(frame); err != nil {
 			return err
 		}
-		n := min(size, len(samples)-start)
+		n := min(size, frames-start)
 		frame.SetNbSamples(n)
 		frame.SetPts(int64(start))
-		copy(unsafe.Slice((*int32)(frame.Data().Get(0)), n), samples[start:start+n])
+		copy(unsafe.Slice((*int32)(frame.Data().Get(0)), n*channels), samples[start*channels:(start+n)*channels])
 		if err := encoder.Encode(frame, write); err != nil {
 			return err
 		}

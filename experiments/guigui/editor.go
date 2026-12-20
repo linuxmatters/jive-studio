@@ -34,6 +34,8 @@ type editor struct {
 	cueDrag            bool
 	wordEnd            int // End of the word clicked in the text, never a waveform position.
 	notice             string
+	musicIssue         string
+	mixEnd             int  // Output frame, including music-only intervals.
 	unplaced           int  // Words retained in the transcript without a timed selection.
 	readOnly           bool // Original recording view. Sessions allow single-word corrections.
 	reviewIndex        int  // Current candidate, or -1 after a manual seek.
@@ -148,7 +150,17 @@ func (e *editor) remix(position int) {
 			edits = append(edits, m.edit)
 		}
 	}
-	e.player.Apply(edits)
+	e.musicIssue = ""
+	if e.session != nil && e.session.Synced() {
+		if err := e.player.ApplySession(edits, e.session); err != nil {
+			e.musicIssue = err.Error()
+			if len(e.musicIssue) >= 6 && e.musicIssue[:6] == "break " {
+				e.musicIssue = "B" + e.musicIssue[1:]
+			}
+		}
+	} else {
+		e.player.Apply(edits)
+	}
 	e.contributions(edits)
 	e.player.Seek(position)
 	e.followPlayback(e.player.Position())
@@ -264,6 +276,7 @@ func (e *editor) followPlayback(pos int) {
 }
 
 func (e *editor) endPreview() {
+	e.mixEnd = 0
 	e.previewing = nil
 	e.previewEnd = 0
 	e.secondAttempt = span{}
@@ -274,6 +287,8 @@ func (e *editor) toggle() {
 	case e.player.Playing():
 		e.player.Pause()
 		e.followPlayback(e.player.Position())
+	case e.mixEnd > e.player.OutputPosition():
+		e.player.PlayUntilOutput(e.mixEnd)
 	case e.previewing != nil:
 		e.player.PlayUntil(e.previewEnd)
 	default:
@@ -282,6 +297,15 @@ func (e *editor) toggle() {
 		if a, _, ok, _ := e.selectedAudio(); ok {
 			start, end = a.Start, a.End
 		} else if e.session != nil {
+			if len(e.player.placements) > 0 {
+				lo, hi := e.mixBounds()
+				if out := e.player.OutputPosition(); out < lo || out >= hi {
+					e.player.SeekOutput(lo)
+				}
+				e.mixEnd = hi
+				e.player.PlayUntilOutput(hi)
+				return
+			}
 			start, end = e.programme()
 		} else {
 			e.player.Play()

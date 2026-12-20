@@ -26,6 +26,7 @@ type frameEdits struct {
 	StartFrame, EndFrame *int
 	FrameCuts            []Cut        `json:",omitempty"`
 	Corrections          []Correction `json:",omitempty"`
+	Music                Music        `json:",omitzero"`
 }
 
 type sessionEdits struct {
@@ -82,6 +83,10 @@ func OpenSession(ctx context.Context, root string, paths []string, progress func
 		s.CueFrames, s.StartFrame, s.EndFrame = edits.CueFrames, edits.StartFrame, edits.EndFrame
 		s.OriginFrame, s.Cuts = edits.OriginFrame, edits.FrameCuts
 		s.Corrections = edits.Corrections
+		s.Music = edits.Music
+		if err := s.Music.resolve(ctx, dir); err != nil {
+			return nil, err
+		}
 		if edits.Cues != nil {
 			s.OriginFrame = Frame(edits.OriginMS)
 			s.CueFrames = make([]*int, len(edits.Cues))
@@ -386,18 +391,26 @@ func (s *Session) Save() error {
 	if err := s.checkCorrections(); err != nil {
 		return err
 	}
-	data, err := json.Marshal(s.edits())
+	edits, err := s.edits(context.Background(), s.dir)
+	if err != nil {
+		return err
+	}
+	data, err := json.Marshal(edits)
 	if err != nil {
 		return err
 	}
 	return writeSession(context.Background(), filepath.Join(s.dir, "session.json"), data, true)
 }
 
-func (s *Session) edits() frameEdits {
+func (s *Session) edits(ctx context.Context, dir string) (frameEdits, error) {
+	if err := s.Music.Check(ctx); err != nil {
+		return frameEdits{}, err
+	}
+	music, err := s.Music.relative(dir)
 	return frameEdits{
 		CueFrames: s.CueFrames, OriginFrame: s.OriginFrame, StartFrame: s.StartFrame, EndFrame: s.EndFrame,
-		FrameCuts: s.Cuts, Corrections: s.Corrections,
-	}
+		FrameCuts: s.Cuts, Corrections: s.Corrections, Music: music,
+	}, err
 }
 
 func writeSession(ctx context.Context, path string, data []byte, replace bool) error {

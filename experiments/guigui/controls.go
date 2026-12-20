@@ -73,7 +73,7 @@ func (r *studio) sessionTools(c *guigui.Context, a *guigui.ChildAdder, key strin
 
 	label(&r.episode, s.Title, ink, 1, true)
 	r.episode.SetEllipsisString("…")
-	hint := "Click a time to seek. Drag to select."
+	hint := "Drag to select."
 	switch {
 	case r.cueDrag:
 		hint = "Release to move sync on " + names[track]
@@ -91,11 +91,21 @@ func (r *studio) sessionTools(c *guigui.Context, a *guigui.ChildAdder, key strin
 		case !canCut:
 			hint = "Use Restore beside the cut to bring it back"
 		case r.atRisk(selection) != "":
-			hint = "Cut all voices also removes the highlighted speech"
+			hint = "Cut also removes the highlighted speech"
 		case r.window.start == r.window.end:
-			hint = "Type to correct one word. Delete cuts all voices."
+			hint = "Type to correct. Delete cuts all voices."
 		default:
 			hint = "Delete cuts time on all microphones"
+		}
+		if canCut {
+			hint = fmt.Sprintf("%.2f s   ·   %s", float64(r.duration(selection))/playbackRate, hint)
+		}
+	case len(r.player.placements) > 0:
+		begin, finish := r.mixBounds()
+		if r.out < begin || r.out > finish {
+			hint = "Outside programme"
+		} else {
+			hint = "Mix " + exactClock(sampleMS(r.out-begin)) + "  /  " + exactClock(sampleMS(finish-begin))
 		}
 	case r.hasSecondAttempt():
 		hint = "First: Enter   ·   Second: Shift+Enter"
@@ -110,16 +120,26 @@ func (r *studio) sessionTools(c *guigui.Context, a *guigui.ChildAdder, key strin
 	case sampleMS(r.now) < sampleMS(lo) || sampleMS(r.now) >= sampleMS(hi):
 		hint = "Outside programme   ·   Drag to select"
 	case !r.vertical:
-		hint = clock(r.overview.start) + " to " + clock(r.overview.end) + "   ·   Scroll to seek"
+		hint = clock(r.player.SourceTime(r.overview.start)) + " to " + clock(r.player.SourceTime(r.overview.end)) + "   ·   Scroll to seek"
 	}
 	colour := subtle
 	if r.unplaced > 0 {
 		hint = fmt.Sprintf("Untimed words: %d   ·   %s", r.unplaced, hint)
 	}
-	if r.notice != "" {
+	switch {
+	case r.notice != "":
 		hint, colour = r.notice, amber
+	case r.musicIssue != "":
+		hint, colour = r.musicIssue, amber
+	case r.player.MusicOnly(r.out):
+		colour = musicColour
+	}
+	if r.notice != "" || r.musicIssue != "" {
+		a.AddWidget(&r.messageTip)
+		r.messageTip.SetText(hint)
 	}
 	label(&r.hint, hint, colour, 1, false)
+	r.hint.SetHorizontalAlign(bw.HorizontalAlignStart)
 	r.hint.SetEllipsisString("…")
 }
 

@@ -62,6 +62,10 @@ func (r *studio) saveProject() {
 }
 
 func (r *studio) exportMix() {
+	if r.musicIssue != "" {
+		r.notice = r.musicIssue
+		return
+	}
 	if r.exporting != nil || !r.session.Synced() {
 		return
 	}
