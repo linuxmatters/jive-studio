@@ -222,8 +222,13 @@ captions timed to the finished edit are further possibilities.
 
 ## What to investigate
 
-Use the [Go comparison](research/transcription-trial.md) to choose passages
-for the listening part of the [episode 98 trial](research/transcription.md#episode-98-trial).
+The [listening pilot](research/transcription-accuracy-trial.md) found a
+correct phrase attached to the wrong audio and missed repetitions in
+ordinary speech. Can we place words
+on the right sound without losing the hesitations the editor needs?
+Test [the same speech in different contexts](proposals/transcription-accuracy.md)
+before choosing a model. Then try
+the [episode 98 edits](research/transcription.md#episode-98-trial).
 Can we select a hesitation in the transcript, hear a natural join and
 preserve a reply on another microphone? Use the [prior-art checks](research/prior-art.md#checks-for-jive-studio)
 to judge the complete edit, including listening, repairs and music placement.

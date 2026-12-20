@@ -214,6 +214,16 @@ Keep three things distinct:
   recognition, word timing and resource use separately. A fast model
   that drops hesitations can cost the editor more time.
 
+In the [listening pilot](research/transcription-accuracy-trial.md), all
+three models recognised the same phrase. One started it too early and
+another ended it too late. Check both ends of the selected audio.
+Deleting apparently invented words could remove a snigger and leave
+the speech the editor meant to cut.
+The [next experiment](proposals/transcription-accuracy.md) varies where
+the passage falls in the recognition window. The [accuracy review](research/transcription-accuracy.md)
+also describes the runtime's existing retries and why a detector tuned
+for representative speech in Vocals need not find every interjection.
+
 ### What belongs in the transcript
 
 Show one transcript regardless of the model. Preserve what was said

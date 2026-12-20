@@ -195,9 +195,10 @@ offset, not whether the models heard the right words.
 
 ## Listening evidence
 
-There is no checked transcript or hand-timed reference in this trial.
-**Accuracy is unscored.** Neither a larger word count nor two models
-agreeing establishes what the presenter said.
+The original trial had no checked transcript or hand-timed reference.
+The [listening pilot](transcription-accuracy-trial.md) later checked
+12 extracts against these saved results. Neither a larger word count
+nor two models agreeing establishes what the presenter said.
 
 The development command saves a JSON transcript per track and model.
 The review CSV groups timed words by start in five-second windows. It
