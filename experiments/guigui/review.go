@@ -17,7 +17,11 @@ import (
 	"github.com/linuxmatters/jive-studio/internal/review"
 )
 
-func reviewSample(ms int64) int { return int((ms*playbackRate + 500) / 1000) }
+func reviewSample(ms int64) int { return review.Frame(ms) }
+
+func markerFrame(ms int64, t review.Track) int {
+	return t.PaddingFrames + reviewSample(ms-t.OffsetMS)
+}
 
 // The review never enters firstCut or applies the synthetic edits.
 func loadReview(path string) (editor, error) {
@@ -35,6 +39,7 @@ func loadReview(path string) (editor, error) {
 			return e, fmt.Errorf("invalid demo track %q", t.Name)
 		}
 		ep.Tracks[i].File = filepath.Join("../../testdata", t.File)
+		ep.Tracks[i].PaddingFrames = reviewSample(t.OffsetMS)
 	}
 	return projectReview(context.Background(), ep, nil)
 }
@@ -47,31 +52,46 @@ func projectReview(ctx context.Context, ep review.Episode, previous *editor) (ed
 	if len(tracks) < 2 {
 		return e, fmt.Errorf("need presenter tracks")
 	}
+	e.sourceLengths = make([]int, len(tracks))
 	var endMS int64
-	for _, t := range ep.Tracks {
+	var capacity int
+	for i, t := range ep.Tracks {
 		if t.OffsetMS < 0 || t.Sound.DurationMS <= 0 {
 			return e, fmt.Errorf("invalid review track %q", t.Name)
 		}
 		endMS = max(endMS, t.OffsetMS+t.Sound.DurationMS)
+		// DurationMS rounds down. Reserve the last partial millisecond only
+		// until the decoder gives us the exact number of frames.
+		n := reviewSample(t.Sound.DurationMS) + playbackRate/1000 + 1
+		if previous != nil {
+			n = previous.sourceLengths[i]
+		}
+		capacity = max(capacity, t.PaddingFrames+n)
 	}
-	// DurationMS rounds down. Allow the partial millisecond at the end.
-	e.length = reviewSample(endMS+1) + 1
-	reuseMix := previous != nil && previous.length == e.length
+	reuseMix := previous != nil && previous.length == capacity && len(previous.player.edits) == 0
 	for i, t := range ep.Tracks {
 		e.presenters = append(e.presenters, t.Name)
-		if previous != nil && previous.length == e.length && previous.session.Tracks[i].OffsetMS == t.OffsetMS {
-			tracks[i] = previous.player.tracks[i]
-		} else {
-			reuseMix = false
-			tracks[i] = make([]int16, e.length)
-			dst := tracks[i][reviewSample(t.OffsetMS):]
-			if previous != nil {
-				from := reviewSample(previous.session.Tracks[i].OffsetMS)
-				copy(dst, previous.player.tracks[i][from:])
-			} else if err := reviewAudio(ctx, t, dst); err != nil {
+		padding := t.PaddingFrames
+		if previous == nil {
+			tracks[i] = make([]int16, capacity)
+			n, err := reviewAudio(ctx, t, tracks[i][padding:])
+			if err != nil {
 				return e, err
 			}
+			e.sourceLengths[i] = n
+		} else {
+			e.sourceLengths[i] = previous.sourceLengths[i]
+			src := previous.player.tracks[i]
+			from := previous.session.Tracks[i].PaddingFrames
+			if from == padding && capacity <= cap(src) {
+				tracks[i] = src[:capacity]
+			} else {
+				reuseMix = false
+				tracks[i] = make([]int16, capacity)
+				copy(tracks[i][padding:], src[from:from+e.sourceLengths[i]])
+			}
 		}
+		e.length = max(e.length, padding+e.sourceLengths[i])
 		rows, err := e.reviewTurns(i, t)
 		if err != nil {
 			return e, err
@@ -81,26 +101,50 @@ func projectReview(ctx context.Context, ep review.Episode, previous *editor) (ed
 	if len(e.turns) == 0 {
 		return e, fmt.Errorf("no timed speech found on these recordings")
 	}
+	for i := range tracks {
+		tracks[i] = tracks[i][:e.length]
+	}
 	for _, m := range ep.Markers {
-		if m.StartMS < 0 || m.EndMS <= m.StartMS || m.EndMS > endMS || m.Speaker < -1 || m.Speaker >= len(tracks) {
+		from, to := int64(0), endMS
+		// Overlap names a speaker but its edges come from the shared clock.
+		onTrack := m.Speaker >= 0 && m.Speaker < len(tracks) && m.Kind != "Overlap"
+		if onTrack {
+			t := ep.Tracks[m.Speaker]
+			from, to = t.OffsetMS, t.OffsetMS+t.Sound.DurationMS+1
+		}
+		if m.StartMS < from || m.EndMS <= m.StartMS || m.EndMS > to || m.Speaker < -1 || m.Speaker >= len(tracks) {
 			return e, fmt.Errorf("invalid %s marker at %d ms", m.Kind, m.StartMS)
 		}
-		if m.Kind == "Pause" {
-			e.turns = append(e.turns, turn{-1, []word{{"", reviewSample(m.StartMS), reviewSample(m.EndMS)}}})
+		a := edit{reviewSample(m.StartMS), min(e.length, reviewSample(m.EndMS)), m.Speaker}
+		if m.Kind == "Sync" && ep.OriginFrame > 0 {
+			// The last real frame can round to the duration in milliseconds.
+			a.Start = ep.OriginFrame
+			a.End = min(e.length, max(a.Start+1, a.End))
 		}
+		if onTrack {
+			t := ep.Tracks[m.Speaker]
+			a.Start = markerFrame(m.StartMS, t)
+			a.End = min(t.PaddingFrames+e.sourceLengths[m.Speaker], markerFrame(m.EndMS, t))
+		}
+		if a.Start >= a.End {
+			return e, fmt.Errorf("empty %s marker at %d ms", m.Kind, m.StartMS)
+		}
+		if m.Kind == "Pause" {
+			e.turns = append(e.turns, turn{-1, []word{{"", a.Start, a.End}}})
+		}
+		e.markers = append(e.markers, marker{edit: a, title: m.Kind})
 	}
 	slices.SortStableFunc(e.turns, func(a, b turn) int { return cmp.Compare(a.start(), b.start()) })
-	for _, m := range ep.Markers {
-		a := edit{reviewSample(m.StartMS), reviewSample(m.EndMS), m.Speaker}
-		row := markerRow(e.turns, m.Kind, a)
-		if row < 0 && m.Kind == "Sync" {
+	for i, m := range e.markers {
+		row := markerRow(e.turns, m.title, m.edit)
+		if row < 0 && m.title == "Sync" {
 			// A clap before the first word still has a waveform location.
-			row = e.rowAt(a.Start)
+			row = e.rowAt(m.Start)
 		}
 		if row < 0 {
-			return e, fmt.Errorf("no turn for %s at %d ms", m.Kind, m.StartMS)
+			return e, fmt.Errorf("no turn for %s at %d ms", m.title, ep.Markers[i].StartMS)
 		}
-		e.markers = append(e.markers, marker{edit: a, title: m.Kind, row: row})
+		e.markers[i].row = row
 	}
 	e.readOnly = true
 	e.reviewIndex = -1
@@ -124,15 +168,15 @@ func projectReview(ctx context.Context, ep review.Episode, previous *editor) (ed
 	return e, nil
 }
 
-func reviewAudio(ctx context.Context, t review.Track, dst []int16) error {
+func reviewAudio(ctx context.Context, t review.Track, dst []int16) (int, error) {
 	path := t.File
 	cmd := exec.CommandContext(ctx, "ffmpeg", "-nostdin", "-v", "error", "-protocol_whitelist", "file", "-i", path, "-ac", "1", "-ar", strconv.Itoa(playbackRate), "-f", "s16le", "pipe:1")
 	pipe, err := cmd.StdoutPipe()
 	if err != nil {
-		return err
+		return 0, err
 	}
 	if err := cmd.Start(); err != nil {
-		return err
+		return 0, err
 	}
 	// Decode directly into the padded track, not a second full-length buffer.
 	var block [32768]byte
@@ -160,18 +204,19 @@ func reviewAudio(ctx context.Context, t review.Track, dst []int16) error {
 		err = waitErr
 	}
 	if err != nil {
-		return fmt.Errorf("decode %s: %w", path, err)
+		return 0, fmt.Errorf("decode %s: %w", path, err)
 	}
 	if delta := used - reviewSample(t.Sound.DurationMS); delta < -1 || delta > playbackRate/1000+1 {
-		return fmt.Errorf("review does not match the length of %s", path)
+		return 0, fmt.Errorf("review does not match the length of %s", path)
 	}
-	return nil
+	return used, nil
 }
 
 // Break long contributions into readable rows, without changing word positions.
 func (e *editor) reviewTurns(speaker int, t review.Track) ([]turn, error) {
 	var rows []turn
 	var words []word
+	padding := t.PaddingFrames
 	for _, w := range t.Words {
 		if w.StartMS == nil && w.EndMS == nil {
 			e.unplaced++
@@ -180,7 +225,12 @@ func (e *editor) reviewTurns(speaker int, t review.Track) ([]turn, error) {
 		if w.StartMS == nil || w.EndMS == nil || *w.StartMS < 0 || *w.EndMS <= *w.StartMS || *w.EndMS > t.Sound.DurationMS+1 {
 			return nil, fmt.Errorf("%s has a word without usable times, check diagnostics", t.Name)
 		}
-		a, b := reviewSample(*w.StartMS+t.OffsetMS), reviewSample(*w.EndMS+t.OffsetMS)
+		a := padding + reviewSample(*w.StartMS)
+		b := padding + min(reviewSample(*w.EndMS), e.sourceLengths[speaker])
+		if a >= b {
+			e.unplaced++
+			continue
+		}
 		if n := len(words); n > 0 {
 			prev := words[n-1]
 			if a-prev.End > playbackRate*3/4 || n >= 28 || (n >= 7 && strings.ContainsAny(prev.Text, ".?!")) || (n >= 18 && strings.ContainsAny(prev.Text, ",;:")) {

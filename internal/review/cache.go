@@ -21,10 +21,16 @@ import (
 )
 
 type sessionEdits struct {
-	Cues           []*int64
-	StartMS, EndMS *int64
-	OriginMS       int64
-	Cuts           []Cut `json:",omitempty"`
+	CueFrames            []*int
+	OriginFrame          int
+	StartFrame, EndFrame *int
+	FrameCuts            []Cut `json:",omitempty"`
+
+	// Read the first desktop sessions without changing their saved selection.
+	Cues           []*int64                         `json:",omitempty"`
+	OriginMS       int64                            `json:",omitempty"`
+	StartMS, EndMS *int64                           `json:",omitempty"`
+	Cuts           []struct{ StartMS, EndMS int64 } `json:",omitempty"`
 }
 
 // OpenSession uses a stable track order for the transcripts, levels and cues.
@@ -68,8 +74,33 @@ func OpenSession(ctx context.Context, root string, paths []string, progress func
 		if err := readJSON(filepath.Join(dir, "session.json"), &edits); err != nil {
 			return nil, err
 		}
-		s.Cues, s.StartMS, s.EndMS = edits.Cues, edits.StartMS, edits.EndMS
-		s.OriginMS, s.Cuts = edits.OriginMS, edits.Cuts
+		s.CueFrames, s.StartFrame, s.EndFrame = edits.CueFrames, edits.StartFrame, edits.EndFrame
+		s.OriginFrame, s.Cuts = edits.OriginFrame, edits.FrameCuts
+		if edits.Cues != nil {
+			s.OriginFrame = Frame(edits.OriginMS)
+			s.CueFrames = make([]*int, len(edits.Cues))
+			aligned := !slices.Contains(edits.Cues, nil)
+			for i, cue := range edits.Cues {
+				if cue == nil {
+					continue
+				}
+				frame := Frame(*cue)
+				if aligned && edits.OriginMS >= *cue {
+					// Old sessions rounded the delay, not the two cue times.
+					frame = s.OriginFrame - Frame(edits.OriginMS-*cue)
+				}
+				s.CueFrames[i] = &frame
+			}
+		}
+		if edits.StartMS != nil {
+			s.StartFrame = new(Frame(*edits.StartMS))
+		}
+		if edits.EndMS != nil {
+			s.EndFrame = new(Frame(*edits.EndMS))
+		}
+		for _, c := range edits.Cuts {
+			s.Cuts = append(s.Cuts, Cut{Frame(c.StartMS+edits.OriginMS) - s.OriginFrame, Frame(c.EndMS+edits.OriginMS) - s.OriginFrame})
+		}
 	}
 	names := make(map[string]int)
 	var prefix string
@@ -288,7 +319,9 @@ func (s *Session) Save() error {
 		return err
 	}
 	defer os.Remove(f.Name())
-	err = json.NewEncoder(f).Encode(sessionEdits{s.Cues, s.StartMS, s.EndMS, s.OriginMS, s.Cuts})
+	err = json.NewEncoder(f).Encode(sessionEdits{
+		CueFrames: s.CueFrames, OriginFrame: s.OriginFrame, StartFrame: s.StartFrame, EndFrame: s.EndFrame, FrameCuts: s.Cuts,
+	})
 	if closeErr := f.Close(); err == nil {
 		err = closeErr
 	}

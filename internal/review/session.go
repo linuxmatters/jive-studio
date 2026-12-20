@@ -6,23 +6,29 @@ import (
 	"slices"
 )
 
-// Cut stores a passage relative to sync, independent of display padding.
-type Cut struct{ StartMS, EndMS int64 }
+// PlaybackRate is the clock for saved edits. Only analysis and display use ms.
+const PlaybackRate = 22050
+
+func Frame(ms int64) int { return int((ms*PlaybackRate + 500) / 1000) }
+
+func Milliseconds(frame int) int64 { return (int64(frame)*1000 + PlaybackRate/2) / PlaybackRate }
+
+// Cut stores a half-open frame range relative to the shared cue.
+type Cut struct{ StartFrame, EndFrame int }
 
 // Session keeps source cues independent of the shared programme boundaries.
 // A nil cue is unset. Zero is a valid point at the start of a recording.
 type Session struct {
 	Episode
-	Title          string
-	Cues           []*int64
-	StartMS, EndMS *int64
-	OriginMS       int64 // Last complete sync, even while replacing a missing cue.
-	Cuts           []Cut
-	dir            string
+	Title                string
+	CueFrames            []*int
+	StartFrame, EndFrame *int
+	Cuts                 []Cut
+	dir                  string
 }
 
 func (s *Session) initialise() error {
-	s.Cues = make([]*int64, len(s.Tracks))
+	s.CueFrames = make([]*int, len(s.Tracks))
 	var leader int64
 	for _, t := range s.Tracks {
 		if at := countIn(t.Words); at != 0 {
@@ -34,7 +40,7 @@ func (s *Session) initialise() error {
 	}
 	for i, t := range s.Tracks {
 		if at := spokenCue(t.Words, leader, t.Sound.Levels); at != 0 {
-			s.Cues[i] = &at
+			s.CueFrames[i] = new(Frame(at))
 		}
 	}
 	return s.rebuild()
@@ -42,14 +48,14 @@ func (s *Session) initialise() error {
 
 // Synced reports whether the recordings can share a conversation clock.
 func (s *Session) Synced() bool {
-	return len(s.Cues) == len(s.Tracks) && !slices.Contains(s.Cues, nil)
+	return len(s.CueFrames) == len(s.Tracks) && !slices.Contains(s.CueFrames, nil)
 }
 
 // WithCue computes a new projection without mutating the playing session.
 // Keep the old one until both the projection and the metadata save succeed.
-func (s Session) WithCue(track int, at *int64) (*Session, error) {
-	s.Cues = slices.Clone(s.Cues)
-	s.Cues[track] = at
+func (s Session) WithCue(track int, frame *int) (*Session, error) {
+	s.CueFrames = slices.Clone(s.CueFrames)
+	s.CueFrames[track] = frame
 	s.Tracks = slices.Clone(s.Tracks)
 	if err := s.rebuild(); err != nil {
 		return nil, err
@@ -58,19 +64,19 @@ func (s Session) WithCue(track int, at *int64) (*Session, error) {
 }
 
 func (s *Session) rebuild() error {
-	if len(s.Tracks) < 2 || len(s.Cues) != len(s.Tracks) {
+	if len(s.Tracks) < 2 || len(s.CueFrames) != len(s.Tracks) {
 		return fmt.Errorf("need one sync point per recording")
 	}
-	var syncMS int64
-	for i, at := range s.Cues {
+	var origin int
+	for i, at := range s.CueFrames {
 		t := &s.Tracks[i]
-		t.Sound.SyncMS, t.OffsetMS = 0, 0
+		t.Sound.SyncMS, t.OffsetMS, t.PaddingFrames = 0, 0, 0
 		if at != nil {
-			if *at < 0 || *at >= t.Sound.DurationMS {
+			if *at < 0 || *at >= Frame(t.Sound.DurationMS+1)+1 {
 				return fmt.Errorf("choose a point inside %s's recording", t.Name)
 			}
-			t.Sound.SyncMS = *at
-			syncMS = max(syncMS, *at)
+			t.Sound.SyncMS = min(Milliseconds(*at), t.Sound.DurationMS-1)
+			origin = max(origin, *at)
 		}
 	}
 
@@ -78,16 +84,19 @@ func (s *Session) rebuild() error {
 	if s.Synced() {
 		// The display starts at the earliest recording, but the programme
 		// stays relative to the shared cue when that display origin moves.
-		if s.StartMS != nil {
-			s.StartMS = new(*s.StartMS + (syncMS - s.OriginMS))
+		shift := origin - s.OriginFrame
+		if s.StartFrame != nil {
+			s.StartFrame = new(*s.StartFrame + shift)
 		}
-		if s.EndMS != nil {
-			s.EndMS = new(*s.EndMS + (syncMS - s.OriginMS))
+		if s.EndFrame != nil {
+			s.EndFrame = new(*s.EndFrame + shift)
 		}
-		s.OriginMS = syncMS
+		s.OriginFrame = origin
+		syncMS := Milliseconds(origin)
 		// Pad earlier recordings rather than losing anything before a cue.
 		for i := range s.Tracks {
 			t := &s.Tracks[i]
+			t.PaddingFrames = origin - *s.CueFrames[i]
 			t.OffsetMS = syncMS - t.Sound.SyncMS
 		}
 		cue := s.syncMarker(syncMS)
@@ -102,7 +111,12 @@ func (s *Session) rebuild() error {
 	}
 	s.Markers = append(s.Markers, SpeakerMarkers(s.Tracks)...)
 	slices.SortStableFunc(s.Markers, func(a, b Marker) int { return cmp.Compare(a.StartMS, b.StartMS) })
-	return s.CheckBounds()
+	// Analysis truncates duration to ms. Check again after decoding.
+	var upper int
+	for _, t := range s.Tracks {
+		upper = max(upper, t.PaddingFrames+Frame(t.Sound.DurationMS+1)+1)
+	}
+	return s.CheckBounds(upper)
 }
 
 func (s *Session) syncMarker(at int64) Marker {
@@ -137,24 +151,25 @@ func (s *Session) DurationMS() int64 {
 
 // CheckBounds validates the programme without trimming any source. If a
 // cue is cleared, keep the bounds dormant until the tracks line up again.
-func (s *Session) CheckBounds() error {
+func (s *Session) CheckBounds(length int) error {
 	if !s.Synced() {
 		return nil
 	}
-	start, end := int64(0), s.DurationMS()
+	start, end := 0, length
+	origin := s.OriginFrame
 	for _, c := range s.Cuts {
-		if c.StartMS < -s.OriginMS || c.EndMS > end-s.OriginMS || c.StartMS >= c.EndMS {
+		if c.StartFrame < -origin || c.EndFrame > end-origin || c.StartFrame >= c.EndFrame {
 			return fmt.Errorf("cut falls outside the recordings")
 		}
 	}
-	if s.EndMS != nil {
-		if *s.EndMS > end {
+	if s.EndFrame != nil {
+		if *s.EndFrame > end {
 			return fmt.Errorf("programme end falls outside the recordings")
 		}
-		end = *s.EndMS
+		end = *s.EndFrame
 	}
-	if s.StartMS != nil {
-		start = *s.StartMS
+	if s.StartFrame != nil {
+		start = *s.StartFrame
 	}
 	if start < 0 || start >= end {
 		return fmt.Errorf("set Start before End")

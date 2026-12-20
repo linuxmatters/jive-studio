@@ -68,8 +68,8 @@ Click the clap on Fern's waveform at 1.250 s and press Alt+S. Repeat
 on Moss at 2.100 s. A word works too if both speakers said it together.
 The sync time beside each microphone uses its own recording. After
 both points are set, the shared clock shows both claps at 2.100 s.
-The mouse resolution depends on window size. The saved points are
-in milliseconds, not exact source samples.
+The mouse resolution depends on window size. Studio displays milliseconds
+but saves exact positions on the 22,050 Hz playback clock.
 
 The earlier `just review` opens the [frozen CPU trial](marker-placement.md).
 Use `just prototype` for the separate synthetic editing demonstration.
@@ -107,6 +107,11 @@ that puts a boundary outside the recordings or Start at or after End.
 
 ## Passage checks
 
+These are the original hard-splice results at `dbd16e0`. See the
+[join comparison](passage-joins.md) for the current playback and file
+format. Studio reads old sessions without rewriting them. After the
+next saved change, use the new build to reopen the session.
+
 On a temporary copy of episode 98, deleting 27 transcript rows from
 04:36.150 to 05:46.700 shortened playback by 70.550 s. We compared 2,205
 stereo frames on each side of the join with the uncut mix. They matched
@@ -119,10 +124,6 @@ In the hidden desktop, Delete stopped when a text selection missed an
 overlapping voice. **Cut all voices** removed the passage. Both layouts
 allowed a single microphone to move without changing either other cue.
 Clicking in silence set End beyond the last word.
-
-Playback currently joins the retained samples directly. The
-[proposed comparison](../goals/passage-joins.md) tests for abrupt changes
-without assuming that a smaller sample jump sounds more natural.
 
 ## Cost on the Linux workstation
 

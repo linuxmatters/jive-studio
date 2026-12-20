@@ -196,12 +196,18 @@ including intervening silence. If unselected speech overlaps that range,
 require **Cut all voices**. A waveform selection already includes every
 microphone. Neither gesture means mute the highlighted microphone.
 
-Save each cut separately in milliseconds relative to sync. Derive playback,
+Save each cut separately as a half-open range of 22,050 Hz playback
+frames relative to sync. Derive playback,
 waveforms, seeking and preview from the same retained intervals. Keep the
 transcript on the source clock and cross out the removed words. Restore
 one passage by removing its cut, not by rolling back subsequent changes.
-The [first checks](research/prepared-review.md#passage-checks) verify the
-samples at a join. They do not establish how natural it sounds.
+
+At a jump between retained samples, apply the same [11-frame ramp](research/passage-joins.md)
+on each microphone. Use only retained audio. Do not move an edge, shorten
+the programme further or fade the start or end of the recording. A mute
+does not start or end a ramp. If only a few frames remain between two
+cuts, use the nearer ramp rather than multiplying both gains. Show the
+resulting peaks, including partial blocks at the edges of a waveform bar.
 
 ### Proposed first proof of concept: edit a real conversation
 
@@ -339,6 +345,10 @@ times. Add the latest source cue to the shared clock for display.
 Remember that origin if a cue is cleared. When sync changes, move the
 displayed programme boundaries by the change in origin. Correcting one
 microphone must not move the programme on the other microphones.
+Keep cues and programme boundaries in playback frames. Convert each word
+time from milliseconds once, then add the exact padding for its microphone.
+Use the decoded length, not a duration rounded to milliseconds. Earlier
+sessions keep their original rounded delays and edit positions on load.
 
 **Set start** and **Set end** act on the whole conversation. From text,
 allow up to 100 ms before the first word or 200 ms after the last.

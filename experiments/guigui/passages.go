@@ -24,8 +24,8 @@ func (e *editor) applyPassages(pos int) {
 	e.markers = nil
 	if e.session.Synced() {
 		for _, c := range e.session.Cuts {
-			start := reviewSample(c.StartMS + e.session.OriginMS)
-			end := reviewSample(c.EndMS + e.session.OriginMS)
+			start := c.StartFrame + e.session.OriginFrame
+			end := c.EndFrame + e.session.OriginFrame
 			e.markers = append(e.markers, marker{edit{start, end, -1}, e.rowAt(start), "Cut", true})
 		}
 	}
@@ -43,7 +43,7 @@ func (e *editor) applyPassages(pos int) {
 func (e *editor) savePassages(cuts []review.Cut, pos int) bool {
 	next := *e.session
 	next.Cuts = cuts
-	if err := next.CheckBounds(); err != nil {
+	if err := next.CheckBounds(e.length); err != nil {
 		e.notice = err.Error()
 		return false
 	}
@@ -62,7 +62,8 @@ func (e *editor) changePassage(a edit, restore bool) {
 		e.notice = "Set sync on each microphone before cutting"
 		return
 	}
-	c := review.Cut{StartMS: sampleMS(a.Start) - s.OriginMS, EndMS: min(sampleMS(a.End), s.DurationMS()) - s.OriginMS}
+	origin := s.OriginFrame
+	c := review.Cut{StartFrame: a.Start - origin, EndFrame: a.End - origin}
 	cuts := slices.Clone(s.Cuts)
 	if restore {
 		cuts = slices.DeleteFunc(cuts, func(v review.Cut) bool { return v == c })
@@ -76,7 +77,7 @@ func (e *editor) changePassage(a edit, restore bool) {
 	e.cutRedo = nil
 	if !restore {
 		for i, m := range e.markers {
-			if m.applied && sampleMS(m.Start) == c.StartMS+s.OriginMS && sampleMS(m.End) == c.EndMS+s.OriginMS {
+			if m.applied && m.Start == a.Start && m.End == a.End {
 				e.seekMarker(i)
 				break
 			}

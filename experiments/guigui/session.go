@@ -24,6 +24,9 @@ func prepareEditor(ctx context.Context, paths []string, progress func(string)) (
 	if err := s.CheckRecordings(ctx); err != nil {
 		return editor{}, err
 	}
+	if err := s.CheckBounds(e.length); err != nil {
+		return editor{}, err
+	}
 	e.attachSession(s)
 	return e, nil
 }
@@ -44,7 +47,9 @@ func (e *editor) secondOccurrence(i int) (int, int) {
 	for j, m := range e.suggestions {
 		if m == e.markers[i] {
 			s := e.session.Markers[j]
-			start, end := reviewSample(s.RepeatStartMS), reviewSample(s.RepeatEndMS)
+			t := e.session.Tracks[s.Speaker]
+			start := markerFrame(s.RepeatStartMS, t)
+			end := min(t.PaddingFrames+e.sourceLengths[s.Speaker], markerFrame(s.RepeatEndMS, t))
 			if e.player.OutputTime(start) < e.player.OutputTime(end) {
 				return start, end
 			}
@@ -57,11 +62,11 @@ func (e *editor) secondOccurrence(i int) (int, int) {
 func (e *editor) programme() (int, int) {
 	start, end := 0, e.length
 	if s := e.session; s != nil && s.Synced() {
-		if s.StartMS != nil {
-			start = reviewSample(*s.StartMS)
+		if s.StartFrame != nil {
+			start = *s.StartFrame
 		}
-		if s.EndMS != nil {
-			end = reviewSample(*s.EndMS)
+		if s.EndFrame != nil {
+			end = *s.EndFrame
 		}
 	}
 	return start, end
@@ -69,13 +74,13 @@ func (e *editor) programme() (int, int) {
 
 func (e *editor) cueSample(i int) int {
 	s := e.session
-	if s == nil || i < 0 || i >= len(s.Cues) || s.Cues[i] == nil {
+	if s == nil || i < 0 || i >= len(s.CueFrames) || s.CueFrames[i] == nil {
 		return -1
 	}
-	return reviewSample(*s.Cues[i] + s.Tracks[i].OffsetMS)
+	return *s.CueFrames[i] + s.Tracks[i].PaddingFrames
 }
 
-func sampleMS(pos int) int64 { return (int64(pos)*1000 + playbackRate/2) / playbackRate }
+func sampleMS(pos int) int64 { return review.Milliseconds(pos) }
 
 func (r *studio) setCue(track int, clear bool) {
 	if r.session == nil || track < 0 || track >= len(r.session.Tracks) {
@@ -83,9 +88,13 @@ func (r *studio) setCue(track int, clear bool) {
 	}
 	r.player.Pause()
 	pos := r.markSample(false)
-	var cue *int64
+	var cue *int
 	if !clear {
-		source := sampleMS(pos) - r.session.Tracks[track].OffsetMS
+		source := pos - r.session.Tracks[track].PaddingFrames
+		if source < 0 || source >= r.sourceLengths[track] {
+			r.notice = "Choose a point inside the recording"
+			return
+		}
 		cue = &source
 	}
 	next, err := r.session.WithCue(track, cue)
@@ -95,6 +104,10 @@ func (r *studio) setCue(track int, clear bool) {
 	}
 	e, err := projectReview(context.Background(), next.Episode, &r.editor)
 	if err != nil {
+		r.notice = err.Error()
+		return
+	}
+	if err = next.CheckBounds(e.length); err != nil {
 		r.notice = err.Error()
 		return
 	}
@@ -123,24 +136,23 @@ func (r *studio) setBoundary(start, clear bool) {
 		return
 	}
 	next := *r.session
-	var at *int64
+	var at *int
 	if !clear {
-		ms := sampleMS(r.markSample(!start))
+		frame := r.markSample(!start)
 		if r.window.start == r.window.end && (r.wordEnd != 0 || r.from != r.to) {
-			ms = next.WordBoundaryMS(ms, start)
+			ms := sampleMS(frame)
+			if edge := next.WordBoundaryMS(ms, start); edge != ms {
+				frame = min(reviewSample(edge), r.length)
+			}
 		}
-		if !start {
-			// The decoder leaves room for the final partial millisecond.
-			ms = min(ms, next.DurationMS())
-		}
-		at = &ms
+		at = &frame
 	}
 	if start {
-		next.StartMS = at
+		next.StartFrame = at
 	} else {
-		next.EndMS = at
+		next.EndFrame = at
 	}
-	if err := next.CheckBounds(); err != nil {
+	if err := next.CheckBounds(r.length); err != nil {
 		r.notice = err.Error()
 		return
 	}

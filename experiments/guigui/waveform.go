@@ -157,23 +157,28 @@ func (w *waveform) Tick(_ *guigui.Context, b *guigui.WidgetBounds) error {
 	return nil
 }
 
-// A cached peak covers about 10 ms. At close range measure the actual
-// samples under the bar so a short clap does not start a block early.
+// Only whole blocks can use the cache. A neighbouring peak must not
+// enter a bar through a partial block on either side of a join.
 func (w *waveform) peak(track, from, to int) float32 {
-	if to-from < peakBlock {
-		peak := 0
-		for out := from; out < to; out++ {
-			src, speakers := w.player.sourceAt(out)
-			if slices.Contains(speakers, track) {
-				s := int(w.player.tracks[track][src])
-				peak = max(peak, s, -s)
+	var peak float32
+	for from < to {
+		if from%peakBlock == 0 && to-from >= peakBlock {
+			for _, v := range w.player.peaks[track][from/peakBlock : to/peakBlock] {
+				peak = max(peak, v)
 			}
+			from = to - to%peakBlock
+			continue
 		}
-		return float32(peak) / 32768
-	}
-	peak := float32(0)
-	for _, a := range w.player.peaks[track][from/peakBlock : (to+peakBlock-1)/peakBlock] {
-		peak = max(peak, a)
+		part := w.player.partAt(from)
+		src := part.start + from - part.output
+		count := min(to-from, peakBlock-from%peakBlock, part.end-src)
+		if count <= 0 {
+			break
+		}
+		if slices.Contains(part.speakers, track) {
+			peak = max(peak, part.peak(w.player.tracks[track], src, src+count))
+		}
+		from += count
 	}
 	return peak
 }
@@ -251,13 +256,13 @@ func (w *waveform) Draw(c *guigui.Context, b *guigui.WidgetBounds, dst *ebiten.I
 			x := max(0, pos(hi))
 			fill(x, 0, size-x, span, shade)
 		}
-		if w.session.StartMS != nil && lo >= w.start && lo <= w.end {
+		if w.session.StartFrame != nil && lo >= w.start && lo <= w.end {
 			x := pos(lo)
 			fill(x, 0, step, span, startColour)
 			fill(x, 0, tab, 2*step, startColour)
 			fill(x, span-2*step, tab, 2*step, startColour)
 		}
-		if w.session.EndMS != nil && hi >= w.start && hi <= w.end {
+		if w.session.EndFrame != nil && hi >= w.start && hi <= w.end {
 			x := pos(hi) + 1
 			fill(x-step, 0, step, span, endColour)
 			fill(x-tab, 0, tab, 2*step, endColour)

@@ -1,6 +1,8 @@
 # Goal: make shared passage cuts safer
 
-Proposed, not started. Reduce abrupt changes at a join without changing
+Completed 20 December 2026. [Results and reproduction](../research/passage-joins.md).
+
+Reduce abrupt changes at a join without changing
 what the producer selected or moving one presenter against another.
 Prove that preview, playback and the saved edit agree to the sample.
 

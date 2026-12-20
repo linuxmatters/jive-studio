@@ -70,31 +70,58 @@ func TestSavedCutStaysOnUnchangedMicrophone(t *testing.T) {
 	}
 	s := open()
 	for i, ms := range []int64{300, 100} {
-		next, err := s.WithCue(i, &ms)
+		next, err := s.WithCue(i, new(Frame(ms)))
 		if err != nil {
 			t.Fatal(err)
 		}
 		s = next
 	}
-	s.Cuts = []Cut{{StartMS: 50, EndMS: 250}}
+	s.Cuts = []Cut{{StartFrame: 1103, EndFrame: 1104}}
 	if err := s.Save(); err != nil {
 		t.Fatal(err)
 	}
-	s, err := open().WithCue(0, new(int64(500)))
+	s, err := open().WithCue(0, new(Frame(510)))
 	if err != nil {
 		t.Fatal(err)
 	}
-	offset := s.OriginMS - s.Tracks[1].OffsetMS
-	if len(s.Cuts) != 1 || s.Cuts[0].StartMS+offset != 150 || s.Cuts[0].EndMS+offset != 350 {
+	offset := s.OriginFrame - s.Tracks[1].PaddingFrames
+	if len(s.Cuts) != 1 || s.Cuts[0].StartFrame+offset != 3308 || s.Cuts[0].EndFrame+offset != 3309 {
 		t.Fatal("reopening and correcting the first mic lost or moved the cut on the second")
+	}
+}
+
+func TestLegacySessionKeepsRoundedDelayAndCut(t *testing.T) {
+	root, a, b := preparedRecordings(t)
+	open := func() *Session {
+		t.Helper()
+		s, err := OpenSession(t.Context(), root, []string{a, b}, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return s
+	}
+	path := filepath.Join(open().dir, "session.json")
+	legacy := `{"Cues":[300,90],"OriginMS":300,"StartMS":305,"EndMS":860,"Cuts":[{"StartMS":10,"EndMS":210}]}`
+	if err := os.WriteFile(path, []byte(legacy), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	s := open()
+	if err := s.Save(); err != nil {
+		t.Fatal(err)
+	}
+	s = open()
+	// Rounding the two cues separately would move the second mic by a frame.
+	if s.Tracks[1].PaddingFrames != 4631 || *s.StartFrame != 6725 || *s.EndFrame != 18963 ||
+		len(s.Cuts) != 1 || s.Cuts[0].StartFrame+s.OriginFrame != 6836 || s.Cuts[0].EndFrame+s.OriginFrame != 11246 {
+		t.Fatal("the frame-based session changed a millisecond edit")
 	}
 }
 
 func TestProgrammeStaysRelativeToSync(t *testing.T) {
 	s := &Session{Episode: Episode{Tracks: []Track{
 		{Sound: Sound{DurationMS: 20000}}, {Sound: Sound{DurationMS: 20000}},
-	}}, Cues: make([]*int64, 2)}
-	set := func(mic int, cue *int64) {
+	}}, CueFrames: make([]*int, 2)}
+	set := func(mic int, cue *int) {
 		t.Helper()
 		next, err := s.WithCue(mic, cue)
 		if err != nil {
@@ -102,12 +129,12 @@ func TestProgrammeStaysRelativeToSync(t *testing.T) {
 		}
 		s = next
 	}
-	set(0, new(int64(8000)))
-	set(1, new(int64(4000)))
-	s.StartMS, s.EndMS = new(int64(10000)), new(int64(12000))
+	set(0, new(Frame(8000)))
+	set(1, new(Frame(4000)))
+	s.StartFrame, s.EndFrame = new(Frame(10000)+1), new(Frame(12000)-1)
 	set(0, nil)
-	set(0, new(int64(5000)))
-	if *s.StartMS-s.Tracks[1].OffsetMS != 6000 || *s.EndMS-s.Tracks[1].OffsetMS != 8000 {
+	set(0, new(Frame(5010)+3))
+	if *s.StartFrame-s.Tracks[1].PaddingFrames != Frame(6000)+1 || *s.EndFrame-s.Tracks[1].PaddingFrames != Frame(8000)-1 {
 		t.Fatal("changing the first cue moved the programme on the unchanged microphone")
 	}
 }

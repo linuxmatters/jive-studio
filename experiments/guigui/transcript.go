@@ -336,8 +336,8 @@ func (p *transcript) drawBreaks(dst *ebiten.Image, originY, u int) {
 	left := p.textBounds.Min.X - 11*u/2
 	tab, stroke := u/3, max(2, u/9)
 	for i := p.built.start; i <= p.built.end; i++ {
-		isStart := i == first && p.session.StartMS != nil
-		isEnd := i == after && p.session.EndMS != nil
+		isStart := i == first && p.session.StartFrame != nil
+		isEnd := i == after && p.session.EndFrame != nil
 		if !isStart && !isEnd && i != sync {
 			continue
 		}

@@ -614,14 +614,14 @@ func (r *studio) waveformSelection() {
 			sample = at
 		}
 		// Padding belongs to the shared clock, not this recording.
-		mic := r.session.Tracks[track]
-		sample = max(reviewSample(mic.OffsetMS), min(sample, reviewSample(mic.OffsetMS+mic.Sound.DurationMS-1)))
+		pad := r.session.Tracks[track].PaddingFrames
+		sample = max(pad, min(sample, pad+r.sourceLengths[track]-1))
 		if pressed || sample != r.now {
 			r.selectTime(sample, sample, track)
 		}
 		if !r.waveDrag {
 			r.cueDrag = false
-			if sampleMS(sample) != sampleMS(at) {
+			if sample != at {
 				r.setCue(track, false)
 			} else {
 				r.jumpToCue(track)

@@ -76,6 +76,11 @@ across turns and press Delete. Remove that time from every microphone
 but leave the words struck through. If the cut would also remove speech
 outside the text selection, ask the producer to confirm **Cut all voices**.
 Let the producer hear the join and restore that passage after reopening.
+Keep the exact selection on every microphone. Do not move the cut to
+a quieter spot. The [join comparison](research/passage-joins.md) found
+that even a short search usually changed the chosen passage. A shared
+cut still removes a reply inside it. An untranscribed reply can escape
+the overlap warning.
 
 ## What a good edit sounds like
 

@@ -12,11 +12,12 @@ type Sound struct {
 
 // Track retains source timings. Add OffsetMS to move to the episode clock.
 type Track struct {
-	Name     string
-	File     string
-	OffsetMS int64
-	Words    []transcription.Word
-	Sound    Sound
+	Name          string
+	File          string
+	OffsetMS      int64
+	PaddingFrames int `json:"-"` // Exact playback delay. OffsetMS is for analysis.
+	Words         []transcription.Word
+	Sound         Sound
 }
 
 // Marker points at a candidate on the shared clock, never an edit decision.
@@ -30,6 +31,7 @@ type Marker struct {
 
 // Episode contains no audio. File names refer to the original processed tracks.
 type Episode struct {
-	Tracks  []Track
-	Markers []Marker
+	Tracks      []Track
+	Markers     []Marker
+	OriginFrame int `json:"-"` // Last complete sync, even while replacing a cue.
 }

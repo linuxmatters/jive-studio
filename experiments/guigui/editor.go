@@ -41,6 +41,7 @@ type editor struct {
 	currentRow       int
 	reveal           bool
 	player           *playback
+	sourceLengths    []int
 	length           int
 	past, future     []revision
 	resetText        bool

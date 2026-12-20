@@ -23,7 +23,7 @@ type pointTool struct {
 	present    bool
 }
 
-func (p *pointTool) add(c *guigui.Context, a *guigui.ChildAdder, name, key, hint string, value *int64, fallback string, tint color.RGBA, enabled bool, save func(bool), jump func()) {
+func (p *pointTool) add(c *guigui.Context, a *guigui.ChildAdder, name, key, hint string, value *int, fallback string, tint color.RGBA, enabled bool, save func(bool), jump func()) {
 	action := "Set " + name
 	colour := subtle
 	a.AddWidget(&p.stamp)
@@ -32,7 +32,7 @@ func (p *pointTool) add(c *guigui.Context, a *guigui.ChildAdder, name, key, hint
 	p.present = value != nil
 	if p.present {
 		action = "Move " + name
-		fallback = exactClock(*value)
+		fallback = exactClock(sampleMS(*value))
 		if enabled {
 			colour = tint
 			p.stamp.SetHotspotRanges([]bw.TextRange{{EndInBytes: len(fallback)}})
@@ -49,26 +49,26 @@ func (r *studio) sessionTools(c *guigui.Context, a *guigui.ChildAdder, key strin
 	s := r.session
 	track := r.selectedTrack
 	name, tint := "Select mic", subtle
-	var cue *int64
+	var cue *int
 	if track >= 0 {
-		name, tint, cue = "Mic: "+names[track], voices[track], s.Cues[track]
+		name, tint, cue = "Mic: "+names[track], voices[track], s.CueFrames[track]
 		if r.cueDrag {
-			cue = new(sampleMS(r.now) - s.Tracks[track].OffsetMS)
+			cue = new(r.now - s.Tracks[track].PaddingFrames)
 		}
 	}
 	a.AddWidget(&r.track)
 	label(&r.track, name, tint, 1.05, true)
 	r.track.SetEllipsisString("…")
+	lo, hi := r.programme()
+	synced := s.Synced()
 	r.syncPoint.add(c, a, "sync", key+"S", "Mark the same sound on each mic. Sync shows the source time.",
 		cue, "Not set", syncColour, track >= 0,
 		func(clear bool) { r.setCue(track, clear) }, func() { r.jumpToCue(track) })
-	lo, hi := r.programme()
-	synced := s.Synced()
 	r.start.add(c, a, "Start", key+"I", "Keep audio from the first selected word or waveform point",
-		s.StartMS, exactClock(0), startColour, synced,
+		s.StartFrame, exactClock(0), startColour, synced,
 		func(clear bool) { r.setBoundary(true, clear) }, func() { r.jumpBoundary(lo) })
 	r.end.add(c, a, "End", key+"O", "Keep audio through the last selected word or waveform point",
-		s.EndMS, exactClock(sampleMS(r.length)), endColour, synced,
+		s.EndFrame, exactClock(sampleMS(r.length)), endColour, synced,
 		func(clear bool) { r.setBoundary(false, clear) }, func() { r.jumpBoundary(hi) })
 
 	label(&r.episode, s.Title, ink, 1, true)
@@ -79,12 +79,12 @@ func (r *studio) sessionTools(c *guigui.Context, a *guigui.ChildAdder, key strin
 		hint = "Release to move sync on " + names[track]
 	case !synced:
 		n := 0
-		for _, v := range s.Cues {
+		for _, v := range s.CueFrames {
 			if v != nil {
 				n++
 			}
 		}
-		hint = fmt.Sprintf("Sync %d/%d   ·   Mark a shared sound", n, len(s.Cues))
+		hint = fmt.Sprintf("Sync %d/%d   ·   Mark a shared sound", n, len(s.CueFrames))
 	case r.from != r.to || r.window.start < r.window.end:
 		selection, _, canCut, _ := r.selectedAudio()
 		switch {
@@ -158,15 +158,15 @@ func (r *studio) pointShortcuts() {
 	clear := ebiten.IsKeyPressed(ebiten.KeyShift)
 	switch {
 	case inpututil.IsKeyJustPressed(ebiten.KeyS):
-		if i := r.selectedTrack; i >= 0 && (!clear || r.session.Cues[i] != nil) {
+		if i := r.selectedTrack; i >= 0 && (!clear || r.session.CueFrames[i] != nil) {
 			r.setCue(i, clear)
 		}
 	case inpututil.IsKeyJustPressed(ebiten.KeyI):
-		if !clear && r.session.Synced() || clear && r.session.StartMS != nil {
+		if !clear && r.session.Synced() || clear && r.session.StartFrame != nil {
 			r.setBoundary(true, clear)
 		}
 	case inpututil.IsKeyJustPressed(ebiten.KeyO):
-		if !clear && r.session.Synced() || clear && r.session.EndMS != nil {
+		if !clear && r.session.Synced() || clear && r.session.EndFrame != nil {
 			r.setBoundary(false, clear)
 		}
 	}
