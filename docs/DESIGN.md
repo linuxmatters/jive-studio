@@ -387,6 +387,37 @@ One sync point per track corrects different start times. Linux Matters
 has not encountered clock drift. Defer drift detection and correction
 unless a real recording demonstrates the problem.
 
+### A reversible first cut
+
+The [export trial](research/episode-export.md) proved that a specified
+edit can survive reopening and render exactly. It did not test whether
+Studio should choose that edit. The [first-cut proposal](proposals/first-cut.md)
+tests those choices in a separate project using the same playback, Restore
+and export paths. Keep the producer's project as the baseline. The
+[goal prompt](goals/first-cut.md) describes the unattended comparison.
+
+### Music and delivery experiments
+
+Try attaching **Intro** to the first retained speech, **Segment end**
+to a transition and **Outro** to the last retained speech. Start and End
+still trim speech, not music. Let the producer associate a reusable clip
+with each marker. A clip's voice entry point aligns the next words with
+its existing fade. Test a conversation with no gap between segments:
+make room for the sting without cutting either voice or ducking it twice.
+If an edit removes the speech that anchors a cue, flag it for review.
+
+Compare an extra music waveform in both layouts with transcript markers
+alone. Can a producer check the overlap and spot a misplaced sting faster?
+Check stereo playback and export with mono voices, including after an
+earlier cut, Restore and reopen. The current speech master is mono.
+
+For delivery, give Jive Encoder and Jive Visualiser the same finished
+master, artwork and metadata. Use their MP3, MP4 and PNG outputs as
+references. Compare integrating those tools with reimplementing the
+required behaviour in Studio. Check metadata, duration, picture and sound
+sync, packaging on Linux and macOS, and the cost of maintaining two
+implementations. Do not make either project a dependency yet.
+
 ## Original assessment
 
 **I think Jive Studio is a very good idea, and technically achievable.** Your existing production workflow gives you several advantages that a general-purpose podcast editor would not have.

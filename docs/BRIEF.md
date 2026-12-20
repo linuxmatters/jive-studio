@@ -159,6 +159,11 @@ from unattended preparation. For a typical 35-minute Linux Matters episode,
 the ambition is a near-final cut in **under ten minutes of active work**.
 This is a target to test, not a measured result.
 
+The [first-cut proposal](proposals/first-cut.md) tests this on separate
+copies of prepared conversations. Compare what Studio changes, what it
+leaves for review and what it misses. Never count a shorter running time
+as time saved by the producer.
+
 ## Align the recordings and mark what to keep
 
 Studio works with **one recording per presenter**. For Linux Matters,
@@ -239,6 +244,13 @@ could align that cue with the first word of the next segment. Earlier edits
 should move the transition with the speech. This does not require Studio to
 guess where one topic ends and the next begins.
 
+Explore semi-automatic placement. The producer marks **Intro**, **Segment end**
+and **Outro** in the transcript and associates each with the appropriate
+music. Studio handles the timing. Try an extra waveform for the music to
+check its overlap with speech. Keep the transcript central. These are
+[ideas to test](DESIGN.md#music-and-delivery-experiments), not a requirement
+for a fixed number of segments or a separate music editor.
+
 ### Editing, review and delivery
 
 The team records as live, rarely repeats a take, keeps no edit notes and does
@@ -262,6 +274,9 @@ The editor exports `LMP<nn>.flac`. Jive Encoder produces the MP3 for Cloudflare 
 Jive Visualiser produces the MP4 for PeerTube and YouTube and a PNG thumbnail.
 The team would like Studio to produce these outputs together. A transcript and
 captions timed to the finished edit are further possibilities.
+Compare integrating Jive Encoder and Jive Visualiser with reimplementing
+the parts Studio needs in Go. Neither approach is settled. Producing files
+locally and publishing them are separate tasks.
 
 ## What to investigate
 
