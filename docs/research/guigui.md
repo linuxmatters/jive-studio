@@ -79,7 +79,22 @@ the first committed prototype's audio cut shortcut:
 
 Compare the revised interactions with the prepared editor before this
 change, using the [same task and starting state](#comparing-an-interaction).
-Martin has not yet reviewed the implemented interactions.
+Martin confirmed that the in-place editing fix worked during his episode
+98 edit. That is not blanket acceptance of every interaction in WW-1046.
+
+### Episode 98 editing reference
+
+Use `d58b420` as the comparison for [Running order and transcript folds](../DESIGN.md#running-order-and-transcript-folds).
+In the prepared editor, a manual cut used to centre the new marker,
+moving the selected line by 150 pixels in the normal Transcript window.
+After the fix, the presenter column stayed in the same position through
+Cut, Mute, Undo, Redo and Restore in both layouts at 1150 × 760 and
+940 × 560. Deliberate navigation still centres the destination.
+
+Check that Review plays the edited turn once. A marker action during
+playback replays the turn and continues. An edit while paused stays
+paused. Compare these behaviours before and after folding. A screenshot
+can establish position, but not what played or when playback stopped.
 
 ## Synthetic conversation
 

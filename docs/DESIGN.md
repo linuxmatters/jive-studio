@@ -83,12 +83,102 @@ would show a false gap or cover the sound now playing there. See the
 [prior-art checks](research/prior-art.md#checks-for-jive-studio) for
 overlapping edits, individual restoration and music cues.
 
+## Running order and transcript folds
+
+This is the agreed direction from editing episode 98, not a description
+of the released controls. Keep the [editing interactions](#editing-a-conversation)
+and both waveform layouts. Do not add another toolbar or a permanent
+track for each type of clip.
+
+### Fold excluded passages
+
+Offer a disclosure triangle for a run of two or more complete turns
+before Start, after End or cut across all microphones. Leave the passage
+expanded until the producer folds it. Replace it with one line such as
+"Preamble · 1m 55s" or "Cut · 2m 34s". Measure the excluded interval on
+the shared source clock. Do not add overlapping speakers' durations.
+Keep partial turns, individual word edits and single-microphone mutes
+visible. Never hide another speaker's retained words.
+
+Folding changes the view, not the transcript, selections, edits or mix.
+Keep original word references for corrections and selection across a fold.
+Anchor the disclosure line on screen when expanding or collapsing.
+Reveal the target when navigating into hidden material, including sync
+in the preamble. Recheck eligibility after edits, changes to bounds,
+Undo and Redo. Restored speech must become visible. Expanding a fold
+alone must not change audio, consume an undo step or mark a project dirty.
+
+### Mark the conversation
+
+Right-click a turn timecode. Opening or dismissing the menu must not
+seek, change the selection or edit the project. Left-click still seeks.
+
+| Command | Position | Divider |
+| --- | --- | --- |
+| Set Start | Before the first word of this turn | Segment 1 |
+| Set End | After the last word of this turn | End |
+| New segment | Before the incoming speech | Segment 2 onwards |
+| Ad break | Before speech resumes | Ad break 1 onwards |
+
+Use the existing [quiet allowances](#sync-points-and-programme-boundaries)
+for Start and End. Keep precise word and waveform commands, including
+bounds in silence. Replace the sting-dependent Add break command with
+the same structural choices. Keep sync per microphone. Allow a producer
+to move or remove a marker without cutting audio.
+
+Use thin labelled dividers, not suggestions in the edit queue. Derive
+both sets of numbers from the aligned programme order, not the order of
+creation. Start is the first segment, not a second marker beside it.
+Keep an assigned clip with its boundary when another marker moves,
+appears or disappears. Never identify an assignment by its display number.
+
+### Attach and hear clips
+
+**Running order** replaces Episode music. Present the intro at Segment 1,
+later segments with their stings, ad breaks and the outro at End in
+listening order. Support assigning, replacing, previewing and detaching
+clips without deleting markers. Retain reusable music, voice entry cues
+and per-segment exceptions. An unassigned segment or ad break adds no
+time or audio to playback or export. Distinguish this from a missing
+file or an invalid anchor for an assigned clip. Preserve the assignment
+for repair rather than silently dropping it or moving it to another word.
+
+Use the [same arrangement for playback and export](#music-and-delivery).
+Keep the pre-ducked overlap for music. Play a supplied advert in full,
+without speech over it or a default sting in its place. Do not copy
+advert assignments when reusing another episode's music.
+
+**Proposed default for a shared boundary:** allow one ad break and one
+new segment at the same point. Play the advert, then the sting, then
+bring in speech at the sting's voice entry cue. Reject duplicate markers
+of the same kind there. This order is a design recommendation, not
+producer acceptance.
+
+Keep existing version 1 and 2 projects and local sessions readable.
+Treat earlier sting breaks as segment transitions. Keep their original
+positions, clip overrides and sound. Protect new data from older editors
+that would silently discard it on save.
+
+### Check the complete edit
+
+On a disposable prepared project, fold a preamble containing sync and
+a multi-turn interruption. Expand, review and restore the cut. Check
+that the transcript stays in place and the other microphones stay aligned.
+Place three segments out of order without audio, then attach the show
+music. Add an advert between turns and test the shared boundary separately.
+Cut earlier speech, move a marker, undo, redo, save and reopen. Verify
+the assignments, voice entries, clip order and programme duration against
+mono and stereo FLAC and WAV exports. Compare a speech-only export before
+and after folding and placing unassigned markers. The samples must match.
+
 ## Sync points and programme boundaries
 
 The project menu opens the setup controls. The word and waveform context
-menu offers point commands at the position clicked. It also offers Add
-break when a default sting exists. Opening the menu does not edit the
-project. Selecting a command applies it to the clicked position.
+menu offers point commands at the position clicked. At revision
+`d58b420`, Add break requires a default sting. The
+[running order](#mark-the-conversation) removes that dependency.
+Opening the menu does not edit the project. Selecting a command applies
+it to the clicked position.
 
 **Set sync point** acts on one recording. In the transcript, use the
 start of the selected word on that presenter's track. On the waveform,

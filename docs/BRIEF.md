@@ -27,7 +27,7 @@ the result without losing their place?
   stable toolbar. Always show waveforms below the transcript in Transcript
   view or beside it in Vertical. Preserve the selection, position and edits
   when switching. Selecting words must not shift the document to fit controls.
-  Keep Mute and Cut visible. Put project setup, music and export under the
+  Keep Mute and Cut visible. Put project setup, Running order and export under the
   project title, with a clear route back to the conversation.
 - **Navigate without playing.** A click places the caret and playhead.
   A timecode click moves both to the start of that turn. Highlight the
@@ -129,6 +129,28 @@ unset boundaries at the recording edges. Show thin breaks for sync and
 programme bounds. Offer setup from those labels and point commands on the
 transcript and waveforms. Excluding the count-in must not disturb sync.
 Reopening should restore alignment, bounds, edits and analysis.
+
+## Running order and transcript folds
+
+Mark the structure of the conversation first. Attach audio afterwards.
+Right-click a turn timecode to set Start or End, start a new segment or
+mark an ad break. Keep left-click for seeking. Start opens Segment 1.
+Show thin dividers in the transcript. Number segments and ad breaks
+independently in programme order, even when the producer works backwards.
+
+Replace Episode music with **Running order** in the project menu.
+Assign an intro, a reusable sting and an outro without repeating the
+assignment at every segment. Allow a different sting at one transition.
+An ad break has its own recording, plays in full and does not start a
+new segment. Shows without adverts need no advert setup. A show without
+music can still use segments.
+
+Let the producer fold a long preamble, an excluded ending or an
+interruption cut across all microphones. Leave the choice to the producer.
+Show why the passage is absent and how much time it covers. Expanding it
+must reveal the text and editing controls, not restore the audio.
+Never hide a retained contribution or lose the producer's place.
+See the [interaction and audio rules](DESIGN.md#running-order-and-transcript-folds).
 
 ## Reference workflow: Linux Matters
 
