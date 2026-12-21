@@ -71,6 +71,21 @@ type Session struct {
 	recordingHashes      []string
 }
 
+// ExportKey follows the recordings across project moves and title edits.
+func (s *Session) ExportKey() string {
+	ids := s.recordingHashes
+	if len(ids) == 0 {
+		for _, track := range s.Tracks {
+			ids = append(ids, track.File)
+		}
+	}
+	p := s.Publication
+	if p == nil {
+		p = &Publication{}
+	}
+	return fmt.Sprintf("%x", sha256.Sum256(fmt.Appendf(nil, "%q %q %q %q", ids, p.Profile.ID, p.Show, p.Number)))
+}
+
 func (s *Session) initialise() error {
 	s.CueFrames = make([]*int, len(s.Tracks))
 	var leader int64

@@ -8,6 +8,29 @@ import (
 	"github.com/linuxmatters/jive-studio/internal/transcription"
 )
 
+func TestReopenFoldsSyncWithoutRevealingIt(t *testing.T) {
+	open := restartProject(t)
+	e := open()
+	e.session.StartFrame = new(review.Frame(5500))
+	if err := e.session.Save(); err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		r := studio{editor: open()}
+		r.openTranscript()
+		r.page.editor = &r.editor
+		r.page.projectText()
+		if r.reviewIndex < 0 || r.markers[r.reviewIndex].title != "Sync" || r.reveal || !r.page.folded(r.currentRow) {
+			t.Fatal("opening should position at Sync without revealing the preamble")
+		}
+		r.page.toggleFold(r.page.foldAt(r.currentRow))
+		r.page.projectText()
+		if r.page.view.value != r.text {
+			t.Fatal("expanding the preamble did not reveal the count-in")
+		}
+	}
+}
+
 // A partial turn between two fully cut contributions must split the run.
 // Otherwise folding the interruption also conceals the retained reply.
 func TestFoldKeepsPartialAndRestoredSpeechVisible(t *testing.T) {

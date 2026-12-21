@@ -6,7 +6,8 @@ between sections. Prepare recordings locally, correct the transcript and
 export publication files without changing the original recordings.
 
 Studio is in development. We have tested the desktop on Linux x86-64.
-The desktop changes following Martin's review of `b334f24` await his acceptance.
+The workspace, profile and export changes following Martin's review of
+`e5fe701` await producer acceptance.
 See the [brief](docs/BRIEF.md) for the intended experience and the
 [design](docs/DESIGN.md) for the implementation and trial results.
 
@@ -29,9 +30,12 @@ For development, launch from the repository root with Nix and Just installed:
 just run
 ```
 
-The launcher enters the Nix development shell if needed. The previous
-`just studio` command still works. You can pass file paths to `just run`
-or drop them into the window.
+The launcher enters the Nix development shell if needed. To try the current
+desktop with a prepared project, run `just run /path/to/episode.jive` or
+drop the `.jive` file onto the opening screen. Use a disposable copy of
+the project and a separate export folder to try replacement and deletion.
+The previous `just studio` command still works. You can pass file paths to
+`just run` or drop them into the window.
 
 ### Prepare a new episode
 
@@ -39,7 +43,7 @@ Use at least two presenter recordings, one per presenter. Studio accepts
 mono or stereo FLAC and 16-, 24- or 32-bit PCM WAV, including 32-bit
 floating-point WAV. For Linux Matters, use the prepared Jive Vocals files.
 
-Open **Models** on the opening screen (or from the project menu). Choose
+Open **Models** on the opening screen (or in Show). Choose
 **Download and use** for one of the two models:
 
 - Cohere Transcribe 2 2B (recommended, 2.31 GB).
@@ -62,6 +66,10 @@ requires AVX2, FMA and F16C, not AVX-512. Reopening a saved project does
 not need a model or network connection.
 
 ### Edit and arrange the conversation
+
+The toolbar has four workspaces: **Show**, **Edit**, **Order** and
+**Export**. Switch freely between them. The transcript stays in Edit,
+and Save is available throughout.
 
 1. Check the alignment in the transcript. **Sync needed** lists microphones
    without a cue. Right-click the same spoken cue on each microphone and
@@ -99,13 +107,19 @@ not need a model or network connection.
    **New segment** or add an **Ad break**. Left-click to seek. Right-click
    the Segment 1 or End divider label to clear that boundary. Start opens
    Segment 1. You do not need any clips to mark the programme.
-5. Click the triangle beside two or more complete turns outside the
-   programme or cut across all microphones. Click again to expand them.
-   Folding changes only the view. Use **Restore** to undo a cut.
-6. Open **Running order** from the project menu. Select a row and drop a
+5. On opening a project, Studio collapses eligible preambles, cuts across
+   all microphones and excluded endings. Click a triangle to expand or
+   collapse a passage. Switching workspaces preserves these choices, but
+   reopening the project collapses the passages again. Jumping to Sync
+   reveals a hidden count-in. Folding changes only the view. Use
+   **Restore** to undo a cut.
+6. Open **Order**. Select a row and drop a
    FLAC or WAV to assign or replace a clip. Choose **Default sting** for
    all later segments, or drop a previous `.jive` to reuse its intro,
    default sting, outro and voice entries. This does not copy adverts.
+   With a show profile selected, choose Intro, Bumper 1, Bumper 2 or
+   Outro where offered. Choose either bumper explicitly as the default
+   or for a single segment. Studio does not alternate them.
    Drag the voice entry on an intro or sting and choose **Preview**.
    At a shared point, the full advert plays before the sting.
    Name Segment 1 and each later segment in the **Chapter title** field.
@@ -122,6 +136,34 @@ not need a model or network connection.
 
 On macOS, use <kbd>Command</kbd> instead of <kbd>Ctrl</kbd> for these shortcuts.
 
+### Set up the show
+
+Open **Show** to enter the episode number, title, recording date, summary
+and host, guest and sponsor IDs. Use plain text for the summary. Studio
+shows its length against the 240-character recommendation.
+Choose a publication date, time and UTC offset separately from the
+recording date. Studio leaves the publication fields unset until you choose them.
+Choose **Save** to keep the episode details and publication drafts.
+
+For Linux Matters, choose **Show profiles…**, enter the temporary test PIN
+`000000` and choose **Unlock**, then select Linux Matters and choose
+**Use profile** in Show.
+Unlocking is required once per local user on each computer. It prevents
+accidental activation, not access to the built-in assets. The profile
+provides fixed artwork, music, tags and publication templates. Matching
+recording names suggest the profile, but do not select or unlock it.
+Typing a show name does not select a profile. Choose **No profile** for
+an unbranded episode. Changing the profile does not change assigned clips.
+
+To create your own show profile, open Show profiles and choose
+**New profile…**. The Details tab needs a show name. Add naming and tag
+defaults, then optional Artwork, Music, Website and Video text settings.
+Choose PNG artwork, TrueType fonts and FLAC or WAV clips. Enter voice
+entry times in seconds or set the cues later in Order. Use the template
+fields listed in the editor. Choose **Save profile**, then **Use profile**
+to apply it to this episode. Edit the latest revision using **Edit…**.
+Existing projects retain the revision they use until you choose another.
+
 ### Hand over an edit offline
 
 Save the `.jive` project and copy it with all the presenter recordings and
@@ -130,37 +172,59 @@ not contain the audio. Keep those paths intact. Open the project on the
 other computer, not the recordings. The prepared transcript, corrections,
 sync, edits, running order and saved publication choices travel with the project.
 The other producer does not need the model weights or a network connection.
+The profile reference and episode details travel with the project, but the
+unlock does not. Unlock Linux Matters locally on the other computer before
+using its assets. Studio requires the saved profile revision, rather than
+silently substituting another mix.
+For a user profile, select the revision in Show profiles and choose
+**Export…** to save a `.jive-profile` bundle. Copy it with the project,
+then use **Import…** on the other computer. Export each earlier revision
+marked **Music** too if the episode still uses its clips. The bundle contains the profile's own
+settings and assets, not episodes, recordings or model settings.
 
 > [!IMPORTANT]
-> Studio reads project versions 1 to 4. Ad breaks and segments without a
-> sting need version 3. New imports, phrase corrections, chapter names,
-> gap shortening and saved publication settings need version 4. Older editors
+> Studio reads project versions 1 to 5. Ad breaks and segments without a
+> sting need version 3. New imports, phrase corrections, chapter names
+> and gap shortening need version 4. Saved publication settings and
+> profile clips need version 5. Older editors
 > cannot open the newer formats. Opening an old project does not shorten
-> its existing gaps.
+> its existing gaps. A version 4 project with Linux Matters saved as its
+> show name keeps that profile choice, but still needs a local unlock.
 
 ### Export publication files
 
-Choose **Export episode** from the project menu or press
-<kbd>Ctrl</kbd>+<kbd>E</kbd>. Opening the panel writes nothing. Studio suggests the Linux
-Matters preset when the recording names agree on the episode number.
-Enter `Linux Matters` in **Show** to select the preset explicitly. Edit
-**Episode**, **Title** and **Date** (`YYYY-MM-DD`). Drop a folder onto
-the panel or enter its absolute path in **Destination**. Name chapters
-under Running order before export.
+Choose **Export** or press <kbd>Ctrl</kbd>+<kbd>E</kbd>. Opening the workspace
+writes nothing. Check the details in Show and name chapters in Order before
+export. Drop a folder onto Export or enter its absolute path in **Destination**.
 
 New projects default to Mono. Studio remembers explicit channel and
 format choices in saved projects. Older projects with automatic channel
 selection retain that behaviour until you choose a layout. FLAC, MP3, MP4 and Markdown are the four
 default choices, producing five files because MP4 includes a PNG thumbnail.
-Select the files to create and check the filenames.
-Open **Cover & tags**, **Thumbnail** and **Play video** to inspect the
-artwork, tags and an eight-second sample. Choose **Export N files** to save these choices and start
-export. The live display shows the active file, codec, encoder and device,
-measured time, speed and size, and estimated time remaining. During video export it shows the current
-render and spectrum. Choose **Close** to return to editing while work
-continues, then reopen Export episode to check progress or results.
-Check Results for successful files, failures and warnings. Choose
-**Done** to save episode details and return to the conversation.
+Check the formats, filenames and status. Open **Cover art** to inspect
+artwork and tags, **Video thumbnail** for the PNG and **Preview** for an
+animated sample. Untick MP4 to hide its video controls and thumbnail job.
+
+Choose **Export N formats** to save the choices and start export. When a
+requested path already exists, including the thumbnail, Studio lists the
+collisions before mixing. Choose **Replace**, **Skip existing** or **Cancel**.
+Protected files are always skipped. A replacement uses a staged file and
+preserves the previous output if encoding fails.
+
+The live display uses one progress bar and the same gauges for audio and
+video. It shows the actual codec, encoder and device, elapsed time, speed,
+size and estimated time remaining. Video adds the current rendered frame
+and spectrum. Studio tries hardware H.264 encoding automatically and uses
+software encoding if no hardware path works. Move to Show, Edit or Order
+while the job runs, then return to Export to check progress and file results.
+
+**Exported files** lists verified outputs, including sizes and modification
+dates and times, even after reopening Studio. Choose **Delete…** beside
+a file to request deletion. Studio requires confirmation before removing an
+eligible output. It protects sources, assigned clips and projects, and
+does not follow links or accept a matching filename alone as proof of ownership.
+Exports made before Studio recorded file ownership, or changed outside
+Studio, appear as protected collisions and cannot be replaced or deleted here.
 
 Studio uses the same finished mix to produce:
 
@@ -176,21 +240,34 @@ as well as the later segments. Choose **Copy timestamps** to copy named
 chapters for a video description, with YouTube timing checks.
 Chapters and captions use programme time, including music and adverts.
 To include a caption track in the video, select **Embed reviewed captions
-in MP4**. This choice resets each time you open Export episode.
+in MP4**. This choice resets each time you open Export.
 Review split or untimed words that Studio omitted. Supplied adverts have
 no captions. Older export selections for standalone PNG, plain text or
 timestamp files no longer apply. Studio explains these changes when
 opening the export panel. A saved standalone PNG choice does not select MP4.
 
-If a filename exists, export reports
-that file as a failure without overwriting it. Choose a new destination
-or deselect the existing file. Studio writes local files. It does not
-update your site or feed, or publish captions.
+For lossless files alone, select FLAC and WAV in Export. Studio remembers
+the local export folder. For a first export it defaults to the project
+folder, or the first recording's folder if there is no project yet.
+The destination must support hard links for the first save and export.
 
-For lossless files alone, select FLAC and WAV in Export episode. Studio
-defaults to the project folder, or the first recording's folder if there
-is no project yet. The destination must support hard links for the first
-save and for export.
+### Finish the publication drafts
+
+Return to **Show**, then **Website**. With a profile that supplies a
+website template, edit the whole Markdown draft, including its front matter.
+Studio records successful MP3 measurements and updates generated fields
+without replacing edited prose. Review missing or stale measurement warnings.
+Choose **Copy** for the complete document or **Save as…** to save a new
+Markdown file, with the episode number as its suggested filename.
+
+In **Video**, review the title and description for YouTube and PeerTube.
+Named chapters use the finished programme times. Review any chapter warnings,
+then choose **Copy title** and **Copy description** separately. Use
+**Copy timestamps** in Export to copy just the chapter lines.
+Adding video IDs to Show later does not require another media export.
+Choose **Save** to keep any publication changes with the project.
+Studio creates files and drafts locally. It does not publish the episode
+or update the website or feed.
 
 ## Development
 

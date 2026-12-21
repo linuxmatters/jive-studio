@@ -32,7 +32,19 @@ func (r *studio) outputName() (string, error) {
 }
 
 func (r *studio) saveProject() {
+	if r.mode == arrangingMusic {
+		r.musicPanel.chapter.CommitWithCurrentInputValue()
+	}
 	s := r.session
+	p := &r.exportPanel
+	if p.dirty {
+		draft := p.snapshot()
+		if err := draft.Publication.Validate(); err != nil {
+			r.notice = "Check Show: " + err.Error()
+			return
+		}
+		s = &draft
+	}
 	path := s.ProjectPath()
 	if path == "" {
 		var err error
@@ -46,6 +58,9 @@ func (r *studio) saveProject() {
 		r.notice = "Save failed: " + err.Error()
 		return
 	}
+	if p.dirty {
+		p.saved(s)
+	}
 	r.saveCountdown = 0
-	r.notice = "Saved " + filepath.Base(path) + "   ·   Further edits save automatically"
+	r.notice = "Saved " + filepath.Base(path)
 }

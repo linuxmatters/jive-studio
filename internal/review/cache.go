@@ -31,7 +31,17 @@ type frameEdits struct {
 
 // Use the earliest version that can preserve every editorial decision.
 func (e frameEdits) version() int {
-	if e.Publication != nil || e.Music.OpeningTitle != "" {
+	// Even an unbranded publication needs v5: v4 would select a
+	// profile from the show name alone.
+	if e.Publication != nil {
+		return 5
+	}
+	for _, c := range e.Music.Clips() {
+		if c != nil && c.Role != "" {
+			return 5
+		}
+	}
+	if e.Music.OpeningTitle != "" {
 		return 4
 	}
 	for _, b := range e.Music.Breaks {
@@ -82,13 +92,13 @@ func OpenSession(ctx context.Context, root string, paths []string, progress func
 	paths = slices.Clone(paths)
 	slices.Sort(paths)
 	progress("Checking recordings")
-	key, _, err := recordingKey(ctx, paths)
+	key, hashes, err := recordingKey(ctx, paths)
 	if err != nil {
 		return nil, err
 	}
 	base := filepath.Join(root, "renders", "prepared", "sessions")
 	dir := filepath.Join(base, key)
-	s := &Session{dir: dir, Title: filepath.Base(filepath.Dir(paths[0]))}
+	s := &Session{dir: dir, Title: filepath.Base(filepath.Dir(paths[0])), recordingHashes: hashes}
 	_, err = os.Stat(dir)
 	fresh := errors.Is(err, os.ErrNotExist)
 	switch {
@@ -112,7 +122,7 @@ func OpenSession(ctx context.Context, root string, paths []string, progress func
 		if err := readJSON(filepath.Join(dir, "session.json"), &edits); err != nil {
 			return nil, err
 		}
-		if edits.Version == 3 || edits.Version == 4 {
+		if edits.Version >= 3 && edits.Version <= 5 {
 			edits.frameEdits = edits.Edits
 		} else if edits.Version != 0 {
 			return nil, fmt.Errorf("unsupported session version %d", edits.Version)
@@ -122,6 +132,7 @@ func OpenSession(ctx context.Context, root string, paths []string, progress func
 		s.Corrections = edits.Corrections
 		s.Music = edits.Music
 		s.Publication = edits.Publication
+		s.Publication.migrate(edits.Version)
 		if err := s.Music.resolve(dir); err != nil {
 			return nil, err
 		}

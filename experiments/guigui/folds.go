@@ -77,6 +77,20 @@ type transcriptView struct {
 	centre        bool
 }
 
+func (r *studio) openTranscript() {
+	r.page.view = transcriptView{session: r.session, folds: r.excludedPassages()}
+	for i := range r.page.view.folds {
+		r.page.view.folds[i].closed = true
+	}
+	for i, m := range r.markers {
+		if m.title == "Sync" {
+			r.seekMarker(i)
+			break
+		}
+	}
+	r.reveal = false // Initial positioning is not a jump into hidden speech.
+}
+
 func (p *transcript) projectText() {
 	v := &p.view
 	if v.session != p.session {

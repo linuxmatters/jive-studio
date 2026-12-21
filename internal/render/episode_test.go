@@ -7,6 +7,7 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/linuxmatters/jive-studio/internal/profile"
 	"github.com/linuxmatters/jive-studio/internal/render"
 	"github.com/linuxmatters/jive-studio/internal/review"
 )
@@ -33,8 +34,28 @@ func TestPublicationFollowsProjectNotRecordingNames(t *testing.T) {
 	}
 	rename(1, "LMP-98-Lee-LUFS-16-processed.flac")
 	p := render.Details(s)
+	if p.Number != "98" || p.Show != "" || len(render.Metadata(p).Cover()) != 0 {
+		t.Fatal("matching recordings must only suggest the number and profile")
+	}
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	t.Setenv("HOME", t.TempDir())
+	p.Show = "Linux Matters"
+	if profile.Unlock("999999") == nil || len(render.Metadata(p).Cover()) != 0 {
+		t.Fatal("wrong PIN or typed name activated branding")
+	}
+	p.Profile = profile.LinuxMatters
+	if _, err := render.Thumbnail(p); err == nil {
+		t.Fatal("another presenter's profile activated branding")
+	}
+	if err := profile.Unlock("000000"); err != nil {
+		t.Fatal(err)
+	}
 	if p.Base() != "LMP98" || len(render.Metadata(p).Cover()) == 0 {
-		t.Fatal("matching recordings did not resolve show artwork and names")
+		t.Fatal("profile did not select the artwork and naming")
+	}
+	p.Profile = profile.Ref{}
+	if p.Base() == "LMP98" || len(render.Metadata(p).Cover()) != 0 {
+		t.Fatal("typed show name selected an unlocked profile")
 	}
 	p.Show, p.Number, p.Title = "Other", "5", "An episode"
 	p.Outputs = []string{".opus"}
@@ -75,7 +96,7 @@ func TestLegacyThumbnailDoesNotStartVideo(t *testing.T) {
 
 // A collision must not overwrite a recording or suppress unrelated files.
 func TestEpisodeReportsCollisionWithoutReplacingFile(t *testing.T) {
-	dir := t.TempDir()
+	dir := exportDestination(t)
 	s := recordings(t, dir, 44100, 44100, make([]int32, 4410), make([]int32, 4410))
 	s.Publication = &review.Publication{Show: "first", Outputs: []string{".wav", ".flac"}}
 	before, err := os.Stat(s.Tracks[0].File)

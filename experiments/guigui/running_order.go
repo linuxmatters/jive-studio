@@ -2,7 +2,6 @@ package desktop
 
 import (
 	"image"
-	"path/filepath"
 
 	"github.com/guigui-gui/guigui"
 	bw "github.com/guigui-gui/guigui/basicwidget"
@@ -75,9 +74,15 @@ func (p *musicPanel) list(c *guigui.Context) {
 		row := p.rows.At(len(items))
 		row.name.SetValue(name)
 		row.stamp.SetValue(exactClock(sampleMS(at)))
-		if clip != nil {
-			role += "   ·   " + filepath.Base(clip.File)
-		} else if id < firstBreakRow || !m.Breaks[id-firstBreakRow].Silent {
+		switch {
+		case clip != nil && clip.Role != "" && id >= firstBreakRow:
+			role = clip.Name()
+			if m.Breaks[id-firstBreakRow].Clip == nil {
+				role += " (default)"
+			}
+		case clip != nil:
+			role += "   ·   " + clip.Name()
+		case id < firstBreakRow || !m.Breaks[id-firstBreakRow].Silent:
 			role += "   ·   Not set"
 		}
 		if title != "" {

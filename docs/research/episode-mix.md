@@ -2,15 +2,35 @@
 
 Use the transcript to mark the incoming voice. Let Studio place the sting.
 The 20 December 2026 desktop trial produced matching mono and stereo
-masters from a full episode and a mixed-rate pair. The next useful test
-is to try the actual intro, stings and outro. We had the processed voices
-but no show music. All music in this trial is original generated audio.
+masters from a full episode and a mixed-rate pair. That trial used
+processed voices and generated music. The later check below used the
+approved show masters.
 
 The breaks are timing tests, not suggested edits. One deliberately splits
 a sentence between words. The tests establish which samples play, not
 whether a transition sounds natural.
 
 ## Running order and adverts
+
+### Profile music
+
+**WW-1078, Linux x86-64:** the four [credited masters](../../internal/profile/CREDITS.md)
+totalled 3,964,655 bytes as FLAC. Each decoded to exactly the original
+16-bit stereo samples at 44.1 kHz. The intro, two explicit assignments
+of Bumper 1, a Bumper 2 override and the full outro survived reopening
+with the network blocked. A fresh local profile required activation
+before preview. A missing revision prompted repair instead of changing
+the music.
+
+The two joins used frame 107,435 of Bumper 1. The override used the end
+of Bumper 2 at frame 162,656. The shared advert played all 132,300
+frames before the sting. Mono and stereo WAV and FLAC matched the
+reference mixes from the original WAVs across all 4,028,717 frames.
+These are test entries, not recommended cues. No default has listening
+approval. The producer must set the voice entry or choose **Clip end**.
+Martin has not reviewed the interaction.
+
+### Earlier generated clips
 
 On 21 December 2026, the Linux desktop checks used disposable copies of
 a prepared 50-second episode 98 excerpt and generated clips. Studio saved

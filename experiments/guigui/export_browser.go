@@ -1,0 +1,324 @@
+package desktop
+
+import (
+	"fmt"
+	"image"
+	"path/filepath"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/guigui-gui/guigui"
+	bw "github.com/guigui-gui/guigui/basicwidget"
+	"github.com/linuxmatters/jive-studio/internal/render"
+)
+
+// The receipts describe files on disk. The last job is separate: a failure
+// can leave an older file intact, or no file at all.
+type exportBrowser struct {
+	open                    bool
+	files                   []render.ExportedFile
+	plan                    *render.ExportPlan
+	deleting                *render.ExportedFile
+	nextCheck               time.Time
+	revision                int
+	issue                   string
+	heading, folder, detail bw.Text
+	path, tip               bw.TooltipArea
+	columns                 [4]bw.Text
+	rows                    guigui.WidgetSlice[*exportFileRow]
+	back, skip, confirm     tool
+}
+
+type exportFileRow struct {
+	guigui.DefaultWidget
+	icon   bw.Image
+	cells  [4]bw.Text
+	tip    exportTip
+	remove tool
+}
+
+// A normal tooltip measures its content without a width limit. Keep full
+// paths, caption warnings and encoder errors readable in the small window.
+type exportTip struct {
+	area    bw.TooltipArea
+	content guigui.WidgetWithPadding[*guigui.WidgetWithSize[*bw.Text]]
+}
+
+func (t *exportTip) set(c *guigui.Context, message string) {
+	if len(message) < 80 {
+		t.area.SetContent(nil)
+		t.area.SetText(message)
+		return
+	}
+	box := t.content.Widget()
+	text := box.Widget()
+	text.SetMultiline(true)
+	text.SetWrapMode(bw.WrapModeNormal)
+	text.SetValue(message)
+	box.SetFixedWidth(20 * bw.UnitSize(c))
+	t.content.SetPadding(bw.TooltipTextPadding(c))
+	t.area.SetContent(&t.content)
+}
+
+func (b *exportBrowser) contains(ext string) bool {
+	return slices.ContainsFunc(b.files, func(f render.ExportedFile) bool { return f.Suffix == ext })
+}
+
+func (p *exportPanel) refreshFiles() {
+	b := &p.browser
+	b.nextCheck = time.Now().Add(time.Second)
+	var files []render.ExportedFile
+	issue := ""
+	if filepath.IsAbs(p.destination) {
+		s := p.snapshot()
+		var err error
+		files, err = render.ExportedFiles(&s, p.destination)
+		if err != nil {
+			issue = err.Error()
+		}
+	}
+	if issue != b.issue || !slices.Equal(files, b.files) {
+		b.revision++
+	}
+	b.files, b.issue = files, issue
+	if len(files) == 0 {
+		b.open = false
+	}
+}
+
+func (p *exportPanel) deleteFile() {
+	b := &p.browser
+	f := *b.deleting
+	b.deleting = nil
+	s := p.snapshot()
+	if err := render.DeleteExport(&s, f); err != nil {
+		b.open = false
+		p.root.notice = "Cannot delete " + filepath.Base(f.Path) + ": " + err.Error()
+	} else {
+		p.root.notice = "Deleted " + filepath.Base(f.Path)
+		if f.Suffix == ".mp3" {
+			p.forgetMP3(f.Path)
+		}
+	}
+	p.refreshFiles()
+}
+
+func (p *exportPanel) lastResults(base string) map[string]render.Result {
+	if p.job == nil || p.job.folder != p.destination || base != p.job.pub.Base() {
+		return nil
+	}
+	return p.job.files
+}
+
+func resultIssue(result render.Result) string {
+	if result.Err != nil {
+		return result.Err.Error()
+	}
+	return result.Warning
+}
+
+func (j *exportJob) summary(err error) string {
+	var saved, replaced, skipped, failed, warnings int
+	for _, ext := range j.pub.Outputs {
+		r := j.files[ext]
+		switch {
+		case r.Err != nil:
+			failed++
+		case r.Skipped:
+			skipped++
+		case r.Replaced:
+			replaced++
+		case r.Progress == 1:
+			saved++
+		}
+		if r.Warning != "" {
+			warnings++
+		}
+	}
+	thumb, hasThumb := j.files[".png"]
+	if err != nil && saved+replaced == 0 {
+		j.failure = err.Error()
+		if failed == 1 {
+			for ext, r := range j.files {
+				if r.Err != nil {
+					j.failure = outputNames[ext] + ": " + r.Err.Error()
+				}
+			}
+		}
+		return j.failure
+	}
+	var parts []string
+	for i, count := range []int{saved, replaced, skipped, failed, warnings} {
+		if count > 0 {
+			parts = append(parts, fmt.Sprintf("%d %s", count, [...]string{"saved", "replaced", "skipped", "failed", "to review"}[i]))
+		}
+	}
+	video := j.files[".mp4"]
+	if hasThumb {
+		switch {
+		case thumb.Err != nil:
+			parts = append(parts, "Thumbnail failed")
+		case thumb.Skipped && !video.Skipped:
+			parts = append(parts, "Thumbnail skipped")
+		case thumb.Replaced && !video.Replaced:
+			parts = append(parts, "Thumbnail replaced")
+		case thumb.Progress == 1 && video.Skipped:
+			parts = append(parts, "Thumbnail saved")
+		}
+	}
+	return strings.Join(parts, "   ·   ")
+}
+
+func (p *exportPanel) buildBrowser(c *guigui.Context, a *guigui.ChildAdder) {
+	b := &p.browser
+	plan := b.plan
+	browsing := plan == nil && b.deleting == nil
+	title, back := "Exported files", "Back"
+	files := b.files
+	detail := p.root.notice
+	switch {
+	case plan != nil:
+		title, back, files = "Existing files", "Cancel", plan.Collisions
+		detail = "Replace the listed exports or keep the existing files."
+		canReplace := slices.ContainsFunc(files, func(f render.ExportedFile) bool { return f.Protected == "" })
+		if slices.ContainsFunc(files, func(f render.ExportedFile) bool { return f.Protected != "" }) {
+			detail = "Protected files will always be skipped."
+		}
+		b.skip.add(c, a, "", "Skip existing", "Write only missing files", true, func() { p.run(plan, render.SkipExisting) })
+		b.confirm.add(c, a, "", "Replace", "Replace only the listed exports", canReplace, func() { p.run(plan, render.Replace) })
+	case b.deleting != nil:
+		title, back, files = "Delete file?", "Cancel", []render.ExportedFile{*b.deleting}
+		detail = "Permanently delete " + filepath.Base(b.deleting.Path) + "?"
+		b.confirm.add(c, a, "remove", "Delete", detail, true, p.deleteFile)
+	}
+	b.confirm.button.SetTintColor(amber)
+	b.back.add(c, a, "", back, back+"  Esc", true, func() { p.back() })
+	a.AddWidget(&b.heading)
+	a.AddWidget(&b.folder)
+	a.AddWidget(&b.path)
+	label(&b.heading, title, ink, 1.12, true)
+	label(&b.folder, p.destination, subtle, 1, false)
+	b.folder.SetEllipsisString("…")
+	b.path.SetText(p.destination)
+	for i, name := range []string{"Filename", "Size", "Modified", "Status"} {
+		a.AddWidget(&b.columns[i])
+		label(&b.columns[i], name, subtle, 1, true)
+	}
+	last := p.lastResults(p.details.Base())
+	b.rows.SetLen(len(files))
+	for i, row := range b.rows.All() {
+		f := files[i]
+		name, state, tint := filepath.Base(f.Path), "On disk", subtle
+		glyph := "audio"
+		switch f.Suffix {
+		case ".mp4":
+			glyph = "video"
+		case ".png":
+			glyph = "picture"
+			if i > 0 && files[i-1].Suffix == ".mp4" {
+				name = "↳  " + name
+			}
+		case ".md", ".vtt", ".chapters.json":
+			glyph = "document"
+		case ".mp3":
+			if browsing {
+				detail = fmt.Sprintf("MP3   ·   %d bytes", f.Bytes)
+				if f.Duration > 0 {
+					detail += "   ·   " + exactClock(f.Duration.Milliseconds())
+				}
+			}
+		}
+		switch {
+		case f.Protected != "":
+			state, tint = "Protected: "+f.Protected, amber
+		case plan != nil:
+			state = "Can replace"
+		case b.deleting != nil:
+			state, tint = "Selected for deletion", amber
+		default:
+			if r, ok := last[f.Suffix]; ok {
+				state, tint = fileStatus(r, true, false)
+				if issue := resultIssue(r); issue != "" {
+					state += ": " + issue
+				}
+			}
+		}
+		a.AddWidget(&row.icon)
+		row.icon.SetImage(icon(c, glyph))
+		modified := f.Modified.Local().Format("2006-01-02  15:04:05")
+		size := passSize(f.Bytes)
+		if f.Modified.IsZero() {
+			modified, size = "", ""
+		}
+		for col, value := range []string{name, size, modified, state} {
+			a.AddWidget(&row.cells[col])
+			clr := ink
+			if col == 3 {
+				clr = tint
+			}
+			label(&row.cells[col], value, clr, 1, false)
+			row.cells[col].SetEllipsisString("…")
+		}
+		a.AddWidget(&row.tip.area)
+		row.tip.set(c, f.Path+"\n"+state)
+		if browsing {
+			row.remove.add(c, a, "remove", "Delete…", "Delete "+name, true, func() { b.deleting = &f })
+		}
+	}
+	a.AddWidget(&b.detail)
+	a.AddWidget(&b.tip)
+	label(&b.detail, detail, ink, 1, false)
+	b.detail.SetMultiline(true)
+	b.detail.SetWrapMode(bw.WrapModeNormal)
+	b.detail.SetEllipsisString("…")
+	b.tip.SetText(detail)
+}
+
+func (p *exportPanel) layoutBrowser(c *guigui.Context, bounds image.Rectangle, l *guigui.ChildLayouter) {
+	b := &p.browser
+	u := bw.UnitSize(c)
+	w, h := bounds.Dx(), bounds.Dy()
+	box := func(x, y, width, height int) image.Rectangle {
+		return image.Rect(x, y, x+width, y+height).Add(bounds.Min)
+	}
+	top, size := 7*u/4, bw.LineHeight(c)+2*bw.RoundedCornerRadius(c)
+	l.LayoutWidget(&b.heading, box(u, 0, 6*u, top))
+	path := box(7*u, 0, w-8*u, top)
+	l.LayoutWidget(&b.folder, path)
+	l.LayoutWidget(&b.path, path)
+	right := w - u
+	browsing := b.plan == nil && b.deleting == nil
+	if browsing {
+		right -= 9 * u / 2
+	}
+	x := [...]int{2 * u, 2*u + w/4, 2*u + w/4 + 4*u, 2*u + w/4 + 11*u, right}
+	for i := range b.columns {
+		l.LayoutWidget(&b.columns[i], box(x[i], top, x[i+1]-x[i], u))
+	}
+	step := size + u/8
+	for i, row := range b.rows.All() {
+		y := top + u + i*step
+		l.LayoutWidget(&row.icon, box(u, y+(size-bw.LineHeight(c))/2, bw.LineHeight(c), bw.LineHeight(c)))
+		for col := range row.cells {
+			l.LayoutWidget(&row.cells[col], box(x[col], y, x[col+1]-x[col]-u/3, size))
+		}
+		l.LayoutWidget(&row.tip.area, box(u, y, right-u, size))
+		if browsing {
+			row.remove.place(l, box(w-5*u, y, 4*u, size))
+		}
+	}
+	xEnd, y := w-u, h-9*u/8-size/2
+	if !browsing {
+		b.confirm.place(l, box(xEnd-4*u, y, 4*u, size))
+		xEnd -= 9 * u / 2
+		if b.plan != nil {
+			b.skip.place(l, box(xEnd-5*u, y, 5*u, size))
+			xEnd -= 11 * u / 2
+		}
+	}
+	b.back.place(l, box(xEnd-4*u, y, 4*u, size))
+	detail := box(u, h-9*u/4, xEnd-11*u/2, 9*u/4)
+	l.LayoutWidget(&b.detail, detail)
+	l.LayoutWidget(&b.tip, detail)
+}

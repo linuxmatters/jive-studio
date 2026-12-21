@@ -7,7 +7,9 @@ describes what to play. Preview and export use the same decisions.
 The [brief](BRIEF.md) defines the intended experience. The [README](../README.md)
 describes today's desktop. The [review of b334f24](research/guigui.md#producer-feedback-on-b334f24)
 distinguishes requested changes from proposals and tested behaviour.
-The changes following that review await producer acceptance.
+The [workspace, profile and export review](https://linear.app/wimpress/issue/WW-1075)
+supersedes conflicting instructions from that review. The implemented
+changes await producer acceptance.
 We [chose to build in Go](decisions/001-build-jive-studio.md).
 The current toolkit, recogniser and media libraries are implementations,
 not permanent commitments. The [original assessment](#original-assessment)
@@ -22,6 +24,13 @@ Save project, Running order, Export episode and Models. Inline markers
 keep their labels and previews beside the relevant actions.
 
 ### Proposed workspace navigation
+
+The [workspace implementation](../experiments/guigui/workspaces.go)
+replaces the project menu with persistent destinations and a Save action.
+It stops the outgoing workspace's preview, but does not stop export jobs.
+The editor retains the current project and manual fold choices.
+The [desktop checks](research/delivery.md#desktop-review-results) cover
+all thirteen interactions and separate Linux results from producer review.
 
 Put **Show**, **Edit**, **Order** and **Export** together on the left
 instead of the project menu. Martin preferred this placement after
@@ -338,11 +347,18 @@ paths and verify their contents before reuse. A saved project can open
 without running the recogniser. Moving the project requires moving its
 media with it.
 
-Keep versions 1 to 3 and local sessions readable. Store new editorial
+Keep versions 1 to 4 and local sessions readable. Store new editorial
 decisions, including phrase corrections, named segments and the chosen
 show details, with the episode. Protect incompatible saves from older
 readers. Keep the model installed on this machine separate from the
 record of how the original words were produced.
+
+Version 5 stores publication settings and profile clip references. Both
+saved projects and preparation caches use the earliest version that can
+preserve the decisions. Even unbranded publication settings need version 5
+because older readers selected Linux Matters by show name. Version 4
+projects with explicitly saved Linux Matters details migrate to its
+profile reference. They still require a local unlock to use the assets.
 
 The [episode export](research/episode-export.md) checked that an edit could
 survive reopening, selective restoration and rendering. It did not check
@@ -408,8 +424,8 @@ identity. Separate three kinds of state:
   not episode data, local paths, model weights or unlock state.
 - **Computer:** offer Show profiles on the opening screen. Remember
   activation across restarts and upgrades in the local user's settings,
-  not the project. Use a temporary six-digit PIN for testing only. A PIN can
-  prevent accidental use. It cannot restrict access to assets shipped
+  not the project. The temporary six-digit PIN is `000000` for testing only.
+  A PIN can prevent accidental use. It cannot restrict access to assets shipped
   in the application. A presenter-only distribution would need a
   separate trust boundary if confidentiality matters.
 - **Project:** offer the profile picker in Episode details. Store the
@@ -418,13 +434,24 @@ identity. Separate three kinds of state:
   Preserve earlier projects and existing assignments. Never replace
   music or reapply defaults on opening. Protect new fields from older
   writers in both the saved project and the preparation cache. Check
-  both `frameEdits.version` and `Session.writeProject`. The latter sets
-  version 4 for prepared tracks even if the edits need a newer version.
+  both `frameEdits.version` and `Session.writeProject`. Prepared tracks
+  require at least version 4, but publication and profile clips require
+  version 5.
 
 Export a user profile as a versioned bundle with its own assets and
 voice cues. Validate names, references and content before import.
 Reject paths outside the bundle and do not overwrite a profile on a
 name clash. An imported profile cannot claim the built-in identity.
+
+The [profile store](../internal/profile/bundle.go) uses versioned
+`.jive-profile` bundles. Saved profile revisions retain their own assets,
+and the latest revision can be edited without changing existing projects.
+The desktop editor separates Details, Artwork, Music, Website and Video text.
+Apply a profile revision explicitly in Show. Selecting or saving a revision
+does not change assigned music. Import does not activate a profile for an episode.
+For offline handover, import every revision referenced by the project,
+including those used by its music clips. Built-in media and templates ship
+with the application and require only local activation.
 
 Keep voice entry and clip selection in Running order. A default bumper
 can be reused or overridden, never alternated automatically. Resolve built-in
@@ -440,6 +467,8 @@ and the template once. Refresh computed fields without replacing edited
 prose. Never silently overwrite a manual change to a generated value.
 Copy the complete website document including its front matter.
 **Save as** opens a file chooser with `<nn>.md` as the suggested name.
+It writes a new file rather than overwriting an existing file. The current
+publication picker uses a calendar, 24-hour time and a numeric UTC offset.
 Keep this separate from saving the project or exporting the transcript.
 Use named substitutions in the supplied video template. Keep the MP3
 measurements with the export they describe. Flag missing or stale values
@@ -486,6 +515,14 @@ replace or delete its target. Stage each replacement before committing
 it. Keep the previous file on failure and preserve the no-overwrite
 behaviour for new or changed targets.
 
+The [destination checks](../internal/render/files.go) record a local receipt
+for each successful output, including filesystem identity, size and times.
+Only verified regular files qualify for replacement or deletion.
+An existing file without a matching receipt is a protected collision,
+including exports from older versions of Studio. A moved or externally
+modified output is not automatically trusted. The browser lists only verified
+outputs for the current destination and episode filename.
+
 **Progress:** when export starts, give the space occupied by the setup
 controls to a live display. Keep the files and their states visible.
 Use [Visualiser's layout and motion](research/delivery.md#live-export-progress)
@@ -499,7 +536,8 @@ Give the speed trace more space in both views.
 
 **Automatic encoder selection:** follow Visualiser's platform order.
 Test an H.264 encode with the packaged FFmpeg and the actual conversion
-and upload steps. Prefer a working hardware path over `libx264`.
+and upload steps. On Linux, try NVENC, QSV, VA-API and Vulkan in that order.
+On Apple silicon, try VideoToolbox. Prefer a working hardware path over `libx264`.
 If initialisation fails, try the next candidate and report the encoder
 in use, including after fallback. Do not retry unrelated output errors
 as hardware failures.
@@ -520,7 +558,7 @@ Warn if the file cannot store the names and times without loss.
 **Copy timestamps** calculates video description timestamps and warns
 when they fail YouTube's chapter rules. **WebVTT upload** and **Feed
 chapters** are optional files. Embedding reviewed captions in MP4 is
-opt-in each time Export episode opens. See the
+opt-in each time Export opens. See the
 [format checks](research/delivery.md#where-chapters-and-captions-go).
 
 Resolve show, number, title, date and output names once. Let the producer

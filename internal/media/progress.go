@@ -20,6 +20,7 @@ type Progress struct {
 	InputRate, Rate, Channels int
 	VideoCodec, AudioCodec    string
 	Encoder, Device           string
+	Fallback                  bool
 	Bitrate, Mode             string
 	Bands                     [32]float64
 	Picture                   *image.RGBA

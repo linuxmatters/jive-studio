@@ -62,6 +62,7 @@
                 util-linux
                 vulkan-loader
                 vulkan-tools
+                zenity
               ])
               ++ import ./nix/loader.nix { inherit pkgs; };
           };

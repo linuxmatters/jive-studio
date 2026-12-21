@@ -2,13 +2,61 @@ package video_test
 
 import (
 	"math"
+	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
+	"strings"
 	"testing"
 
 	"github.com/linuxmatters/jive-studio/internal/media"
 	"github.com/linuxmatters/jive-studio/internal/video"
 )
+
+// A device can pass the probe and then fail when the full encode starts.
+func TestEncoderFallbackKeepsOutputErrors(t *testing.T) {
+	if runtime.GOOS != "linux" && (runtime.GOOS != "darwin" || runtime.GOARCH != "arm64") {
+		t.Skip("no hardware encoders on this platform")
+	}
+	dir := t.TempDir()
+	master := filepath.Join(dir, "master.wav")
+	if err := media.EncodeChannels(t.Context(), master, make([]int32, 4410), 44100, 1); err != nil {
+		t.Fatal(err)
+	}
+	ffmpeg, err := exec.LookPath("ffmpeg")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("REAL_FFMPEG", ffmpeg)
+	t.Setenv("PATH", dir+":"+os.Getenv("PATH"))
+	const stub = `#!/bin/sh
+case " $* " in
+  *" libx264 "*) exec "$REAL_FFMPEG" "$@" ;;
+  *" -f h264 "*) dd of=/dev/null 2>/dev/null && printf frame; exit ;;
+esac
+while [ "$#" -gt 1 ] && [ "$1" != "-c:v" ]; do shift; done
+: > "$STAGED_MP4"
+echo "[enc:$2 @ 0x0] $FAILURE" >&2
+exit 1
+`
+	if err := os.WriteFile(filepath.Join(dir, "ffmpeg"), []byte(stub), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	for _, failure := range []string{"Error while opening encoder", "No space left on device"} {
+		output := filepath.Join(t.TempDir(), "movie.mp4")
+		t.Setenv("STAGED_MP4", output)
+		t.Setenv("FAILURE", failure)
+		var last media.Progress
+		err := (video.Episode{Title: "Test"}).Encode(t.Context(), master, output, 1, nil, nil, func(p media.Progress) { last = p })
+		if failure == "No space left on device" {
+			if err == nil || !strings.Contains(err.Error(), failure) || last.Fallback {
+				t.Fatalf("masked output failure: %v, fallback: %v", err, last.Fallback)
+			}
+		} else if err != nil || !last.Fallback || last.Device != "CPU" || last.Encoder != "libx264" || last.Frame == 0 {
+			t.Fatalf("software retry: %v, encoder %s on %s, fallback %v, frame %d", err, last.Encoder, last.Device, last.Fallback, last.Frame)
+		}
+	}
+}
 
 func TestSoundtrackKeepsStereoThroughOutro(t *testing.T) {
 	dir := t.TempDir()

@@ -106,7 +106,7 @@ func TestBumperStartsChapterBeforeSpeechAfterAdvert(t *testing.T) {
 }
 
 func TestMediaRetainsNamedChaptersAndOverlappingCaptions(t *testing.T) {
-	dir := t.TempDir()
+	dir := exportDestination(t)
 	const rate = 44100
 	const frames = 6*rate + 2 // A millisecond clock would discard two tail samples.
 	s := recordings(t, dir, rate, rate, make([]int32, frames), make([]int32, frames))
@@ -142,7 +142,7 @@ func TestMediaRetainsNamedChaptersAndOverlappingCaptions(t *testing.T) {
 }
 
 func TestUnnamedOpeningDoesNotMoveLaterChaptersToZero(t *testing.T) {
-	dir := t.TempDir()
+	dir := exportDestination(t)
 	const rate = 44100
 	s := recordings(t, dir, rate, rate, make([]int32, rate), make([]int32, rate))
 	s.Publication = &review.Publication{Show: "Test", Title: "Later", Outputs: []string{".m4a", ".mp4"}}

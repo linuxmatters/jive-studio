@@ -1,0 +1,23 @@
+*Summary*
+<episode_summary>
+
+_Show Notes_
+✪ https://linuxmatters.sh/<nn>/
+
+*Podcast Feeds*
+
+⊚ *Apple Podcasts:* https://geo.itunes.apple.com/podcast/feed/id1682797246
+⊚ *Spotify:* https://open.spotify.com/show/388W00MbvHGI69accqEHQK
+⊚ *RSS:* https://linuxmatters.sh/episode/index.xml
+
+*Community*
+
+• *Linux Matters Chatters:* https://linuxmatters.sh/telegram
+• *Linux Matters Subreddit:* https://www.reddit.com/r/LinuxMatters
+
+*Feedback Loop 🎔*
+
+• *Contact Us:* https://linuxmatters.sh/contact/
+• *Support Us:* https://linuxmatters.sh/support/
+
+#Linux #OpenSource #SelfHosted #Desktop #Terminal

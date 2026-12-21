@@ -16,6 +16,7 @@ import (
 
 	"github.com/linuxmatters/jive-studio/internal/encoder"
 	"github.com/linuxmatters/jive-studio/internal/media"
+	"github.com/linuxmatters/jive-studio/internal/profile"
 	"github.com/linuxmatters/jive-studio/internal/review"
 	"github.com/linuxmatters/jive-studio/internal/video"
 )
@@ -39,7 +40,7 @@ func Files(outputs []string) []string {
 
 var presenterName = regexp.MustCompile(`(?i)^LMP-([0-9]+)-.+\.(flac|wav)$`)
 
-// Details suggests a preset only when every microphone agrees. A choice
+// Details suggests an episode number only when every microphone agrees. A choice
 // saved with the episode always takes precedence, including an empty show.
 func Details(s *review.Session) review.Publication {
 	if s.Publication != nil {
@@ -61,37 +62,54 @@ func Details(s *review.Session) review.Publication {
 		}
 		number = match[1]
 	}
-	if number != "" {
-		p.Show, p.Number = "Linux Matters", number
-	}
+	p.Number = number
 	return p
 }
 
 func Destination(s *review.Session) string {
-	if path := s.ProjectPath(); path != "" {
-		return filepath.Dir(path)
+	if history, err := readExports(s); err == nil && history.localTo(s) && filepath.IsAbs(history.Directory) {
+		return history.Directory
 	}
-	return filepath.Dir(s.Tracks[0].File)
+	return filepath.Dir(projectLocation(s))
 }
 
 func Metadata(p review.Publication) encoder.Metadata {
+	settings, _ := profile.Resolve(p.Profile)
+	return metadata(p, settings)
+}
+
+func metadata(p review.Publication, settings profile.Settings) encoder.Metadata {
 	return encoder.Metadata{
-		LinuxMatters: p.Show == "Linux Matters", Show: p.Show,
+		LinuxMatters: settings.Ref == profile.LinuxMatters, Show: p.Show,
 		Number: p.Number, Title: p.Title, Date: p.Date,
+		Artist: settings.Artist, Album: settings.Album, Comment: settings.Comment, Artwork: settings.Cover,
 	}
 }
 
-func picture(p review.Publication) video.Episode {
+func picture(p review.Publication, settings profile.Settings) video.Episode {
 	n, _ := strconv.Atoi(p.Number)
-	return video.Episode{Title: p.Title, Number: n, LinuxMatters: p.Show == "Linux Matters"}
+	return video.Episode{
+		Title: p.Title, Number: n, LinuxMatters: settings.Ref == profile.LinuxMatters,
+		Background: settings.Background, ThumbnailBackground: settings.Thumbnail,
+		Regular: settings.Regular, Bold: settings.Bold, TextColour: settings.TextColour, BarColour: settings.BarColour,
+	}
 }
 
 func Thumbnail(p review.Publication) (*image.RGBA, error) {
-	return picture(p).Thumbnail()
+	settings, err := profile.Resolve(p.Profile)
+	if err != nil {
+		return nil, err
+	}
+	return picture(p, settings).Thumbnail()
 }
 
 // Preview uses the same native-rate master and graphics as the final video.
 func Preview(ctx context.Context, s *review.Session) (*video.Preview, error) {
+	pub := Details(s)
+	settings, err := profile.Resolve(pub.Profile)
+	if err != nil {
+		return nil, err
+	}
 	dir, err := os.MkdirTemp("", "jive-preview-")
 	if err != nil {
 		return nil, err
@@ -105,19 +123,20 @@ func Preview(ctx context.Context, s *review.Session) (*video.Preview, error) {
 	if err := mix.encode(ctx, wav, nil); err != nil {
 		return nil, err
 	}
-	return picture(Details(s)).Preview(ctx, wav)
+	return picture(pub, settings).Preview(ctx, wav)
 }
 
-// Result is final for this file when Progress reaches one or Err is set.
+// Result is final for this file when Progress reaches one, Skipped or Err is set.
 // The empty suffix denotes preparation of the common master.
 type Result struct {
-	Suffix   string
-	Progress float64
-	Warning  string
-	Err      error
-	Bytes    int64
-	Duration time.Duration
-	Live     media.Progress
+	Suffix            string
+	Skipped, Replaced bool
+	Progress          float64
+	Warning           string
+	Err               error
+	Bytes             int64
+	Duration          time.Duration
+	Live              media.Progress
 }
 
 func (r Result) progress(report func(Result)) func(media.Progress) {
@@ -131,25 +150,80 @@ func (r Result) progress(report func(Result)) func(media.Progress) {
 // result so that a failed encode cannot invalidate another finished file.
 // Approval to embed captions applies to this edit, not to future exports.
 func ExportEpisode(ctx context.Context, s *review.Session, dir string, captions bool, report func(Result)) error {
-	p := Details(s)
-	if err := p.Validate(); err != nil {
+	plan, err := Preflight(s, dir)
+	if err != nil {
 		return err
 	}
+	return plan.Export(ctx, s, captions, refuseExisting, report)
+}
+
+type CollisionAction int
+
+const (
+	refuseExisting CollisionAction = iota
+	SkipExisting
+	Replace
+)
+
+type ExportPlan struct {
+	Collisions []ExportedFile
+	key, base  string
+	targets    []ExportedFile
+}
+
+func Preflight(s *review.Session, dir string) (*ExportPlan, error) {
+	p := Details(s)
+	if _, err := profile.Resolve(p.Profile); err != nil {
+		return nil, err
+	}
+	if err := p.Validate(); err != nil {
+		return nil, err
+	}
 	if len(p.Outputs) == 0 {
-		return errors.New("select at least one output")
+		return nil, errors.New("select at least one output")
 	}
 	for i, ext := range p.Outputs {
 		if !slices.Contains(Formats, ext) || slices.Contains(p.Outputs[:i], ext) {
-			return fmt.Errorf("invalid output selection %q", ext)
+			return nil, fmt.Errorf("invalid output selection %q", ext)
 		}
 	}
-	if !filepath.IsAbs(dir) {
-		return errors.New("choose a destination folder with an absolute path")
+	files, err := inspect(s, dir, Files(p.Outputs))
+	if err != nil {
+		return nil, err
 	}
-	if err := os.MkdirAll(dir, 0o700); err != nil {
-		return err
+	plan := &ExportPlan{key: s.ExportKey(), base: p.Base(), targets: files}
+	for _, f := range files {
+		if f.exists || f.Protected != "" {
+			plan.Collisions = append(plan.Collisions, f)
+		}
 	}
-	stage, err := os.MkdirTemp(dir, ".export-")
+	return plan, nil
+}
+
+func (plan *ExportPlan) Export(ctx context.Context, s *review.Session, captions bool, action CollisionAction, report func(Result)) error {
+	p := Details(s)
+	if plan.key != s.ExportKey() || plan.base != p.Base() || !slices.EqualFunc(plan.targets, Files(p.Outputs), func(f ExportedFile, ext string) bool { return f.Suffix == ext }) {
+		return errors.New("episode or output selection changed, check files again")
+	}
+	var failures []error
+	var pending []ExportedFile
+	for _, f := range plan.targets {
+		if f.Protected == "" && (!f.exists || action == Replace) {
+			pending = append(pending, f)
+			continue
+		}
+		r := Result{Suffix: f.Suffix, Warning: f.Protected, Skipped: true}
+		if action == refuseExisting {
+			r.Skipped = false
+			r.Err = fmt.Errorf("%s: %w", f.Path, os.ErrExist)
+			failures = append(failures, r.Err)
+		}
+		report(r)
+	}
+	if len(pending) == 0 {
+		return errors.Join(failures...)
+	}
+	stage, err := os.MkdirTemp("", "jive-export-")
 	if err != nil {
 		return err
 	}
@@ -163,38 +237,27 @@ func ExportEpisode(ctx context.Context, s *review.Session, dir string, captions 
 	// Lossy encoders read only the private WAV, never a published file
 	// which the producer or another process can move or replace.
 	wav := filepath.Join(stage, "mix.wav")
-	if slices.ContainsFunc(p.Outputs, needsWAV) {
+	if slices.ContainsFunc(pending, func(f ExportedFile) bool { return needsWAV(f.Suffix) }) {
 		if err := mix.encode(ctx, wav, progress); err != nil {
 			return err
 		}
 	}
-	if !slices.Contains(p.Outputs, ".flac") {
+	if !slices.ContainsFunc(pending, func(f ExportedFile) bool { return f.Suffix == ".flac" }) {
 		mix.samples = nil
 	}
 	report(Result{Progress: 1})
-	var failures []error
-	// Publish the shared WAV last so every encoder sees the same private input.
-	order := slices.DeleteFunc(Files(p.Outputs), func(ext string) bool { return ext == ".wav" })
-	if slices.Contains(p.Outputs, ".wav") {
-		order = append(order, ".wav")
-	}
-	for _, ext := range order {
+	for _, f := range pending {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		dest := filepath.Join(dir, p.Base()+ext)
+		ext := f.Suffix
 		r := Result{Suffix: ext}
 		report(r)
-		if _, err := os.Lstat(dest); err == nil {
-			r.Err = fmt.Errorf("%s: %w", dest, os.ErrExist)
-		} else if !errors.Is(err, os.ErrNotExist) {
-			r.Err = err
-		} else {
-			path := filepath.Join(stage, "mix"+ext)
-			r.Err = mix.write(ctx, s, p, wav, path, captions, &r, report)
-			if r.Err == nil {
-				r.Bytes, r.Err = publish(ctx, path, dest)
-			}
+		path := filepath.Join(stage, "mix"+ext)
+		r.Err = mix.write(ctx, s, p, wav, path, captions, &r, report)
+		if r.Err == nil {
+			r.Err = f.commit(ctx, s, path, &r)
+			r.Replaced = r.Err == nil && f.exists
 		}
 		if ext == ".flac" {
 			mix.samples = nil // The remaining encoders read the private WAV.
@@ -231,10 +294,14 @@ func (m *programmeMaster) write(ctx context.Context, s *review.Session, p review
 		if err != nil {
 			return err
 		}
+		settings, err := profile.Resolve(p.Profile)
+		if err != nil {
+			return err
+		}
 		if ext == ".mp4" {
-			err = picture(p).Encode(ctx, wav, path, m.channels, inputs, maps, progress)
+			err = picture(p, settings).Encode(ctx, wav, path, m.channels, inputs, maps, progress)
 		} else {
-			result.Duration, err = encoder.Encode(ctx, wav, path, m.channels, m.rate, m.arrangement.Frames, Metadata(p), inputs, maps, progress)
+			result.Duration, err = encoder.Encode(ctx, wav, path, m.channels, m.rate, m.arrangement.Frames, metadata(p, settings), inputs, maps, progress)
 		}
 		if err == nil && (ext == ".mp4" || ext == ".m4a") && strings.TrimSpace(s.Music.OpeningTitle) == "" {
 			var note string
@@ -262,21 +329,4 @@ func (m *programmeMaster) write(ctx context.Context, s *review.Session, p review
 		result.Warning = warning
 		return os.WriteFile(path, data, 0o600)
 	}
-}
-
-func publish(ctx context.Context, path, dest string) (int64, error) {
-	if err := ctx.Err(); err != nil {
-		return 0, err
-	}
-	if err := os.Chmod(path, 0o600); err != nil {
-		return 0, err
-	}
-	info, err := os.Stat(path)
-	if err != nil {
-		return 0, err
-	}
-	if err := os.Link(path, dest); err != nil {
-		return 0, err
-	}
-	return info.Size(), nil
 }

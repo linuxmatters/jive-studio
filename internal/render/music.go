@@ -263,12 +263,12 @@ func LoadMusic(ctx context.Context, placements []Placement, rate int) ([][][]flo
 		if result[i] != nil {
 			continue
 		}
-		samples, hz, err := media.DecodeChannels(ctx, c.File)
+		samples, hz, err := c.Decode(ctx)
 		if err != nil {
 			return nil, err
 		}
 		if hz != c.Rate || len(samples) != c.Channels || len(samples[0]) != c.Frames {
-			return nil, fmt.Errorf("music format changed: %s", c.File)
+			return nil, fmt.Errorf("music format changed: %s", c.Name())
 		}
 		for ch, x := range samples {
 			samples[ch], err = media.Resample(ctx, x, hz, rate)

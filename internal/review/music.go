@@ -3,19 +3,40 @@ package review
 import (
 	"cmp"
 	"context"
+	"crypto/sha256"
 	"fmt"
 	"path/filepath"
 	"slices"
 	"strings"
 
 	"github.com/linuxmatters/jive-studio/internal/media"
+	"github.com/linuxmatters/jive-studio/internal/profile"
 )
 
 // Clip uses native frames. Cue is the voice entry, including the option
-// of waiting until the clip ends. Replace rather than mutate shared clips.
+// of waiting until the clip ends. A profile track with no entry yet uses -1.
+// Replace rather than mutate shared clips.
 type Clip struct {
-	File, SHA256                string
+	File                        string      `json:",omitempty"`
+	Profile                     profile.Ref `json:",omitzero"`
+	Role                        string      `json:",omitempty"`
+	SHA256                      string
 	Rate, Frames, Channels, Cue int
+}
+
+func (c *Clip) Name() string {
+	switch c.Role {
+	case "intro", "outro":
+		if settings, err := profile.Resolve(c.Profile); err == nil {
+			return settings.Name
+		}
+		return c.Profile.ID
+	case "bumper-1":
+		return "Bumper 1"
+	case "bumper-2":
+		return "Bumper 2"
+	}
+	return filepath.Base(c.File)
 }
 
 type Break struct {
@@ -133,6 +154,54 @@ func OpenClip(ctx context.Context, path string) (*Clip, error) {
 	}, nil
 }
 
+func OpenProfileClip(ctx context.Context, ref profile.Ref, role string) (*Clip, error) {
+	settings, err := profile.Resolve(ref)
+	if err != nil {
+		return nil, err
+	}
+	track, ok := settings.Music[role]
+	if !ok {
+		return nil, fmt.Errorf("missing %s in %s", role, ref.ID)
+	}
+	pcm, rate, err := track.Decode(ctx)
+	if err != nil {
+		return nil, err
+	}
+	cue := -1
+	if role == "outro" {
+		cue = len(pcm[0])
+	} else if track.Cue != nil {
+		cue = *track.Cue
+	}
+	return &Clip{
+		Profile: ref, Role: role, SHA256: fmt.Sprintf("%x", sha256.Sum256(track.Audio)),
+		Rate: rate, Frames: len(pcm[0]), Channels: len(pcm), Cue: cue,
+	}, nil
+}
+
+func (c *Clip) profileTrack() (profile.Track, error) {
+	settings, err := profile.Resolve(c.Profile)
+	if err != nil {
+		return profile.Track{}, err
+	}
+	track, ok := settings.Music[c.Role]
+	if !ok || fmt.Sprintf("%x", sha256.Sum256(track.Audio)) != c.SHA256 {
+		return profile.Track{}, fmt.Errorf("restore %s revision %s in Show or replace the clip", c.Profile.ID, c.Profile.Revision)
+	}
+	return track, nil
+}
+
+func (c *Clip) Decode(ctx context.Context) ([][]float32, int, error) {
+	if c.Role == "" {
+		return media.DecodeChannels(ctx, c.File)
+	}
+	track, err := c.profileTrack()
+	if err != nil {
+		return nil, 0, err
+	}
+	return track.Decode(ctx)
+}
+
 func (m Music) OutputChannels() int {
 	if m.Channels != 0 {
 		return m.Channels
@@ -149,7 +218,7 @@ func (m Music) OutputChannels() int {
 	return 1
 }
 
-func (m Music) clips() []*Clip {
+func (m Music) Clips() []*Clip {
 	clips := []*Clip{m.Intro, m.Sting, m.Outro}
 	for _, b := range m.Breaks {
 		clips = append(clips, b.Clip)
@@ -183,18 +252,40 @@ func (m Music) validate() error {
 	if _, err := m.CheckedBreakOrder(); err != nil {
 		return err
 	}
-	for _, c := range m.clips() {
+	for i, c := range m.Clips() {
 		if c == nil {
 			continue
 		}
-		if c.Rate <= 0 || c.Channels < 1 || c.Channels > 2 || c.Frames <= 0 || c.Cue < 0 || c.Cue > c.Frames {
-			return fmt.Errorf("invalid music format or voice cue: %s", c.File)
+		minCue := 0
+		if c.Role != "" || c.Profile != (profile.Ref{}) {
+			validRole := c.Role == "bumper-1" || c.Role == "bumper-2"
+			switch {
+			case i == 0:
+				validRole = c.Role == "intro"
+			case i == 2:
+				validRole = c.Role == "outro"
+			case i >= 3 && m.Breaks[i-3].Advert:
+				validRole = false
+			}
+			if c.File != "" || c.Profile.ID == "" || c.Profile.Revision == "" || !validRole {
+				return fmt.Errorf("invalid profile assignment: %s", c.Role)
+			}
+			if c.Role != "outro" {
+				minCue = -1
+			}
+		}
+		if c.Rate <= 0 || c.Channels < 1 || c.Channels > 2 || c.Frames <= 0 || c.Cue < minCue || c.Cue > c.Frames {
+			return fmt.Errorf("invalid music format or voice cue: %s", c.Name())
 		}
 	}
 	return nil
 }
 
 func (c *Clip) Check(ctx context.Context) error {
+	if c.Role != "" {
+		_, err := c.profileTrack()
+		return err
+	}
 	hash, err := musicHash(ctx, c.File)
 	if err != nil {
 		return err
@@ -210,11 +301,12 @@ func (m Music) Check(ctx context.Context) error {
 	if err := m.validate(); err != nil {
 		return err
 	}
-	for i, c := range m.clips() {
+	for i, c := range m.Clips() {
 		if c == nil {
 			continue
 		}
-		if err := c.Check(ctx); err != nil {
+		err := c.Check(ctx)
+		if err != nil || c.Cue < 0 {
 			roles := [...]string{"Intro", "Default sting", "Outro"}
 			var role string
 			if i < len(roles) {
@@ -222,7 +314,10 @@ func (m Music) Check(ctx context.Context) error {
 			} else {
 				role = m.BreakLabel(i - len(roles))
 			}
-			return fmt.Errorf("%s: %s unavailable: %w", role, filepath.Base(c.File), err)
+			if err != nil {
+				return fmt.Errorf("%s: %s unavailable: %w", role, c.Name(), err)
+			}
+			return fmt.Errorf("%s: set the voice entry in Order or choose Clip end", role)
 		}
 	}
 	return nil
@@ -235,8 +330,8 @@ func (m Music) IsZero() bool {
 func (m Music) relative(dir string) (Music, error) {
 	var err error
 	relative := func(c *Clip) *Clip {
-		if c == nil || err != nil {
-			return nil
+		if c == nil || c.Role != "" || err != nil {
+			return c
 		}
 		next := *c
 		next.File, err = filepath.Rel(dir, c.File)
@@ -253,8 +348,8 @@ func (m Music) relative(dir string) (Music, error) {
 
 // resolve expands paths only on freshly read clips, before sharing them.
 func (m Music) resolve(dir string) error {
-	for _, c := range m.clips() {
-		if c == nil {
+	for _, c := range m.Clips() {
+		if c == nil || c.Role != "" {
 			continue
 		}
 		file := filepath.FromSlash(c.File)

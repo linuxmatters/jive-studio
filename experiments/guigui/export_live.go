@@ -22,7 +22,7 @@ type liveExport struct {
 	progress         media.Progress
 	last             time.Time
 	elapsed          time.Duration
-	fill, speed      float64
+	speed            float64
 	trace            []float64
 	height, velocity [32]float64
 	picture          *ebiten.Image
@@ -34,19 +34,18 @@ type liveExport struct {
 func (l *liveExport) update(p media.Progress) {
 	now := time.Now()
 	dt := now.Sub(l.last)
-	shimmer := now.UnixMilli()/133 != l.last.UnixMilli()/133
 	if p.Started != l.progress.Started || p.Stage != l.progress.Stage {
 		l.trace = l.trace[:0]
-		l.fill, l.speed = 0, 0
+		l.speed = 0
 		l.height, l.velocity = [32]float64{}, [32]float64{}
 		l.progress = media.Progress{}
-	} else if dt < 60*time.Millisecond && !shimmer && p.Position == l.progress.Position {
+	} else if dt < 60*time.Millisecond && p.Position == l.progress.Position {
 		return
 	}
 	l.last, l.elapsed = now, now.Sub(p.Started)
 	if p.Position > 0 && l.elapsed > 0 {
 		l.speed = float64(p.Position) / float64(l.elapsed)
-		if p.TotalFrames > 0 && p.Position != l.progress.Position {
+		if p.Position != l.progress.Position {
 			if len(l.trace) == 12 {
 				copy(l.trace, l.trace[1:])
 				l.trace = l.trace[:11]
@@ -55,9 +54,6 @@ func (l *liveExport) update(p media.Progress) {
 		}
 	}
 	l.progress = p
-	// The last packet can still fail to flush. Only a saved file is complete.
-	target := min(0.999, p.Fraction())
-	l.fill += (target - l.fill) * (1 - math.Exp(-dt.Seconds()*30))
 	if p.Stage == "Rendering" {
 		// Visualiser's critically damped return follows the newest measured
 		// spectrum independently of both picture and encoder updates.
@@ -74,11 +70,12 @@ func (l *liveExport) update(p media.Progress) {
 }
 
 func passClock(d time.Duration) string {
-	s := int(d.Round(time.Second) / time.Second)
+	// Short audio passes can finish before a whole second has elapsed.
+	s := int(d / time.Second)
 	if s >= 3600 {
 		return fmt.Sprintf("%d:%02d:%02d", s/3600, s/60%60, s%60)
 	}
-	return fmt.Sprintf("%02d:%02d", s/60, s%60)
+	return fmt.Sprintf("%02d:%02d.%d", s/60, s%60, d%time.Second/(100*time.Millisecond))
 }
 
 func passSize(n int64) string {
@@ -121,34 +118,46 @@ func (l *liveExport) Draw(ctx *guigui.Context, b *guigui.WidgetBounds, dst *ebit
 	c := liveCanvas{ctx, dst, u}
 	p := &l.progress
 	r := b.Bounds()
-	elapsed, total, left, speed := passClock(l.elapsed), "--:--", "--:--", "--"
+	const precision = 100 * time.Millisecond
+	elapsed := l.elapsed.Round(precision)
+	total, left, speed := "--:--", "--:--", "--"
 	if l.speed > 0 {
 		speed = fmt.Sprintf("%.1f×", l.speed)
 	}
 	if fraction := p.Fraction(); fraction > 0 && l.elapsed >= 120*time.Millisecond {
-		estimate := time.Duration(float64(l.elapsed) / fraction)
-		total, left = passClock(estimate), passClock(estimate-l.elapsed)
+		estimate := time.Duration(float64(l.elapsed) / fraction).Round(precision)
+		total, left = passClock(estimate), passClock(estimate-elapsed)
 	}
-	if p.Stage != "Analysing" && p.Stage != "Rendering" {
-		l.audio(c, r, elapsed, left, speed)
-		return
-	}
-
-	stage, step, frames := "Analysing audio", "Pass 1 of 2", "Frames analysed"
-	if p.Stage == "Rendering" {
-		stage, step, frames = "Rendering and encoding", "Pass 2 of 2", "Frames encoded"
+	stage, step, frames := p.Stage, "", ""
+	size := "--"
+	switch p.Stage {
+	case "Analysing":
+		stage, step, frames = "Analysing audio", "Pass 1 of 2", "Frames analysed"
+	case "Rendering":
+		stage, step, frames = "Rendering and encoding", p.Mode+"   ·   Pass 2 of 2", "Frames encoded"
+		if p.Fallback {
+			step = "Encoder fallback   ·   " + step
+		}
+		size = passSize(p.Bytes)
+	case "Encoding":
+		stage += " " + p.AudioCodec
+		size = passSize(p.Bytes)
 	}
 	x, y := r.Min.X, r.Min.Y
 	c.write(stage, x, y+u/2, 1.3, ink, text.AlignStart)
-	c.write(step, r.Max.X, y+u/2, 1.05, rgb(0xffb559), text.AlignEnd)
-	l.bar(c, r, y+3*u/2, rgb(0xdc143c), rgb(0xffd700))
-	size := "--"
-	if p.Stage == "Rendering" {
-		size = passSize(p.Bytes)
+	if step != "" {
+		c.write(step, r.Max.X, y+u/2, 1.05, rgb(0xffb559), text.AlignEnd)
 	}
-	l.gauges(c, r, [4]string{elapsed + " / " + total, speed, size, left})
+	l.bar(c, r, y+3*u/2)
+	l.gauges(c, r, [4]string{passClock(elapsed) + " / " + total, speed, size, left})
 
 	y += 5 * u
+	if frames == "" {
+		if p.Duration > 0 {
+			l.audio(c, x, y)
+		}
+		return
+	}
 	if p.Frame > 0 || p.TotalFrames > 0 {
 		count := fmt.Sprintf("%s   %d", frames, p.Frame)
 		if p.TotalFrames > 0 {
@@ -157,7 +166,7 @@ func (l *liveExport) Draw(ctx *guigui.Context, b *guigui.WidgetBounds, dst *ebit
 		c.write(count, x, y, 1.02, ink, text.AlignStart)
 	}
 	if p.Stage == "Rendering" {
-		codecs := fmt.Sprintf("%s   ·   %s (%s)   ·   %s %g kHz",
+		codecs := fmt.Sprintf("%s  ·  %s (%s)  ·  %s %g kHz",
 			p.VideoCodec, p.Encoder, p.Device, p.AudioCodec, float64(p.Rate)/1000)
 		c.write(codecs, r.Max.X, y, 1.02, ink, text.AlignEnd)
 		r.Min.Y = y + u/2
@@ -170,18 +179,25 @@ func blendLive(a, b color.RGBA, f float64) color.RGBA {
 	return color.RGBA{mix(a.R, b.R), mix(a.G, b.G), mix(a.B, b.B), 255}
 }
 
-func (l *liveExport) bar(c liveCanvas, r image.Rectangle, y int, start, end color.RGBA) {
+func (l *liveExport) bar(c liveCanvas, r image.Rectangle, y int) {
+	start, end := rgb(0x4b0082), rgb(0xe0e0e0)
+	switch l.progress.Stage {
+	case "Analysing", "Checking video encoders", "Rendering":
+		start, end = rgb(0xdc143c), rgb(0xffd700)
+	}
 	w, h := r.Dx()-2*c.u, c.u/2
 	x, top := r.Min.X, y-h/2
 	vector.FillRect(c.dst, float32(x), float32(top), float32(w), float32(h), line, false)
-	lo, hi := 0, int(float64(w)*l.fill)
+	// Use the same measurement for the fill and percentage. The last packet
+	// can still fail to flush. Only a saved file is complete.
+	fraction := min(0.999, l.progress.Fraction())
+	lo, hi := 0, int(float64(w)*fraction)
 	if l.progress.TotalFrames == 0 && l.progress.Duration == 0 {
 		// A moving highlight, never a fabricated fraction.
 		lo = int(float64(w-w/6) * (1 - math.Cos(l.elapsed.Seconds()*4)) / 2)
 		hi = lo + w/6
 	} else {
-		percent := min(99, int(100*l.progress.Fraction()))
-		c.write(fmt.Sprintf("%d%%", percent), r.Max.X, y, 1.12, ink, text.AlignEnd)
+		c.write(fmt.Sprintf("%d%%", int(100*fraction)), r.Max.X, y, 1.12, ink, text.AlignEnd)
 	}
 	// Reveal the gradient at its fixed position instead of stretching it.
 	for i := lo; i < hi; i += 3 {
@@ -193,7 +209,7 @@ func (l *liveExport) bar(c liveCanvas, r image.Rectangle, y int, start, end colo
 func (l *liveExport) gauges(c liveCanvas, r image.Rectangle, values [4]string) {
 	u := c.u
 	y, h, gap := r.Min.Y+2*u+u/6, 9*u/4, u/3
-	edge := [...]int{0, 29, 55, 76, 100}
+	edge := [...]int{0, 28, 58, 78, 100}
 	for i, title := range []string{"Elapsed / total", "Speed", "File size", "Remaining"} {
 		x := r.Min.X + (r.Dx()+gap)*edge[i]/100
 		right := r.Min.X + (r.Dx()+gap)*edge[i+1]/100 - gap
@@ -205,15 +221,18 @@ func (l *liveExport) gauges(c liveCanvas, r image.Rectangle, values [4]string) {
 		c.write(title, x+6*u/5, y+2*u/3, 1, ink, text.AlignStart)
 		c.write(values[i], x+u/3, y+8*u/5, 1.16, rgb(0xffdc4d), text.AlignStart)
 		if i == 1 && len(l.trace) > 0 {
+			// Reserve four units for the digits and padding even on a fast mix.
+			width := min(3*u, box.Dx()-4*u)
 			low, high := slices.Min(l.trace), slices.Max(l.trace)
 			for j, speed := range l.trace {
 				v := 0.5
 				if high > low {
 					v = (speed - low) / (high - low)
 				}
-				height := max(2, int(v*float64(u)*0.65))
-				x0 := right - u/3 - (12-j)*u/6
-				vector.FillRect(c.dst, float32(x0), float32(y+19*u/10-height), float32(u/7), float32(height), rgb(0xffd700), false)
+				height := max(2, int(v*float64(u)))
+				n := len(l.trace) - j
+				x0, x1 := right-u/3-n*width/12, right-u/3-(n-1)*width/12
+				vector.FillRect(c.dst, float32(x0), float32(y+19*u/10-height), float32(x1-x0-1), float32(height), rgb(0xffd700), false)
 			}
 		}
 	}
@@ -239,7 +258,9 @@ func (c liveCanvas) gaugeIcon(i, x, y int) {
 		bolt.LineTo(cx+s*0.85, cy-s/5)
 		bolt.LineTo(cx, cy-s/5)
 		bolt.Close()
-		c.paint(&bolt, clr, true)
+		op := &vector.DrawPathOptions{AntiAlias: true}
+		op.ColorScale.ScaleWithColor(clr)
+		vector.FillPath(c.dst, &bolt, nil, op)
 	case 2: // Drive
 		vector.StrokeRect(c.dst, cx-s, cy-s*0.8, 2*s, 1.6*s, s/4, clr, true)
 		stroke(-1, 0, 1, 0)
@@ -297,36 +318,13 @@ func (l *liveExport) render(c liveCanvas, r image.Rectangle) {
 	vector.StrokeRect(c.dst, float32(x)+0.5, float32(y)+0.5, float32(w-1), float32(w*9/16-1), 1, line, false)
 }
 
-func (l *liveExport) audio(c liveCanvas, r image.Rectangle, elapsed, left, speed string) {
+func (l *liveExport) audio(c liveCanvas, x, y int) {
 	u := c.u
 	p := &l.progress
-	x, y := r.Min.X, r.Min.Y+u/2
-	title := p.Stage
-	if p.AudioCodec != "" {
-		title += " " + p.AudioCodec
-	}
-	c.shimmer(x+u/2, y, int(l.last.UnixMilli()/133%4))
-	c.write(title, x+u+u/4, y, 1.3, rgb(0x4dceff), text.AlignStart)
-	l.bar(c, r, y+u, rgb(0x4b0082), rgb(0xe0e0e0))
-	y += 5 * u / 2
-	c.write("Elapsed", x, y, 1, subtle, text.AlignStart)
-	c.write(elapsed, x, y+u, 1.35, ink, text.AlignStart)
-	if p.Duration == 0 {
-		return
-	}
-	c.segments(x+r.Dx()/6, y+3*u/4, r.Dx()/3, l.fill)
-	c.write("Remaining", x+7*r.Dx()/12, y, 1, subtle, text.AlignStart)
-	c.write(left, x+7*r.Dx()/12, y+u, 1.35, ink, text.AlignStart)
-	c.gaugeIcon(1, x+4*r.Dx()/5, y)
-	c.write("Speed", x+4*r.Dx()/5+u/2, y, 1, subtle, text.AlignStart)
-	c.write(speed, x+4*r.Dx()/5-u/4, y+u, 1.35, ink, text.AlignStart)
-
-	y += 5 * u / 2
-	vector.FillRect(c.dst, float32(x), float32(y), float32(r.Dx()), 1, line, false)
 	row := func(name, value string) {
-		y += 3 * u / 2
 		c.write(name, x, y, 1, subtle, text.AlignStart)
 		c.write(value, x+4*u, y, 1.1, ink, text.AlignStart)
+		y += 3 * u / 2
 	}
 	channels := "Mono"
 	if p.Channels == 2 {
@@ -346,54 +344,4 @@ func (l *liveExport) audio(c liveCanvas, r image.Rectangle, elapsed, left, speed
 	row("Input", format(input, p.InputRate))
 	row("Output", format(p.AudioCodec, p.Rate)+"   ·   "+p.Mode+"  "+p.Bitrate)
 	row("Encoder", p.Encoder+"   ·   "+p.Device)
-}
-
-func (c liveCanvas) shimmer(x, y, step int) {
-	cx, cy, s := float32(x), float32(y), float32(c.u)/2
-	cyan := rgb(0x00ffff)
-	if step == 0 {
-		vector.FillCircle(c.dst, cx, cy, s/4, cyan, true)
-		return
-	}
-	var path vector.Path
-	points := 4
-	if step == 3 {
-		points = 8
-	}
-	path.MoveTo(cx, cy-s)
-	for i := 1; i < 2*points; i++ {
-		sin, cos := math.Sincos(math.Pi * float64(i) / float64(points))
-		r := s
-		if i%2 != 0 {
-			r *= 0.35
-		}
-		path.LineTo(cx+r*float32(sin), cy-r*float32(cos))
-	}
-	path.Close()
-	c.paint(&path, cyan, step != 2)
-}
-
-func (c liveCanvas) segments(x, y, width int, fill float64) {
-	h := float32(c.u) / 2
-	for i := range 8 {
-		left, right := float32(x+i*width/8), float32(x+(i+1)*width/8)-h/3
-		top := float32(y) - h/2
-		var path vector.Path
-		path.MoveTo(left+h/2, top)
-		path.LineTo(right+h/2, top)
-		path.LineTo(right, top+h)
-		path.LineTo(left, top+h)
-		path.Close()
-		c.paint(&path, rgb(0x98a8bf), i < int(8*fill+0.5))
-	}
-}
-
-func (c liveCanvas) paint(path *vector.Path, clr color.RGBA, fill bool) {
-	op := &vector.DrawPathOptions{AntiAlias: true}
-	op.ColorScale.ScaleWithColor(clr)
-	if fill {
-		vector.FillPath(c.dst, path, nil, op)
-	} else {
-		vector.StrokePath(c.dst, path, &vector.StrokeOptions{Width: float32(c.u) / 18}, op)
-	}
 }

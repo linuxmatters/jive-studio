@@ -162,8 +162,13 @@ pkgs.buildGoModule (
     postInstall = ''
       wrapProgram "$out/bin/jive-studio" \
         --set JIVE_STUDIO_TRANSCRIBE ${transcribe} \
-        --prefix PATH : ${pkgs.lib.makeBinPath [ pkgs.ffmpeg-headless ]}
-      install -Dm644 -t "$out/share/doc/jive-studio" LICENSE internal/video/assets/OFL.txt internal/encoder/NOTICE.md
+        --prefix PATH : ${
+          pkgs.lib.makeBinPath ([ pkgs.ffmpeg-headless ] ++ pkgs.lib.optional isLinux pkgs.zenity)
+        }
+      for notice in LICENSE internal/encoder/NOTICE.md internal/profile/CREDITS.md \
+        internal/video/{README.md,assets/OFL.txt} experiments/guigui/icons/{README.md,OFL.txt}; do
+        install -Dm644 "$notice" "$out/share/doc/jive-studio/$notice"
+      done
     '';
     # Ebitengine loads these libraries at runtime, so keep them on the search path.
     env.NIX_LDFLAGS = pkgs.lib.optionalString pkgs.stdenv.hostPlatform.isLinux "-rpath ${pkgs.lib.makeLibraryPath runtime}";

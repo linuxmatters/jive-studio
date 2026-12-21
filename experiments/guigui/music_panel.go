@@ -15,6 +15,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/hajimehoshi/ebiten/v2/vector"
 	"github.com/linuxmatters/jive-studio/internal/media"
+	"github.com/linuxmatters/jive-studio/internal/profile"
 	"github.com/linuxmatters/jive-studio/internal/review"
 )
 
@@ -36,6 +37,9 @@ type musicPanel struct {
 	chapter                                  bw.TextInput
 	title, source, file, detail, prompt, cue bw.Text
 	stingFile, hint                          bw.Text
+	profileName                              bw.Text
+	choices                                  [2]tool
+	choiceCount                              int
 	issue                                    bw.TooltipArea
 	preview, detach, sting, useDefault, wait tool
 	jump, move, remove, gap                  tool
@@ -107,7 +111,7 @@ func (p *musicPanel) configure(r *studio) {
 	if old != nil && old.SHA256 == clip.SHA256 && len(p.peaks) != 0 {
 		return
 	}
-	samples, _, err := media.DecodeChannels(ctx, clip.File)
+	samples, _, err := clip.Decode(ctx)
 	if err != nil {
 		r.notice = err.Error()
 	}
@@ -289,7 +293,7 @@ func (p *musicPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	p.sting.button.SetPressed(p.row == stingRow)
 	sting := "Not set"
 	if m.Sting != nil {
-		sting = filepath.Base(m.Sting.File)
+		sting = m.Sting.Name()
 	}
 	label(&p.stingFile, sting, subtle, 1, false)
 
@@ -341,6 +345,51 @@ func (p *musicPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	}
 	p.detach.add(c, a, "", "Detach clip", detach, p.clip != nil, func() { p.assign(nil) })
 	p.clipDetails(c, a, name)
+	p.choiceCount = 0
+	if !p.advert {
+		settings, err := profile.Resolve(r.exportPanel.details.Profile)
+		if err != nil {
+			if r.musicIssue == "" {
+				label(&p.detail, err.Error(), amber, 1, true)
+			}
+		} else if len(settings.Music) > 0 {
+			add := func(role, name string) {
+				if _, ok := settings.Music[role]; !ok {
+					return
+				}
+				choice := &p.choices[p.choiceCount]
+				p.choiceCount++
+				selected := p.clip != nil && p.clip.Profile == settings.Ref && p.clip.Role == role && len(p.peaks) != 0
+				choice.add(c, a, "", name, "Use "+name+" from "+settings.Name, true, func() {
+					if selected {
+						return
+					}
+					clip, err := review.OpenProfileClip(context.Background(), settings.Ref, role)
+					if err != nil {
+						r.notice = err.Error()
+						return
+					}
+					p.assign(clip)
+				})
+				choice.button.SetToggleable(true)
+				choice.button.SetPressed(selected)
+			}
+			switch p.row {
+			case introRow:
+				add("intro", "Intro")
+			case outroRow:
+				add("outro", "Outro")
+			default:
+				add("bumper-1", "Bumper 1")
+				add("bumper-2", "Bumper 2")
+			}
+			if p.choiceCount > 0 {
+				a.AddWidget(&p.profileName)
+				label(&p.profileName, settings.Name, ink, 1, true)
+				p.profileName.SetEllipsisString("…")
+			}
+		}
+	}
 	if p.row == introRow || index >= 0 && !p.advert {
 		a.AddWidget(&p.chapterLabel)
 		a.AddWidget(&p.chapter)
@@ -428,7 +477,7 @@ func (p *musicPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 func (p *musicPanel) clipDetails(c *guigui.Context, a *guigui.ChildAdder, name string) {
 	clip := p.clip
 	if clip != nil {
-		name += "   ·   " + filepath.Base(clip.File)
+		name += "   ·   " + clip.Name()
 	}
 	label(&p.file, name, ink, 1.14, true)
 	stamp := func(frame int) string { return exactClock(int64(media.Frames(frame, clip.Rate, 1000))) }
@@ -436,9 +485,12 @@ func (p *musicPanel) clipDetails(c *guigui.Context, a *guigui.ChildAdder, name s
 	if clip == nil || len(p.peaks) == 0 {
 		a.AddWidget(&p.prompt)
 		p.prompt.SetHorizontalAlign(bw.HorizontalAlignCenter)
-		if clip == nil {
+		switch {
+		case clip == nil:
 			label(&p.prompt, "Drop a FLAC or WAV to assign a clip", subtle, 1.1, true)
-		} else {
+		case clip.Role != "":
+			label(&p.prompt, "Restore the profile in Show or replace this clip.", amber, 1.1, true)
+		default:
 			label(&p.prompt, "Clip unavailable. Drop a FLAC or WAV to replace it.", amber, 1.1, true)
 		}
 	} else {
@@ -485,6 +537,9 @@ func (p *musicPanel) clipDetails(c *guigui.Context, a *guigui.ChildAdder, name s
 		cue += "   ·   Drag to adjust"
 	} else {
 		cue += "   ·   Click or drag to adjust"
+	}
+	if at < 0 {
+		cue = "Click the waveform to set the voice entry"
 	}
 	label(&p.cue, cue, syncColour, 1, true)
 	p.wait.add(c, a, "", "Clip end", "Wait until the clip ends before speech", at != clip.Frames, func() { p.setEntry(clip.Frames) })
@@ -534,6 +589,14 @@ func (p *musicPanel) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui
 	if p.row == introRow || p.row >= firstBreakRow && !p.advert {
 		l.LayoutWidget(&p.chapterLabel, box(left, top+size+5*u/4, 4*u, size))
 		l.LayoutWidget(&p.chapter, box(left+4*u, top+size+5*u/4, right-left-4*u, size))
+		p.wave.Min.Y += size + u/2
+	}
+	if p.choiceCount > 0 {
+		y := p.wave.Min.Y - rect.Min.Y
+		l.LayoutWidget(&p.profileName, box(left, y, right-left-5*u*p.choiceCount, size))
+		for i := range p.choiceCount {
+			p.choices[i].place(l, box(right-5*u*(p.choiceCount-i)+u/4, y, 19*u/4, size))
+		}
 		p.wave.Min.Y += size + u/2
 	}
 	if p.clip == nil || len(p.peaks) == 0 {
@@ -591,7 +654,7 @@ func (p *musicPanel) HandlePointingInput(_ *guigui.Context, b *guigui.WidgetBoun
 	width := max(1, p.wave.Dx()-1)
 	x = min(width, max(0, x-p.wave.Min.X))
 	p.entry = media.Frames(x, width, p.clip.Frames)
-	if x == media.Frames(p.clip.Cue, p.clip.Frames, width) {
+	if p.clip.Cue >= 0 && x == media.Frames(p.clip.Cue, p.clip.Frames, width) {
 		p.entry = p.clip.Cue // A click on the cue must not round the saved frame.
 	}
 	if inpututil.IsMouseButtonJustReleased(ebiten.MouseButtonLeft) {
@@ -642,7 +705,7 @@ func (p *musicPanel) Draw(c *guigui.Context, b *guigui.WidgetBounds, dst *ebiten
 			fill(w.Min.X+x, mid-h, min(step-1, w.Dx()-x), 2*h, musicColour)
 		}
 	}
-	if p.hasCue() {
+	if p.hasCue() && (p.dragging || p.clip.Cue >= 0) {
 		entry := p.clip.Cue
 		if p.dragging {
 			entry = p.entry

@@ -12,6 +12,109 @@ projects. They compare local outputs, not published releases.
 
 ## Installed desktop checks
 
+### Desktop review results
+
+**WW-1075, Linux x86-64.** The local desktop changes start from
+`e0d65cb`, with the same executable sources as `e5fe701`. The comparison
+used disposable copies of the same prepared edit at 1150 × 760,
+940 × 560 and 1640 × 940. We ran the Nix package with network access
+blocked and no user tools on the search path. Separate configuration
+directories on this host simulated a handover, not a second computer.
+
+**Decision: defer release of each interaction below.** These are
+engineering results, not Martin's acceptance. The earlier tools remain
+available. We did not run Studio, the native chooser or VideoToolbox
+on Apple silicon.
+
+| Issue | Local result |
+| --- | --- |
+| WW-1076 | [Workspace checks](guigui.md#workspace-selector-placement) retained the overlap, focus and running job. |
+| WW-1077 | A wrong PIN failed. Unlock survived offline restart with the same settings. Another configuration required its own unlock. A version 4 choice survived without granting access. |
+| WW-1078 | [Profile music](episode-mix.md#profile-music) matched all four approved masters. The producer sets the cue. |
+| WW-1079 | Offline exchange retained artwork, fonts, clips, cues and both templates without the original paths. Earlier revisions remained available. Reserved names, conflicts, altered contents and path references failed validation. |
+| WW-1080 | A manually selected wall time retained its numeric offset when reopened in another time zone. A fresh episode had no release date. |
+| WW-1081 | Website Copy and the native Save as file matched byte for byte. A background export refreshed the measurements without moving the caret in the notes. |
+| WW-1082 | Both video services used the supplied Unicode text. The five timestamps matched Copy timestamps. No chapter names produced no timestamp section. |
+| WW-1083 | The MP4 checkbox stayed in place at both review sizes. Turning it off stopped the preview and hid the video controls. Four default choices produced five files. |
+| WW-1084 | The browser showed ten files after restart, including the thumbnail under the video. It detected external removal. Confirmed deletion removed only the named file. |
+| WW-1085 | Cancel and skipping every collision preserved project and output bytes. Skipping a lone thumbnail wrote the missing video. A failed encode retained the old MP3. |
+| WW-1086 | Timed captures showed one measured bar, four gauges and the current frame. Returning from Show resumed progress. |
+| WW-1087 | The packaged desktop ran VA-API, Vulkan and software H.264. The live label matched the running FFmpeg process. |
+| WW-1088 | [Open and reopen](guigui.md#running-order-and-fold-checks) collapsed every eligible passage without losing manual expansion on workspace changes. |
+
+**Publication.** We parsed the copied YAML from a handed-over project.
+It retained `2027-10-31T01:30:00+01:00` under `America/New_York`,
+the bare title, host, guest and sponsor lists, both service IDs, artwork,
+feedback footer and an added line of prose. The final stereo MP3 measured
+1,735,755 bytes and 59.280045 s. The website contained the integer byte
+count and `00:00:59`. A new cut or channel change invalidated the figures.
+Changing only the notes or video IDs did not. The copied description
+retained the supplied line breaks, links, symbols and hashtags.
+It omitted the warning about short chapters.
+
+**Handover.** A user profile reproduced the same thumbnail, preview
+frame, preview audio, cue and templates under fresh local settings.
+The exported MP3 retained the custom artist, album, comment and cover.
+Reimporting an installed earlier revision did not roll back the current
+revision. A separate unbranded session retained its custom destination
+and MP3 measurements through its first project save and restart.
+
+**File protection.** A local receipt identifies the exact export.
+A same-name file without a matching receipt is not an overwrite or
+deletion candidate. Tests covered swapped files, newly arrived targets,
+hard links, symlink ancestors, replaced directories, assigned clips and
+locked files. Linux also checks a write lease for open readers where
+the filesystem supports leases. On macOS and filesystems without
+leases, only cooperating readers take advisory locks. Use a destination
+without symbolic links.
+
+We opened the same ten files first with `just run` and then in the
+package. Cancel and Skip existing preserved every file's identity,
+modification time and bytes. Replace changed all ten file identities.
+An open reader prevented deletion of the thumbnail. We decoded the
+replacement set again with embedded captions off.
+
+**Motion.** We played the Visualiser reference in motion and sampled
+the desktop throughout real jobs. The 12-sample speed trace grew from
+about 53 × 17 visible pixels to 69 × 27 at the smaller size and 80 × 27
+at the larger size. During a 399.28 s export, FFmpeg reported 2,528
+frames and 8,126,625 bytes. The desktop showed 8.1 MB, 5.2 s elapsed,
+16.2× speed, 24.7 s estimated total and 19.5 s remaining. The spectrum
+fell flat during 83 s of silence and responded again when sound returned.
+An MP3 write failure stopped at 64%, not 100%.
+
+**Media readback.** We decoded every media file and checked the text
+and JSON against the prepared edit. Stereo FLAC and WAV agreed across
+2,614,250 frames per channel. The decoded stereo exports matched the
+earlier audio controls. Resampling Opus back to 44.1 kHz added one
+frame. Both channels remained distinct through the outro. The mono
+export retained one channel. We checked the tags and extracted the
+original cover from MP3 and M4A. Opus had no attached picture.
+
+After the 65,268-frame cut and a 132,300-frame advert, the shared sting
+started at frame 1,111,762 and speech at 1,166,888. The video link
+rounded forwards to 00:26 to avoid the advert. In mpv, five chapter
+names and both selectable MP4 captions and sidecar WebVTT matched the
+overlaps, advert gaps, sting, correction and outro. The player showed
+the known MP3 delay of 1,105 samples. We did not move the tags to
+compensate for one player.
+In the visible player, toggling subtitles removed the corrected line.
+With mpv's default subtitle position, two lines covered part of the
+lower-left logo. The text is selectable, not part of the image.
+
+**Encoding.** With the packaged FFmpeg 9.0.2, the Radeon 8060S used
+`h264_vaapi` by default. With VA-API unavailable it used
+`h264_vulkan`. With both unavailable it used `libx264`. Each decoded
+to 1,779 frames of full-range SMPTE 170M H.264 at 1280 × 720 and
+30 fps, with 44.1 kHz AAC. Mean peak signal-to-noise ratio against
+software was 48.48 dB for the prepared edit. A separate 35-minute
+stereo encoder trial plus two samples produced 63,001 frames on both
+VA-API and software, with 51.80 dB against software. The right channel
+started exactly 22,050 samples before the end. We had no NVIDIA device
+and this FFmpeg build did not provide `h264_qsv`.
+
+### Original installed desktop
+
 **Linux x86-64 at b334f24:** the [packaged recogniser](transcription-trial.md#packaged-imports)
 prepared a non-private pair. In a separate handover check we moved an
 episode 98 project with three recordings and all its clips to an empty
@@ -122,9 +225,9 @@ their progress displays with the images they export.
 
 ### Linux Matters show profile
 
-**Assessment, not implemented.** The [project metadata](../../internal/review/publication.go)
-already holds the show, episode number, title, date and outputs. The
-[encoder](../../internal/encoder/encoder.go) already titles the audio
+**Original assessment, now implemented.** The [project metadata](../../internal/review/publication.go)
+holds the show, episode number, title, date and outputs. The
+[encoder](../../internal/encoder/encoder.go) titles the audio
 as `number: title`. Keep the bare title for the website and thumbnail.
 
 The supplied website template matches `../website/content/episode/Template.md`.
@@ -243,7 +346,8 @@ _Show Notes_
 
 Martin's review supersedes the separate PNG row, automatic refusal to
 replace files, terminal-style audio animation and software-only video
-in the original checks below. These changes await implementation.
+in the original checks below. See the [desktop review results](#desktop-review-results)
+for the revised implementation.
 
 We captured the installed Linux desktop at 1150 × 760 and 940 × 560
 on copies of the same prepared edit. We recorded progress at 210 ms

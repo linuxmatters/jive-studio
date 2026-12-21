@@ -36,6 +36,8 @@ type importer struct {
 	heading, detail bw.Text
 	retry, models   bw.Button
 	catalogue       modelPanel
+	profiles        profilePanel
+	showProfiles    bw.Button
 }
 
 func newImport(ctx context.Context, paths []string) *importer {
@@ -89,16 +91,18 @@ func (v *importer) wait() {
 		<-v.pending
 	}
 	if v.child != nil {
+		v.child.showPanel.video.stop()
 		v.child.exportPanel.preview.stop()
 		v.child.exportPanel.preview.workers.Wait()
 		if v.child.exporting != nil {
 			<-v.child.exporting
+			v.child.exportPanel.rememberMP3()
 		}
 	}
 }
 
 func (v *importer) Tick(*guigui.Context, *guigui.WidgetBounds) error {
-	if v.catalogue.popup.IsOpen() || v.child != nil {
+	if v.catalogue.popup.IsOpen() || v.profiles.popup.IsOpen() || v.child != nil {
 		return nil
 	}
 	if v.pending == nil {
@@ -126,13 +130,10 @@ func (v *importer) Tick(*guigui.Context, *guigui.WidgetBounds) error {
 		}
 		r.editor.initPresenters()
 		v.child = &studio{editor: r.editor}
-		v.child.project.models = v.showModels
-		for i, m := range v.child.markers {
-			if m.title == "Sync" {
-				v.child.seekMarker(i)
-				break
-			}
-		}
+		v.child.showModels = v.showModels
+		v.child.showPanel.profiles = &v.profiles
+		v.child.initPublication()
+		v.child.openTranscript()
 	default:
 		if s := v.progress.Load(); s != nil {
 			v.message = *s
@@ -148,6 +149,7 @@ func (v *importer) Tick(*guigui.Context, *guigui.WidgetBounds) error {
 func (v *importer) WriteStateKey(_ *guigui.Context, k *guigui.StateKeyWriter) {
 	k.WriteBool(v.child != nil)
 	k.WriteBool(v.catalogue.popup.IsOpen())
+	k.WriteBool(v.profiles.popup.IsOpen())
 	k.WriteBool(v.catalogue.details != "")
 	k.WriteBool(v.pending != nil)
 	k.WriteString(v.message)
@@ -155,8 +157,8 @@ func (v *importer) WriteStateKey(_ *guigui.Context, k *guigui.StateKeyWriter) {
 }
 
 func (v *importer) Build(c *guigui.Context, a *guigui.ChildAdder) error {
-	open := v.catalogue.popup.IsOpen()
-	// Build the transcript first. Its focus handler must be registered
+	open := v.catalogue.popup.IsOpen() || v.profiles.popup.IsOpen()
+	// Build the project first. Its focus handler must be registered
 	// when Models takes focus, or the text input session keeps typing.
 	if v.child != nil {
 		a.AddWidget(v.child)
@@ -164,7 +166,21 @@ func (v *importer) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	} else {
 		v.buildOpening(c, a, open)
 	}
-	if open {
+	if v.profiles.popup.IsOpen() {
+		p := &v.profiles
+		a.AddWidget(&p.popup)
+		p.popup.SetContent(p)
+		p.popup.SetBackgroundDark(true)
+		p.popup.SetTintColor(chrome)
+		p.popup.OnClose(func(c *guigui.Context, _ bw.PopupCloseReason) {
+			if v.child != nil {
+				c.SetFocused(&v.child.showPanel.pick.button, true)
+			} else {
+				c.SetFocused(&v.showProfiles, true)
+			}
+		})
+	}
+	if v.catalogue.popup.IsOpen() {
 		p := &v.catalogue
 		a.AddWidget(&p.popup)
 		p.popup.SetContent(p)
@@ -172,7 +188,7 @@ func (v *importer) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		p.popup.SetTintColor(chrome)
 		p.popup.OnClose(func(c *guigui.Context, _ bw.PopupCloseReason) {
 			if v.child != nil {
-				c.SetFocused(&v.child.page.speech, true)
+				c.SetFocused(&v.child.showPanel.models.button, true)
 			} else if v.pending == nil {
 				c.SetFocused(&v.models, true)
 			}
@@ -187,6 +203,10 @@ func (v *importer) buildOpening(c *guigui.Context, a *guigui.ChildAdder, open bo
 	title, detail, colour := "Drop recordings or a project here", v.message, subtle
 	if v.pending == nil {
 		a.AddWidget(&v.models)
+		a.AddWidget(&v.showProfiles)
+		c.SetPassthrough(&v.showProfiles, open)
+		v.showProfiles.SetText("Show profiles…")
+		v.showProfiles.OnDown(func(*guigui.Context) { v.profiles.open(nil) })
 		c.SetPassthrough(&v.models, open)
 		v.models.SetText("Models…")
 		v.models.OnDown(func(*guigui.Context) { v.showModels() })
@@ -218,6 +238,12 @@ func (v *importer) buildOpening(c *guigui.Context, a *guigui.ChildAdder, open bo
 }
 
 func (v *importer) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.ChildLayouter) {
+	if v.profiles.popup.IsOpen() {
+		size := v.profiles.Measure(c, guigui.Constraints{})
+		size.X, size.Y = min(size.X, b.Bounds().Dx()-32), min(size.Y, b.Bounds().Dy()-32)
+		at := b.Bounds().Min.Add(b.Bounds().Size().Sub(size).Div(2))
+		l.LayoutWidget(&v.profiles.popup, image.Rectangle{Min: at, Max: at.Add(size)})
+	}
 	if v.catalogue.popup.IsOpen() {
 		size := v.catalogue.Measure(c, guigui.Constraints{})
 		at := b.Bounds().Min.Add(b.Bounds().Size().Sub(size).Div(2))
@@ -235,14 +261,13 @@ func (v *importer) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.C
 	l.LayoutWidget(&v.detail, image.Rect(-half, u, half, u+height).Add(mid))
 	y := min(2*u+height, b.Bounds().Dy()/2-2*u)
 	if v.pending == nil {
-		x := -2 * u
+		x := -5 * u
 		if len(v.paths) > 1 {
-			x = -9 * u / 2
+			x = -15 * u / 2
+			l.LayoutWidget(&v.retry, image.Rect(7*u/2, y, 15*u/2, y+5*u/4).Add(mid))
 		}
 		l.LayoutWidget(&v.models, image.Rect(x, y, x+4*u, y+5*u/4).Add(mid))
-	}
-	if len(v.paths) > 1 {
-		l.LayoutWidget(&v.retry, image.Rect(u/2, y, 9*u/2, y+5*u/4).Add(mid))
+		l.LayoutWidget(&v.showProfiles, image.Rect(x+9*u/2, y, x+10*u, y+5*u/4).Add(mid))
 	}
 }
 

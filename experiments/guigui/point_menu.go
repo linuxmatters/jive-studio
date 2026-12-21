@@ -150,7 +150,7 @@ func (m *pointMenu) HandlePointingInput(c *guigui.Context, b *guigui.WidgetBound
 		return guigui.AbortHandlingInputByWidget(m)
 	}
 	if !inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonRight) || !b.IsHitAtCursor() ||
-		ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft) || m.studio.project.blocked() {
+		ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft) {
 		return guigui.HandleInputResult{}
 	}
 	m.at = image.Pt(ebiten.CursorPosition())

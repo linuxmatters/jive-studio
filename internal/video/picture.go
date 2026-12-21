@@ -10,11 +10,13 @@ import (
 	"image/color"
 	"image/png"
 	"math"
+	"strconv"
 	"strings"
 
 	"github.com/golang/freetype/truetype"
 	"golang.org/x/image/draw"
 	"golang.org/x/image/font"
+	"golang.org/x/image/font/opentype"
 	"golang.org/x/image/math/f64"
 	"golang.org/x/image/math/fixed"
 )
@@ -35,28 +37,60 @@ const (
 
 // Episode selects the text and artwork for both pictures.
 type Episode struct {
-	Title        string
-	Number       int
-	LinuxMatters bool
+	Title                           string
+	Number                          int
+	LinuxMatters                    bool
+	Background, ThumbnailBackground []byte
+	Regular, Bold                   []byte
+	TextColour, BarColour           string
 }
 
-func (e Episode) canvas(background, typeface string, scaler draw.Scaler) (*image.RGBA, *truetype.Font, error) {
+type faceAt func(float64, font.Hinting) (font.Face, error)
+
+// Retain the original rasteriser for the supplied Poppins artwork. Only
+// parse producer-supplied fonts with the same reader used on import.
+func typefaceFor(typeface string, custom []byte) (faceAt, error) {
+	if len(custom) != 0 {
+		tf, err := opentype.Parse(custom)
+		if err != nil {
+			return nil, err
+		}
+		return func(size float64, hint font.Hinting) (font.Face, error) {
+			return opentype.NewFace(tf, &opentype.FaceOptions{Size: size, DPI: 72, Hinting: hint})
+		}, nil
+	}
 	data, err := assets.ReadFile("assets/Poppins-" + typeface + ".ttf")
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
-	face, err := truetype.Parse(data)
+	tf, err := truetype.Parse(data)
+	if err != nil {
+		return nil, err
+	}
+	return func(size float64, hint font.Hinting) (font.Face, error) {
+		return truetype.NewFace(tf, &truetype.Options{Size: size, Hinting: hint}), nil
+	}, nil
+}
+
+func (e Episode) canvas(background, typeface string, scaler draw.Scaler) (*image.RGBA, faceAt, error) {
+	raw, custom := e.Background, e.Regular
+	if background == "thumb" {
+		raw, custom = e.ThumbnailBackground, e.Bold
+	}
+	face, err := typefaceFor(typeface, custom)
 	if err != nil {
 		return nil, nil, err
 	}
 	img := image.NewRGBA(image.Rect(0, 0, width, height))
-	if !e.LinuxMatters {
+	if e.LinuxMatters {
+		raw, err = assets.ReadFile("assets/" + background + ".png")
+		if err != nil {
+			return nil, nil, err
+		}
+	}
+	if len(raw) == 0 {
 		draw.Draw(img, img.Bounds(), image.Black, image.Point{}, draw.Src)
 		return img, face, nil
-	}
-	raw, err := assets.ReadFile("assets/" + background + ".png")
-	if err != nil {
-		return nil, nil, err
 	}
 	bg, err := png.Decode(bytes.NewReader(raw))
 	if err != nil {
@@ -66,11 +100,19 @@ func (e Episode) canvas(background, typeface string, scaler draw.Scaler) (*image
 	return img, face, nil
 }
 
+func profileColour(value string) color.RGBA {
+	rgb, err := strconv.ParseUint(strings.TrimPrefix(value, "#"), 16, 24)
+	if err != nil {
+		return color.RGBA{255, 255, 255, 255}
+	}
+	return color.RGBA{byte(rgb >> 16), byte(rgb >> 8 & 255), byte(rgb & 255), 255}
+}
+
 func (e Episode) ink() *image.Uniform {
 	if e.LinuxMatters {
 		return image.NewUniform(color.RGBA{248, 179, 29, 255})
 	}
-	return image.White
+	return image.NewUniform(profileColour(e.TextColour))
 }
 
 func measure(face font.Face, text string) (int, fixed.Rectangle26_6) {
@@ -91,7 +133,10 @@ func (e Episode) Thumbnail() (*image.RGBA, error) {
 	mid := max(1, len(words)/2)
 	line1, line2 := strings.Join(words[:mid], " "), strings.Join(words[mid:], " ")
 	for size := 150; size > 0; size -= 2 {
-		face := truetype.NewFace(tf, &truetype.Options{Size: float64(size)})
+		face, err := tf(float64(size), font.HintingNone)
+		if err != nil {
+			return nil, err
+		}
 		w1, b1 := measure(face, line1)
 		w2, b2 := measure(face, line2)
 		h1, h2 := (b1.Max.Y - b1.Min.Y).Ceil(), (b2.Max.Y - b2.Min.Y).Ceil()
@@ -139,7 +184,10 @@ func (e Episode) backdrop() (*image.RGBA, error) {
 		draw.Draw(img, image.Rect(barGap/2, y, width-barGap/2, y+lineHeight), ink, image.Point{}, draw.Src)
 	}
 	for size := 48; size > 0; size-- {
-		face := truetype.NewFace(tf, &truetype.Options{Size: float64(size), Hinting: font.HintingFull})
+		face, err := tf(float64(size), font.HintingFull)
+		if err != nil {
+			return nil, err
+		}
 		d := font.Drawer{Dst: img, Src: ink, Face: face}
 		if e.Number > 0 && size == 48 {
 			number := fmt.Sprintf("%02d", e.Number)
@@ -171,12 +219,14 @@ func (e Episode) picture(bars []heights) (*picture, error) {
 		return nil, err
 	}
 	p := &picture{background: bg, frame: image.NewRGBA(bg.Bounds()), bars: bars}
+	barsColour := profileColour(e.BarColour)
+	if e.LinuxMatters {
+		barsColour = color.RGBA{164, 0, 0, 255}
+	}
 	for i := range p.gradient {
 		level := uint8((1 - float64(i)/maxHeight*0.5) * 255)
-		r, g, b := level, level, level
-		if e.LinuxMatters {
-			r, g, b = uint8(164*(float64(level)/255)), 0, 0
-		}
+		scale := func(v byte) byte { return byte(float64(v) * (float64(level) / 255)) }
+		r, g, b := scale(barsColour.R), scale(barsColour.G), scale(barsColour.B)
 		for j := range barWidth {
 			copy(p.gradient[i][j*4:], []byte{r, g, b, 255})
 		}

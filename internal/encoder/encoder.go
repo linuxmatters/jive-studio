@@ -2,6 +2,7 @@ package encoder
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	_ "embed"
 	"fmt"
@@ -20,6 +21,8 @@ var cover []byte
 type Metadata struct {
 	LinuxMatters              bool
 	Show, Number, Title, Date string
+	Artist, Album, Comment    string
+	Artwork                   []byte
 }
 
 type Tag struct {
@@ -30,7 +33,7 @@ func (m Metadata) Cover() []byte {
 	if m.LinuxMatters {
 		return cover
 	}
-	return nil
+	return m.Artwork
 }
 
 func (m Metadata) Tags() []Tag {
@@ -43,19 +46,18 @@ func (m Metadata) Tags() []Tag {
 	if m.Title != "" && m.Number != "" {
 		m.Title = m.Number + ": " + m.Title
 	}
-	var comment string
 	if m.LinuxMatters {
 		m.Show = "Linux Matters"
-		comment = "https://linuxmatters.sh"
+		m.Comment = "https://linuxmatters.sh"
 		if date, err := time.Parse(time.DateOnly, m.Date); err == nil {
 			m.Date = date.Format("2006-01")
 		}
 	}
 	add("title", m.Title)
-	add("artist", m.Show)
-	add("album", m.Show)
+	add("artist", cmp.Or(m.Artist, m.Show))
+	add("album", cmp.Or(m.Album, m.Show))
 	add("date", m.Date)
-	add("comment", comment)
+	add("comment", m.Comment)
 	add("track", m.Number)
 	return tags
 }

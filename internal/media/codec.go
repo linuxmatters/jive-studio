@@ -17,7 +17,7 @@ import (
 
 // Decode reads a local recording at its original rate, averaging stereo channels.
 func Decode(ctx context.Context, path string) ([]float32, int, error) {
-	audio, rate, err := decode(ctx, path, true)
+	audio, rate, err := decode(ctx, path, true, math.MaxInt)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -26,10 +26,16 @@ func Decode(ctx context.Context, path string) ([]float32, int, error) {
 
 // DecodeChannels returns one sample slice per channel at the recording's original rate.
 func DecodeChannels(ctx context.Context, path string) ([][]float32, int, error) {
-	return decode(ctx, path, false)
+	return decode(ctx, path, false, math.MaxInt)
 }
 
-func decode(ctx context.Context, path string, mono bool) ([][]float32, int, error) {
+// DecodeProfileMusic limits each imported clip to 16,777,216 native frames
+// (128 MiB of stereo samples). Even a small FLAC can expand past that.
+func DecodeProfileMusic(ctx context.Context, path string) ([][]float32, int, error) {
+	return decode(ctx, path, false, 1<<24)
+}
+
+func decode(ctx context.Context, path string, mono bool, maxFrames int) ([][]float32, int, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, 0, err
 	}
@@ -103,9 +109,12 @@ func decode(ctx context.Context, path string, mono bool) ([][]float32, int, erro
 	}
 	audio := make([][]float32, output)
 	for i := range audio {
-		audio[i] = make([]float32, 0, max(0, min(expected, info.Size()*8/int64(output))))
+		audio[i] = make([]float32, 0, max(0, min(expected, info.Size()*8/int64(output), int64(maxFrames))))
 	}
 	consume := func(frame *ff.AVFrame) error {
+		if frame.NbSamples() > maxFrames-len(audio[0]) {
+			return fmt.Errorf("profile music exceeds %d frames at %d Hz", maxFrames, rate)
+		}
 		if frame.SampleRate() != rate || frame.ChLayout().NbChannels() != channels {
 			return fmt.Errorf("%s: audio format changed within the recording", path)
 		}

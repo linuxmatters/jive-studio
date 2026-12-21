@@ -27,7 +27,7 @@ the result without losing their place?
   stable toolbar. Keep [horizontal waveforms](decisions/003-use-horizontal-waveforms.md)
   visible below the transcript. Remove Vertical and the layout switch.
   Selecting words must not shift the document to fit controls.
-  Keep Mute and Cut visible. The [proposed navigation](DESIGN.md#proposed-workspace-navigation)
+  Keep Mute and Cut visible. The [workspace navigation](DESIGN.md#proposed-workspace-navigation)
   replaces the project menu with **Show**, **Edit**, **Order** and
   **Export** on the left. Group playback and marker navigation near
   the centre. Keep the project name and a visible Save action.
@@ -252,6 +252,9 @@ and animated video preview before export. Keep publishing separate.
 Give all three presenters the same Linux Matters artwork, music, voice
 entry points, naming, metadata and publication templates with Studio.
 Unlock the profile with a PIN once per local user on each computer.
+The temporary PIN for the desktop trial is `000000`. It is a local opt-in,
+not a way to protect the embedded assets. Selecting a profile must be
+explicit, and neither activation nor local model settings travel with an episode.
 Keep the embedded templates fixed. Anyone can create, edit, export
 and import their own show profiles. Projects without a profile remain
 unbranded.
@@ -292,7 +295,8 @@ Record producer acceptance separately from engineering checks.
    repeated name, review an overlap and restore an edit. Mark segments
    before assigning clips. Check a transition with and without an advert.
 3. Save and reopen on a second machine with the project, recordings and
-   assigned clips. Without network access or a recognition model, finish
+   assigned clips. Unlock Linux Matters locally or import the required user
+   profile revisions. Without network access or a recognition model, finish
    the episode with the same edits, cues, chapter names and branding.
 4. In **Show**, check the episode details. In **Export**, check the
    artwork, tags, animated preview, output names and destination.
@@ -312,8 +316,11 @@ format supports them. Make embedding reviewed MP4 captions an explicit
 choice each time the panel opens. Offer WebVTT for upload, feed chapter
 JSON and a copy action for video description timestamps.
 
-Martin's [export review of e5fe701](research/delivery.md#export-review-of-e5fe701)
-changes the next step. Use compact rows for format, filename and status.
+The [desktop checks](research/delivery.md#desktop-review-results) record
+the Linux results. Martin has not accepted the revised interactions.
+
+Follow Martin's [export review of e5fe701](research/delivery.md#export-review-of-e5fe701).
+Use compact rows for format, filename and status.
 Give **Cover art**, **Video thumbnail**, **Preview** and **Exported files**
 recognisable icons. Enable Exported files only when there are files to
 inspect. Show sizes and modification dates and times, even after restart.

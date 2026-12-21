@@ -89,6 +89,16 @@ The desktop no longer builds the [trial helper](../../experiments/transcription/
 at import. The [cache](../../internal/review/cache.go) identifies recordings,
 not the currently selected model.
 
+**Desktop review after `e5fe701`, Linux x86-64:** the installed package
+prepared the two synthetic recordings in an empty session cache using
+local weights, with network access blocked and no developer tools on the
+search path. CrispASR 0.8.61 reported Vulkan compute on the Radeon
+8060S with Cohere 2B and Nano. With Vulkan disabled, Nano used the
+CPU. All three runs returned 77 and 90 timed words. The editor showed
+both microphones awaiting sync and saved the project. Models showed
+the active recogniser in Show. This checks the import path, not
+recognition accuracy or Apple silicon.
+
 - **Linux x86-64:** the installed desktop ran in clean profiles without
   Go, a checkout or user tools on the search path. Each model prepared
   a synthetic 48 kHz and 44.1 kHz pair on the Ryzen CPU. Both returned

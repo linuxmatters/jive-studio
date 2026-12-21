@@ -14,6 +14,7 @@ import (
 	bw "github.com/guigui-gui/guigui/basicwidget"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/audio"
+	"github.com/linuxmatters/jive-studio/internal/profile"
 	"github.com/linuxmatters/jive-studio/internal/render"
 	"github.com/linuxmatters/jive-studio/internal/review"
 	"github.com/linuxmatters/jive-studio/internal/video"
@@ -23,19 +24,18 @@ const (
 	coverTab = iota
 	thumbnailTab
 	videoTab
-	resultsTab
 )
 
 type exportPreview struct {
-	tab                           int
-	tabs                          [4]tool
-	hasResults                    bool
-	scroll                        bw.Panel
-	text                          bw.Text
-	image                         bw.Image
-	cover, thumbnail, frame       *ebiten.Image
-	thumbnailTitle, thumbnailShow string
-	delay                         int
+	tab                                            int
+	tabs                                           [3]tool
+	video                                          bool
+	scroll                                         bw.Panel
+	text                                           bw.Text
+	image                                          bw.Image
+	cover, thumbnail, frame                        *ebiten.Image
+	thumbnailTitle, thumbnailShow, thumbnailNumber string
+	profile                                        profile.Ref
 
 	loading   <-chan previewResult
 	cancel    context.CancelFunc
@@ -80,9 +80,6 @@ func (v *exportPreview) play(s review.Session) {
 // The audio clock, not the number of UI ticks, determines the frame.
 // Update the existing image rather than rebuilding the tree at video rate.
 func (v *exportPreview) tick() {
-	if v.delay > 0 {
-		v.delay--
-	}
 	select {
 	case r := <-v.loading:
 		v.cancel()
@@ -115,26 +112,31 @@ func (v *exportPreview) tick() {
 	}
 }
 
-func (v *exportPreview) configure(c *guigui.Context, a *guigui.ChildAdder, s review.Session, canPlay bool, results string) {
-	v.hasResults = results != ""
+func (v *exportPreview) configure(c *guigui.Context, a *guigui.ChildAdder, s review.Session, canPlay, video bool, profileErr error) {
+	pub := *s.Publication
+	if pub.Profile != v.profile {
+		v.profile, v.cover, v.thumbnail = pub.Profile, nil, nil
+	}
+	v.video = video
+	if !video && v.tab == thumbnailTab {
+		v.tab = coverTab
+	}
 	playing := v.loading != nil || v.player != nil
-	for i, name := range []string{"Cover & tags", "Thumbnail", "Play video", "Results"} {
-		if i == resultsTab && !v.hasResults {
+	for i, name := range []string{"Cover art", "Video thumbnail", "Preview"} {
+		if i != coverTab && !video {
 			continue
 		}
 		t := &v.tabs[i]
-		glyph := ""
+		glyph := [...]string{"cover", "thumbnail", "play"}[i]
 		if i == videoTab {
 			switch {
 			case v.loading != nil:
-				name = "Cancel"
+				name, glyph = "Cancel", "cancel"
 			case v.player != nil:
-				name = "Stop video"
-			case !v.hasResults:
-				glyph = "play"
+				name, glyph = "Stop", "stop"
 			}
 		}
-		t.add(c, a, glyph, name, name, i != videoTab || canPlay, func() {
+		t.add(c, a, glyph, name, name, profileErr == nil && (i != videoTab || canPlay), func() {
 			v.stop()
 			v.scroll.ForceSetScrollOffset(0, 0)
 			if i == videoTab {
@@ -149,10 +151,12 @@ func (v *exportPreview) configure(c *guigui.Context, a *guigui.ChildAdder, s rev
 		t.button.SetPressed(v.tab == i)
 	}
 
-	pub := *s.Publication
 	var content string
-	switch v.tab {
-	case coverTab:
+	switch {
+	case profileErr != nil:
+		v.image.SetImage(nil)
+		v.issue = profileErr.Error()
+	case v.tab == coverTab:
 		metadata := render.Metadata(pub)
 		if pic := metadata.Cover(); len(pic) != 0 {
 			if v.cover == nil {
@@ -177,8 +181,8 @@ func (v *exportPreview) configure(c *guigui.Context, a *guigui.ChildAdder, s rev
 			tags.WriteString("\nNo cover for this show.")
 		}
 		content = tags.String()
-	case thumbnailTab:
-		if v.thumbnail == nil || v.delay == 0 && (v.thumbnailShow != pub.Show || v.thumbnailTitle != pub.Title) {
+	case v.tab == thumbnailTab:
+		if v.thumbnail == nil || v.thumbnailShow != pub.Show || v.thumbnailTitle != pub.Title || v.thumbnailNumber != pub.Number {
 			img, err := render.Thumbnail(pub)
 			if err != nil {
 				v.issue = err.Error()
@@ -188,29 +192,31 @@ func (v *exportPreview) configure(c *guigui.Context, a *guigui.ChildAdder, s rev
 				}
 				v.thumbnail.WritePixels(img.Pix)
 				guigui.RequestRedraw(&v.image)
-				v.thumbnailTitle, v.thumbnailShow = pub.Title, pub.Show
+				v.thumbnailTitle, v.thumbnailShow, v.thumbnailNumber = pub.Title, pub.Show, pub.Number
 			}
 		}
 		v.image.SetImage(v.thumbnail)
-	case videoTab:
+	case v.tab == videoTab:
 		v.image.SetImage(v.frame)
 		if v.loading != nil {
 			content = "Preparing the video preview…"
 		}
-	case resultsTab:
-		content = results
 	}
 	if v.issue != "" {
 		content = v.issue
 	}
-	if v.image.HasImage() && v.issue == "" && v.loading == nil && v.tab != resultsTab {
+	if v.image.HasImage() && v.issue == "" && v.loading == nil {
 		a.AddWidget(&v.image)
 	}
 	if content != "" {
 		a.AddWidget(&v.scroll)
 		v.scroll.SetContent(&v.text)
 		v.scroll.SetContentConstraints(bw.PanelContentConstraintsFixedWidth)
-		label(&v.text, content, ink, 1, false)
+		clr := ink
+		if v.issue != "" {
+			clr = amber
+		}
+		label(&v.text, content, clr, 1, false)
 		v.text.SetMultiline(true)
 		v.text.SetWrapMode(bw.WrapModeNormal)
 		v.text.SetSelectable(true)
@@ -222,14 +228,13 @@ func (v *exportPreview) layout(c *guigui.Context, l *guigui.ChildLayouter, r ima
 	u := bw.UnitSize(c)
 	size := bw.LineHeight(c) + 2*bw.RoundedCornerRadius(c)
 	gap := u / 5
-	width := r.Dx()
-	if v.hasResults {
-		width -= 3 * u
-		v.tabs[resultsTab].place(l, image.Rect(r.Min.X+width+gap, r.Min.Y, r.Max.X, r.Min.Y+size))
-	}
-	for i := range 3 {
-		left, right := (width+gap)*i/3, (width+gap)*(i+1)/3-gap
-		v.tabs[i].place(l, image.Rect(r.Min.X+left, r.Min.Y, r.Min.X+right, r.Min.Y+size))
+	x := r.Min.X
+	for i, width := range []int{17 * u / 4, 6 * u, 15 * u / 4} {
+		v.tabs[i].place(l, image.Rect(x, r.Min.Y, x+width, r.Min.Y+size))
+		x += width + gap
+		if !v.video {
+			break
+		}
 	}
 	r.Min.Y += size + u/2
 	switch {
@@ -238,9 +243,10 @@ func (v *exportPreview) layout(c *guigui.Context, l *guigui.ChildLayouter, r ima
 		l.LayoutWidget(&v.image, image.Rect(r.Min.X, r.Min.Y, r.Min.X+w, r.Min.Y+w))
 		r.Min.X += w + u/2
 		l.LayoutWidget(&v.scroll, r)
-	case v.issue != "" || v.loading != nil || v.tab == resultsTab || v.tab == coverTab:
+	case v.issue != "" || v.loading != nil || v.tab == coverTab:
 		l.LayoutWidget(&v.scroll, r)
 	default:
+		r.Max.Y = min(r.Max.Y, r.Min.Y+r.Dx()*9/16)
 		l.LayoutWidget(&v.image, r)
 	}
 }

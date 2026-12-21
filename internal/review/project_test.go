@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/linuxmatters/jive-studio/internal/media"
+	"github.com/linuxmatters/jive-studio/internal/profile"
 )
 
 func preparedSession(t *testing.T) (*Session, string) {
@@ -35,12 +36,16 @@ func TestMoveProjectWithoutCache(t *testing.T) {
 	s.StartFrame, s.EndFrame = new(1502), new(20803)
 	s.Cuts = []Cut{{StartFrame: 310, EndFrame: 901}, {StartFrame: 620, EndFrame: 1751, MuteTrack: 2}}
 	s.Corrections = []Correction{{Track: 1, Word: 2, Text: "café"}}
+	s.Publication = &Publication{Profile: profile.LinuxMatters, Number: "98", Outputs: []string{".mp3"}}
 	if err := s.Save(); err != nil {
 		t.Fatal(err)
 	}
 	cached, err := OpenSession(ctx, root, []string{s.Tracks[0].File, s.Tracks[1].File}, nil)
 	if err != nil || !slices.Equal(cached.Corrections, s.Corrections) || !reflect.DeepEqual(cached.Episode, s.Episode) {
 		t.Fatalf("cached correction lost or applied to the original analysis: %v", err)
+	}
+	if !reflect.DeepEqual(cached.Publication, s.Publication) {
+		t.Fatal("preparation cache lost the chosen profile")
 	}
 	s = cached
 	if err := s.SaveProject(ctx, filepath.Join(root, "edit.jive")); err != nil {
@@ -55,6 +60,10 @@ func TestMoveProjectWithoutCache(t *testing.T) {
 	}
 	t.Setenv("PATH", "")
 	path := filepath.Join(moved, "edit.jive")
+	var saved projectFile
+	if _, err := saved.load(path); err != nil || saved.Version < 5 {
+		t.Fatalf("prepared project allows an older writer to drop the profile: %d, %v", saved.Version, err)
+	}
 	got, err := OpenProject(ctx, path)
 	if err != nil {
 		t.Fatal(err)
@@ -65,6 +74,9 @@ func TestMoveProjectWithoutCache(t *testing.T) {
 		!reflect.DeepEqual(got.CueFrames, s.CueFrames) || !reflect.DeepEqual(got.StartFrame, s.StartFrame) ||
 		!reflect.DeepEqual(got.EndFrame, s.EndFrame) || !slices.Equal(got.Cuts, s.Cuts) {
 		t.Fatal("moving the project changed the recordings, analysis or edit")
+	}
+	if !reflect.DeepEqual(got.Publication, s.Publication) {
+		t.Fatal("offline handover lost the chosen profile")
 	}
 	got.Cuts = got.Cuts[1:]
 	if err := got.Save(); err != nil {

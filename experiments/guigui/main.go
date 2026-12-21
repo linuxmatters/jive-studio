@@ -68,6 +68,7 @@ type editorMode int
 
 const (
 	editing editorMode = iota
+	editingShow
 	arrangingMusic
 	exportingMix
 )
@@ -77,13 +78,18 @@ type studio struct {
 	editor
 	title, elapsed, episode, hint bw.Text
 	messageTip, elapsedTip        bw.TooltipArea
-	project                       projectMenu
+	workspaces                    bw.SegmentedControl[editorMode]
+	projectTip                    bw.TooltipArea
+	save                          tool
 	points                        pointMenu
 	mode                          editorMode
+	workspaceInput                [exportingMix + 1]*bw.TextInput
+	resumeInput                   bool
 	lastSize                      image.Point
 	compact                       bool
 	legend                        guigui.WidgetSlice[*bw.Text]
-	done                          tool
+	showModels                    func()
+	showPanel                     showPanel
 	musicPanel                    musicPanel
 	exportPanel                   exportPanel
 	out                           int
@@ -167,35 +173,33 @@ func run(paths []string, path string, prepare bool) (err error) {
 }
 
 func (r *studio) Build(c *guigui.Context, a *guigui.ChildAdder) error {
-	if r.mode == exportingMix {
-		a.AddWidget(&r.exportPanel)
-		return nil
-	}
 	mod, jumpKey := "Ctrl+", "Alt+"
 	if runtime.GOOS == "darwin" {
 		mod, jumpKey = "Command+", "Command+Option+"
 	}
 
-	if r.session == nil || r.mode != editing {
+	if r.session == nil {
 		a.AddWidget(&r.title)
-		title := "Jive Studio"
-		if r.mode == arrangingMusic {
-			title = "Running order"
+		label(&r.title, "Jive Studio", ink, 1.12, true)
+	} else {
+		r.buildToolbar(c, a, mod)
+		if r.mode == exportingMix {
+			a.AddWidget(&r.exportPanel)
+			return nil
 		}
-		label(&r.title, title, ink, 1.12, true)
-	}
-	if r.session != nil {
-		if r.mode != editing {
-			r.done.add(c, a, "", "Done", "Return to the transcript  Esc", true, r.closePanel)
-		}
-		r.undo.add(c, a, "undo", "", "Undo  "+mod+"Z", r.canRestore(r.editUndo), func() { r.history(false) })
-		r.redo.add(c, a, "redo", "", "Redo  "+mod+"Shift+Z", r.canRestore(r.editRedo), func() { r.history(true) })
 	}
 	a.AddWidget(&r.hint)
 	r.hint.SetHorizontalAlign(bw.HorizontalAlignEnd)
-	if r.mode == arrangingMusic {
-		r.musicPanel.configure(r)
-		a.AddWidget(&r.musicPanel)
+	if r.mode != editing {
+		if r.mode == editingShow {
+			r.showPanel.root = r
+			a.AddWidget(&r.showPanel)
+		} else {
+			a.AddWidget(&r.title)
+			label(&r.title, "Running order", ink, 1.12, true)
+			r.musicPanel.configure(r)
+			a.AddWidget(&r.musicPanel)
+		}
 		label(&r.hint, r.notice, amber, 1, false)
 		if r.notice != "" {
 			a.AddWidget(&r.messageTip)
@@ -249,7 +253,6 @@ func (r *studio) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		r.sessionTools(a)
 		r.manualTools(c, a, mod, s, canCut, canMute)
 		r.reviewTools(c, a, jumpKey)
-		r.project.build(c, a, r)
 		r.points.build(c, a, r)
 		return nil
 	}
@@ -321,23 +324,15 @@ func (r *studio) manualTools(c *guigui.Context, a *guigui.ChildAdder, mod string
 }
 
 func (r *studio) history(redo bool) {
+	history := r.editUndo
+	if redo {
+		history = r.editRedo
+	}
+	if len(history) != 0 && r.replacingClip(history[len(history)-1].music) {
+		return
+	}
 	r.stopMusicPreview()
 	r.editor.history(redo)
-}
-
-func (r *studio) showMusic() {
-	r.player.Pause()
-	r.musicPanel.clip = nil // Recheck the file when the panel reopens.
-	r.mixEnd, r.previewEnd, r.previewing = 0, 0, nil
-	r.mode = arrangingMusic
-	r.notice = ""
-}
-
-func (r *studio) closePanel() {
-	r.stopMusicPreview()
-	r.musicPanel.dragging = false
-	r.mode = editing
-	r.resetText = true
 }
 
 func (r *studio) reviewTools(c *guigui.Context, a *guigui.ChildAdder, key string) {
@@ -399,7 +394,7 @@ func (r *studio) bottom(u, h int) int {
 		return h - 9*u/4
 	}
 	y := h - 3*u/2
-	if r.mode == arrangingMusic {
+	if r.mode != editing {
 		return y
 	}
 	y -= max(4*u, min(h/3, r.legend.Len()*u))
@@ -407,10 +402,6 @@ func (r *studio) bottom(u, h int) int {
 }
 
 func (r *studio) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.ChildLayouter) {
-	if r.mode == exportingMix {
-		l.LayoutWidget(&r.exportPanel, b.Bounds())
-		return
-	}
 	u := bw.UnitSize(c)
 	w, h := b.Bounds().Dx(), b.Bounds().Dy()
 	top, bottom := 9*u/4, r.bottom(u, h)
@@ -419,17 +410,8 @@ func (r *studio) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.Chi
 	}
 	size := bw.LineHeight(c) + 2*bw.RoundedCornerRadius(c)
 	y := (top - size) / 2
-	if r.session == nil || r.mode != editing {
+	if r.session == nil {
 		l.LayoutWidget(&r.title, rect(2*u, 0, 6*u, top))
-	} else {
-		width := 4 * u
-		if r.compact {
-			width = 7 * u / 2
-		}
-		l.LayoutWidget(&r.project, rect(7*u/4, y, width, size))
-	}
-	if r.mode != editing {
-		r.done.place(l, rect(w-4*u, y, 13*u/4, size))
 	}
 	placeStep := func(i, x int) {
 		box := rect(x, y, size, size)
@@ -439,21 +421,17 @@ func (r *studio) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.Chi
 	transport := 37 * u / 4
 	switch {
 	case r.session != nil:
-		history := 13 * u / 2
-		if r.compact {
-			history = 11 * u / 2
+		r.layoutToolbar(c, l, rect(0, y, w, size))
+		if r.mode == exportingMix {
+			l.LayoutWidget(&r.exportPanel, rect(0, top, w, h-top))
+			return
 		}
 		if r.mode != editing {
-			history = 8 * u
-		}
-		r.undo.place(l, rect(history, y, size, size))
-		r.redo.place(l, rect(history+3*u/2, y, size, size))
-		transport = history + 15*u/4
-		if r.compact {
-			transport = history + 3*u
-		}
-		if r.mode == arrangingMusic {
-			l.LayoutWidget(&r.musicPanel, rect(0, top, w, bottom-top))
+			if r.mode == editingShow {
+				l.LayoutWidget(&r.showPanel, rect(0, top, w, bottom-top))
+			} else {
+				l.LayoutWidget(&r.musicPanel, rect(0, top, w, bottom-top))
+			}
 			message := rect(u, bottom, w-2*u, 3*u/2)
 			l.LayoutWidget(&r.hint, message)
 			if r.notice != "" {
@@ -462,17 +440,6 @@ func (r *studio) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.Chi
 			return
 		}
 		l.LayoutWidget(&r.points, b.Bounds())
-		margin, count := 3*u/4, 4*u
-		x, width := transport+27*u/4, 17*u/4
-		if r.compact {
-			margin, count = u/3, 9*u/4
-			x, width = transport+6*u, 7*u/2
-		}
-		r.mute.place(l, rect(x, y, width, size))
-		r.cut.place(l, rect(x+width+u/4, y, width+u/2, size))
-		placeStep(0, w-count-2*size-margin)
-		l.LayoutWidget(&r.markerCount, rect(w-count-size-margin, y, count, size))
-		placeStep(1, w-size-margin)
 	case r.readOnly:
 		transport = 6 * u
 		x := (w - 10*u) / 2
@@ -486,8 +453,10 @@ func (r *studio) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.Chi
 		r.mute.place(l, rect(31*u/2, y, 17*u/4, size))
 		r.cut.place(l, rect(20*u, y, 21*u/4, size))
 	}
-	for i, t := range []*tool{&r.beginning, &r.previous, &r.play, &r.next} {
-		t.place(l, rect(transport+i*3*u/2, y, size, size))
+	if r.session == nil {
+		for i, t := range []*tool{&r.beginning, &r.previous, &r.play, &r.next} {
+			t.place(l, rect(transport+i*3*u/2, y, size, size))
+		}
 	}
 	l.LayoutWidget(&r.panel, rect(0, top, w, bottom-top))
 	if r.session == nil {
@@ -529,10 +498,8 @@ func (r *studio) Draw(c *guigui.Context, b *guigui.WidgetBounds, dst *ebiten.Ima
 	block(0, top-1, rect.Dx(), 1, line)
 	block(0, bottom, rect.Dx(), rect.Dy()-bottom, chrome)
 	block(0, bottom, rect.Dx(), 1, line)
-	if r.session != nil && !r.compact && r.mode == editing {
-		for _, x := range []int{6 * u, 39 * u / 4, 33 * u / 2} {
-			block(x, top/3, 1, top/3, line)
-		}
+	if r.session != nil && r.compact {
+		return
 	}
 	for i, h := range []int{4, 8, 12, 7, 4} {
 		block(3*u/4+i*u/5, (top-h*u/12)/2, u/8, h*u/12, voices[i/2%len(voices)])
@@ -599,16 +566,30 @@ func (r *studio) centreRow(row int) {
 }
 
 func (r *studio) shortcuts(c *guigui.Context) {
-	escape := inpututil.IsKeyJustPressed(ebiten.KeyEscape)
-	save := commandKey() && !transportModifier() && inpututil.IsKeyJustPressed(ebiten.KeyS)
-	if r.mode == arrangingMusic && c.IsFocusedOrHasFocusedDescendant(&r.musicPanel.chapter) {
-		if !escape && !save {
+	if r.mode == editingShow && r.showPanel.picker.popup.IsOpen() {
+		if inpututil.IsKeyJustPressed(ebiten.KeyEscape) {
+			r.showPanel.picker.popup.SetOpen(false)
+		}
+		return
+	}
+	if r.session != nil && commandKey() && !transportModifier() {
+		switch {
+		case inpututil.IsKeyJustPressed(ebiten.KeyS):
+			r.saveProject()
+			return
+		case inpututil.IsKeyJustPressed(ebiten.KeyE):
+			r.switchWorkspace(exportingMix)
 			return
 		}
-		r.musicPanel.chapter.CommitWithCurrentInputValue()
 	}
-	if r.mode != editing && escape {
+	if r.mode != editing && inpututil.IsKeyJustPressed(ebiten.KeyEscape) {
+		if r.mode == exportingMix && r.exportPanel.back() {
+			return
+		}
 		r.closePanel()
+		return
+	}
+	if r.mode == editingShow || r.mode == exportingMix || r.mode == arrangingMusic && c.IsFocusedOrHasFocusedDescendant(&r.musicPanel.chapter) {
 		return
 	}
 	audioKey := r.mode == editing && !transportModifier() && !ebiten.IsKeyPressed(ebiten.KeyShift)
@@ -616,11 +597,6 @@ func (r *studio) shortcuts(c *guigui.Context) {
 	switch {
 	case commandKey():
 		switch {
-		case r.session != nil && save:
-			r.saveProject()
-		case r.session != nil && !transportModifier() && inpututil.IsKeyJustPressed(ebiten.KeyE):
-			r.stopMusicPreview()
-			r.showExport()
 		case inpututil.IsKeyJustPressed(ebiten.KeyZ):
 			r.history(ebiten.IsKeyPressed(ebiten.KeyShift))
 		case inpututil.IsKeyJustPressed(ebiten.KeyY):
@@ -651,7 +627,7 @@ func (r *studio) shortcuts(c *guigui.Context) {
 		second := r.secondAttempt.end > 0 || ebiten.IsKeyPressed(ebiten.KeyShift) && r.hasSecondAttempt()
 		r.preview(r.reviewIndex, second)
 	}
-	if r.mode != arrangingMusic && transportModifier() {
+	if r.mode == editing && transportModifier() {
 		switch {
 		case inpututil.IsKeyJustPressed(ebiten.KeyHome):
 			r.navigate(0)
@@ -670,15 +646,17 @@ func (r *studio) shortcuts(c *guigui.Context) {
 func (r *studio) Tick(c *guigui.Context, bounds *guigui.WidgetBounds) error {
 	if size := bounds.Bounds().Size(); r.lastSize != size {
 		r.lastSize = size
-		r.compact = size.X < 41*bw.UnitSize(c)
+		r.compact = size.X < 42*bw.UnitSize(c)
 		r.reveal = !r.page.folded(r.currentRow)
 	}
 	select {
 	case r.notice = <-r.exporting:
 		r.exporting = nil
+		r.exportPanel.rememberMP3()
 	default:
 		if r.exporting != nil {
 			r.exportPanel.advance()
+			r.exportPanel.rememberMP3()
 		}
 	}
 	if r.saveCountdown > 1 {
@@ -690,18 +668,27 @@ func (r *studio) Tick(c *guigui.Context, bounds *guigui.WidgetBounds) error {
 	}
 	// Models keeps the editor visible. Its raw keyboard and mouse reads
 	// in Tick must respect the same input boundary as Guigui's handlers.
-	if r.mode == exportingMix || c.Passthrough(r) {
+	if c.Passthrough(r) {
+		r.resumeInput = true
 		return nil
 	}
+	r.rememberInput(c)
 	// Do not cut the previous frame's selection while a drag is still in progress.
-	blocked := r.project.blocked() || r.points.blocked()
+	blocked := r.points.blocked()
 	if r.page.focusSpeech && !blocked && r.mode == editing {
 		// Text delegates focus to a child that does not exist until after Build.
 		c.SetFocused(&r.page.speech, true)
 		r.page.focusSpeech = false
 	}
 	if !blocked && !r.dragging && !r.waveDrag && !ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft) {
+		before := r.mode
 		r.shortcuts(c)
+		if r.mode != before {
+			return nil
+		}
+	}
+	if r.mode == editingShow || r.mode == exportingMix {
+		return nil
 	}
 	if r.mode == arrangingMusic {
 		if files := ebiten.DroppedFiles(); files != nil {

@@ -148,7 +148,21 @@ grouped markers with playback. After seeing it, Martin asked to put the
 four destinations on the **left** instead. This moves playback and
 marker navigation towards the centre without separating them again.
 The [revised layout](../DESIGN.md#proposed-workspace-navigation)
-has not been tested in the editor or accepted by Martin.
+is now in the desktop. Martin has not reviewed the interaction.
+
+**WW-1076, Linux x86-64:** we compared copies of the same prepared edit
+before and after at 1150 × 760, 940 × 560 and 1640 × 940. The four
+destinations stayed on the left. The compact toolbar shortened the
+marker counter to leave room for both edit actions. A 5.05 s overlap
+retained its selection, warning, scroll position, playhead and visible
+waveforms. We stepped between markers, muted one speaker, undid and
+redid the mute, then saved. Opening the workspaces alone changed
+neither the project nor its outputs.
+
+Models returned focus to the active field. During an MP4 export,
+we saved a different title in Show. The running job retained its
+original title. See the [export checks](delivery.md#desktop-review-results)
+for the file browser, publication text and timed measurements.
 
 Compare the same prepared project at 1150 × 760 and 940 × 560. Check a
 wide window too. Select overlapping voices, step to the next marker
@@ -212,15 +226,15 @@ can establish position, but not what played or when playback stopped.
 
 ### Running order and fold checks
 
-**Next interaction to check:** Martin wants every eligible passage
-collapsed on open, even if he expanded it before closing the project.
-At `e5fe701`, [new folds](../../experiments/guigui/folds.go) start
-expanded. The checks below covered manual folding, not this default.
-At 1150 × 760 and 940 × 560, compare the first view of the same saved
-project with a preamble, a shared cut and an excluded ending. Check
-that navigating to Sync reveals the count-in, switching workspaces
-keeps that choice and reopening closes all three again. Verify that
-restoring audio immediately reveals the retained words.
+**WW-1088, Linux x86-64:** at `e5fe701`, [new folds](../../experiments/guigui/folds.go)
+started expanded. At 1150 × 760 and 940 × 560 the revised editor
+collapsed the 1 min 53 s preamble, 7.50 s shared cut and 34 min 1 s
+excluded ending on open and reopen. Sync was inside the preamble.
+Explicit navigation to Sync revealed the count-in. Expanding all
+three passages, switching workspaces and returning produced the same
+transcript image as before switching. Restore revealed the retained
+words. Folding did not add an undo step or change project bytes or
+decoded FLAC samples. Martin has not reviewed the new default.
 
 On 21 December 2026, the Linux desktop checks used disposable copies of
 the prepared episode 98 project. The comparison used the editor at
