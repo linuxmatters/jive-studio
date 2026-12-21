@@ -17,9 +17,39 @@ records the alternatives we started with.
 
 The [desktop design review](research/guigui.md#desktop-design-review)
 updates the [reviewed prototype](research/guigui.md#reference-for-editor-changes).
-Keep Mute and Cut visible. The revised project menu contains
+Keep Mute and Cut visible. At `e5fe701` the project menu contains
 Save project, Running order, Export episode and Models. Inline markers
 keep their labels and previews beside the relevant actions.
+
+### Proposed workspace navigation
+
+Put **Show**, **Edit**, **Order** and **Export** together on the left
+instead of the project menu. Martin preferred this placement after
+seeing the [right-hand layout](research/guigui.md#workspace-selector-placement).
+Keep the active destination visible in every workspace. These are
+destinations, not required steps. A producer can switch straight from
+Export to Show to finish the notes with MP3 measurements and video IDs.
+
+In Edit, move playback towards the centre. Place previous marker, the
+count and next marker beside playback, followed by Mute and Cut. Try the
+project name and Save at the right end. At narrow widths, shorten
+the marker count and omit icons before removing labels from the four
+destinations. Reserve room for **Mute Martin** and **Cut all voices**
+so selecting an overlap does not move the controls under the pointer.
+Keep Undo and Redo accessible. Keep Ctrl+S and Ctrl+E (Command on macOS).
+On returning to Edit, check the selection, scroll position, playhead
+and keyboard focus.
+Switching views must not trigger transcription, export or a reset of the
+producer's draft. A running export continues in the background.
+
+Use Show for the current episode's details and notes. Keep changes to the
+reusable profile separate from episode edits. Offer Models on the opening
+screen and as a local setting in Show, not part of a shared profile.
+Edit opens the transcript. Order opens Running order. Export handles
+file creation and the files on disk. Do not require Done to switch
+workspaces. Keep modal input separate from workspace navigation.
+
+### Transcript and waveform interaction
 
 The [desktop entry point](../cmd/jive-studio/main.go) and synthetic demo
 share [Guigui code](../experiments/guigui/). Prefer existing widgets and
@@ -127,8 +157,9 @@ Producer review is incomplete. Keep the existing
 ### Fold excluded passages
 
 Offer a disclosure triangle for a run of two or more complete turns
-before Start, after End or cut across all microphones. Leave the passage
-expanded until the producer folds it. Replace it with one line such as
+before Start, after End or cut across all microphones. On every project
+open, show all eligible passages collapsed from the first visible frame.
+Replace each passage with one line such as
 "Preamble · 1m 55s" or "Cut · 2m 34s". Measure the excluded interval on
 the shared source clock. Do not add overlapping speakers' durations.
 Keep partial turns, individual word edits and single-microphone mutes
@@ -145,6 +176,11 @@ alone must not change audio, consume an undo step or mark a project dirty.
 The [transcript view](../experiments/guigui/folds.go) replaces each closed
 range with one space in the text widget. It maps selections and corrections
 back to the original text. The project stores no fold state.
+Apply the default once when opening a saved project or resuming a
+prepared session. Do not apply it again on redraw, edit, Undo, Redo or
+return to Edit. Keep newly made cuts available for immediate review.
+An explicit jump to hidden speech still reveals it. Initial positioning
+must not reopen the preamble.
 
 ### Mark the conversation
 
@@ -225,9 +261,12 @@ Keep writing earlier formats when they can express the whole edit.
 
 ### Check the complete edit
 
-On a disposable prepared project, fold a preamble containing sync and
-a multi-turn interruption. Expand, review and restore the cut. Check
-that the transcript stays in place and the other microphones stay aligned.
+Open a disposable prepared project with a preamble containing sync,
+a multi-turn cut and an excluded ending. Check that all three start
+collapsed. Expand them, switch workspaces and return, then reopen the
+project. Only reopening should collapse them again. Review and restore
+the cut. Check that the transcript stays in place and the other
+microphones stay aligned.
 Place three segments out of order without audio, then attach the show
 music. Add an advert between turns and test the shared boundary separately.
 Cut earlier speech, move a marker, undo, redo, save and reopen. Verify
@@ -355,23 +394,97 @@ Preview the selected layout and render the master from the original
 recordings. Compare the generated examples with the show's real music
 before relying on the suggested voice entry.
 
+### Proposed show profile
+
+At `e5fe701`, the [renderer](../internal/render/episode.go) uses the show
+name to select Linux Matters artwork and tags. A label is not a profile
+identity. Separate three kinds of state:
+
+- **Application:** ship a versioned Linux Matters profile with the
+  [assets and templates](research/delivery.md#linux-matters-show-profile).
+  Share the same defaults and fixed templates between the three presenters.
+  Let other producers create and edit their own profiles. A portable
+  profile should contain its reusable settings, templates and assets,
+  not episode data, local paths, model weights or unlock state.
+- **Computer:** offer Show profiles on the opening screen. Remember
+  activation across restarts and upgrades in the local user's settings,
+  not the project. Use a temporary six-digit PIN for testing only. A PIN can
+  prevent accidental use. It cannot restrict access to assets shipped
+  in the application. A presenter-only distribution would need a
+  separate trust boundary if confidentiality matters.
+- **Project:** offer the profile picker in Episode details. Store the
+  profile identifier and revision, editorial fields and actual choices.
+  Suggest a match from filenames, never from a typed show name alone.
+  Preserve earlier projects and existing assignments. Never replace
+  music or reapply defaults on opening. Protect new fields from older
+  writers in both the saved project and the preparation cache. Check
+  both `frameEdits.version` and `Session.writeProject`. The latter sets
+  version 4 for prepared tracks even if the edits need a newer version.
+
+Export a user profile as a versioned bundle with its own assets and
+voice cues. Validate names, references and content before import.
+Reject paths outside the bundle and do not overwrite a profile on a
+name clash. An imported profile cannot claim the built-in identity.
+
+Keep voice entry and clip selection in Running order. A default bumper
+can be reused or overridden, never alternated automatically. Resolve built-in
+music by stable role, revision and content hash, not a machine-specific
+path. Keep producer-supplied clips relative to the project. If the
+required profile is locked or unavailable, explain how to restore it
+without changing the saved project or silently exporting a different mix.
+
+Keep the publication date, time and zone separate from the recording
+date. Do not initialise them from the clock or a template example.
+Use one Markdown editor in Show. Populate the draft from episode fields
+and the template once. Refresh computed fields without replacing edited
+prose. Never silently overwrite a manual change to a generated value.
+Copy the complete website document including its front matter.
+**Save as** opens a file chooser with `<nn>.md` as the suggested name.
+Keep this separate from saving the project or exporting the transcript.
+Use named substitutions in the supplied video template. Keep the MP3
+measurements with the export they describe. Flag missing or stale values
+after a relevant edit. Adding video IDs or editing notes does not change
+the encoded audio. Preview each text before copying, without publishing.
+
 ### Export episode
 
-**Export episode** is the only export command. Ctrl+E (Command+E on
-macOS) opens the panel rather than immediately writing files.
+The **Export** workspace replaces the **Export episode** menu item.
+Ctrl+E (Command+E on macOS) opens it without writing files.
 
 For a new export, select mono and four outputs: FLAC, MP3, MP4 and
 Markdown. Do not downmix an existing project when it opens. Respect an
-explicit channel choice and saved format choices. Derive the PNG from
-MP4, never an independent checkbox. Preview the five actual filenames
-and report each result, including a pre-existing PNG. An
-incomplete pair must be obvious. Do not replace an existing file.
+explicit channel choice and saved format choices. At `e5fe701` Studio
+lists the automatic PNG separately and refuses existing destinations.
+The [export review](research/delivery.md#export-review-of-e5fe701)
+supersedes both choices.
 Keep WAV, M4A and Opus available. Offer only Markdown for the transcript.
 Explain obsolete selections when reopening an older project rather
 than starting a video because someone once selected a thumbnail.
 Keep the legacy automatic layout for older projects until the producer
 chooses Mono or Stereo. Remove obsolete standalone PNG, plain text and
 timestamp file choices from the panel, without adding replacement outputs.
+
+**Setup:** group Format, Filename and Status at a fixed row height.
+Keep the thumbnail with MP4, not in its own row. Give **Cover art**
+(including tags), **Video thumbnail**, **Preview** and **Exported files**
+distinct icons. When MP4 is off, stop playback, hide both video actions
+and the embedded caption option. Keep WebVTT available independently.
+
+**Files:** distinguish the last attempt from current files on disk.
+Refresh the destination on open, restart and after each file operation.
+Use a full-width list with file icons, names, sizes, modification dates
+and times. Keep warnings beside the affected output and show the final
+MP3 byte count and duration. Keep failures visible even when there is
+nothing to browse. A matching filename alone does not authorise deletion.
+
+**Replacement and deletion:** check all target paths before mixing,
+including the automatic thumbnail. List collisions once. Offer Replace,
+Skip existing or Cancel. Confirm deletion separately. Identify every
+affected file and recheck it before acting. Protect source recordings,
+assigned clips, projects and unrelated files. Never follow a link to
+replace or delete its target. Stage each replacement before committing
+it. Keep the previous file on failure and preserve the no-overwrite
+behaviour for new or changed targets.
 
 **Progress:** when export starts, give the space occupied by the setup
 controls to a live display. Keep the files and their states visible.
@@ -380,7 +493,16 @@ with native graphics. Place the stage and progress bar above four aligned
 gauges for time, speed, size and time remaining. Pair the frame count with
 the codecs and active encoder. Give the spectrum and current render room
 to move below them. Keep labels and digits steady as values change.
-Use Encoder's animation and audio details during audio work.
+Use the same gauges and one gradient bar for audio. Keep Encoder's
+format details, not its animated symbols or second progress indicator.
+Give the speed trace more space in both views.
+
+**Automatic encoder selection:** follow Visualiser's platform order.
+Test an H.264 encode with the packaged FFmpeg and the actual conversion
+and upload steps. Prefer a working hardware path over `libx264`.
+If initialisation fails, try the next candidate and report the encoder
+in use, including after fallback. Do not retry unrelated output errors
+as hardware failures.
 
 Report measurements from the running job, not the preview or the
 computer's device list. Distinguish frames drawn from frames encoded.
@@ -411,8 +533,8 @@ The [episode renderer](../internal/render/episode.go) uses one lossless
 master and one arrangement for the selected outputs. Compressed audio and
 video encode from a private WAV, not from another compressed output.
 Preserve stereo in the soundtrack, even if the spectrum uses mono.
-Suggest the Linux Matters preset only when the recording filenames agree
-on an episode number. A confirmed show, number, title, date and file
+At `e5fe701`, matching recording filenames suggest Linux Matters and
+the episode number. A confirmed show, number, title, date and file
 selection travel with the project. The destination is local to the
 exporting computer. Keep unrelated projects free of Linux Matters branding.
 

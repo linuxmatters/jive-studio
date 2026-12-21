@@ -139,6 +139,27 @@ continued after closing the panel.
   project unchanged. Escape returned focus to the transcript. We checked
   the expanded model details and action rows at both sizes.
 
+### Workspace selector placement
+
+At `e5fe701`, the project menu and playback controls sit on the left.
+The marker controls sit at the opposite end. The first layout study
+put **Show**, **Edit**, **Order** and **Export** on the right and
+grouped markers with playback. After seeing it, Martin asked to put the
+four destinations on the **left** instead. This moves playback and
+marker navigation towards the centre without separating them again.
+The [revised layout](../DESIGN.md#proposed-workspace-navigation)
+has not been tested in the editor or accepted by Martin.
+
+Compare the same prepared project at 1150 × 760 and 940 × 560. Check a
+wide window too. Select overlapping voices, step to the next marker
+and back, and check that the longer edit labels fit without moving
+the selector. At the narrow width, try a count such as `9/118`.
+Check keyboard focus after closing Models and after returning to Edit.
+Switch to Order, open Export without writing files, then return to
+Show while an export runs. Check that the draft and the running job
+survive. Compare the selection, scroll position, playhead and visible
+waveforms on return. Test the real toolbar, not only the layout study.
+
 ## Desktop design review
 
 On 20 December 2026, Martin approved a revised prepared editor design.
@@ -190,6 +211,16 @@ paused. Compare these behaviours before and after folding. A screenshot
 can establish position, but not what played or when playback stopped.
 
 ### Running order and fold checks
+
+**Next interaction to check:** Martin wants every eligible passage
+collapsed on open, even if he expanded it before closing the project.
+At `e5fe701`, [new folds](../../experiments/guigui/folds.go) start
+expanded. The checks below covered manual folding, not this default.
+At 1150 × 760 and 940 × 560, compare the first view of the same saved
+project with a preamble, a shared cut and an excluded ending. Check
+that navigating to Sync reveals the count-in, switching workspaces
+keeps that choice and reopening closes all three again. Verify that
+restoring audio immediately reveals the retained words.
 
 On 21 December 2026, the Linux desktop checks used disposable copies of
 the prepared episode 98 project. The comparison used the editor at

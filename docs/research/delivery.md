@@ -102,11 +102,10 @@ macOS parity.
 
 ## What the producer sees
 
-Keep **Models** on the opening screen and in the project menu. It
-controls future imports on this computer. Keep **Correct text** beside
-the words. Put chapter names in **Running order** and episode details
-in **Export episode**, which replaces **Export mix**. None
-needs a permanent transcript toolbar button.
+At `e5fe701`, **Models** opens from the opening screen and project menu.
+It controls future imports on this computer. Chapter names belong in
+**Running order**. The [proposed navigation](../DESIGN.md#proposed-workspace-navigation)
+moves episode details from Export to Show.
 
 Suggest Linux Matters when the presenter filenames agree on an episode
 number such as `LMP-98`. Show the resolved show, number, title, date and
@@ -121,7 +120,176 @@ animated preview from the same renderer and mix used for video.
 Use the terminal tools' colours where appropriate, but do not confuse
 their progress displays with the images they export.
 
+### Linux Matters show profile
+
+**Assessment, not implemented.** The [project metadata](../../internal/review/publication.go)
+already holds the show, episode number, title, date and outputs. The
+[encoder](../../internal/encoder/encoder.go) already titles the audio
+as `number: title`. Keep the bare title for the website and thumbnail.
+
+The supplied website template matches `../website/content/episode/Template.md`.
+The site and upload scripts establish the following contract:
+
+- The producer pastes the complete draft into `content/episode/N.md`.
+  A Save as dialogue should suggest the same filename. The producer
+  wants one editable Markdown document and no suggested release date.
+  Keep `draft: true`. The release scheduler ignores drafts. Give the
+  publication picker an explicit time zone and emit an offset in
+  `Date`. The recording date is a separate fact.
+- The feed uses `summary` for iTunes. Check the supplied template's
+  plain-text rule, including no single quotes, and show a 240-character
+  counter. Preserve Markdown in the notes, not in the summary. Flag
+  HTML and relative links. Do not rewrite the producer's prose.
+- Default to `apope`, `mjohnson` and `mwimpress`. Use website identifiers
+  for hosts, guests and sponsors, not microphone names. Leave guests
+  and sponsors empty unless selected. Preserve the cover and banner
+  paths, image list, clean rating and feedback footer.
+- Derive `https://audio.linuxmatters.net/LMPN.mp3` from the episode number.
+  Use the final MP3's integer byte count and whole seconds formatted as
+  `HH:MM:SS`, as in `../website/scripts/mp3-upload.sh`. Do not fill in
+  zeroes or use another format's measurements when the MP3 is missing.
+- The video template shares the title, summary and episode number.
+  Insert named [programme timestamps](../../internal/render/text.go)
+  after the show notes link, before the feeds. Keep warnings outside
+  the copied text. Leave the section out if there are no names.
+  Keep both service IDs optional until upload. The website embeds
+  the YouTube ID and the PeerTube short ID, not full links.
+
+The four WAV masters under `../assets/Audio/` are 16-bit stereo at
+44.1 kHz. A trial FLAC conversion of the intro, both bumpers and the
+outro totalled 3,971,230 bytes. The [two measured joins](episode-mix.md#episode-98-segment-gaps)
+used different voice entries. Check the preferred cue for each bumper
+by ear before making it a default. Keep adverts episode-specific.
+Retain the [cover attribution](../../internal/encoder/NOTICE.md),
+[background and font conditions](../../internal/video/README.md) and
+music credits. A local PIN does not change redistribution rights.
+
+#### Supplied templates
+
+These are the source texts for the built-in profile, not episode data.
+The example date, number, byte count and duration are placeholders.
+Do not use them as defaults. Studio must work without the website checkout.
+
+Website draft:
+
+```markdown
+---
+draft: true
+title: "Five word title goes here"
+summary: "No single quotes or HTML or Markdown. Will be truncated by iTunes, so keep it 240 chars or under"
+Date: 2099-01-28T15:30:00+00:00
+podcast_file: "https://audio.linuxmatters.net/LMP0.mp3"
+podcast_duration: 0:00:00
+podcast_bytes: 0
+episode: "0"
+#youtube: "The ID of the YouTube video (not the full URL)."
+#peertube: "The ID of the PeerTube video (not the full URL)."
+hosts:
+ - apope
+ - mjohnson
+ - mwimpress
+guests: []
+sponsors: []
+episode_image: "img/linuxmatters-3000x3000.png"
+episode_banner: "img/episode/linuxmatters-banner-3000x750.webp"
+explicit: "clean"
+images:
+ - "img/linuxmatters-3000x3000.png"
+---
+In this episode:
+- Person... Markdown only! No HTML! **No relative links!**
+- Other person... Markdown only! No HTML! **No relative links!**
+- Third person... Markdown only! No HTML! **No relative links!**
+
+You can send your feedback via `show@linuxmatters.sh` or the [**Contact Form**](https://linuxmatters.sh/contact/). If you'd like to hang out with other listeners and share your feedback with the community, you can join us on:
+
+- The [**Linux Matters Chatters**](https://linuxmatters.sh/telegram) on Telegram.
+- The [**Linux Matters Subreddit**](https://www.reddit.com/r/LinuxMatters/).
+
+If you enjoy the show, please [**consider supporting us**](https://linuxmatters.sh/support/).
+```
+
+Video title: `<nn>: <title>`. Use the following description for both
+YouTube and PeerTube. Insert the timestamp lines after the episode link
+when the finished programme has named chapters.
+
+```text
+*Summary*
+<episode_summary>
+
+_Show Notes_
+✪ https://linuxmatters.sh/<nn>/
+
+*Podcast Feeds*
+
+⊚ *Apple Podcasts:* https://geo.itunes.apple.com/podcast/feed/id1682797246
+⊚ *Spotify:* https://open.spotify.com/show/388W00MbvHGI69accqEHQK
+⊚ *RSS:* https://linuxmatters.sh/episode/index.xml
+
+*Community*
+
+• *Linux Matters Chatters:* https://linuxmatters.sh/telegram
+• *Linux Matters Subreddit:* https://www.reddit.com/r/LinuxMatters
+
+*Feedback Loop 🎔*
+
+• *Contact Us:* https://linuxmatters.sh/contact/
+• *Support Us:* https://linuxmatters.sh/support/
+
+#Linux #OpenSource #SelfHosted #Desktop #Terminal
+```
+
+### Export review of e5fe701
+
+Martin's review supersedes the separate PNG row, automatic refusal to
+replace files, terminal-style audio animation and software-only video
+in the original checks below. These changes await implementation.
+
+We captured the installed Linux desktop at 1150 × 760 and 940 × 560
+on copies of the same prepared edit. We recorded progress at 210 ms
+intervals, reopened the panel, repeated the export and restarted Studio.
+
+- **Setup:** the [layout](../../experiments/guigui/export_panel.go)
+  divides spare height among all rows and puts Status at the far edge.
+  At the larger size the row spacing grew from 50 to 56 pixels when
+  MP4 was unticked. The MP4 checkbox moved down 15 pixels. The thumbnail,
+  playback action and caption control remained. Use compact, stable rows.
+  Label the actions **Cover art**, **Video thumbnail** and **Preview**
+  with icons. Hide the video actions when MP4 is off. Keep the tags
+  under Cover art. Keep the automatic thumbnail out of the selection
+  and progress lists. Report a thumbnail failure against the video.
+- **Files:** the previous job listed ten outputs as saved or needing
+  review while the form called them ready. A repeat export mixed the
+  programme before reporting ten separate conflicts. On restart all
+  ten files remained but Results disappeared. The [preview](../../experiments/guigui/export_preview.go)
+  also drops its play icon when Results appears. A proposed **Exported
+  files** view would use the full width for name, size, modified date
+  and time, warnings and a delete action. Give it a folder icon and
+  enable it only for real outputs. Group the thumbnail with its video.
+  Name it explicitly when asking to delete or replace it. Compare an
+  empty destination, a partial export, a restart and a repeated export.
+- **Progress:** the MP3 capture showed 61% on one bar and four of eight
+  segments on another. The animated star conveyed no measurement.
+  Video used a speed trace about 54 × 17 pixels at both window sizes.
+  Keep video's four gauges for both jobs and enlarge the trace.
+  Use one gradient bar, without the star or the segmented copy.
+- **Hardware:** [Studio](../../internal/video/video.go) forces
+  `libx264`. Visualiser checks NVENC, QSV, VA-API and Vulkan on Linux,
+  and VideoToolbox on macOS, before software. On this AMD system
+  Studio's packaged FFmpeg 9.0.2 encoded synthetic RGBA through both
+  `h264_vaapi` and `h264_vulkan`. FFprobe confirmed 30 H.264 Main
+  frames at 1280 × 720 with AAC. Keeping Studio's output colour flags
+  caused filter negotiation to fail on both paths. The working trial
+  applied the following filters after scaling, before encoding:
+  `format=nv12,setparams=range=full:colorspace=smpte170m:color_primaries=smpte170m:color_trc=smpte170m,hwupload`.
+  This establishes local encoder support, not a Studio hardware export
+  or a macOS result. Check decoded colours as well as stream tags.
+
 ### Live export progress
+
+The following records the earlier brief and checks at `e5fe701`.
+The [later review](#export-review-of-e5fe701) replaces the software-only
+assumption and the Encoder animation below. Keep its measurements.
 
 Use Jive Visualiser as the main reference for the running export.
 The original comparison checked the finished video but missed the
@@ -298,7 +466,7 @@ of chapter timestamps.
   bumper start, after any shared advert. Without a bumper, use the retained
   segment boundary. Do not create a chapter for an advert alone. Flag a
   removed anchor rather than guessing where the next topic starts.
-* Select corrected, speaker-labelled Markdown by default for the show notes.
+* Select corrected, speaker-labelled Markdown by default for the transcript.
   Exclude the preamble, ending, cuts and muted contributions.
   Keep simultaneous voices separate. A fold has no effect on the result.
 * Time WebVTT captions to audible speech, not the bumper start. Keep

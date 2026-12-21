@@ -27,9 +27,10 @@ the result without losing their place?
   stable toolbar. Keep [horizontal waveforms](decisions/003-use-horizontal-waveforms.md)
   visible below the transcript. Remove Vertical and the layout switch.
   Selecting words must not shift the document to fit controls.
-  Keep Mute and Cut visible. Under the project title, keep Save project,
-  Running order, Export episode and Models. Remove the separate setup
-  and Quick FLAC + WAV commands.
+  Keep Mute and Cut visible. The [proposed navigation](DESIGN.md#proposed-workspace-navigation)
+  replaces the project menu with **Show**, **Edit**, **Order** and
+  **Export** on the left. Group playback and marker navigation near
+  the centre. Keep the project name and a visible Save action.
 - **Navigate without playing.** A click places the caret and playhead.
   A timecode click moves both to the start of that turn. Highlight the
   current timecode even when paused. Centre the previous or next audible
@@ -160,7 +161,7 @@ mark an ad break. Keep left-click for seeking. Start opens Segment 1.
 Show thin dividers in the transcript. Number segments and ad breaks
 independently in programme order, even when the producer works backwards.
 
-Use **Running order** in the project menu to manage the marked programme.
+Use **Running order** to manage the marked programme.
 Assign an intro, a reusable sting and an outro without repeating the
 assignment at every segment. Allow a different sting at one transition.
 An ad break has its own recording, plays in full and does not start a
@@ -176,8 +177,10 @@ unidentified sound and restore the original gap. Shorten only measured
 quiet on every microphone. Enable the adjustment for new marked segments
 with a bumper, but require opt-in for existing projects.
 
-Let the producer fold a long preamble, an excluded ending or an
-interruption cut across all microphones. Leave the choice to the producer.
+Whenever a project opens or reopens, collapse every foldable passage:
+the preamble, the excluded ending and cuts across all microphones.
+Let the producer expand or collapse each passage while working.
+Returning to Edit in the same project must keep those choices.
 Show why the passage is absent and how much time it covers. Expanding it
 must reveal the text and editing controls, not restore the audio.
 Never hide a retained contribution or lose the producer's place.
@@ -240,23 +243,47 @@ MP4 for PeerTube and YouTube and a PNG thumbnail.
 
 The next aim is for any of the three producers to finish those files in
 Studio without installing the other tools or copying artwork between
-machines. Recognise Linux Matters projects and supply the show's artwork,
-fonts, colours, naming and metadata defaults. Show the cover, thumbnail
+machines. Suggest Linux Matters when recording names agree. A suggestion
+must not unlock a profile or change an existing edit. Show the cover, thumbnail
 and animated video preview before export. Keep publishing separate.
 
-Use the corrected, audible conversation for the show notes and timed
-captions. Let the producer name chapters in Running order. Derive their
-times from the finished programme, not the recording. See the
-[delivery assessment](research/delivery.md).
+### Proposed show profile
+
+Give all three presenters the same Linux Matters artwork, music, voice
+entry points, naming, metadata and publication templates with Studio.
+Unlock the profile with a PIN once per local user on each computer.
+Keep the embedded templates fixed. Anyone can create, edit, export
+and import their own show profiles. Projects without a profile remain
+unbranded.
+The [design proposal](DESIGN.md#proposed-show-profile)
+distinguishes enabling a preset from protecting its contents.
+
+Enter episode details once. Do not suggest a publication date. Let the
+producer select the date, time and time zone. Fill in the website draft
+from episode fields and final MP3 measurements. Use one free-form Markdown
+editor, not one field per segment. Let the producer copy the whole
+document. Offer **Save as** with the filename `<nn>.md` for a local copy.
+Copy the video title and description separately. Include programme
+timestamps automatically. Adding video IDs must not require another export.
+
+Offer both Linux Matters bumpers in Running order. Never alternate them
+automatically.
+
+Keep the presenter's show notes separate from the corrected transcript
+and timed captions. Let the producer name chapters in Running order.
+Derive their times from the finished programme, not the recording. See the
+[template assessment](research/delivery.md#linux-matters-show-profile).
 
 ## A producer can finish an episode
 
 Judge the next round by what another presenter can do without the
 developer's help. Start from the installed application, not a development
 shell. Keep the existing manual editing workflow available throughout.
-Track implementation and producer acceptance in Linear under
-[editor changes](https://linear.app/wimpress/issue/WW-1054) and
-[setup, corrections and exports](https://linear.app/wimpress/issue/WW-1058).
+Track the [workspace, profile and export review](https://linear.app/wimpress/issue/WW-1075)
+in Linear. This review supersedes conflicting navigation and export
+instructions in the earlier [editor changes](https://linear.app/wimpress/issue/WW-1054)
+and [setup, corrections and exports](https://linear.app/wimpress/issue/WW-1058).
+Record producer acceptance separately from engineering checks.
 
 1. On a fresh machine, choose or accept a model, download it and prepare
    the processed microphones locally. No terminal, build tools or GPU
@@ -267,15 +294,17 @@ Track implementation and producer acceptance in Linear under
 3. Save and reopen on a second machine with the project, recordings and
    assigned clips. Without network access or a recognition model, finish
    the episode with the same edits, cues, chapter names and branding.
-4. In **Export episode**, check the metadata, artwork, animated preview,
-   output names and destination. Select the required files and produce
-   them together. No separate installation of Encoder, Visualiser or
-   the website should be necessary.
+4. In **Show**, check the episode details. In **Export**, check the
+   artwork, tags, animated preview, output names and destination.
+   Produce the files together. Return to Show to finish the website
+   draft and copy the video text. No separate installation of Encoder,
+   Visualiser or the website should be necessary.
 
 Default to mono with FLAC, MP3, MP4 and the Markdown transcript selected.
-Show five filenames because every MP4 includes a PNG thumbnail. Do not
-offer a separate PNG or plain text choice. Keep stereo, WAV, AAC in M4A
-and Ogg Opus available. Avoid making producers manage extra files
+Create a thumbnail with every MP4 without listing PNG separately.
+Hide video controls when MP4 is off. Do not offer plain text.
+Keep stereo, WAV, AAC in M4A and Ogg Opus available.
+Avoid making producers manage extra files
 when a player can read the information from the media. See the
 [player and upload checks](research/delivery.md#where-chapters-and-captions-go).
 Keep saved channel and format choices. Embed named chapters where the
@@ -283,10 +312,18 @@ format supports them. Make embedding reviewed MP4 captions an explicit
 choice each time the panel opens. Offer WebVTT for upload, feed chapter
 JSON and a copy action for video description timestamps.
 
-Once export starts, use Jive Visualiser as the main reference for
-[live progress](research/delivery.md#live-export-progress) and Jive
-Encoder for audio. Draw the motion as graphics. Show the active codec,
-encoder and whether it uses the CPU or GPU. Let the producer see the
+Martin's [export review of e5fe701](research/delivery.md#export-review-of-e5fe701)
+changes the next step. Use compact rows for format, filename and status.
+Give **Cover art**, **Video thumbnail**, **Preview** and **Exported files**
+recognisable icons. Enable Exported files only when there are files to
+inspect. Show sizes and modification dates and times, even after restart.
+Confirm deletion. Before mixing, offer to replace existing outputs, skip
+them or cancel. Never treat a recording or assigned clip as an export.
+
+Use one progress layout for audio and video, based on Jive Visualiser.
+Select a working hardware video encoder automatically, with software
+as the fallback. Show the active codec, encoder and whether it uses the
+CPU or GPU. Let the producer see the
 current frame, speed, file size and time remaining without leaving the
 export. Finish with file results, not a chart of time spent per stage.
 Generate the files locally. Publishing and retiring the tools are
