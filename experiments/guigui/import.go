@@ -14,6 +14,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/hajimehoshi/ebiten/v2/vector"
+	"github.com/linuxmatters/jive-studio/internal/transcription"
 )
 
 type importResult struct {
@@ -33,7 +34,8 @@ type importer struct {
 	child    *studio
 
 	heading, detail bw.Text
-	retry           bw.Button
+	retry, models   bw.Button
+	catalogue       modelPanel
 }
 
 func newImport(ctx context.Context, paths []string) *importer {
@@ -62,6 +64,7 @@ func droppedPaths(files fs.FS) ([]string, error) {
 
 func (v *importer) open(paths []string, files fs.FS) {
 	done := make(chan importResult, 1)
+	v.catalogue.resume = nil
 	v.pending, v.paths, v.message = done, nil, "Checking recordings"
 	v.progress.Store(nil)
 	// Preparation must not wait for the next UI tick, even when minimised.
@@ -79,16 +82,23 @@ func (v *importer) open(paths []string, files fs.FS) {
 
 // After cancelling preparation, let it clean up before the process exits.
 func (v *importer) wait() {
+	if v.catalogue.pending != nil {
+		<-v.catalogue.pending
+	}
 	if v.pending != nil {
 		<-v.pending
 	}
-	if v.child != nil && v.child.exporting != nil {
-		<-v.child.exporting
+	if v.child != nil {
+		v.child.exportPanel.preview.stop()
+		v.child.exportPanel.preview.workers.Wait()
+		if v.child.exporting != nil {
+			<-v.child.exporting
+		}
 	}
 }
 
 func (v *importer) Tick(*guigui.Context, *guigui.WidgetBounds) error {
-	if v.child != nil {
+	if v.catalogue.open || v.child != nil {
 		return nil
 	}
 	if v.pending == nil {
@@ -104,6 +114,11 @@ func (v *importer) Tick(*guigui.Context, *guigui.WidgetBounds) error {
 		v.pending = nil
 		if r.err != nil {
 			v.paths, v.message = r.paths, "Could not open recordings: "+r.err.Error()
+			if errors.Is(r.err, transcription.ErrModelRequired) {
+				v.message = transcription.ErrModelRequired.Error()
+				v.catalogue.resume = func() { v.open(v.paths, nil) }
+				v.showModels()
+			}
 			if e, ok := errors.AsType[*fs.PathError](r.err); ok {
 				v.message = "Could not open " + filepath.Base(e.Path) + ": " + e.Err.Error()
 			}
@@ -111,6 +126,7 @@ func (v *importer) Tick(*guigui.Context, *guigui.WidgetBounds) error {
 		}
 		r.editor.initPresenters()
 		v.child = &studio{editor: r.editor}
+		v.child.project.models = v.showModels
 		if !r.editor.session.Synced() {
 			v.child.showSetup()
 		}
@@ -134,12 +150,17 @@ func (v *importer) Tick(*guigui.Context, *guigui.WidgetBounds) error {
 
 func (v *importer) WriteStateKey(_ *guigui.Context, k *guigui.StateKeyWriter) {
 	k.WriteBool(v.child != nil)
+	k.WriteBool(v.catalogue.open)
 	k.WriteBool(v.pending != nil)
 	k.WriteString(v.message)
 	k.WriteInt(len(v.paths))
 }
 
 func (v *importer) Build(_ *guigui.Context, a *guigui.ChildAdder) error {
+	if v.catalogue.open {
+		a.AddWidget(&v.catalogue)
+		return nil
+	}
 	if v.child != nil {
 		a.AddWidget(v.child)
 		return nil
@@ -147,6 +168,11 @@ func (v *importer) Build(_ *guigui.Context, a *guigui.ChildAdder) error {
 	a.AddWidget(&v.heading)
 	a.AddWidget(&v.detail)
 	title, detail, colour := "Drop recordings or a project here", v.message, subtle
+	if v.pending == nil {
+		a.AddWidget(&v.models)
+		v.models.SetText("Models…")
+		v.models.OnDown(func(*guigui.Context) { v.showModels() })
+	}
 	switch {
 	case v.pending != nil:
 		title = "Preparing review"
@@ -171,6 +197,10 @@ func (v *importer) Build(_ *guigui.Context, a *guigui.ChildAdder) error {
 }
 
 func (v *importer) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.ChildLayouter) {
+	if v.catalogue.open {
+		l.LayoutWidget(&v.catalogue, b.Bounds())
+		return
+	}
 	if v.child != nil {
 		l.LayoutWidget(v.child, b.Bounds())
 		return
@@ -181,13 +211,24 @@ func (v *importer) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.C
 	l.LayoutWidget(&v.heading, image.Rect(-half, -u/2, half, u).Add(mid))
 	height := min(6*u, v.detail.Measure(c, guigui.FixedWidthConstraints(2*half)).Y)
 	l.LayoutWidget(&v.detail, image.Rect(-half, u, half, u+height).Add(mid))
+	y := min(2*u+height, b.Bounds().Dy()/2-2*u)
+	if v.pending == nil {
+		x := -2 * u
+		if len(v.paths) > 1 {
+			x = -9 * u / 2
+		}
+		l.LayoutWidget(&v.models, image.Rect(x, y, x+4*u, y+5*u/4).Add(mid))
+	}
 	if len(v.paths) > 1 {
-		y := 2*u + height
-		l.LayoutWidget(&v.retry, image.Rect(-2*u, y, 2*u, y+5*u/4).Add(mid))
+		l.LayoutWidget(&v.retry, image.Rect(u/2, y, 9*u/2, y+5*u/4).Add(mid))
 	}
 }
 
 func (v *importer) Draw(c *guigui.Context, b *guigui.WidgetBounds, dst *ebiten.Image) {
+	if v.catalogue.open {
+		dst.Fill(paper)
+		return
+	}
 	if v.child != nil {
 		return
 	}

@@ -71,7 +71,7 @@ func (p *musicPanel) list(c *guigui.Context) {
 	lo, hi := p.root.programme()
 	p.rows.SetLen(len(m.Breaks) + 2)
 	items := make([]bw.ListItem[int], 0, p.rows.Len())
-	add := func(id int, name string, at int, role string, clip *review.Clip) {
+	add := func(id int, name, title string, at int, role string, clip *review.Clip) {
 		row := p.rows.At(len(items))
 		row.name.SetValue(name)
 		row.stamp.SetValue(exactClock(sampleMS(at)))
@@ -80,19 +80,22 @@ func (p *musicPanel) list(c *guigui.Context) {
 		} else if id < firstBreakRow || !m.Breaks[id-firstBreakRow].Silent {
 			role += "   ·   Not set"
 		}
+		if title != "" {
+			role = title + "   ·   " + role
+		}
 		row.clip.SetValue(role)
 		items = append(items, bw.ListItem[int]{Value: id, Content: row})
 	}
-	add(introRow, "Segment 1", lo, "Intro", m.Intro)
+	add(introRow, "Segment 1", m.OpeningTitle, lo, "Intro", m.Intro)
 	for _, i := range m.BreakOrder() {
 		b := m.Breaks[i]
 		role := stingRole(b)
 		if b.Advert {
 			role = "Advert"
 		}
-		add(firstBreakRow+i, m.BreakLabel(i), s.OriginFrame+b.Anchor, role, b.EffectiveClip(m))
+		add(firstBreakRow+i, m.BreakLabel(i), b.Title, s.OriginFrame+b.Anchor, role, b.EffectiveClip(m))
 	}
-	add(outroRow, "End", hi, "Outro", m.Outro)
+	add(outroRow, "End", "", hi, "Outro", m.Outro)
 	p.roles.SetStyle(bw.ListStyleSidebar)
 	p.roles.SetItemHeight(2 * bw.UnitSize(c))
 	p.roles.SetItems(items)

@@ -8,8 +8,9 @@ video acceleration for this work. The [subsequent desktop trial](episode-export.
 used this profile with [standalone SoXR](resampler.md). That combination
 is in use, but this study did not settle a permanent dependency choice.
 
-Statigo links FFmpeg libraries into the Go process. This removes the need
-to run an `ffmpeg` executable. It does **not** make `libswresample` a
+Statigo links FFmpeg libraries into the Go process. Lossless export
+does not need an `ffmpeg` executable. [Compressed delivery](delivery.md#reuse-the-export-code)
+uses one from the Studio package. Linking Statigo does **not** make `libswresample` a
 non-FFmpeg resampler. The separate converter trial used
 `libswresample` as the control. When all recordings share a sample
 rate, keep that rate for the master and avoid conversion altogether.

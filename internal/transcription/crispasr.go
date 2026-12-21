@@ -7,6 +7,9 @@ package transcription
 #include <stdlib.h>
 #include <crispasr_session.h>
 
+// The session API reports the ABI version, not the library release.
+extern const char *whisper_version(void);
+
 static crispasr_session_result *english(crispasr_session *s, const float *pcm, int n) {
 	return crispasr_session_transcribe_lang(s, pcm, n, "en");
 }
@@ -29,10 +32,12 @@ type Engine struct {
 	Backend  string
 }
 
+func RuntimeVersion() string { return "CrispASR " + C.GoString(C.whisper_version()) }
+
 // Open verifies cached weights before passing them to the native runtime.
 func Open(model Model, dir string, threads int) (*Engine, error) {
 	if err := model.Verify(dir); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%w: %w", ErrModelRequired, err)
 	}
 	path := C.CString(filepath.Join(dir, model.File))
 	defer C.free(unsafe.Pointer(path))

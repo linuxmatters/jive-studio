@@ -19,15 +19,12 @@ var (
 	musicColour = rgb(0xe6a2ce)
 )
 
-// A vertical strip covers one row, up to the start of the next turn.
 // The horizontal waveform shows the full demo or a passage of the review.
 type waveform struct {
 	guigui.DefaultWidget
 	*editor
-	vertical        bool
-	showMusic       bool // Shared across vertical strips to keep microphones aligned.
-	start, end, out int  // Output frames. The source clock stops during inserted music.
-	now             int  // Source frame for sync handles.
+	start, end, out int // Output frames. The source clock stops during inserted music.
+	now             int // Source frame for sync handles.
 	rect            image.Rectangle
 	hover           int // Pixel along the time axis, or -1 outside the waveform.
 	hotCue          int // Microphone under the pointer, or -1 away from a handle.
@@ -35,8 +32,6 @@ type waveform struct {
 }
 
 func (w *waveform) WriteStateKey(_ *guigui.Context, k *guigui.StateKeyWriter) {
-	k.WriteBool(w.vertical)
-	k.WriteBool(w.showMusic)
 	k.WriteInt(w.start)
 	k.WriteInt(w.end)
 	k.WriteInt(w.now)
@@ -53,8 +48,7 @@ func (w *waveform) WriteStateKey(_ *guigui.Context, k *guigui.StateKeyWriter) {
 }
 
 // A hesitation would be narrower than one pixel on a whole-episode
-// overview. Keep both edges and the preview in view, without sliding the
-// waveform under the pointer during a drag.
+// overview. Keep both edges and the preview in view.
 func (w *waveform) framePlayhead() {
 	if !w.readOnly {
 		w.start, w.end = 0, w.player.OutputTime(w.length)
@@ -88,23 +82,9 @@ func (p *playback) musicBetween(start, end int) bool {
 	return false
 }
 
-func (p *transcript) musicInView() bool {
-	if len(p.player.placements) == 0 || p.inView.start >= p.inView.end {
-		return false
-	}
-	start, end := 0, p.player.OutputTime(p.length)
-	if p.inView.start > 0 {
-		start = p.player.OutputTime(p.turns[p.inView.start].start())
-	}
-	if p.inView.end < len(p.turns) {
-		end = p.player.OutputTime(p.turns[p.inView.end].start())
-	}
-	return p.player.musicBetween(start, end)
-}
-
 func (w *waveform) lanes() int {
 	n := len(w.player.tracks)
-	if w.showMusic || !w.vertical && w.player.musicBetween(w.start, w.end) {
+	if w.player.musicBetween(w.start, w.end) {
 		n++
 	}
 	return n
@@ -115,25 +95,17 @@ func (w *waveform) Layout(c *guigui.Context, b *guigui.WidgetBounds, _ *guigui.C
 	w.gripRadius = bw.UnitSize(c) / 4
 }
 
-// Use time first, then the microphone axis, in both layouts.
-func (w *waveform) axes(p image.Point) image.Point {
-	if w.vertical {
-		p.X, p.Y = p.Y, p.X
-	}
-	return p
-}
-
 func (w *waveform) outputAt(cursor image.Point) int {
-	p, size := w.axes(cursor.Sub(w.rect.Min)), w.axes(w.rect.Size())
-	offset := max(0, min(p.X, size.X-1))
-	return w.start + ((w.end-w.start)*offset+(size.X-1)/2)/max(1, size.X-1)
+	width := w.rect.Dx() - 1
+	offset := max(0, min(cursor.X-w.rect.Min.X, width))
+	return w.start + ((w.end-w.start)*offset+width/2)/max(1, width)
 }
 
 func (w *waveform) sample(cursor image.Point) (int, int) {
 	out := w.outputAt(cursor)
-	p, size := w.axes(cursor.Sub(w.rect.Min)), w.axes(w.rect.Size())
+	y := cursor.Y - w.rect.Min.Y
 	// Invert the rounded-down lane boundaries used by Draw.
-	track := ((p.Y+1)*w.lanes() - 1) / max(1, size.Y)
+	track := ((y+1)*w.lanes() - 1) / max(1, w.rect.Dy())
 	if track >= len(w.player.tracks) || w.player.MusicOnly(out) {
 		track = -1
 	}
@@ -141,7 +113,7 @@ func (w *waveform) sample(cursor image.Point) (int, int) {
 }
 
 func (w *waveform) position(out int) int {
-	size := w.axes(w.rect.Size()).X
+	size := w.rect.Dx()
 	return ((out-w.start)*(size-1) + (w.end-w.start)/2) / max(1, w.end-w.start)
 }
 
@@ -154,17 +126,17 @@ func (w *waveform) cuePoint(track int) (image.Point, bool) {
 		at = w.now
 	}
 	at = w.player.OutputTime(at)
-	if at < w.start || at > w.end || w.vertical && at == w.end && w.end < w.player.OutputTime(w.length) {
+	if at < w.start || at > w.end {
 		return image.Point{}, false
 	}
-	span := w.axes(w.rect.Size()).Y
+	span := w.rect.Dy()
 	y := (2*track + 1) * span / (2 * w.lanes())
 	return image.Pt(w.position(at), y), true
 }
 
 func (w *waveform) hitCue(cursor image.Point, track int) (image.Point, bool) {
 	p, ok := w.cuePoint(track)
-	centre := w.rect.Min.Add(w.axes(p))
+	centre := w.rect.Min.Add(p)
 	r := w.gripRadius * 3 / 2
 	return centre, ok && cursor.Sub(centre).In(image.Rect(-r, -r, r+1, r+1))
 }
@@ -173,9 +145,6 @@ func (w *waveform) CursorShape(_ *guigui.Context, b *guigui.WidgetBounds) (ebite
 	if !b.IsHitAtCursor() || w.hotCue < 0 && !w.cueDrag {
 		return ebiten.CursorShapeDefault, false
 	}
-	if w.vertical {
-		return ebiten.CursorShapeNSResize, true
-	}
 	return ebiten.CursorShapeEWResize, true
 }
 
@@ -183,12 +152,12 @@ func (w *waveform) Tick(_ *guigui.Context, b *guigui.WidgetBounds) error {
 	hover, hot := -1, -1
 	if b.IsHitAtCursor() {
 		cursor := image.Pt(ebiten.CursorPosition())
-		hover = w.axes(cursor.Sub(w.rect.Min)).X
+		hover = cursor.X - w.rect.Min.X
 		_, track := w.sample(cursor)
 		if _, hit := w.hitCue(cursor, track); hit && !w.cueDrag {
 			hot = track
 		}
-		if _, dy := ebiten.Wheel(); !w.vertical && dy != 0 && w.session != nil && !ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft) {
+		if _, dy := ebiten.Wheel(); dy != 0 && w.session != nil && !ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft) {
 			out := min(w.player.OutputTime(w.length), max(0, w.out-int(dy*3*playbackRate)))
 			if track < 0 || w.player.MusicOnly(out) {
 				w.seekMix(out)
@@ -245,13 +214,7 @@ func (w *waveform) peak(track, from, to int) float32 {
 func (w *waveform) Draw(c *guigui.Context, b *guigui.WidgetBounds, dst *ebiten.Image) {
 	rect := b.Bounds()
 	size, span := rect.Dx(), rect.Dy()
-	if w.vertical {
-		size, span = span, size
-	}
 	fill := func(x, y, width, height int, clr color.Color) {
-		if w.vertical {
-			x, y, width, height = y, x, height, width
-		}
 		vector.FillRect(dst, float32(rect.Min.X+x), float32(rect.Min.Y+y), float32(width), float32(height), clr, false)
 	}
 	start, end := w.start, w.end
@@ -361,16 +324,12 @@ func (w *waveform) Draw(c *guigui.Context, b *guigui.WidgetBounds, dst *ebiten.I
 		clr := voices[i]
 		height := lane(i+1) - lane(i)
 		fill(0, lane(i), size, height, color.NRGBA{clr.R, clr.G, clr.B, 12})
-		if w.vertical {
-			fill(0, lane(i), size, step, clr)
-		} else {
-			fill(0, lane(i), step, height, clr)
-		}
+		fill(0, lane(i), step, height, clr)
 	}
 	if w.hover >= 0 && w.hotCue < 0 && !w.cueDrag {
 		fill(w.hover, 0, 1, span, color.NRGBA{ink.R, ink.G, ink.B, 96})
 	}
-	if !w.cueDrag && w.out >= start && (w.out < end || w.out == end && (!w.vertical || end == w.player.OutputTime(w.length))) {
+	if !w.cueDrag && w.out >= start && w.out <= end {
 		x := min(w.position(w.out), size-2)
 		fill(x, 0, 2, span, ink)
 		if w.session != nil {

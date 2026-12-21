@@ -130,6 +130,10 @@ func (r *studio) sessionTools(c *guigui.Context, a *guigui.ChildAdder, key strin
 		hint, colour = r.notice, amber
 	case r.musicIssue != "":
 		hint, colour = r.musicIssue, amber
+	case s.Synced() && r.from == r.to && !r.cueDrag:
+		if issue := r.correctionIssue(); issue != "" {
+			hint, colour = issue, amber
+		}
 	}
 	if r.notice != "" || r.musicIssue != "" {
 		a.AddWidget(&r.messageTip)

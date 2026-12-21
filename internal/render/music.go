@@ -14,6 +14,9 @@ import (
 type Placement struct {
 	Clip                  *review.Clip
 	Output, Anchor, Break int
+	Outgoing, Incoming    int // Retained word edges in source frames for Preview.
+	Quiet                 int // Removable frames before this transition, applied only with Shorten.
+	Review                bool
 }
 
 type Arrangement struct {
@@ -80,15 +83,21 @@ func Arrange(s *review.Session, parts []Passage, rate int) (Arrangement, error) 
 		}
 		a.insert(m.Intro, -1, start, entry, start, rate)
 	}
-	previous := start
+	previous, marker, tail := start, start, a.clipEnd(rate)
+	var gates []float64
 	for _, i := range order {
 		b := m.Breaks[i]
+		frame := s.OriginFrame + b.Anchor
+		anchor := at(frame)
+		// Protect a retained marker without reserving any lead-in for it.
+		if anchor > marker {
+			tail = max(a.clipEnd(rate), a.output(marker))
+			marker = anchor
+		}
 		clip := b.EffectiveClip(m)
 		if clip == nil {
 			continue
 		}
-		frame := s.OriginFrame + b.Anchor
-		anchor := at(frame)
 		if !b.MatchesWord(s) {
 			return Arrangement{}, fmt.Errorf("%s: sync changed, choose the incoming word again", m.BreakLabel(i))
 		}
@@ -105,16 +114,22 @@ func Arrange(s *review.Session, parts []Passage, rate int) (Arrangement, error) 
 			// fade. Let that finish, then play the advert alone in full.
 			at := a.output(anchor)
 			begin := max(at, a.clipEnd(rate))
-			a.Clips = append(a.Clips, Placement{clip, begin, anchor, i})
+			a.Clips = append(a.Clips, Placement{Clip: clip, Output: begin, Anchor: anchor, Break: i})
 			a.delay(anchor, begin-at+media.Frames(clip.Frames, clip.Rate, rate))
 		} else {
 			a.insert(clip, i, anchor, anchor, max(previous, at(quiet)), rate)
 		}
+		if gates == nil && !b.Advert {
+			for _, t := range s.Tracks {
+				gates = append(gates, t.QuietGate(media.Frames(start, rate, review.PlaybackRate), media.Frames(end, rate, review.PlaybackRate)))
+			}
+		}
+		a.transition(s, start, end, tail, rate, gates)
 		previous = anchor
 	}
-	tail := a.output(end)
+	tail = a.output(end)
 	if m.Outro != nil {
-		a.Clips = append(a.Clips, Placement{m.Outro, tail, end, -2})
+		a.Clips = append(a.Clips, Placement{Clip: m.Outro, Output: tail, Anchor: end, Break: -2})
 	}
 	a.delay(end, max(0, a.clipEnd(rate)-tail))
 	return a, nil
@@ -154,7 +169,7 @@ func (a *Arrangement) insert(c *review.Clip, index, split, anchor, quiet, rate i
 	voice := a.output(anchor)
 	gap := max(0, voice-a.output(quiet))
 	extra := max(0, cue-gap)
-	a.Clips = append(a.Clips, Placement{c, voice + extra - cue, anchor, index})
+	a.Clips = append(a.Clips, Placement{Clip: c, Output: voice + extra - cue, Anchor: anchor, Break: index})
 	a.delay(split, extra)
 }
 

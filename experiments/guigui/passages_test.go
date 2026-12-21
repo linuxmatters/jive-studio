@@ -85,6 +85,67 @@ func TestCorrectionKeepsSourceWordThroughAudioUndo(t *testing.T) {
 	}
 }
 
+func TestCorrectionDeleteStaysInField(t *testing.T) {
+	r := studio{editor: restartProject(t)()}
+	r.from = strings.Index(r.text, "We put")
+	r.to = r.from + len("We put")
+	selected, ok := r.selectedPhrase()
+	if !ok {
+		t.Fatal("cannot select the phrase")
+	}
+	p := &r.points.correct
+	p.open(&r.editor, selected)
+	p.input.SelectAll()
+	if !p.deleteSelection() || p.input.HasValue() || !r.points.blocked() {
+		t.Fatal("Delete must clear the selected wording and block the audio shortcut")
+	}
+	if r.text[r.from:r.to] != "We put" || len(r.session.Cuts) != 0 || len(r.editUndo) != 0 {
+		t.Fatal("deleting the draft changed the project")
+	}
+}
+
+func TestBatchCorrectionKeepsOriginalRanges(t *testing.T) {
+	open := restartProject(t)
+	e := open()
+	e.session.Tracks[0].Words[7].Text = "put,"
+	if err := e.session.Save(); err != nil {
+		t.Fatal(err)
+	}
+	e = open()
+	original := e.text
+	e.from = strings.LastIndex(e.text, "We put")
+	e.to = e.from + len("We put")
+	audio, _, _, _ := e.selectedAudio()
+	selected, ok := e.selectedPhrase()
+	if !ok || !e.replace(e.matches(selected), "We've") {
+		t.Fatalf("could not replace the repeated phrase: %s", e.notice)
+	}
+	want := []review.Correction{{Word: 0, EndWord: 2, Text: "We've"}, {Word: 6, EndWord: 8, Text: "We've,"}}
+	if got, _, _, _ := e.selectedAudio(); got != audio || e.caretWord().End != audio.End || !slices.Equal(e.session.Corrections, want) {
+		t.Fatalf("the correction moved the selection or its original words: %v %v", got, e.session.Corrections)
+	}
+	e.history(false)
+	if e.text != original || len(e.session.Corrections) != 0 {
+		t.Fatal("Undo did not restore the complete batch")
+	}
+	e.history(true)
+	e = open()
+	if !slices.Equal(e.session.Corrections, want) || e.text != strings.ReplaceAll(original, "We put", "We've") {
+		t.Fatal("Redo lost a source range or duplicated a replacement on reopen")
+	}
+	e.from = strings.Index(e.text, "We've")
+	e.to = e.from + len("We've")
+	selected, ok = e.selectedPhrase()
+	if !ok || !e.replace(e.matches(selected), "We have put") || strings.Count(e.text, "We have put") != 2 {
+		t.Fatal("the next batch did not match the displayed wording")
+	}
+	e.selectTime(review.Frame(1000), review.Frame(1200), 0)
+	e.cutAudio(false)
+	if e.correctionIssue() == "" {
+		t.Fatal("a partial cut left a complete phrase without a review warning")
+	}
+}
+
 func TestRestartCutProtectsReplyAndKeepsFirstAttempt(t *testing.T) {
 	open := restartProject(t)
 	e := open()

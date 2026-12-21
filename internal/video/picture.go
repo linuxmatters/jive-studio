@@ -1,0 +1,202 @@
+// Package video draws the programme thumbnail, moving preview and MP4.
+package video
+
+import (
+	"bytes"
+	"embed"
+	"errors"
+	"fmt"
+	"image"
+	"image/color"
+	"image/png"
+	"math"
+	"strings"
+
+	"github.com/golang/freetype/truetype"
+	"golang.org/x/image/draw"
+	"golang.org/x/image/font"
+	"golang.org/x/image/math/f64"
+	"golang.org/x/image/math/fixed"
+)
+
+//go:embed assets
+var assets embed.FS
+
+const (
+	width      = 1280
+	height     = 720
+	margin     = 30
+	barWidth   = 12
+	barGap     = 8
+	gap        = 100
+	maxHeight  = (height - gap) / 2
+	lineHeight = 4
+)
+
+// Episode selects the text and artwork for both pictures.
+type Episode struct {
+	Title        string
+	Number       int
+	LinuxMatters bool
+}
+
+func (e Episode) canvas(background, typeface string, scaler draw.Scaler) (*image.RGBA, *truetype.Font, error) {
+	data, err := assets.ReadFile("assets/Poppins-" + typeface + ".ttf")
+	if err != nil {
+		return nil, nil, err
+	}
+	face, err := truetype.Parse(data)
+	if err != nil {
+		return nil, nil, err
+	}
+	img := image.NewRGBA(image.Rect(0, 0, width, height))
+	if !e.LinuxMatters {
+		draw.Draw(img, img.Bounds(), image.Black, image.Point{}, draw.Src)
+		return img, face, nil
+	}
+	raw, err := assets.ReadFile("assets/" + background + ".png")
+	if err != nil {
+		return nil, nil, err
+	}
+	bg, err := png.Decode(bytes.NewReader(raw))
+	if err != nil {
+		return nil, nil, err
+	}
+	scaler.Scale(img, img.Bounds(), bg, bg.Bounds(), draw.Src, nil)
+	return img, face, nil
+}
+
+func (e Episode) ink() *image.Uniform {
+	if e.LinuxMatters {
+		return image.NewUniform(color.RGBA{248, 179, 29, 255})
+	}
+	return image.White
+}
+
+func measure(face font.Face, text string) (int, fixed.Rectangle26_6) {
+	bounds, _ := font.BoundString(face, text)
+	return (bounds.Max.X - bounds.Min.X).Ceil(), bounds
+}
+
+// Thumbnail returns the title-only image for the preview and PNG.
+func (e Episode) Thumbnail() (*image.RGBA, error) {
+	img, tf, err := e.canvas("thumb", "Bold", draw.BiLinear)
+	if err != nil {
+		return nil, err
+	}
+	words := strings.Fields(e.Title)
+	if len(words) == 0 {
+		return img, nil
+	}
+	mid := max(1, len(words)/2)
+	line1, line2 := strings.Join(words[:mid], " "), strings.Join(words[mid:], " ")
+	for size := 150; size > 0; size -= 2 {
+		face := truetype.NewFace(tf, &truetype.Options{Size: float64(size)})
+		w1, b1 := measure(face, line1)
+		w2, b2 := measure(face, line2)
+		h1, h2 := (b1.Max.Y - b1.Min.Y).Ceil(), (b2.Max.Y - b2.Min.Y).Ceil()
+		if max(w1, w2) > width-2*margin || margin+h1+size/2+h2 > height/2 {
+			face.Close()
+			continue
+		}
+		defer face.Close()
+
+		spacing := int(face.Metrics().Height) / 128
+		total := h1 + spacing + h2
+		side := (max(w1, w2) + total) * 3 / 2
+		layer := image.NewRGBA(image.Rect(0, 0, side, side))
+		top := side/2 - total/2
+		d := font.Drawer{Dst: layer, Src: e.ink(), Face: face}
+		d.Dot = fixed.P((side-w1)/2, top-b1.Min.Y.Ceil())
+		d.DrawString(line1)
+		d.Dot = fixed.P((side-w2)/2, top+h1+spacing-b2.Min.Y.Ceil())
+		d.DrawString(line2)
+
+		// Align the top right of the first line to the margin after rotation.
+		s, c := math.Sincos(-3 * math.Pi / 180)
+		centre := float64(side) / 2
+		rotated := image.NewRGBA(layer.Bounds())
+		matrix := f64.Aff3{
+			c, -s, centre - c*centre + s*centre,
+			s, c, centre - s*centre - c*centre,
+		}
+		draw.BiLinear.Transform(rotated, matrix, layer, layer.Bounds(), draw.Over, nil)
+		highest := s*float64(w1)/2 + c*(float64(top)-centre) + centre
+		dest := image.Pt((width-side)/2, int(margin-highest))
+		draw.Draw(img, rotated.Bounds().Add(dest), rotated, image.Point{}, draw.Over)
+		return img, nil
+	}
+	return nil, errors.New("title too long for thumbnail")
+}
+
+func (e Episode) backdrop() (*image.RGBA, error) {
+	img, tf, err := e.canvas("bg", "Regular", draw.ApproxBiLinear)
+	if err != nil {
+		return nil, err
+	}
+	ink := e.ink()
+	for _, y := range []int{maxHeight - lineHeight, height - maxHeight} {
+		draw.Draw(img, image.Rect(barGap/2, y, width-barGap/2, y+lineHeight), ink, image.Point{}, draw.Src)
+	}
+	for size := 48; size > 0; size-- {
+		face := truetype.NewFace(tf, &truetype.Options{Size: float64(size), Hinting: font.HintingFull})
+		d := font.Drawer{Dst: img, Src: ink, Face: face}
+		if e.Number > 0 && size == 48 {
+			number := fmt.Sprintf("%02d", e.Number)
+			w, b := measure(face, number)
+			d.Dot = fixed.P(width-w-margin, margin+(b.Max.Y-b.Min.Y).Ceil())
+			d.DrawString(number)
+		}
+		w, b := measure(face, e.Title)
+		if w <= width-2*margin {
+			d.Dot = fixed.P((width-w)/2, height/2+(b.Max.Y-b.Min.Y).Ceil()/3)
+			d.DrawString(e.Title)
+			face.Close()
+			return img, nil
+		}
+		face.Close()
+	}
+	return nil, errors.New("title too long for video")
+}
+
+type picture struct {
+	background, frame *image.RGBA
+	gradient          [maxHeight][barWidth * 4]byte
+	bars              []heights
+}
+
+func (e Episode) picture(bars []heights) (*picture, error) {
+	bg, err := e.backdrop()
+	if err != nil {
+		return nil, err
+	}
+	p := &picture{background: bg, frame: image.NewRGBA(bg.Bounds()), bars: bars}
+	for i := range p.gradient {
+		level := uint8((1 - float64(i)/maxHeight*0.5) * 255)
+		r, g, b := level, level, level
+		if e.LinuxMatters {
+			r, g, b = uint8(164*(float64(level)/255)), 0, 0
+		}
+		for j := range barWidth {
+			copy(p.gradient[i][j*4:], []byte{r, g, b, 255})
+		}
+	}
+	return p, nil
+}
+
+func (p *picture) draw(n int) *image.RGBA {
+	img := p.frame
+	copy(img.Pix, p.background.Pix)
+	for i, h := range p.bars[n] {
+		x := width/2 + barGap/2 + i*(barWidth+barGap)
+		// Mirror the same scanline on both sides of the title and centre.
+		for dy := lineHeight; dy < int(h); dy++ {
+			line := p.gradient[dy*maxHeight/int(h)][:]
+			for _, y := range []int{maxHeight - 1 - dy, height - maxHeight + dy} {
+				copy(img.Pix[img.PixOffset(x, y):], line)
+				copy(img.Pix[img.PixOffset(width-x-barWidth, y):], line)
+			}
+		}
+	}
+	return img
+}

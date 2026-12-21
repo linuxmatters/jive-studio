@@ -72,6 +72,42 @@ func TestUnassignedMarkersLeaveSpeechAlone(t *testing.T) {
 	}
 }
 
+func TestTransitionKeepsUnlabelledSoundAndEarlierSilentMarker(t *testing.T) {
+	const rate = review.PlaybackRate
+	var s review.Session
+	s.Tracks = make([]review.Track, 2)
+	for i := range s.Tracks {
+		levels := make([]float64, 700)
+		for j := range levels {
+			levels[j] = -100
+		}
+		s.Tracks[i].Sound.Levels = levels
+	}
+	s.Tracks[0].Words = []transcription.Word{
+		{StartMS: new(int64(500)), EndMS: new(int64(1000))},
+		{StartMS: new(int64(6000)), EndMS: new(int64(6500))},
+	}
+	s.Tracks[1].PaddingFrames = 97
+	s.Tracks[1].Sound.Levels[350] = -55
+	s.Music.Sting = &review.Clip{Rate: rate, Frames: rate, Cue: rate / 2}
+	s.Music.Breaks = []review.Break{{Anchor: 2 * rate, Silent: true}, {Anchor: 6 * rate, Shorten: true}}
+	parts, _ := render.Plan(7*rate, 2, rate, nil)
+	a, err := render.Arrange(&s, parts, rate)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if a.Frames >= 7*rate || !a.Clips[0].Review {
+		t.Fatal("expected a shorter gap with sound to review")
+	}
+	sound := review.Frame(3500) + s.Tracks[1].PaddingFrames
+	if _, _, whole := a.Speech(sound, sound+review.Frame(10), 1); !whole {
+		t.Fatal("lost the untranscribed sound on the other microphone")
+	}
+	if at, _, whole := a.Speech(2*rate, 2*rate+1, 0); !whole || at != 2*rate {
+		t.Fatal("the unassigned marker moved or lost its anchor")
+	}
+}
+
 func TestExportPlaysFullAdvertsBeforeSpeechOrASting(t *testing.T) {
 	const rate = review.PlaybackRate
 	dir := t.TempDir()

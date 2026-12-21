@@ -2,9 +2,15 @@ package transcription
 
 // Transcript times are relative to the source, before any sync or edits.
 type Transcript struct {
-	Track      string
-	DurationMS int64
-	Words      []Word
+	Track       string
+	DurationMS  int64
+	Words       []Word
+	Preparation Preparation `json:",omitzero"`
+}
+
+// Preparation records the original recognition pass, not the current preference.
+type Preparation struct {
+	Model, Revision, Runtime, Language, Device string
 }
 
 // Word keeps untimed speech visible without inventing a cut point.

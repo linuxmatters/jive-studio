@@ -23,7 +23,7 @@ run *paths:
     #!/usr/bin/env bash
     set -eu
     set -- go run ./cmd/jive-studio -- "$@"
-    if [[ ${JIVE_STUDIO_ROOT-} != "$PWD" || ( $OSTYPE == linux* && -z ${JIVE_STUDIO_VULKAN_LIB-} ) ]]; then
+    if [[ ${JIVE_STUDIO_ROOT-} != "$PWD" || ! -x ${JIVE_STUDIO_TRANSCRIBE-} ]]; then
         exec nix develop -c "$@"
     fi
     exec "$@"

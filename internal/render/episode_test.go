@@ -1,0 +1,78 @@
+package render_test
+
+import (
+	"errors"
+	"os"
+	"path/filepath"
+	"reflect"
+	"testing"
+
+	"github.com/linuxmatters/jive-studio/internal/render"
+	"github.com/linuxmatters/jive-studio/internal/review"
+)
+
+// The new producer's filenames must not override a confirmed show choice.
+func TestPublicationFollowsProjectNotRecordingNames(t *testing.T) {
+	dir := t.TempDir()
+	s := recordings(t, dir, 44100, 44100, make([]int32, 4410), make([]int32, 4410))
+	if len(render.Metadata(render.Details(s)).Cover()) != 0 {
+		t.Fatal("applied branding to unrelated recordings")
+	}
+	rename := func(i int, name string) {
+		t.Helper()
+		next := filepath.Join(dir, name)
+		if err := os.Rename(s.Tracks[i].File, next); err != nil {
+			t.Fatal(err)
+		}
+		s.Tracks[i].File = next
+	}
+	rename(0, "LMP-98-Sam.wav")
+	rename(1, "LMP-99-Lee.flac")
+	if render.Details(s).Show != "" {
+		t.Fatal("applied a preset to conflicting episode numbers")
+	}
+	rename(1, "LMP-98-Lee-LUFS-16-processed.flac")
+	p := render.Details(s)
+	if p.Base() != "LMP98" || len(render.Metadata(p).Cover()) == 0 {
+		t.Fatal("matching recordings did not resolve show artwork and names")
+	}
+	p.Show, p.Number, p.Title = "Other", "5", "An episode"
+	s.Publication = &p
+	if err := s.SaveProject(t.Context(), filepath.Join(dir, "edit.jive")); err != nil {
+		t.Fatal(err)
+	}
+	moved := filepath.Join(t.TempDir(), "offline")
+	if err := os.Rename(dir, moved); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", "")
+	opened, err := review.OpenProject(t.Context(), filepath.Join(moved, "edit.jive"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := render.Details(opened)
+	if !reflect.DeepEqual(got, p) || got.Base() != "Other-5" || len(render.Metadata(got).Cover()) != 0 {
+		t.Fatal("reopening replaced the saved publication details")
+	}
+}
+
+// The export workspace reports individual failures. The quick lossless pair
+// still has its original all-or-nothing behaviour.
+func TestEpisodeReportsCollisionWithoutReplacingFile(t *testing.T) {
+	dir := t.TempDir()
+	s := recordings(t, dir, 44100, 44100, make([]int32, 4410), make([]int32, 4410))
+	s.Publication = &review.Publication{Show: "first", Outputs: []string{".wav", ".flac"}}
+	before, err := os.Stat(s.Tracks[0].File)
+	if err != nil {
+		t.Fatal(err)
+	}
+	results := make(map[string]render.Result)
+	err = render.ExportEpisode(t.Context(), s, dir, func(r render.Result) { results[r.Suffix] = r })
+	if !errors.Is(err, os.ErrExist) || !errors.Is(results[".wav"].Err, os.ErrExist) || results[".flac"].Progress != 1 {
+		t.Fatalf("expected just the WAV to fail, got %v, %v", err, results)
+	}
+	after, err := os.Stat(s.Tracks[0].File)
+	if err != nil || !os.SameFile(before, after) {
+		t.Fatal("export replaced a microphone recording")
+	}
+}

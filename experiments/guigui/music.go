@@ -1,12 +1,24 @@
 package desktop
 
 import (
+	"slices"
+
 	"github.com/linuxmatters/jive-studio/internal/review"
 )
 
 func (r *studio) changeMusic(m review.Music) bool {
 	r.stopMusicPreview()
 	prior := r.decisions()
+	// Assigning a first sting also enables shortening for an old, empty
+	// marker. Replacing a clip or changing a cue keeps the producer's choice.
+	if len(m.Breaks) == len(prior.music.Breaks) {
+		m.Breaks = slices.Clone(m.Breaks)
+		for i, b := range m.Breaks {
+			if !b.Advert && b.EffectiveClip(m) != nil && prior.music.Breaks[i].EffectiveClip(prior.music) == nil {
+				m.Breaks[i].Shorten = true
+			}
+		}
+	}
 	next := prior
 	next.music = m
 	if !r.saveDecisions(next, r.player.Position()) {
@@ -67,6 +79,10 @@ func (r *studio) previewMusic(index int) {
 		}
 		from = min(from, p.Output)
 		to = max(to, p.Output+len(r.player.music[i][0]))
+		if p.Break >= 0 {
+			from = min(from, r.player.OutputTime(p.Outgoing))
+			to = max(to, r.player.SpeechEnd(p.Incoming))
+		}
 	}
 	if from >= to {
 		r.notice = r.musicIssue

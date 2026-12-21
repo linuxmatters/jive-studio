@@ -24,7 +24,6 @@ type row struct {
 	gap                tool
 	overlap            bool
 	hasAction          bool
-	strip              waveform
 	bounds             image.Rectangle
 	stampBounds        image.Rectangle
 	indices            []int
@@ -34,21 +33,21 @@ type row struct {
 type transcript struct {
 	guigui.DefaultWidget
 	*editor
-	vertical, inspect bool
-	now, out          int
-	transition        string
-	selectBreak       func(int)
-	setup             func()
-	points            [3]segmentDivider
-	dividers          guigui.WidgetSlice[*segmentDivider]
-	rows              guigui.WidgetSlice[*row]
-	inline            []inlineMarker
-	speech            bw.Text
-	view              transcriptView
-	textBounds        image.Rectangle
-	visible           image.Rectangle
-	inView, built     span // Rows near the viewport, and the rows added in Build.
-	wrapWidth, unit   int
+	inspect         bool
+	now, out        int
+	transition      string
+	selectBreak     func(int)
+	setup           func()
+	points          [3]segmentDivider
+	dividers        guigui.WidgetSlice[*segmentDivider]
+	rows            guigui.WidgetSlice[*row]
+	inline          []inlineMarker
+	speech          bw.Text
+	view            transcriptView
+	textBounds      image.Rectangle
+	visible         image.Rectangle
+	inView, built   span // Rows near the viewport, and the rows added in Build.
+	wrapWidth, unit int
 }
 
 type segmentDivider struct {
@@ -155,7 +154,6 @@ func (p *transcript) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	p.inline = p.inlineMarkers(p.inline)
 	p.segmentLabels(a)
 	p.boundaryLabels(a)
-	showMusic := p.vertical && p.musicInView()
 	for i := p.built.start; i < p.built.end; i++ {
 		r := p.rows.At(i)
 		if f := p.foldAt(i); f != nil {
@@ -223,21 +221,6 @@ func (p *transcript) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 				p.previewEnd = turn.end()
 				p.player.PlayUntil(turn.end())
 			})
-		}
-		if p.vertical {
-			a.AddWidget(&r.strip)
-			r.strip.editor = p.editor
-			r.strip.vertical = true
-			r.strip.showMusic = showMusic
-			r.strip.now, r.strip.out = p.now, p.out
-			r.strip.start = p.player.OutputTime(turn.start())
-			if i == 0 {
-				r.strip.start = 0
-			}
-			r.strip.end = p.player.OutputTime(p.length)
-			if i+1 < len(p.turns) {
-				r.strip.end = p.player.OutputTime(p.turns[i+1].start())
-			}
 		}
 	}
 	t.SetOverrideStyles(&styles, false)
@@ -425,7 +408,6 @@ func (p *transcript) WriteStateKey(_ *guigui.Context, k *guigui.StateKeyWriter) 
 		k.WriteInt(p.points[i].row)
 	}
 	k.WriteString(p.view.value)
-	k.WriteBool(p.vertical)
 	k.WriteInt(p.currentRow)
 	k.WriteString(p.transition)
 	k.WriteInt(p.reviewIndex)
@@ -722,9 +704,6 @@ func (p *transcript) textRect(c *guigui.Context, width int) image.Rectangle {
 	u := bw.UnitSize(c)
 	x := max(u, (width-41*u)/2)
 	left := x + 11*u/2
-	if p.vertical {
-		left += 7 * u / 2
-	}
 	right := width - x - 10*u
 	if p.readOnly {
 		right = width - x - 15*u/2
@@ -753,10 +732,6 @@ func (p *transcript) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui
 	width := b.Bounds().Dx()
 	x := max(u, (width-41*u)/2)
 	right := width - x
-	left := x
-	if p.vertical {
-		left += 7 * u / 2
-	}
 	tr := p.textRect(c, width)
 	origin := b.Bounds().Min
 	p.textBounds = tr.Add(origin)
@@ -806,7 +781,7 @@ func (p *transcript) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui
 				d.point = image.Pt(boxes[0].Min.X, y)
 			}
 		}
-		start := origin.X + left
+		start := origin.X + x
 		if prev := lines[y]; prev != nil {
 			start = prev.line.Min.X
 			prev.line = image.Rectangle{}
@@ -824,7 +799,7 @@ func (p *transcript) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui
 	}
 	for i := p.built.start; i < p.built.end; i++ {
 		r := p.rows.At(i)
-		y, h := r.bounds.Min.Y, r.bounds.Dy()
+		y := r.bounds.Min.Y
 		place := func(x, w int) image.Rectangle {
 			return image.Rect(x, y, x+w, y+p.lineHeight(u)).Add(origin)
 		}
@@ -843,14 +818,11 @@ func (p *transcript) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui
 				continue
 			}
 		}
-		r.stampBounds = place(left, 5*u/2)
+		r.stampBounds = place(x, 5*u/2)
 		l.LayoutWidget(&r.stamp, r.stampBounds)
 		gap := p.turns[i].Speaker < 0
 		if !gap {
-			l.LayoutWidget(&r.name, place(left+3*u, 2*u))
-		}
-		if p.vertical {
-			l.LayoutWidget(&r.strip, image.Rect(x, y, x+3*u, y+h).Add(origin))
+			l.LayoutWidget(&r.name, place(x+3*u, 2*u))
 		}
 		box := func(x, w int) image.Rectangle {
 			mid := y + p.lineHeight(u)/2
@@ -900,6 +872,60 @@ func (p *transcript) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui
 		case !gap && p.rowStart(i) == p.rowEnd(i):
 			r.cue.place(l, box(right-4*u, 4*u))
 		}
+	}
+}
+
+func (p *transcript) pageBy(c *guigui.Context, panel *bw.Panel, direction int) {
+	top, bottom, ok := p.speech.CaretPositionAtTextIndexInBytes(c, p.visibleByte(p.from))
+	if !ok {
+		return
+	}
+	line := p.lineHeight(p.unit)
+	y := max(p.visible.Min.Y, min(top.Y, p.visible.Max.Y-(bottom.Y-top.Y)))
+	target := y + direction*max(1, p.visible.Dy()/line)*line
+
+	// A closed fold occupies a line but cannot be a destination. Skip
+	// gaps and folds in the requested direction, stopping at either end.
+	row := -1
+	origin := p.textBounds.Min.Y - p.unit/3
+	for i, r := range p.rows.All() {
+		if p.folded(i) || p.turns[i].Speaker < 0 || p.rowStart(i) == p.rowEnd(i) {
+			continue
+		}
+		if direction < 0 && row >= 0 && r.bounds.Min.Y+origin > target {
+			break
+		}
+		row = i
+		if direction > 0 && r.bounds.Max.Y+origin > target {
+			break
+		}
+	}
+	if row < 0 {
+		return
+	}
+	// Use the measured word positions to retain the column on wrapped lines.
+	best, index, dest := -1, -1, 0
+	for j, s := range p.spans[row] {
+		if s.start == s.end || j > 0 && s == p.spans[row][j-1] {
+			continue
+		}
+		pos, _, ok := p.speech.CaretPositionAtTextIndexInBytes(c, p.visibleByte(s.start))
+		if !ok {
+			continue
+		}
+		distance := max(pos.X-top.X, top.X-pos.X)
+		if pos.Y > target+line/2 && index >= 0 {
+			break
+		}
+		if index < 0 || pos.Y != dest || pos.Y < target-line/2 || distance < best {
+			best, index, dest = distance, j, pos.Y
+		}
+	}
+	if index >= 0 {
+		w := p.displayedWord(row, index)
+		p.seek(w.Start, row, p.spans[row][index].start)
+		p.wordEnd = w.End
+		panel.ForceSetScrollOffsetByDelta(0, float64(y-dest))
 	}
 }
 

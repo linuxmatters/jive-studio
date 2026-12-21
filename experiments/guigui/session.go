@@ -2,13 +2,23 @@ package desktop
 
 import (
 	"context"
-	"errors"
 	"os"
 	"path/filepath"
 	"strings"
 
 	"github.com/linuxmatters/jive-studio/internal/review"
 )
+
+func studioRoot() (string, error) {
+	if root := os.Getenv("JIVE_STUDIO_ROOT"); filepath.IsAbs(root) {
+		return root, nil
+	}
+	dir, err := os.UserConfigDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(dir, "jive-studio"), nil
+}
 
 func prepareEditor(ctx context.Context, paths []string, progress func(string)) (editor, error) {
 	var s *review.Session
@@ -17,10 +27,10 @@ func prepareEditor(ctx context.Context, paths []string, progress func(string)) (
 		progress("Opening project")
 		s, err = review.OpenProject(ctx, paths[0])
 	} else {
-		// Never run the transcription helper from an arbitrary working directory.
-		root := os.Getenv("JIVE_STUDIO_ROOT")
-		if !filepath.IsAbs(root) {
-			return editor{}, errors.New("start Studio in the development shell to transcribe recordings, or open a .jive project")
+		var root string
+		root, err = studioRoot()
+		if err != nil {
+			return editor{}, err
 		}
 		s, err = review.OpenSession(ctx, root, paths, progress)
 	}

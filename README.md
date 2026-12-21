@@ -2,8 +2,8 @@
 
 Jive Studio lets you edit a multi-presenter podcast through its transcript.
 Cut a passage across all microphones, mute one voice or place a sting
-between sections. Preview and export a mono or stereo mix without changing
-the original recordings.
+between sections. Prepare recordings locally, correct the transcript and
+export publication files without changing the original recordings.
 
 Studio is in development. We have tested the desktop on Linux x86-64.
 See the [brief](docs/BRIEF.md) for the intended experience and the
@@ -11,101 +11,69 @@ See the [brief](docs/BRIEF.md) for the intended experience and the
 
 ## Edit an episode
 
-From the repository root, launch Studio with Nix and Just installed:
+The Nix package provides Studio and its local media and transcription
+runtime. There is not yet a standalone release. With Nix installed, build
+and install from the repository root:
+
+```sh
+nix profile install .
+```
+
+Open Jive Studio from the Linux application launcher. The package also
+targets Linux ARM64 and Apple silicon. We have not tested those builds.
+
+For development, launch from the repository root with Nix and Just installed:
 
 ```sh
 just run
 ```
 
-The launcher enters the Nix development shell if needed. Drop a saved
-`.jive` project into the window or pass its path. Reopening a project does
-not require a speech recogniser. The previous `just studio` command still works.
+The launcher enters the Nix development shell if needed. The previous
+`just studio` command still works. You can pass file paths to `just run`
+or drop them into the window.
 
-```sh
-just run recordings/recordings.jive
-```
+### Prepare a new episode
 
-To prepare an episode, use at least two presenter recordings, one per
-presenter. Studio accepts mono or stereo FLAC and 16-, 24- or 32-bit PCM WAV,
-including 32-bit floating-point WAV. Neither opening nor preparing calls
-the `ffmpeg` or `ffprobe` executables.
+Use at least two presenter recordings, one per presenter. Studio accepts
+mono or stereo FLAC and 16-, 24- or 32-bit PCM WAV, including 32-bit
+floating-point WAV. For Linux Matters, use the prepared Jive Vocals files.
 
-**Before importing new recordings**, set up local transcription once.
-The current preparation helper requires Linux x86-64 with AVX-512.
-Run `nix develop` before the installation steps below.
+Open **Models** on the opening screen (or from the project menu). Choose
+**Download and use** for one of the two models:
 
-<details>
-<summary>Install CrispASR 0.8.61 and the Cohere Transcribe 2 2B Q8_0 model</summary>
+- Cohere Transcribe 2 2B (recommended, 2.31 GB).
+- Cohere Transcribe 2 Nano (smaller and faster, 504 MB).
 
-Keep the runtime and weights in the repository's
-ignored directories. There is no standalone installer yet. The following
-manual setup uses the pinned runtime and model without the private trial
-recordings. It checks both downloads against the checksums in the source.
-The model download is 2.3 GB.
+Compare the advertised languages and measured English wording, timing
+and speed in Models. Studio currently recognises English. Downloads
+show progress and Studio checks the model before use. Choose **Cancel**
+to stop a download, **Retry** after a failure or **Use model** to select
+an installed model. **Remove** deletes the model weights after confirmation,
+not the recordings or edits. Selecting another model affects new imports,
+not projects or previously prepared transcripts.
 
-```sh
-(
-    set -e
-    go mod download
-    mkdir -p bin/asr/avx512 models
-    archive=libcrispasr-linux-x86_64-avx512.tar.gz
-    if [ ! -f "bin/asr/$archive" ]; then
-        curl -fL -o "bin/asr/$archive" \
-            "https://github.com/CrispStrobe/CrispASR/releases/download/v0.8.61/$archive"
-    fi
-    printf '%s  %s\n' 761567ec4d27387c50e898075ed5f70fa1be9be20cb18d8493f690ba4b144bd6 "bin/asr/$archive" | sha256sum -c -
-    tar -xf "bin/asr/$archive" -C bin/asr/avx512
+Drop the recordings into Studio. If a model is needed, Studio offers the
+Models screen before preparation begins. Recognition runs locally on the
+CPU with optional Radeon Vulkan acceleration. On x86-64, recognition
+requires AVX2, FMA and F16C, not AVX-512. Reopening a saved project does
+not need a model or network connection.
 
-    model=cohere-transcribe-2-q8_0.gguf
-    if [ ! -f "models/$model" ]; then
-        curl -fL -o "models/$model" \
-            "https://huggingface.co/cstr/cohere-transcribe-2.0-GGUF/resolve/22225efed010d41d55c7b6e188111088fab07be4/$model"
-    fi
-    printf '%s  %s\n' 4f9e7fa9b5af1f4f993d6984f2218ffa38502a8578dc821f99aecefbea561820 "models/$model" | sha256sum -c -
-)
-```
-
-If verification fails, do not proceed. Remove the invalid download before
-retrying. The setup has not been validated end to end from an empty cache.
-Preparation checks the model again and runs offline. Optional Radeon
-acceleration uses the [tested RADV path](docs/research/prepared-compute.md#reproduce-the-comparison).
-On that configuration, also install the Vulkan archive. Nix supplies the
-Vulkan loader and driver probe. Keep the CPU runtime installed too.
-
-```sh
-(
-    set -e
-    archive=libcrispasr-linux-x86_64-vulkan.tar.gz
-    mkdir -p bin/asr/vulkan
-    if [ ! -f "bin/asr/$archive" ]; then
-        curl -fL -o "bin/asr/$archive" \
-            "https://github.com/CrispStrobe/CrispASR/releases/download/v0.8.61/$archive"
-    fi
-    printf '%s  %s\n' e13370a57a012255582af233146cba43f86b26a0da11698d780150aaf8a6fab1 "bin/asr/$archive" | sha256sum -c -
-    tar -xf "bin/asr/$archive" -C bin/asr/vulkan
-)
-```
-
-</details>
-
-Run `just run` and drop the presenter recordings into the window,
-or pass their paths:
-
-```sh
-just run recordings/fern.wav recordings/moss.flac
-```
-
-After a fresh transcription, the terminal reports the device and timings.
-`GPU compute confirmed` means that the recogniser recorded GPU work.
-If the Vulkan runtime or tested Radeon driver is unavailable, Studio uses
-the CPU. Cached recordings and saved projects skip transcription.
+### Edit and arrange the conversation
 
 1. Open the project menu from the episode title and choose **Sync, start
    and end** to check the alignment and programme bounds. Right-click a
    word or waveform point to set Sync for that microphone, Start or End.
    Mark the same sound on every microphone. Choose Done to return to editing.
 2. Use the marker arrows and the Play button beside each suggestion to
-   review edits. Type over one timed word to correct its text.
+   review edits. Press <kbd>Page Up</kbd> or <kbd>Page Down</kbd> to move
+   one visible transcript page with the caret and playhead together.
+   Drag across the horizontal waveforms to select time on all tracks.
+   Drag beyond either edge to extend the selection without moving its start.
+   Type over one timed word to correct its text. To correct a phrase or
+   repeated name, select words within one turn, right-click and choose
+   **Correct text**. If a name crosses two turns, correct each part separately.
+   Enter the replacement, review the matching passages and choose **Replace**
+   or **Replace all**. Undo a batch in one step. Corrections do not change audio.
    **<kbd>Delete</kbd> or <kbd>Ctrl</kbd>+<kbd>K</kbd> on a selection cuts
    audio across all microphones.**
    Check the other voices before confirming an overlap warning. To keep
@@ -132,25 +100,72 @@ the CPU. Cached recordings and saved projects skip transcription.
    default sting, outro and voice entries. This does not copy adverts.
    Drag the voice entry on an intro or sting and choose **Preview**.
    At a shared point, the full advert plays before the sting.
+   Name Segment 1 and each later segment in the **Chapter title** field.
+   Studio automatically shortens excess quiet when you create a segment
+   with a sting or assign its first sting. Replacing the sting keeps your
+   gap choice. **Preview** plays both sides of the
+   join, including the full advert and sting. Check any unlabelled sound
+   flagged for review. For an existing segment, choose **Shorten gap** to
+   opt in. Choose **Restore gap** to keep the original gap.
    - **Detach clip** keeps the marker. **Use default** restores the shared sting.
    - To move a marker, first click the destination in the editor. Select
      the marker in **Running order** and choose **Move to**. **Remove marker**
      removes its clip too, without cutting speech.
-7. Choose **Export mix** from the project menu and select Mono or Stereo
-   for playback and export. Click **Export FLAC + WAV** or press <kbd>Ctrl</kbd>+<kbd>E</kbd>
-   to write 24-bit FLAC and WAV beside the project, or beside
-   the first recording if no project is saved. Studio numbers new files to
-   avoid replacing existing ones. The destination must support hard links
-   for the first save and for export.
 
 On macOS, use <kbd>Command</kbd> instead of <kbd>Ctrl</kbd> for these shortcuts.
 
-A project references its recordings and clips by relative paths. It does
-not contain them. Keep those paths intact when moving the project and media.
+### Hand over an edit offline
+
+Save the `.jive` project and copy it with all the presenter recordings and
+assigned clips. A project references its media by relative paths. It does
+not contain the audio. Keep those paths intact. Open the project on the
+other computer, not the recordings. The prepared transcript, corrections,
+sync, edits, running order and saved publication choices travel with the project.
+The other producer does not need the model weights or a network connection.
 
 > [!IMPORTANT]
-> Studio still reads versions 1 and 2. Ad breaks and segments without
-> a sting need version 3. Older editors cannot open these projects.
+> Studio reads project versions 1 to 4. Ad breaks and segments without a
+> sting need version 3. New imports, phrase corrections, chapter names,
+> gap shortening and saved publication settings need version 4. Older editors
+> cannot open the newer formats. Opening an old project does not shorten
+> its existing gaps.
+
+### Export publication files
+
+Choose **Export episode** from the project menu. Studio suggests the Linux
+Matters preset when the recording names agree on the episode number.
+Enter `Linux Matters` in **Show** to select the preset explicitly. Edit
+**Episode**, **Title** and **Date** (`YYYY-MM-DD`). Drop a folder onto
+the panel or enter its absolute path in **Destination**. Name chapters
+under Running order before export.
+
+Choose Mono or Stereo. Select the files to create and check the filenames.
+Open **Cover & tags**, **Thumbnail** and **Play video** to inspect the
+artwork, tags and an eight-second sample. Choose **Export N files** to save these choices and start
+export. Check Results for successful files, failures and warnings. Choose
+**Done** to save episode details and return to the conversation.
+
+Studio uses the same finished mix to produce:
+
+- 24-bit FLAC and WAV, MP3, AAC in M4A and Ogg Opus.
+- MP4 video and a PNG thumbnail.
+- Corrected speaker-labelled text and Markdown, WebVTT captions,
+  Podcasting 2.0 chapter JSON and timestamps for video descriptions.
+
+Chapters and captions use programme time, including music and adverts.
+Review split or untimed words that Studio omitted. Supplied adverts have
+no captions. Check the video chapter warnings before using the timestamps.
+
+If a filename exists, export reports
+that file as a failure without overwriting it. Choose a new destination
+or deselect the existing file. Studio writes local files, it does not
+upload them.
+
+For lossless files alone, choose **Quick FLAC + WAV** or press
+<kbd>Ctrl</kbd>+<kbd>E</kbd>. Studio writes beside the project, or beside
+the first recording if there is no project yet. It numbers new files to
+avoid replacing existing ones. The destination must support hard links
+for the first save and for export.
 
 ## Development
 

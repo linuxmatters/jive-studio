@@ -169,7 +169,7 @@ func (e *editor) seekStamp(row int) {
 	e.seek(e.turns[row].start(), row, e.rowStart(row))
 	if e.turns[row].Speaker >= 0 {
 		// A subsequent Move to or Alt+B must retain the incoming word.
-		e.wordEnd = e.turns[row].Words[0].End
+		e.wordEnd = e.displayedWord(row, 0).End
 	}
 }
 

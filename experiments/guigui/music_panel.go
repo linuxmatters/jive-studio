@@ -2,6 +2,7 @@ package desktop
 
 import (
 	"context"
+	"fmt"
 	"image"
 	"image/color"
 	"path/filepath"
@@ -31,11 +32,13 @@ type musicPanel struct {
 
 	roles                                    bw.List[int]
 	rows                                     guigui.WidgetSlice[*orderRow]
+	chapterLabel                             bw.Text
+	chapter                                  bw.TextInput
 	title, source, file, detail, prompt, cue bw.Text
 	stingFile, hint                          bw.Text
 	issue                                    bw.TooltipArea
 	preview, detach, sting, useDefault, wait tool
-	jump, move, remove                       tool
+	jump, move, remove, gap                  tool
 
 	previewIndex      int
 	returnTo, breakAt int
@@ -232,7 +235,11 @@ func (p *musicPanel) placeBreak(r *studio, b review.Break, moving int) {
 	m := r.session.Music
 	if moving >= 0 {
 		old := m.Breaks[moving]
+		b.Title = old.Title
+		b.Shorten = old.Shorten
 		b.Advert, b.Silent, b.Clip = old.Advert, old.Silent, old.Clip
+	} else {
+		b.Shorten = !b.Advert && b.EffectiveClip(m) != nil
 	}
 	if r.opensProgramme(b, lo) {
 		r.notice = "Segment 1 already starts here"
@@ -338,6 +345,30 @@ func (p *musicPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	}
 	p.detach.add(c, a, "", "Detach clip", detach, p.clip != nil, func() { p.assign(nil) })
 	p.clipDetails(c, a, name)
+	if p.row == introRow || index >= 0 && !p.advert {
+		a.AddWidget(&p.chapterLabel)
+		a.AddWidget(&p.chapter)
+		label(&p.chapterLabel, "Chapter title", ink, 1, true)
+		title := m.OpeningTitle
+		if index >= 0 {
+			title = m.Breaks[index].Title
+		}
+		p.chapter.SetValue(title)
+		p.chapter.OnValueChanged(func(_ *guigui.Context, value string, committed bool) {
+			value = strings.TrimSpace(value)
+			if !committed || value == title {
+				return
+			}
+			next := r.session.Music
+			if index < 0 {
+				next.OpeningTitle = value
+			} else {
+				next.Breaks = slices.Clone(next.Breaks)
+				next.Breaks[index].Title = value
+			}
+			r.changeMusic(next)
+		})
+	}
 	if index < 0 {
 		a.AddWidget(&p.hint)
 		label(&p.hint, hint, subtle, 1, false)
@@ -358,6 +389,36 @@ func (p *musicPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	})
 	if !b.Advert {
 		p.useDefault.add(c, a, "", "Use default", "Follow the shared sting and cue again", b.Silent || b.Clip != nil, p.inheritSting)
+		if p.hasCue() {
+			action := "Shorten gap"
+			if b.Shorten {
+				action = "Restore gap"
+			}
+			available := false
+			for _, placement := range r.player.placements {
+				if placement.Break != index {
+					continue
+				}
+				available = placement.Quiet > 0
+				detail := "No excess quiet before this transition"
+				if available {
+					detail = fmt.Sprintf("%.2f s of quiet available", float64(placement.Quiet)/playbackRate)
+					if b.Shorten {
+						detail = fmt.Sprintf("Gap shortened by %.2f s", float64(placement.Quiet)/playbackRate)
+					}
+				}
+				if placement.Review {
+					detail += "   ·   Preview to check unlabelled sound"
+				}
+				label(&p.detail, detail, subtle, 1, false)
+			}
+			p.gap.add(c, a, "", action, "Change only quiet before this transition", b.Shorten || available, func() {
+				m := r.session.Music
+				m.Breaks = slices.Clone(m.Breaks)
+				m.Breaks[index].Shorten = !b.Shorten
+				r.changeMusic(m)
+			})
+		}
 	}
 	p.remove.add(c, a, "", "Remove marker", "Remove this marker and its assignment without cutting speech", true, func() {
 		m.Breaks = slices.Delete(slices.Clone(m.Breaks), index, index+1)
@@ -425,7 +486,7 @@ func (p *musicPanel) clipDetails(c *guigui.Context, a *guigui.ChildAdder, name s
 		cue += "   ·   Suggested"
 	}
 	if p.row >= firstBreakRow {
-		cue += "   ·   Drag to adjust this segment only"
+		cue += "   ·   Drag to adjust"
 	} else {
 		cue += "   ·   Click or drag to adjust"
 	}
@@ -474,13 +535,23 @@ func (p *musicPanel) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui
 	}
 	y := foot - size - 3*u/4
 	p.wave = box(left, top+size+5*u/4, right-left, y-top-size-3*u/2)
+	if p.row == introRow || p.row >= firstBreakRow && !p.advert {
+		l.LayoutWidget(&p.chapterLabel, box(left, top+size+5*u/4, 4*u, size))
+		l.LayoutWidget(&p.chapter, box(left+4*u, top+size+5*u/4, right-left-4*u, size))
+		p.wave.Min.Y += size + u/2
+	}
 	if p.clip == nil || len(p.peaks) == 0 {
 		l.LayoutWidget(&p.prompt, p.wave)
 	}
-	l.LayoutWidget(&p.cue, box(left, y, right-left-4*u, size))
+	cueWidth := right - left - 4*u
 	if p.hasCue() {
+		if p.row >= firstBreakRow {
+			cueWidth -= 5 * u
+			p.gap.place(l, box(right-35*u/4, y, 9*u/2, size))
+		}
 		p.wait.place(l, box(right-7*u/2, y, 7*u/2, size))
 	}
+	l.LayoutWidget(&p.cue, box(left, y, cueWidth, size))
 	p.sting.place(l, box(u, foot, 5*u, size))
 	l.LayoutWidget(&p.stingFile, box(25*u/4, foot, 15*u/4, size))
 	if p.row >= firstBreakRow {

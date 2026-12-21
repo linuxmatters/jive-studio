@@ -14,9 +14,6 @@ import (
 
 // Export writes the same 24-bit master to base.flac and base.wav.
 func Export(ctx context.Context, s *review.Session, base string) error {
-	if len(s.Tracks) < 2 || !s.Synced() {
-		return errors.New("set sync on each microphone before exporting")
-	}
 	for _, path := range []string{base + ".flac", base + ".wav"} {
 		if _, err := os.Lstat(path); err == nil {
 			return fmt.Errorf("%s: %w", path, os.ErrExist)
@@ -29,14 +26,13 @@ func Export(ctx context.Context, s *review.Session, base string) error {
 		return err
 	}
 	defer os.RemoveAll(dir)
-	channels := s.Music.OutputChannels()
-	samples, rate, err := master(ctx, s, channels)
+	mix, err := master(ctx, s)
 	if err != nil {
 		return err
 	}
 	flac, wav := filepath.Join(dir, "mix.flac"), filepath.Join(dir, "mix.wav")
 	for _, path := range []string{flac, wav} {
-		if err := media.EncodeChannels(ctx, path, samples, rate, channels); err != nil {
+		if err := mix.encode(ctx, path); err != nil {
 			return fmt.Errorf("encode %s: %w", filepath.Base(path), err)
 		}
 		if err := os.Chmod(path, 0o600); err != nil {
@@ -56,7 +52,21 @@ func Export(ctx context.Context, s *review.Session, base string) error {
 	return nil
 }
 
-func master(ctx context.Context, s *review.Session, channels int) ([]int32, int, error) {
+type programmeMaster struct {
+	arrangement    Arrangement
+	samples        []int32
+	rate, channels int
+}
+
+func (m *programmeMaster) encode(ctx context.Context, path string) error {
+	return media.EncodeChannels(ctx, path, m.samples, m.rate, m.channels)
+}
+
+func master(ctx context.Context, s *review.Session) (*programmeMaster, error) {
+	if len(s.Tracks) < 2 || !s.Synced() {
+		return nil, errors.New("set sync on each microphone before exporting")
+	}
+	channels := s.Music.OutputChannels()
 	type source struct {
 		samples       []float32
 		rate, padding int
@@ -68,22 +78,22 @@ func master(ctx context.Context, s *review.Session, channels int) ([]int32, int,
 	for i, t := range s.Tracks {
 		audio, hz, err := media.Decode(ctx, t.File)
 		if err != nil {
-			return nil, 0, err
+			return nil, err
 		}
 		n := media.Frames(len(audio), hz, review.PlaybackRate)
 		cue := *s.CueFrames[i]
 		if cue < 0 || cue >= n || cue > s.OriginFrame {
-			return nil, 0, fmt.Errorf("sync point outside %s", t.File)
+			return nil, fmt.Errorf("sync point outside %s", t.File)
 		}
 		tracks[i] = source{samples: audio, rate: hz, playbackEnd: s.OriginFrame - cue + n}
 		playbackLength = max(playbackLength, tracks[i].playbackEnd)
 		rate = max(rate, hz)
 	}
 	if err := s.CheckRecordings(ctx); err != nil {
-		return nil, 0, err
+		return nil, err
 	}
 	if err := s.CheckBounds(playbackLength); err != nil {
-		return nil, 0, err
+		return nil, err
 	}
 
 	// Map absolute boundaries once. Align the converted source cues and
@@ -94,7 +104,7 @@ func master(ctx context.Context, s *review.Session, channels int) ([]int32, int,
 		t := &tracks[i]
 		audio, err := media.Resample(ctx, t.samples, t.rate, rate)
 		if err != nil {
-			return nil, 0, err
+			return nil, err
 		}
 		t.samples = audio
 		t.padding = at(s.OriginFrame) - at(*s.CueFrames[i])
@@ -128,7 +138,7 @@ func master(ctx context.Context, s *review.Session, channels int) ([]int32, int,
 	}
 	parts, frames := Plan(length, len(tracks), rate, edits)
 	if frames == 0 {
-		return nil, 0, errors.New("no programme left to export")
+		return nil, errors.New("no programme left to export")
 	}
 	// An explicit End at EOF must use the native end, including padding.
 	// Rounding that padded length back to playback can shift it by a frame.
@@ -138,14 +148,14 @@ func master(ctx context.Context, s *review.Session, channels int) ([]int32, int,
 	}
 	mix, err := Arrange(&programme, parts, rate)
 	if err != nil {
-		return nil, 0, err
+		return nil, err
 	}
 	music, err := LoadMusic(ctx, mix.Clips, rate)
 	if err != nil {
-		return nil, 0, err
+		return nil, err
 	}
 	if err := s.Music.Check(ctx); err != nil {
-		return nil, 0, err
+		return nil, err
 	}
 
 	// Sum twice rather than storing a second full mix. The first pass sets
@@ -164,7 +174,7 @@ func master(ctx context.Context, s *review.Session, channels int) ([]int32, int,
 		for _, p := range mix.Parts {
 			for ; out < p.Output+p.End-p.Start; out++ {
 				if out%65536 == 0 && ctx.Err() != nil {
-					return nil, 0, ctx.Err()
+					return nil, ctx.Err()
 				}
 				var voice float64
 				if out >= p.Output {
@@ -189,5 +199,5 @@ func master(ctx context.Context, s *review.Session, channels int) ([]int32, int,
 			}
 		}
 	}
-	return pcm, rate, nil
+	return &programmeMaster{mix, pcm, rate, channels}, nil
 }

@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 )
 
 // Model identifies one set of weights and the languages its publisher advertises.
@@ -27,30 +28,8 @@ type Model struct {
 
 var cohereLanguages = []string{"ar", "de", "el", "en", "es", "fr", "it", "ja", "ko", "nl", "pl", "pt", "vi", "zh"}
 
-// Models pins the Q8_0 conversions published by cstr.
-var Models = []Model{
-	{
-		ID:        "nano",
-		Publisher: "Cohere",
-		Source:    "https://huggingface.co/cstr/cohere-transcribe-2.0-nano-GGUF",
-		Revision:  "e6ea048e799a67d0d41085ccb48d72f34a6aaecb",
-		Licence:   "Apache-2.0",
-		Languages: cohereLanguages,
-		File:      "cohere-transcribe-2-nano-q8_0.gguf",
-		Bytes:     504498240,
-		SHA256:    "190d17c4cc5eb57cea55d4b8dae41ec1c033c6f7e8a7bd1efcd526d0cc4e9037",
-	},
-	{
-		ID:        "parakeet",
-		Publisher: "NVIDIA",
-		Source:    "https://huggingface.co/cstr/parakeet-tdt-0.6b-v3-GGUF",
-		Revision:  "dff69b0e675921ffd5a6133f5fbe2aac690d3ec3",
-		Licence:   "CC-BY-4.0",
-		Languages: []string{"bg", "cs", "da", "de", "el", "en", "es", "et", "fi", "fr", "hr", "hu", "it", "lt", "lv", "mt", "nl", "pl", "pt", "ro", "ru", "sk", "sl", "sv", "uk"},
-		File:      "parakeet-tdt-0.6b-v3-q8_0.gguf",
-		Bytes:     674342336,
-		SHA256:    "300de963db10e991a8c3c1674000245546f2e99d396f860aecbde2dd0534e43f",
-	},
+// DesktopModels lists the two cstr Q8_0 conversions in recommendation order.
+var DesktopModels = [...]Model{
 	{
 		ID:        "cohere",
 		Publisher: "Cohere",
@@ -62,6 +41,70 @@ var Models = []Model{
 		Bytes:     2313732064,
 		SHA256:    "4f9e7fa9b5af1f4f993d6984f2218ffa38502a8578dc821f99aecefbea561820",
 	},
+	{
+		ID:        "nano",
+		Publisher: "Cohere",
+		Source:    "https://huggingface.co/cstr/cohere-transcribe-2.0-nano-GGUF",
+		Revision:  "e6ea048e799a67d0d41085ccb48d72f34a6aaecb",
+		Licence:   "Apache-2.0",
+		Languages: cohereLanguages,
+		File:      "cohere-transcribe-2-nano-q8_0.gguf",
+		Bytes:     504498240,
+		SHA256:    "190d17c4cc5eb57cea55d4b8dae41ec1c033c6f7e8a7bd1efcd526d0cc4e9037",
+	},
+}
+
+// Models preserves the original order used by the research comparisons.
+var Models = []Model{
+	DesktopModels[1],
+	{
+		ID:        "parakeet",
+		Publisher: "NVIDIA",
+		Source:    "https://huggingface.co/cstr/parakeet-tdt-0.6b-v3-GGUF",
+		Revision:  "dff69b0e675921ffd5a6133f5fbe2aac690d3ec3",
+		Licence:   "CC-BY-4.0",
+		Languages: []string{"bg", "cs", "da", "de", "el", "en", "es", "et", "fi", "fr", "hr", "hu", "it", "lt", "lv", "mt", "nl", "pl", "pt", "ro", "ru", "sk", "sl", "sv", "uk"},
+		File:      "parakeet-tdt-0.6b-v3-q8_0.gguf",
+		Bytes:     674342336,
+		SHA256:    "300de963db10e991a8c3c1674000245546f2e99d396f860aecbde2dd0534e43f",
+	},
+	DesktopModels[0],
+}
+
+var ErrModelRequired = errors.New("choose a transcription model for these recordings")
+
+// Selected is local to this installation, never part of a saved episode.
+func Selected(dir string) Model {
+	data, _ := os.ReadFile(filepath.Join(dir, "active"))
+	for _, m := range DesktopModels {
+		if m.ID == strings.TrimSpace(string(data)) {
+			return m
+		}
+	}
+	return DesktopModels[0]
+}
+
+// Select records a choice only after verifying the complete file.
+func (m Model) Select(ctx context.Context, dir string, progress io.Writer) error {
+	if err := m.fetch(ctx, dir, progress); err != nil {
+		return err
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	f, err := os.CreateTemp(dir, ".active-")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(f.Name())
+	_, err = f.WriteString(m.ID)
+	if closeErr := f.Close(); err == nil {
+		err = closeErr
+	}
+	if err != nil {
+		return err
+	}
+	return os.Rename(f.Name(), filepath.Join(dir, "active"))
 }
 
 // Verify checks the local weights without contacting the publisher.
@@ -88,6 +131,10 @@ func (m Model) check(r io.Reader) error {
 
 // Fetch downloads missing weights and leaves existing files untouched.
 func (m Model) Fetch(ctx context.Context, dir string) error {
+	return m.fetch(ctx, dir, nil)
+}
+
+func (m Model) fetch(ctx context.Context, dir string, progress io.Writer) error {
 	if err := m.Verify(dir); !errors.Is(err, os.ErrNotExist) {
 		return err
 	}
@@ -112,12 +159,19 @@ func (m Model) Fetch(ctx context.Context, dir string) error {
 		return err
 	}
 	defer os.Remove(f.Name())
-	err = m.check(io.TeeReader(resp.Body, f))
+	var dst io.Writer = f
+	if progress != nil {
+		dst = io.MultiWriter(f, progress)
+	}
+	err = m.check(io.TeeReader(resp.Body, dst))
 	if closeErr := f.Close(); err == nil {
 		err = closeErr
 	}
 	if err != nil {
 		return err
 	}
-	return os.Rename(f.Name(), filepath.Join(dir, m.File))
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	return os.Link(f.Name(), filepath.Join(dir, m.File))
 }

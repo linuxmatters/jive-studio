@@ -163,7 +163,9 @@ setup. A show without music can still use segments.
 When a segment has a bumper, account for the time up to its voice entry
 before shortening excess quiet. Keep the full bumper and its overlap
 with speech. Let the producer hear both sides of the join, review any
-unidentified sound and restore the original gap.
+unidentified sound and restore the original gap. Shorten only measured
+quiet on every microphone. Enable the adjustment for new marked segments
+with a bumper, but require opt-in for existing projects.
 
 Let the producer fold a long preamble, an excluded ending or an
 interruption cut across all microphones. Leave the choice to the producer.
@@ -267,10 +269,14 @@ Podcasting 2.0 chapter JSON and timestamps for video descriptions.
 Generate the files locally. Publishing and retiring the standalone
 tools are separate decisions.
 
+Producer acceptance of the new navigation, gap handling, model setup,
+correction and delivery workflows is pending. The engineering results
+belong in the linked research studies, not in this brief.
+
 ## Open product questions
 
-How should Studio shorten dead air at a marked segment while respecting
-the bumper and its voice entry? See the [episode 98 joins](research/episode-mix.md#episode-98-segment-gaps).
+Does the proposed adjustment sound natural at marked segments? See the
+[episode 98 joins](research/episode-mix.md#episode-98-segment-gaps).
 
 How much of a draft can a producer trust without a full listen? Can another
 presenter finish it on modest hardware? Should Studio integrate Jive Vocals

@@ -19,12 +19,14 @@ func preparedRecordings(t *testing.T) (root, a, b string) {
 		}
 		return path
 	}
-	script := file("experiments/transcription/prepare.sh")
-	if err := os.WriteFile(script, []byte(`
+	script := file("transcribe")
+	t.Setenv("JIVE_STUDIO_TRANSCRIBE", script)
+	if err := os.WriteFile(script, []byte(`#!/usr/bin/env bash
+[[ $1 == prepare ]] || exit 0
 for i in 0 1; do
-    printf '{"Track":"mic.wav","DurationMS":1000,"Words":[{"Text":"%d","StartMS":20,"EndMS":100},{"Text":"untimed"},{"Text":"cafe","StartMS":200,"EndMS":600}]}' "$i" > "$1/$i.json"
+    printf '{"Track":"mic.wav","Preparation":{"Model":"%s"},"DurationMS":1000,"Words":[{"Text":"%d","StartMS":20,"EndMS":100},{"Text":"untimed"},{"Text":"cafe","StartMS":200,"EndMS":600}]}' "$2" "$i" > "$3/$i.json"
 done
-`), 0o600); err != nil {
+`), 0o700); err != nil {
 		t.Fatal(err)
 	}
 	a, b = file("a/mic.wav"), file("b/mic.wav")
@@ -38,10 +40,44 @@ done
 	if _, err := OpenSession(t.Context(), root, []string{a, b}, nil); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Remove(script); err != nil {
+	t.Setenv("JIVE_STUDIO_TRANSCRIBE", "")
+	return root, a, b
+}
+
+func TestModelChoiceAppliesOnlyToFreshImports(t *testing.T) {
+	root, a, b := preparedRecordings(t)
+	ctx := t.Context()
+	s, err := OpenSession(ctx, root, []string{a, b}, nil)
+	if err != nil {
 		t.Fatal(err)
 	}
-	return root, a, b
+	s.Corrections = []Correction{{Track: 0, Word: 2, Text: "café"}}
+	if err := s.Save(); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(filepath.Join(root, "models"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "models", "active"), []byte("nano"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("JIVE_STUDIO_TRANSCRIBE", filepath.Join(root, "transcribe"))
+	dir := filepath.Join(root, "c")
+	if err := os.Mkdir(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	c := filepath.Join(dir, "mic.wav")
+	if err := os.Link(b, c); err != nil {
+		t.Fatal(err)
+	}
+	fresh, err := OpenSession(ctx, root, []string{a, c}, nil)
+	if err != nil || fresh.Tracks[0].Preparation.Model != "nano" {
+		t.Fatalf("did not use Nano on a fresh recording: %v", err)
+	}
+	cached, err := OpenSession(ctx, root, []string{a, b}, nil)
+	if err != nil || cached.Tracks[0].Preparation.Model != "cohere" || len(cached.Corrections) != 1 {
+		t.Fatalf("model switch replaced an edited session: %v", err)
+	}
 }
 
 func TestSessionRejectsReplacedRecording(t *testing.T) {

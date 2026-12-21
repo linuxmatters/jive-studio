@@ -46,6 +46,7 @@
               fi
             '';
             JIVE_STUDIO_VULKAN_LIB = pkgs.lib.optionalString pkgs.stdenv.hostPlatform.isLinux "${pkgs.vulkan-loader}/lib";
+            JIVE_STUDIO_TRANSCRIBE = self.packages.${system}.default.transcribe;
             GOFLAGS = "-tags=embedded";
             packages =
               with pkgs;

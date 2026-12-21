@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -27,6 +26,31 @@ type frameEdits struct {
 	FrameCuts            []Cut        `json:",omitempty"`
 	Corrections          []Correction `json:",omitempty"`
 	Music                Music        `json:",omitzero"`
+	Publication          *Publication `json:",omitempty"`
+}
+
+// Use the earliest version that can preserve every editorial decision.
+func (e frameEdits) version() int {
+	if e.Publication != nil || e.Music.OpeningTitle != "" {
+		return 4
+	}
+	for _, b := range e.Music.Breaks {
+		if b.Title != "" || b.Shorten {
+			return 4
+		}
+	}
+	for _, c := range e.Corrections {
+		if c.EndWord != 0 || strings.Contains(c.Text, " ") {
+			return 4
+		}
+	}
+	if e.Music.needsRunningOrder() {
+		return 3
+	}
+	if !e.Music.IsZero() {
+		return 2
+	}
+	return 1
 }
 
 // Legacy readers ignore unknown fields but require top-level CueFrames.
@@ -88,7 +112,7 @@ func OpenSession(ctx context.Context, root string, paths []string, progress func
 		if err := readJSON(filepath.Join(dir, "session.json"), &edits); err != nil {
 			return nil, err
 		}
-		if edits.Version == 3 {
+		if edits.Version == 3 || edits.Version == 4 {
 			edits.frameEdits = edits.Edits
 		} else if edits.Version != 0 {
 			return nil, fmt.Errorf("unsupported session version %d", edits.Version)
@@ -97,6 +121,7 @@ func OpenSession(ctx context.Context, root string, paths []string, progress func
 		s.OriginFrame, s.Cuts = edits.OriginFrame, edits.FrameCuts
 		s.Corrections = edits.Corrections
 		s.Music = edits.Music
+		s.Publication = edits.Publication
 		if err := s.Music.resolve(dir); err != nil {
 			return nil, err
 		}
@@ -268,16 +293,32 @@ func recordingKey(ctx context.Context, paths []string) (string, []string, error)
 }
 
 func transcribe(ctx context.Context, root, dir string, paths []string, progress func(string)) error {
-	args := append([]string{"experiments/transcription/prepare.sh", dir}, paths...)
-	cmd := exec.CommandContext(ctx, "bash", args...)
+	if err := transcription.CheckRuntime(); err != nil {
+		return err
+	}
+	model := transcription.Selected(filepath.Join(root, "models"))
+	progress("Preparing transcription")
+	gpu, _ := transcription.Command(ctx, "gpu").Output()
+	if name := strings.TrimSpace(string(gpu)); name != "" {
+		err := recognise(ctx, root, dir, paths, model.ID, name, progress)
+		if err == nil || errors.Is(err, transcription.ErrModelRequired) || ctx.Err() != nil {
+			return err
+		}
+		progress("Acceleration failed. Retrying on CPU")
+	}
+	return recognise(ctx, root, dir, paths, model.ID, "", progress)
+}
+
+func recognise(ctx context.Context, root, dir string, paths []string, model, gpu string, progress func(string)) error {
+	cmd := transcription.Command(ctx, append([]string{"prepare", model, dir}, paths...)...)
 	cmd.Dir = root
+	cmd.Env = append(cmd.Environ(), "JIVE_STUDIO_ASR_GPU="+gpu)
 	var diagnostics strings.Builder
 	cmd.Stderr = &diagnostics
 	out, err := cmd.StdoutPipe()
 	if err != nil {
 		return err
 	}
-	progress("Preparing transcription")
 	if err := cmd.Start(); err != nil {
 		return err
 	}
@@ -296,6 +337,9 @@ func transcribe(ctx context.Context, root, dir string, paths []string, progress 
 	if ctx.Err() != nil {
 		return ctx.Err()
 	}
+	if cmd.ProcessState.ExitCode() == 3 {
+		return transcription.ErrModelRequired
+	}
 	// Keep the recogniser's detailed logs and recording names out of the terminal.
 	msg := strings.TrimSpace(diagnostics.String())
 	msg = msg[strings.LastIndexByte(msg, '\n')+1:]
@@ -307,6 +351,7 @@ func transcribe(ctx context.Context, root, dir string, paths []string, progress 
 	}
 	if strings.HasPrefix(msg, "Transcription: ") {
 		fmt.Fprintln(os.Stderr, msg)
+		progress(msg)
 	}
 	return lines.Err()
 }
@@ -325,7 +370,7 @@ func loadTrack(ctx context.Context, dir string, i int, path string, fresh bool) 
 	if err := checkWords(path, tr.Words, tr.DurationMS); err != nil {
 		return Track{}, err
 	}
-	t := Track{File: path, Words: tr.Words}
+	t := Track{File: path, Words: tr.Words, Preparation: tr.Preparation}
 	var sound struct {
 		DurationMS int64
 		Levels     []float64
@@ -368,21 +413,23 @@ func checkWords(path string, words []transcription.Word, durationMS int64) error
 func (s *Session) checkCorrections() error {
 	seen := make(map[[2]int]bool)
 	for _, c := range s.Corrections {
-		if c.Track < 0 || c.Track >= len(s.Tracks) || c.Word < 0 || c.Word >= len(s.Tracks[c.Track].Words) {
+		if c.Track < 0 || c.Track >= len(s.Tracks) || c.Word < 0 || c.End() <= c.Word || c.End() > len(s.Tracks[c.Track].Words) {
 			return errors.New("correction refers to a missing word")
 		}
-		w := s.Tracks[c.Track].Words[c.Word]
-		if w.StartMS == nil || w.EndMS == nil {
-			return errors.New("cannot correct a word without timings")
+		if c.Text == "" || strings.Join(strings.Fields(c.Text), " ") != c.Text {
+			return errors.New("a correction must contain words separated by single spaces")
 		}
-		if c.Text == "" || strings.IndexFunc(c.Text, unicode.IsSpace) >= 0 {
-			return errors.New("a correction must be a single word")
+		for i := c.Word; i < c.End(); i++ {
+			w := s.Tracks[c.Track].Words[i]
+			if w.StartMS == nil || w.EndMS == nil {
+				return errors.New("cannot correct a word without timings")
+			}
+			key := [2]int{c.Track, i}
+			if seen[key] {
+				return errors.New("multiple corrections for one word")
+			}
+			seen[key] = true
 		}
-		key := [2]int{c.Track, c.Word}
-		if seen[key] {
-			return errors.New("multiple corrections for one word")
-		}
-		seen[key] = true
 	}
 	return nil
 }
@@ -414,8 +461,8 @@ func (s *Session) Save() error {
 		return err
 	}
 	var payload any = edits
-	if edits.Music.needsRunningOrder() {
-		payload = versionedSession{Version: 3, Edits: edits}
+	if version := edits.version(); version >= 3 {
+		payload = versionedSession{Version: version, Edits: edits}
 	}
 	data, err := json.Marshal(payload)
 	if err != nil {
@@ -432,6 +479,7 @@ func (s *Session) edits(dir string) (frameEdits, error) {
 	return frameEdits{
 		CueFrames: s.CueFrames, OriginFrame: s.OriginFrame, StartFrame: s.StartFrame, EndFrame: s.EndFrame,
 		FrameCuts: s.Cuts, Corrections: s.Corrections, Music: music,
+		Publication: s.Publication,
 	}, err
 }
 

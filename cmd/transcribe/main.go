@@ -7,10 +7,12 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"time"
 
@@ -22,11 +24,18 @@ func main() {
 	flag.Parse()
 	if err := run(context.Background(), flag.Args(), *limit); err != nil {
 		fmt.Fprintln(os.Stderr, err)
+		if errors.Is(err, transcription.ErrModelRequired) {
+			os.Exit(3)
+		}
 		os.Exit(1)
 	}
 }
 
 func run(ctx context.Context, args []string, limit time.Duration) error {
+	if len(args) == 1 && args[0] == "check" {
+		fmt.Println(transcription.RuntimeVersion())
+		return nil
+	}
 	if len(args) == 1 && args[0] == "fetch" {
 		for _, m := range transcription.Models {
 			if err := m.Fetch(ctx, "models"); err != nil {
@@ -36,7 +45,7 @@ func run(ctx context.Context, args []string, limit time.Duration) error {
 		}
 		return nil
 	}
-	const usage = "usage: transcribe fetch | [-limit 6m] MODEL|review|prepare OUTPUT TRACK [TRACK ...] | windows nano|cohere OUTPUT | score CPU_FULL OUTPUT"
+	const usage = "usage: transcribe fetch | [-limit 6m] MODEL|review|prepare MODEL OUTPUT TRACK [TRACK ...] | windows nano|cohere OUTPUT | score CPU_FULL OUTPUT"
 	if len(args) < 3 || limit < 0 {
 		return fmt.Errorf("%s", usage)
 	}
@@ -59,7 +68,10 @@ func run(ctx context.Context, args []string, limit time.Duration) error {
 	}
 	indexed := id == "prepare"
 	if indexed {
-		id = "cohere"
+		if len(args) < 4 || args[1] != "cohere" && args[1] != "nano" {
+			return fmt.Errorf("%s", usage)
+		}
+		id, dir, paths = args[1], args[2], args[3:]
 	}
 	for _, m := range transcription.Models {
 		if m.ID == id {
@@ -86,10 +98,27 @@ func prepare(ctx context.Context, model transcription.Model, dir string, paths [
 	}
 	fmt.Fprintf(log, "%s backend=%s threads=%d load=%s\n", model.ID, engine.Backend, threads, engine.LoadTime)
 	var input, inference time.Duration
+	var device string
 	for i, path := range paths {
 		t, elapsed, err := engine.Transcribe(ctx, path, limit)
 		if err != nil {
 			return err
+		}
+		if indexed {
+			device = "CPU"
+			if runtime.GOOS == "darwin" {
+				device = "Apple silicon (Metal compute unconfirmed)"
+			}
+			if gpu := os.Getenv("JIVE_STUDIO_ASR_GPU"); gpu != "" {
+				device = gpu + " via Vulkan (GPU compute unconfirmed)"
+				if reportDevice(log) {
+					device = gpu + " via Vulkan (GPU compute confirmed)"
+				}
+			}
+			t.Preparation = transcription.Preparation{
+				Model: model.ID, Revision: model.Revision, Language: "en",
+				Runtime: transcription.RuntimeVersion(), Device: device,
+			}
 		}
 		data, err := json.Marshal(t)
 		if err != nil {
@@ -110,17 +139,11 @@ func prepare(ctx context.Context, model transcription.Model, dir string, paths [
 		fmt.Fprintf(log, "%s words=%d inference=%s\n", t.Track, len(t.Words), elapsed)
 	}
 	fmt.Fprintf(log, "input=%s inference=%s total=%s\n", input, inference, time.Since(start))
-	computed := reportDevice(log)
 	if indexed {
-		device := "CPU (AVX-512)"
-		if gpu := os.Getenv("JIVE_STUDIO_ASR_GPU"); gpu != "" {
-			device = gpu + " via Vulkan (GPU compute unconfirmed)"
-			if computed {
-				device = gpu + " via Vulkan (GPU compute confirmed)"
-			}
-		}
 		fmt.Fprintf(log, "Transcription: %s, inference %s, total %s\n", device,
 			inference.Round(time.Millisecond), time.Since(start).Round(time.Millisecond))
+	} else {
+		reportDevice(log)
 	}
 	return nil
 }

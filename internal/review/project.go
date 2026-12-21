@@ -25,6 +25,7 @@ type projectTrack struct {
 	DurationMS         int64
 	Levels             []float64
 	Words              []transcription.Word
+	Preparation        transcription.Preparation `json:",omitzero"`
 }
 
 // ProjectPath is empty while the session uses the local preparation cache.
@@ -66,13 +67,11 @@ func (s *Session) writeProject(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	p := projectFile{Version: 1, Title: s.Title, frameEdits: edits}
-	if p.Music.needsRunningOrder() {
-		p.Version = 3
-	} else if !p.Music.IsZero() {
-		p.Version = 2 // Older editors would discard the mix on save.
-	}
+	p := projectFile{Version: edits.version(), Title: s.Title, frameEdits: edits}
 	for i, t := range s.Tracks {
+		if t.Preparation != (transcription.Preparation{}) {
+			p.Version = 4 // Keep older editors from dropping recognition provenance.
+		}
 		path, err := filepath.Rel(filepath.Dir(s.projectPath), t.File)
 		if err != nil {
 			return err
@@ -80,6 +79,7 @@ func (s *Session) writeProject(ctx context.Context) error {
 		p.Tracks = append(p.Tracks, projectTrack{
 			Name: t.Name, File: filepath.ToSlash(path), SHA256: s.recordingHashes[i],
 			DurationMS: t.Sound.DurationMS, Levels: t.Sound.Levels, Words: t.Words,
+			Preparation: t.Preparation,
 		})
 	}
 	data, err := json.Marshal(p)
@@ -122,10 +122,10 @@ func (p *projectFile) load(path string) ([sha256.Size]byte, error) {
 	if err := json.Unmarshal(data, p); err != nil {
 		return [sha256.Size]byte{}, fmt.Errorf("%s: %w", path, err)
 	}
-	if p.Version < 1 || p.Version > 3 {
+	if p.Version < 1 || p.Version > 4 {
 		return [sha256.Size]byte{}, fmt.Errorf("unsupported project version %d", p.Version)
 	}
-	if p.Version >= 2 && p.Music.IsZero() {
+	if (p.Version == 2 || p.Version == 3) && p.Music.IsZero() {
 		return [sha256.Size]byte{}, fmt.Errorf("missing music settings: %s", path)
 	}
 	return sha256.Sum256(data), nil
@@ -174,6 +174,7 @@ func OpenProject(ctx context.Context, path string) (*Session, error) {
 		Cuts: p.FrameCuts, Corrections: p.Corrections, Music: p.Music, projectPath: path, projectHash: hash,
 	}
 	s.OriginFrame = p.OriginFrame
+	s.Publication = p.Publication
 	for _, t := range p.Tracks {
 		file := filepath.FromSlash(t.File)
 		if filepath.IsAbs(file) || filepath.VolumeName(file) != "" {
@@ -181,7 +182,8 @@ func OpenProject(ctx context.Context, path string) (*Session, error) {
 		}
 		s.Tracks = append(s.Tracks, Track{
 			Name: t.Name, File: filepath.Join(filepath.Dir(path), file), Words: t.Words,
-			Sound: Sound{DurationMS: t.DurationMS, Levels: t.Levels},
+			Preparation: t.Preparation,
+			Sound:       Sound{DurationMS: t.DurationMS, Levels: t.Levels},
 		})
 		s.recordingHashes = append(s.recordingHashes, t.SHA256)
 	}

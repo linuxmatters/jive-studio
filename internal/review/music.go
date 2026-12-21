@@ -19,14 +19,16 @@ type Clip struct {
 }
 
 type Break struct {
-	Anchor int   // Playback frames relative to the shared sync point.
-	Clip   *Clip `json:",omitempty"`
-	Advert bool  `json:",omitempty"`
-	Silent bool  `json:",omitempty"` // This segment never inherits the default sting.
+	Anchor  int   // Playback frames relative to the shared sync point.
+	Clip    *Clip `json:",omitempty"`
+	Advert  bool  `json:",omitempty"`
+	Silent  bool  `json:",omitempty"` // This segment never inherits the default sting.
+	Shorten bool  `json:",omitempty"` // Recalculate from retained quiet. Older mixes keep their timing.
 	// Remember the original word when the producer selects it in the
 	// transcript. A later sync correction can move this microphone.
-	Track int `json:",omitempty"` // One-based. Zero marks a waveform point.
-	Word  int `json:",omitempty"` // Original transcript index.
+	Track int    `json:",omitempty"` // One-based. Zero marks a waveform point.
+	Word  int    `json:",omitempty"` // Original transcript index.
+	Title string `json:",omitempty"`
 }
 
 func (b Break) EffectiveClip(m Music) *Clip {
@@ -52,6 +54,7 @@ func (b Break) MatchesWord(s *Session) bool {
 }
 
 type Music struct {
+	OpeningTitle        string  `json:",omitempty"`
 	Intro, Sting, Outro *Clip   `json:",omitempty"`
 	Breaks              []Break `json:",omitempty"`
 	Channels            int     `json:",omitempty"` // Zero follows the music in use.
@@ -226,7 +229,7 @@ func (m Music) Check(ctx context.Context) error {
 }
 
 func (m Music) IsZero() bool {
-	return m.Intro == nil && m.Sting == nil && m.Outro == nil && len(m.Breaks) == 0 && m.Channels == 0
+	return m.OpeningTitle == "" && m.Intro == nil && m.Sting == nil && m.Outro == nil && len(m.Breaks) == 0 && m.Channels == 0
 }
 
 func (m Music) relative(dir string) (Music, error) {

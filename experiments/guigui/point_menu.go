@@ -12,24 +12,27 @@ import (
 
 type pointMenu struct {
 	guigui.DefaultWidget
-	studio *studio
-	popup  bw.PopupMenu[int]
-	at     image.Point
-	target pointTarget
+	studio  *studio
+	popup   bw.PopupMenu[int]
+	correct correctionPanel
+	pending bool
+	at      image.Point
+	target  pointTarget
 }
 
 type pointTarget struct {
 	track, start, end int
 	word              int // Original index, or -1 for an exact waveform point.
 	stamp             bool
+	selected          bool
 }
 
-func (m *pointMenu) blocked() bool { return m.popup.IsOpen() }
+func (m *pointMenu) blocked() bool { return m.popup.IsOpen() || m.correct.popup.IsOpen() }
 
 func (m *pointMenu) build(_ *guigui.Context, a *guigui.ChildAdder, r *studio) {
 	a.AddWidget(m)
 	m.studio = r
-	if !m.blocked() {
+	if !m.popup.IsOpen() {
 		return
 	}
 	unsynced := !r.session.Synced()
@@ -43,8 +46,19 @@ func (m *pointMenu) build(_ *guigui.Context, a *guigui.ChildAdder, r *studio) {
 	if !t.stamp {
 		items = append(items, bw.PopupMenuItem[int]{Text: "Set sync for " + names[t.track]})
 	}
+	selected, valid := r.selectedPhrase()
+	if t.selected {
+		items = append([]bw.PopupMenuItem[int]{{Text: "Correct text…", Disabled: !valid}}, items...)
+	}
 	m.popup.SetItems(items)
 	m.popup.OnItemSelected(func(_ *guigui.Context, i int) {
+		if t.selected {
+			if i == 0 {
+				m.pending = valid
+				return
+			}
+			i--
+		}
 		switch i {
 		case 0:
 			r.placeBoundary(true, false, t.start, t.word >= 0)
@@ -61,22 +75,41 @@ func (m *pointMenu) build(_ *guigui.Context, a *guigui.ChildAdder, r *studio) {
 		}
 	})
 	m.popup.OnClose(func(c *guigui.Context, _ bw.PopupCloseReason) {
+		if m.pending {
+			m.pending = false
+			m.correct.open(&r.editor, selected)
+			return
+		}
 		c.SetFocused(&r.page.speech, true)
 	})
 }
 
 func (m *pointMenu) Build(c *guigui.Context, a *guigui.ChildAdder) error {
-	if m.blocked() {
+	if m.popup.IsOpen() {
 		a.AddWidget(&m.popup)
 		c.SetFocused(m, true)
+	}
+	if m.correct.popup.IsOpen() {
+		a.AddWidget(&m.correct.popup)
+		m.correct.popup.SetContent(&m.correct)
+		m.correct.popup.SetBackgroundDark(true)
+		m.correct.popup.OnClose(func(c *guigui.Context, _ bw.PopupCloseReason) {
+			c.SetFocused(&m.studio.page.speech, true)
+		})
 	}
 	return nil
 }
 
-func (m *pointMenu) Layout(c *guigui.Context, _ *guigui.WidgetBounds, l *guigui.ChildLayouter) {
-	if m.blocked() {
+func (m *pointMenu) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.ChildLayouter) {
+	if m.popup.IsOpen() {
 		size := m.popup.Measure(c, guigui.Constraints{})
 		l.LayoutWidget(&m.popup, image.Rectangle{Min: m.at, Max: m.at.Add(size)})
+	}
+	if m.correct.popup.IsOpen() {
+		u := bw.UnitSize(c)
+		size := image.Pt(min(23*u, b.Bounds().Dx()-2*u), 12*u)
+		at := b.Bounds().Min.Add(b.Bounds().Size().Sub(size).Div(2))
+		l.LayoutWidget(&m.correct.popup, image.Rectangle{Min: at, Max: at.Add(size)})
 	}
 }
 
@@ -107,8 +140,8 @@ func (m *pointMenu) HandlePointingInput(c *guigui.Context, b *guigui.WidgetBound
 // Resolve the word or sample now, but leave the caret, selection and
 // playhead alone. A command can target a different turn from the caret.
 func (r *studio) pointAt(c *guigui.Context, cursor image.Point) pointTarget {
-	if w := r.waveformAt(cursor); w != nil {
-		at, track := w.sample(cursor)
+	if cursor.In(r.overview.rect) {
+		at, track := r.overview.sample(cursor)
 		return pointTarget{track: track, start: at, end: at, word: -1}
 	}
 	p := &r.page
@@ -128,30 +161,15 @@ func (r *studio) pointAt(c *guigui.Context, cursor image.Point) pointTarget {
 			continue
 		}
 		for j, s := range r.spans[i] {
+			selected := r.mode == editing && r.from < r.to && s.end > r.from && s.start < r.to && r.window.start == r.window.end
 			s = p.visibleSpan(s)
 			for _, box := range p.speech.AppendBoundsOfTextRange(nil, c, p.textBounds, s.start, s.end) {
 				if cursor.In(box) {
-					w := turn.Words[j]
-					return pointTarget{track: turn.Speaker, start: w.Start, end: w.End, word: w.Source}
+					w := r.displayedWord(i, j)
+					return pointTarget{track: turn.Speaker, start: w.Start, end: w.End, word: w.Source, selected: selected}
 				}
 			}
 		}
 	}
 	return pointTarget{track: -1}
-}
-
-func (r *studio) waveformAt(cursor image.Point) *waveform {
-	if !r.vertical {
-		if cursor.In(r.overview.rect) {
-			return &r.overview
-		}
-	} else if cursor.In(r.page.visible) {
-		for i := r.page.built.start; i < r.page.built.end; i++ {
-			w := &r.page.rows.At(i).strip
-			if !r.page.folded(i) && cursor.In(w.rect) {
-				return w
-			}
-		}
-	}
-	return nil
 }

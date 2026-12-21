@@ -16,7 +16,8 @@ type projectMenu struct {
 	title   bw.Text
 	tip     bw.TooltipArea
 	popup   bw.PopupMenu[int]
-	rows    [4]projectMenuRow
+	rows    [6]projectMenuRow
+	models  func()
 	pending func()
 }
 
@@ -39,7 +40,9 @@ func (m *projectMenu) build(c *guigui.Context, a *guigui.ChildAdder, r *studio) 
 		m.rows[0].item("Save project", mod+"S", false, r.saveProject),
 		m.rows[1].item("Sync, start and end…", "", true, r.showSetup),
 		m.rows[2].item("Running order…", "", false, r.showMusic),
-		m.rows[3].item("Export mix…", mod+"E", true, r.showExport),
+		m.rows[3].item("Export episode…", "", true, r.showExport),
+		m.rows[4].item("Quick FLAC + WAV", mod+"E", false, r.exportMix),
+		m.rows[5].item("Models…", "", true, m.models),
 	})
 	// Switching views removes the menu from the tree. Let Guigui finish
 	// closing it first, or it will still be open when the editor returns.

@@ -63,9 +63,41 @@ measurement of silence.
 Studio searches backwards from the incoming word for uninterrupted quiet.
 Brief sounds on one microphone stopped that search at both joins. Studio
 inserted extra time to reach the voice cues but kept the earlier gaps.
-Neither join produced a Pause suggestion. The current two-second preview
-lead-in misses both outgoing lines. These measurements do not identify
+Neither join produced a Pause suggestion. The original two-second preview
+lead-in missed both outgoing lines. These measurements do not identify
 the sounds or establish how much quiet to keep.
+
+### Shortening the gaps
+
+On the same day we opened a disposable copy of the saved edit on Linux
+x86-64. Loading it kept the original timings. **Shorten gap** changed
+only the selected transition. A new segment with an assigned sting uses
+this adjustment automatically. **Restore gap** restores the original
+timing. The project stores the choice, not another cut.
+
+| Position in the programme | Original (s) | Both gaps shortened (s) |
+| --- | ---: | ---: |
+| Quiet and other sounds before bumper 2 | 24.170 | 9.187 |
+| Bumper 2 / voice entry | 647.043 / 651.228 | 632.061 / 636.246 |
+| Quiet and other sounds before bumper 3 | 9.630 | 4.416 |
+| Bumper 3 / voice entry | 1164.921 / 1166.810 | 1144.725 / 1146.613 |
+| Duration | 1904.107 | 1883.911 |
+
+The [arrangement](../../internal/render/transition.go) checks the
+retained microphones in 10 ms blocks. Each microphone must be at least
+40 dB below its event threshold, never louder than -70 dBFS. Keep
+150 ms on each side and ignore reductions below 100 ms. Protect
+preceding markers, music tails and the quiet already in use. Both joins
+kept unlabelled sounds and flagged them for review.
+
+We checked Running order at 1150 × 760 and 940 × 560. Preview included
+the outgoing words and the incoming speech. The restored playback
+windows matched the originals byte for byte. Preview and export agreed
+to the frame. Five comparisons of playback with the resampled WAV
+gave correlations above 0.99994. Independently decoded FLAC and WAV
+matched in mono and stereo. After an earlier one-second cut and reopening,
+the shared advert played all 185,600 frames before the sting. These
+checks do not establish that either join sounds natural.
 
 ## Earlier trial
 

@@ -31,12 +31,34 @@ waveforms at 1150 × 760 and 940 × 560. Use a copy of the project because
 Studio saves changes. Record what the producer could find, predict and
 undo. A screenshot cannot show whether a click changed the selection.
 
-Before [removing Vertical](../decisions/003-use-horizontal-waveforms.md),
-record both layouts at both sizes. Drag across a gap longer than the
-visible time window in each direction. Select a short overlap, mute one
-voice, preview and restore. Compare the selected intervals and playback
-with the horizontal editor during and after the change. References to
-switching layouts below describe earlier revisions.
+### Horizontal editor checks
+
+21 December 2026. We captured and inspected both layouts before
+[removing Vertical](../decisions/003-use-horizontal-waveforms.md).
+We compared the horizontal editor before, during and after removal at
+both sizes above. Each run started from the same disposable episode 98
+edit on Linux x86-64. References to switching layouts below describe
+earlier revisions.
+
+- Across a 32.6 s gap, the original horizontal drag stopped at 5.99 to
+  6.01 s. Vertical selected 30.11 to 32.87 s. Holding the pointer at the
+  edge in the new editor selected 48.79 s forwards and 49.41 to 49.81 s
+  backwards. The first endpoint stayed fixed. Neither endpoint moved
+  on release.
+- Selecting the same 0.57 s overlap, muting one voice, previewing and
+  restoring worked throughout. The saved mutes matched byte for byte.
+  Dragging the second sync handle changed only that cue.
+- Page Down and Page Up crossed wrapped lines and a closed 5.41 s cut
+  without expanding it. The caret returned within one pixel of its
+  starting height. Paging stopped playback and cleared the selection.
+  At both sizes the first second from the PulseAudio monitor matched
+  the destination word's playback stream byte for byte. Repeated paging
+  at the ends did not change the saved project.
+
+These are engineering checks, not a listening review. Defer release of
+WW-1055, WW-1056 and [WW-1057](episode-mix.md#shortening-the-gaps)
+pending Martin's review of each interaction. His choice of horizontal
+waveforms stands.
 
 ### Comparison on 20 December 2026, revision 0dd6755
 
@@ -141,10 +163,19 @@ This was the real Linux desktop editor at `8226cfa`, not the demo.
 Do not press Delete first. Even part of a selected word can target the
 whole word for an audio cut. [The input handler](../../experiments/guigui/transcript.go)
 intercepts Delete on a selection and blocks paste.
-[The correction code](../../experiments/guigui/document.go) accepts a
-non-empty replacement within one timed word, without whitespace. There
-is no correction command in the point menu or way to replace repeated
-occurrences together. See the [proposed control](../DESIGN.md#text-cuts-and-mutes).
+At that revision there was no correction command in the point menu.
+
+In the new [Correct text field](../../experiments/guigui/correction.go),
+Delete, Backspace, Ctrl+K and Ctrl+L did not edit audio. At both sizes
+we folded the preamble, checked the context of two four-word matches and
+replaced both with one word each. Escape cancelled a draft. Undo and
+Redo each covered the batch. After reopening, only `Version` and
+`Corrections` differed. FLAC and WAV matched the uncorrected exports
+byte for byte. Cutting through the phrase raised a warning. Undo cleared it.
+
+Matches stay within one transcript turn. The editor can split a long
+contribution after 28 words, so a name across that break needs two
+corrections. Martin has not reviewed this interaction.
 
 ## Synthetic conversation
 

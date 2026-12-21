@@ -20,11 +20,38 @@ type Cut struct {
 	MuteTrack            int `json:",omitempty"` // Zero cuts time. Otherwise mute this one-based track.
 }
 
-// Correction replaces displayed text only. Both indices refer to the
-// original zero-based slices, including words without timings.
+// Correction replaces displayed text only. Indices refer to the original
+// zero-based slices. EndWord is exclusive, or zero for a single word.
 type Correction struct {
 	Track, Word int
 	Text        string
+	EndWord     int `json:",omitempty"`
+}
+
+func (c Correction) End() int {
+	if c.EndWord == 0 {
+		return c.Word + 1
+	}
+	return c.EndWord
+}
+
+func (c Correction) RangeMS(t Track) (start, end int64) {
+	start = *t.Words[c.Word].StartMS
+	for _, w := range t.Words[c.Word:c.End()] {
+		start = min(start, *w.StartMS)
+		end = max(end, *w.EndMS)
+	}
+	return start, end
+}
+
+func CorrectionIndex(corrections []Correction) map[[2]int]Correction {
+	index := make(map[[2]int]Correction, len(corrections))
+	for _, c := range corrections {
+		for i := c.Word; i < c.End(); i++ {
+			index[[2]int{c.Track, i}] = c
+		}
+	}
+	return index
 }
 
 // Session keeps source cues independent of the shared programme boundaries.
@@ -37,6 +64,7 @@ type Session struct {
 	Cuts                 []Cut
 	Corrections          []Correction
 	Music                Music
+	Publication          *Publication
 	dir                  string
 	projectPath          string
 	projectHash          [sha256.Size]byte

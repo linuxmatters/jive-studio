@@ -84,3 +84,27 @@ func Plan(n, tracks, rate int, edits []Edit) ([]Passage, int) {
 	parts = append(parts, Passage{Start: n, End: n, Output: output})
 	return parts, output
 }
+
+// Speech returns the first audible output frame, whether any of the
+// source range survives and whether it survives in one piece.
+// A mute on another microphone can split a word into several passages.
+func (a Arrangement) Speech(start, end, speaker int) (output int, audible, whole bool) {
+	frames := 0
+	for _, p := range a.Parts {
+		if p.Start >= end {
+			break
+		}
+		if p.End <= start || !slices.Contains(p.Speakers, speaker) {
+			continue
+		}
+		from, to := max(start, p.Start), min(end, p.End)
+		at := p.Output + from - p.Start
+		if frames == 0 {
+			output = at
+		} else if output+frames != at {
+			return output, true, false
+		}
+		frames += to - from
+	}
+	return output, frames > 0, frames > 0 && frames == end-start
+}

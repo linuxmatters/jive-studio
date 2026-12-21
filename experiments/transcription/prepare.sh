@@ -46,4 +46,4 @@ if [[ -r "$gpu/libcrispasr.so" && -n "$loader" && -r "$loader/libvulkan.so.1" &&
     export JIVE_STUDIO_ASR_GPU="${name:-AMD Radeon (RADV)}"
     export VK_DRIVER_FILES="$icd" LD_LIBRARY_PATH="$gpu:$loader:$libs"
 fi
-exec "${offline[@]}" bin/prepare-transcripts prepare "$@"
+exec "${offline[@]}" bin/prepare-transcripts prepare cohere "$@"

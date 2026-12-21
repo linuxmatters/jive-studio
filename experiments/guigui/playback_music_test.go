@@ -36,6 +36,45 @@ func TestMusicPreviewKeepsBreakTarget(t *testing.T) {
 	}
 }
 
+func TestShortenedGapKeepsTheAdvertAndSavedVoiceEntry(t *testing.T) {
+	open := restartProject(t)
+	r := studio{editor: open()}
+	for _, track := range r.session.Tracks {
+		for i := range track.Sound.Levels {
+			track.Sound.Levels[i] = -100
+		}
+	}
+	clip, err := review.OpenClip(t.Context(), r.session.Tracks[0].File)
+	if err != nil {
+		t.Fatal(err)
+	}
+	anchor := review.Frame(4200)
+	clip.Cue = playbackRate / 2
+	if !r.changeMusic(review.Music{Sting: clip, Breaks: []review.Break{{Anchor: anchor, Clip: clip, Advert: true}}}) {
+		t.Fatal(r.notice)
+	}
+	r.musicPanel.addMarker(&r, review.Break{Anchor: anchor, Track: 1, Word: 6})
+	if !r.changePassage(edit{0, playbackRate / 2, -1}, false) {
+		t.Fatal(r.notice)
+	}
+	reopened := open()
+	p := reopened.player
+	if len(p.placements) != 2 {
+		t.Fatalf("missing shared transition: %s", reopened.musicIssue)
+	}
+	ad, sting := p.placements[0], p.placements[1]
+	if ad.Output >= anchor-playbackRate/2 || ad.Output+clip.Frames != sting.Output || sting.Output+clip.Cue != p.OutputTime(anchor) {
+		t.Fatalf("wrong transition after shortening and reopening: %v", p.placements)
+	}
+	r = studio{editor: reopened}
+	r.showMusic()
+	r.previewMusic(ad.Break)
+	r.player.Pause()
+	if r.player.OutputPosition() >= p.OutputTime(review.Frame(2000)) || r.mixEnd < p.OutputTime(review.Frame(4400)) {
+		t.Fatal("shared preview missed the outgoing or incoming words")
+	}
+}
+
 func TestMovingSegmentKeepsItsCueAtSharedAdBreak(t *testing.T) {
 	open := restartProject(t)
 	r := studio{editor: open()}
@@ -49,9 +88,9 @@ func TestMovingSegmentKeepsItsCueAtSharedAdBreak(t *testing.T) {
 		t.Fatal(err)
 	}
 	const destination, cue = 4 * playbackRate, playbackRate / 2
-	if !r.changeMusic(review.Music{Sting: clip, Breaks: []review.Break{
-		{Anchor: playbackRate, Track: 1},
-		{Anchor: 3 * playbackRate},
+	if !r.changeMusic(review.Music{Sting: clip, OpeningTitle: "Welcome", Breaks: []review.Break{
+		{Anchor: playbackRate, Track: 1, Title: "Moving"},
+		{Anchor: 3 * playbackRate, Title: "Fixed"},
 		{Anchor: destination, Advert: true, Clip: clip},
 	}}) {
 		t.Fatal(r.notice)
@@ -72,6 +111,10 @@ func TestMovingSegmentKeepsItsCueAtSharedAdBreak(t *testing.T) {
 		t.Fatalf("expected three clips after reopening: %v (%s)", placements, reopened.musicIssue)
 	}
 	first, ad, moved := placements[0], placements[1], placements[2]
+	m := reopened.session.Music
+	if m.OpeningTitle != "Welcome" || m.Breaks[first.Break].Title != "Fixed" || m.Breaks[moved.Break].Title != "Moving" {
+		t.Fatal("chapter titles followed the display numbers instead of the markers")
+	}
 	if first.Anchor != 3*playbackRate || first.Clip.Cue != clip.Cue ||
 		ad.Anchor != destination || !reopened.session.Music.Breaks[ad.Break].Advert || ad.Clip.Cue != clip.Cue ||
 		moved.Anchor != destination || moved.Clip.Cue != cue {

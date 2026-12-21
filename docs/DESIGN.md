@@ -5,7 +5,8 @@ A project ties each word to its microphone, aligns the recordings and
 describes what to play. Preview and export use the same decisions.
 
 The [brief](BRIEF.md) defines the intended experience. The [README](../README.md)
-describes today's desktop. We [chose to build in Go](decisions/001-build-jive-studio.md).
+describes today's desktop. Producer acceptance of the new workflows is
+pending. We [chose to build in Go](decisions/001-build-jive-studio.md).
 The current toolkit, recogniser and media libraries are implementations,
 not permanent commitments. The [original assessment](#original-assessment)
 records the alternatives we started with.
@@ -30,15 +31,15 @@ keep the exact dragged interval even inside a word. Highlight simultaneous
 words separately when their text is not adjacent. A gap can contain a
 playhead or selection without containing a word.
 
-**Proposed navigation:** page by the height of the visible transcript,
+**Page navigation:** page by the height of the visible transcript,
 not a count of turns or seconds. Count wrapped lines and closed folds as
 displayed. Keep the caret near its previous screen position and seek to
 the destination word as for a click. Leave wheel scrolling independent.
 
 **[Horizontal waveforms only](decisions/003-use-horizontal-waveforms.md):**
-remove the layout switch, per-turn waveform strips and Vertical-only
-input and drawing code. Keep the transcript scrollable. At either edge
-of the horizontal waveform, scroll the time window while the pointer
+the editor uses a single layout without per-turn waveform strips. Keep
+the transcript scrollable. At either edge of the horizontal waveform,
+scroll the time window while the pointer
 remains down. Hold the original source sample fixed as the other endpoint
 moves. Keep selection separate from dragging a sync handle. Check both
 endpoints on release, not just the highlight.
@@ -70,13 +71,13 @@ means mute the highlighted microphone. <kbd>Ctrl</kbd>+<kbd>L</kbd> mutes
 a single microphone when the selection makes that target clear. Use
 <kbd>Command</kbd> instead of <kbd>Ctrl</kbd> on macOS.
 
-**Proposed correction control:** right-click selected text to open
+**Correction control:** right-click selected text to open
 **Correct text** with the wording already selected. Keep point commands
 available. While the field has focus, route editing keys to the field,
 not the audio shortcuts. Default to one replacement. Find matches in
 the displayed wording, including earlier corrections. Show the count
-and context before **Replace all**. Keep matches within a speaker's
-passage and make a batch replacement one undo step. Cancel changes
+and context before **Replace all**. Match within one transcript turn,
+not across turn boundaries. A batch replacement takes one undo step. Cancel changes
 nothing. Preserve direct typing over one word in the transcript.
 See the [current interaction](research/guigui.md#correcting-a-transcript).
 
@@ -84,7 +85,7 @@ Keep corrections tied to original word references. For a phrase that
 changes the word count, preserve the original range on one microphone.
 Do not invent timings for replacement words. If a later cut splits the
 range, flag it for review rather than printing the full phrase against
-partial speech. Check older readers before extending the saved format.
+partial speech. Version 4 protects multi-word corrections from older readers.
 
 The check uses timed words, not proof that no other voice is present.
 In the [cut safety trial](research/cut-safety.md), comparing levels
@@ -194,24 +195,31 @@ inherit the default sting unless they have their own clip or the producer
 chooses **Detach clip**. **Use default** restores inheritance. An ad break
 never inherits music.
 
-**Proposed gap handling:** use the [marked segment](research/episode-mix.md#episode-98-segment-gaps)
+**Gap handling:** use the [marked segment](research/episode-mix.md#episode-98-segment-gaps)
 to find the preceding gap after edits. Preview from the outgoing speech,
-not just the two seconds before the clip. Shorten only excess quiet across
-all microphones. Count the sting up to voice entry, not its overlapping
-tail. Preserve the full advert and all music. If a sound has no transcript,
-let the producer check it before cutting. Keep the change reversible and
-leave unassigned markers and existing saves unchanged on opening.
-Check existing projects by offering the transition for review, not by
-applying a hidden edit on load. Do not shorten the same gap twice after
-a move, a changed cue, Undo or reopening.
+not just the two seconds before the clip. Count the sting up to voice entry,
+not its overlapping tail. Preserve the full advert and all music.
+The [transition arrangement](../internal/render/transition.go) looks for
+continuous quiet across the retained voices between timed speech and the
+clip. It checks measured levels, leaving margins around non-quiet sounds.
+Missing measurements and sound without timed words cannot establish quiet.
+Running order reports available or shortened time and offers **Preview**,
+**Shorten gap** and **Restore gap**. The arrangement derives shortening
+from the retained source intervals on each render, rather than saving a
+second cut. Changing a cue, moving a marker or reopening recalculates the
+same decision instead of subtracting the gap twice.
 
-Keep existing version 1 and 2 projects and local sessions readable.
-Treat earlier sting breaks as segment transitions. Keep their original
-positions, clip overrides and sound. Protect new data from older editors
-that would silently discard it on save. Write version 3 for ad breaks
-and segments without a sting. Nest those edits in versioned local sessions
-so earlier readers reject them too. Keep writing the earlier formats
-when they can express the whole edit.
+New markers with an assigned sting and newly assigned stings opt in to
+shortening. Existing markers keep their timing on open. Unassigned
+markers do not shorten audio.
+
+Keep existing version 1 to 3 projects and local sessions readable. Treat
+earlier sting breaks as segment transitions. Keep their original positions,
+clip overrides and sound. Ad breaks and segments without a sting need
+version 3. Version 4 protects gap choices, named chapters, publication
+settings, multi-word corrections and recognition provenance. Earlier
+readers reject new incompatible data rather than discarding it on save.
+Keep writing earlier formats when they can express the whole edit.
 
 ### Check the complete edit
 
@@ -347,20 +355,23 @@ before relying on the suggested voice entry.
 
 ### Export episode
 
-Extend **Export mix** into **Export episode** rather than adding permanent
-controls to the transcript. Keep the quick lossless export available.
+**Export episode** replaces the Export mix panel rather than adding
+permanent controls to the transcript. **Quick FLAC + WAV** remains in the
+project menu.
 Resolve show, number, title, date and output names once. Let the producer
 choose the channel layout, deliverables and destination, inspect the
 actual cover, tags, thumbnail and animated preview, then follow progress.
 Keep existing files safe. Identify any failed output rather than reporting
 the whole selection as complete.
 
-Use one lossless master and one arrangement for the selected outputs.
-Never encode video from a compressed podcast file. Preserve stereo in
-the soundtrack, even if the spectrum uses mono. Resolve the Linux Matters
-preset from consistent episode identifiers. Save the confirmed choice,
-not a path to the producer's website checkout. Keep unrelated projects
-free of Linux Matters branding.
+The [episode renderer](../internal/render/episode.go) uses one lossless
+master and one arrangement for the selected outputs. Compressed audio and
+video encode from a private WAV, not from another compressed output.
+Preserve stereo in the soundtrack, even if the spectrum uses mono.
+Suggest the Linux Matters preset only when the recording filenames agree
+on an episode number. A confirmed show, number, title, date and file
+selection travel with the project. The destination is local to the
+exporting computer. Keep unrelated projects free of Linux Matters branding.
 
 Map retained speech through each microphone's alignment, cuts, mutes
 and inserted clips. Apply corrections without moving source boundaries.
@@ -373,18 +384,18 @@ any shared advert, or the retained boundary without a bumper. Captions
 follow the voice, not the bumper. Recalculate both on export. See the
 [measured example and format rules](research/delivery.md#one-clock-for-every-output).
 
-The [delivery assessment](research/delivery.md) favours reusing the Go
-encoding and drawing code rather than driving terminal interfaces. Keep
-both tools as references, not dependencies. Compare metadata, duration,
-picture, channels and sound sync on Linux and macOS before deciding how
-to share the code or whether to retire either tool.
+The [delivery comparison](research/delivery.md#installed-desktop-checks)
+covers the adapted Go presets and drawing code. The Nix package supplies
+FFmpeg and FFprobe for compressed output and preview. This keeps x264
+separate from the embedded Statigo build. Neither Jive tool is a runtime
+dependency. Keep both as references pending macOS and producer checks.
 
 ## Local transcription and timing
 
 The [transcription study](research/transcription.md) led to a
 [comparison of three models](research/transcription-trial.md#original-comparison-protocol).
-The Go engine uses CrispASR with different weights. Preparation currently
-uses Cohere 2B. Offer only 2B and Nano in the
+The Go engine uses CrispASR with different weights. Preparation supports
+both 2B and Nano in the
 [initial desktop catalogue](decisions/002-curate-the-desktop-model-catalogue.md).
 Recommend 2B initially and show Nano as the
 smaller, faster alternative. Keep three concerns separate:
@@ -401,26 +412,30 @@ smaller, faster alternative. Keep three concerns separate:
   [Independent labels](research/timing-corpus.md) let us score the sound
   of a word even when the spelling differs.
 
-**Proposed setup:** expose the same Models view from the opening screen
-and the project menu. Offer the recommended download when recordings
-need recognition, never as a condition of opening a project. Package
-a compatible recogniser without a build at import time. Download only
-the chosen weights. Show installed and available models, active choice,
-size, languages and measured performance. Show progress, cancellation
-and retry. Verify size and checksum before making a download selectable.
-Remove only Studio-managed weights, never a transcript or project.
+**Setup:** the same Models view is available from the opening screen and
+project menu. Offer the recommended download when recordings need
+recognition, never as a condition of opening a project. The Nix package
+includes CrispASR and the transcription helper. On x86-64 the CPU path
+requires AVX2, FMA and F16C, not AVX-512. Use Radeon Vulkan acceleration
+when available and otherwise fall back to CPU. Weight downloads are
+separate from the application. Models lists installed and available
+weights, the active choice, size, languages and measured performance.
+Show progress, cancellation and retry. Verify size and checksum before
+making a download selectable. Remove only Studio-managed weights, never
+a transcript or project. The installed application stores models and
+preparation caches under the user's configuration directory, in
+`jive-studio`. Developer launches use the repository's ignored directories.
 
 Apply a new selection to fresh preparations. Record the model revision,
 language and runtime used. Do not silently prepare an existing session
 again: the recording-based cache holds corrections and edits against
 the original words. See the [catalogue comparison](research/transcription-trial.md#model-choices-for-the-desktop).
 
-Check the [producer workflow](BRIEF.md#a-producer-can-finish-an-episode)
-from an empty cache, not just the developer launch. Test a CPU-only
-import without assuming AVX-512. Check acceleration separately. Reopen
-the moved project and media offline without either model. Report which
-steps ran on Linux and Apple silicon, distinguishing a build from a
-verified import, playback or export.
+The [packaged import checks](research/transcription-trial.md#packaged-imports)
+cover Linux x86-64 with and without acceleration. The [producer
+workflow](BRIEF.md#a-producer-can-finish-an-episode) still needs a second
+presenter. Apple silicon needs separate build, import, playback and
+export checks.
 
 Transcribe each microphone locally. Identify the presenter by track.
 Store each word's source times separately from corrections. Keep overlapping

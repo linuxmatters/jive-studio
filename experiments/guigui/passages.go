@@ -159,18 +159,28 @@ func (e *editor) saveDecisions(d decisions, pos int) bool {
 	}
 	old := e.session.Music
 	cutsChanged := !slices.Equal(e.session.Cuts, d.cuts)
+	correctionsChanged := !slices.Equal(e.session.Corrections, d.corrections)
 	musicChanged := old.Channels != d.music.Channels ||
 		old.Intro != d.music.Intro || old.Sting != d.music.Sting || old.Outro != d.music.Outro ||
-		!slices.Equal(old.Breaks, d.music.Breaks)
+		!slices.EqualFunc(old.Breaks, d.music.Breaks, func(a, b review.Break) bool {
+			a.Title, b.Title = "", ""
+			return a == b
+		})
 	e.session, e.saveCountdown, e.typing = &next, 0, false
 	switch {
 	case cutsChanged:
 		e.applyPassages(pos)
 	case musicChanged:
 		e.remixInPlace(pos)
-	default:
+	case correctionsChanged:
+		p, selected := e.selectedPhrase()
 		e.document = newDocument(e.turns, d.corrections...)
-		e.selectTime(pos, pos, e.selectedTrack)
+		if selected {
+			e.from, e.to = e.spans[p.row][p.first].start, e.spans[p.row][p.last].end
+			e.resetText = true
+		} else {
+			e.selectTime(pos, pos, e.selectedTrack)
+		}
 	}
 	return true
 }

@@ -17,6 +17,7 @@ type Track struct {
 	OffsetMS      int64
 	PaddingFrames int `json:"-"` // Exact playback delay. OffsetMS is for analysis.
 	Words         []transcription.Word
+	Preparation   transcription.Preparation `json:",omitzero"`
 	Sound         Sound
 }
 

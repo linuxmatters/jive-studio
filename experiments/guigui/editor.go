@@ -39,7 +39,7 @@ type editor struct {
 	musicIssue         string
 	mixEnd             int  // Output frame, including music-only intervals.
 	unplaced           int  // Words retained in the transcript without a timed selection.
-	readOnly           bool // Original recording view. Sessions allow single-word corrections.
+	readOnly           bool // Original recording view. Sessions allow text corrections.
 	reviewIndex        int  // Current candidate, or -1 after a manual seek.
 	turns              []turn
 	live               [][]edit
@@ -113,7 +113,7 @@ func (e *editor) correct(value string, a, b int) {
 	if e.session != nil {
 		if a != b || !e.correctWord(value, a) {
 			e.resetText = true
-			e.notice = "Correct one timed word at a time"
+			e.notice = "Type over one word or right-click the selection for Correct text"
 		}
 		return
 	}
@@ -243,12 +243,22 @@ func (e *editor) selectedAudio() (a edit, row int, canCut, canMute bool) {
 	return a, row, e.duration(a) > 0, canMute && a.Speaker >= 0
 }
 
+func (e *editor) displayedWord(i, j int) word {
+	w := e.turns[i].Words[j]
+	row := e.spans[i]
+	for k := j + 1; k < len(row) && row[k] == row[j]; k++ {
+		next := e.turns[i].Words[k]
+		w.Start, w.End = min(w.Start, next.Start), max(w.End, next.End)
+	}
+	return w
+}
+
 func (e *editor) caretWord() word {
 	for i, t := range e.turns {
-		for j, w := range t.Words {
+		for j := range t.Words {
 			s := e.spans[i][j]
 			if s.end > e.from || s.start == e.from || (e.from == e.to && s.end == e.from) {
-				return w
+				return e.displayedWord(i, j)
 			}
 		}
 	}

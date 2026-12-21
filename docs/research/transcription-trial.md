@@ -38,12 +38,40 @@ requests English. Label the difference explicitly. Use relative speed
 on named hardware and separate evidence for wording and timing rather
 than importing dictation grades from [Handy](https://handy.computer/).
 
-The [preparation command](../../cmd/transcribe/main.go) selects 2B, not
-the fastest installed model. The [helper](../../experiments/transcription/prepare.sh)
-selects a device, requires the AVX-512 runtime and builds the command
-on import. A model download alone will not remove these setup steps.
-The [cache](../../internal/review/cache.go) identifies the recordings,
-not the model. A saved project can reopen without the recogniser.
+### Packaged imports
+
+21 December 2026. The [Nix package](../../nix/package.nix) supplies
+CrispASR 0.8.61 and the [preparation command](../../cmd/transcribe/main.go).
+The desktop no longer builds the [trial helper](../../experiments/transcription/prepare.sh)
+at import. The [cache](../../internal/review/cache.go) identifies recordings,
+not the currently selected model.
+
+- **Linux x86-64:** the installed desktop ran in clean profiles without
+  Go, a checkout or user tools on the search path. Each model prepared
+  a synthetic 48 kHz and 44.1 kHz pair on the Ryzen CPU. Both returned
+  77 and 90 timed words respectively. Saved records included the model,
+  pinned revision, runtime, English language and device. Both played
+  through an isolated PulseAudio sink. The monitor captured stereo
+  at 44.1 kHz with a peak of -0.6 dB.
+- **CPU requirements:** the host supports AVX-512. Under QEMU 11.1.2
+  emulating Haswell without AVX-512, Nano processed two 11 s clips
+  and 2B processed two 4 s clips. Each returned 12 and 13 timed words.
+  Masking AVX2 blocked setup before download. This is not a speed test.
+- **Acceleration:** with IP sockets blocked, both models prepared new
+  recordings with confirmed Radeon 8060S Vulkan compute. Nano recorded
+  1,371,210,823 ns on the compute engine. Device detection alone does
+  not count. The helper retries on CPU if acceleration fails.
+- **Models:** separate empty profiles downloaded only the selected
+  model. Both SHA-256 checks passed. Cancelling 2B left no active
+  selection or partial weights. Retry resumed the import. A same-size
+  corrupt file failed verification. Switching to Nano and removing 2B
+  preserved the saved correction, project and recording hashes.
+  The moved project opened offline without weights or a recogniser.
+- **Apple silicon and Linux ARM64:** Nix evaluated the package definitions.
+  We did not build or run the applications on these platforms.
+
+These checks establish setup and playback, not recognition quality.
+The measurements below describe the original trial builds.
 
 ## Original comparison protocol
 

@@ -5,17 +5,85 @@ and chapters.** Start with a prepared project that a second presenter
 can open offline. Let them correct a name, title the segments, check the
 artwork and export without installing another Jive tool.
 
-This is a source comparison, not a claim of export parity. I checked
-Studio `8226cfa`, Jive Encoder `31ef06c`, Jive Visualiser `69d8c1a` and
-the Linux Matters website `2f1453c`. I also checked the arrangement on
-disposable copies of episode 98. I did not compare encoded releases.
+The original source comparison used Studio `8226cfa`, Jive Encoder
+`31ef06c`, Jive Visualiser `69d8c1a` and the Linux Matters website
+`2f1453c`. The engineering checks below use the new editor and disposable
+projects. They compare local outputs, not published releases.
+
+## Installed desktop checks
+
+**Linux x86-64:** the [packaged recogniser](transcription-trial.md#packaged-imports)
+prepared a non-private pair. In a separate handover check we moved an
+episode 98 project with three recordings and all its clips to an empty
+profile on the same machine. We blocked network access and supplied no
+weights, external artwork, developer tools or other Jive applications.
+The installed desktop reopened the corrected project, played the animated
+preview with sound and exported all 12 files. We also checked the desktop
+at 1150 × 760 in mono and 940 × 560 in stereo.
+
+- **Files:** matching recording names suggested Linux Matters. Conflicting
+  or unrelated names did not. Saved choices took precedence. A pre-existing
+  FLAC survived as a reported failure while WAV succeeded. Previous results
+  retained their original folder, filenames and MP3 details.
+- **Programme:** the [50-second edit](episode-mix.md#running-order-and-adverts)
+  produced 2,614,250 frames at 44.1 kHz in each layout. Independent
+  decodes of FLAC and WAV agreed exactly. The MP3, M4A and MP4 decoded
+  to the same frame count. The 48 kHz Opus decode differed by one frame
+  after conversion back to 44.1 kHz. All stereo outputs retained distinct
+  channels through the outro.
+- **Text and chapters:** a 65,268-frame cut moved all four later chapters
+  by that amount. The shared advert played 132,300 frames. The chapter
+  and sting began at frame 1,111,762. The whole-second video link rounded
+  forwards to 00:26 to avoid the advert. The corrected phrase appeared
+  once in each transcript. Its WebVTT cue at 26.460 s matched speech
+  frame 1,166,888. The decoded speech and sting agreed with the expected
+  sum within one 24-bit unit over 16,000 frames. Folding did not change
+  any of the five documents. Results identified a split range, two
+  adverts without captions and short video chapters.
+
+### Full-length comparison
+
+We used a separate 1,944.110062 s master with a six-second outro.
+The [audio presets](../../internal/encoder/NOTICE.md) matched Encoder
+0.6.0 on channel count, sample rates, tags and artwork. Both MP3 and M4A
+carried the original cover. Opus had text tags only. The final eight
+seconds correlated above 0.9998 per channel against Encoder. MP3 and
+Opus frame counts matched. Studio AAC kept three extra frames (0.068 ms).
+Each MP3 was one byte smaller than Encoder's. Studio reported 32:24.110068
+and 27,529,262 bytes in mono or 46,970,894 bytes in stereo.
+
+Software libx264 produced 58,324 frames at 30 fps. Video ended 23.27 ms
+after the 48 kHz master, less than one frame. AAC matched the master
+duration. Both outro channels correlated at 0.999988 with their respective
+sources. In the first second of the outro the left and right channels
+correlated at 0.832499 in the master, 0.832770 in Studio and 1.0 in
+Visualiser. Studio does not duplicate the mono spectrum input.
+
+Five frames across the start, stings and end differed from Visualiser
+by 0.668 to 0.785 levels per colour channel on average out of 255.
+Three preview frames differed from the MP4 by 0.713 to 0.826.
+[Both thumbnails](../../internal/video/README.md) matched Visualiser
+byte for byte with 47- and 109-character titles. Studio shrinks a long
+video title that Visualiser clips.
+
+### Release and producer checks
+
+Defer release of each setup change (WW-1059, WW-1060), [text correction](guigui.md#correcting-a-transcript)
+(WW-1061), export setup (WW-1062), transcripts (WW-1063), chapters
+(WW-1064), audio (WW-1065) and video (WW-1066). All are implemented.
+Martin has not reviewed the interactions. A second presenter has not
+completed a handover. A clean profile is not a second machine.
+
+**Apple silicon:** the package definition evaluated. We did not build,
+import, play or export on a Mac. The Linux comparisons do not establish
+macOS parity.
 
 ## What the producer sees
 
 Keep **Models** on the opening screen and in the project menu. It
 controls future imports on this computer. Keep **Correct text** beside
 the words. Put chapter names in **Running order** and episode details
-in **Export episode**, an extension of today's **Export mix**. None
+in **Export episode**, which replaces **Export mix**. None
 needs a permanent transcript toolbar button.
 
 Suggest Linux Matters when the presenter filenames agree on an episode
@@ -45,7 +113,7 @@ illustrate why. Times below are minutes and seconds rounded to 0.01 s.
 | 3 | 24:10.18 | 19:24.92 | 19:26.81 |
 
 These are calculated placements at 22,050 and 44,100 Hz, before any
-proposed [gap reductions](episode-mix.md#episode-98-segment-gaps).
+[gap reductions](episode-mix.md#shortening-the-gaps).
 Recalculate on export. Do not store a second, manually maintained set
 of chapter timestamps.
 
@@ -80,10 +148,11 @@ Use the existing commands as comparison tools. Wrapping them for release
 would keep two more executables and their terminal interactions. A second
 implementation would duplicate the presets and rendering rules.
 
-Prefer moving the required encoding and drawing code behind ordinary Go
-functions once reuse terms are clear. Share that code if the tools need
-to coexist. If Studio replaces them, retain one maintained implementation.
-Do not depend on sibling checkouts at runtime.
+Studio adapts the required Go presets, tags, artwork and drawing code.
+It keeps [embedded Statigo and SoXR](statigo-audio.md) for the lossless
+master. The Nix package supplies FFmpeg headless 9.0.2 and FFprobe as
+separate executables for delivery. This gives Studio software x264
+without combining incompatible Statigo archives.
 
 ### Audio
 
@@ -132,7 +201,10 @@ Check software video encoding on a machine without a supported GPU.
 The three `nix/package.nix` files select different builds. Studio uses
 Statigo 8.1.3.0 with embedded OpenH264. Visualiser uses the default
 8.1.3.0 build with x264 available. Encoder pins 8.1.2.1. Both application
-repositories carry GPLv3 licences. Check the rights to reuse the code
-and assets and the distribution obligations of the chosen media build.
+repositories carry GPLv3 licences. The unchanged cover uses CC BY-NC 4.0.
+The show backgrounds are approved for the preset, not for general reuse.
+Poppins uses the SIL Open Font License 1.1. Before redistribution, check
+the source and notice obligations for both media builds, including x264,
+and the separate terms for the show assets, recogniser and weights.
 Keep the standalone tools available until the comparison and a presenter
 handover succeed.
