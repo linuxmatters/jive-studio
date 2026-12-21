@@ -98,7 +98,7 @@ func (v *importer) wait() {
 }
 
 func (v *importer) Tick(*guigui.Context, *guigui.WidgetBounds) error {
-	if v.catalogue.open || v.child != nil {
+	if v.catalogue.popup.IsOpen() || v.child != nil {
 		return nil
 	}
 	if v.pending == nil {
@@ -127,9 +127,6 @@ func (v *importer) Tick(*guigui.Context, *guigui.WidgetBounds) error {
 		r.editor.initPresenters()
 		v.child = &studio{editor: r.editor}
 		v.child.project.models = v.showModels
-		if !r.editor.session.Synced() {
-			v.child.showSetup()
-		}
 		for i, m := range v.child.markers {
 			if m.title == "Sync" {
 				v.child.seekMarker(i)
@@ -150,26 +147,47 @@ func (v *importer) Tick(*guigui.Context, *guigui.WidgetBounds) error {
 
 func (v *importer) WriteStateKey(_ *guigui.Context, k *guigui.StateKeyWriter) {
 	k.WriteBool(v.child != nil)
-	k.WriteBool(v.catalogue.open)
+	k.WriteBool(v.catalogue.popup.IsOpen())
+	k.WriteBool(v.catalogue.details != "")
 	k.WriteBool(v.pending != nil)
 	k.WriteString(v.message)
 	k.WriteInt(len(v.paths))
 }
 
-func (v *importer) Build(_ *guigui.Context, a *guigui.ChildAdder) error {
-	if v.catalogue.open {
-		a.AddWidget(&v.catalogue)
-		return nil
-	}
+func (v *importer) Build(c *guigui.Context, a *guigui.ChildAdder) error {
+	open := v.catalogue.popup.IsOpen()
+	// Build the transcript first. Its focus handler must be registered
+	// when Models takes focus, or the text input session keeps typing.
 	if v.child != nil {
 		a.AddWidget(v.child)
-		return nil
+		c.SetPassthrough(v.child, open)
+	} else {
+		v.buildOpening(c, a, open)
 	}
+	if open {
+		p := &v.catalogue
+		a.AddWidget(&p.popup)
+		p.popup.SetContent(p)
+		p.popup.SetBackgroundDark(true)
+		p.popup.SetTintColor(chrome)
+		p.popup.OnClose(func(c *guigui.Context, _ bw.PopupCloseReason) {
+			if v.child != nil {
+				c.SetFocused(&v.child.page.speech, true)
+			} else if v.pending == nil {
+				c.SetFocused(&v.models, true)
+			}
+		})
+	}
+	return nil
+}
+
+func (v *importer) buildOpening(c *guigui.Context, a *guigui.ChildAdder, open bool) {
 	a.AddWidget(&v.heading)
 	a.AddWidget(&v.detail)
 	title, detail, colour := "Drop recordings or a project here", v.message, subtle
 	if v.pending == nil {
 		a.AddWidget(&v.models)
+		c.SetPassthrough(&v.models, open)
 		v.models.SetText("Models…")
 		v.models.OnDown(func(*guigui.Context) { v.showModels() })
 	}
@@ -178,8 +196,12 @@ func (v *importer) Build(_ *guigui.Context, a *guigui.ChildAdder) error {
 		title = "Preparing review"
 	case v.message != "":
 		colour = amber
+		if open && v.catalogue.resume != nil {
+			title = "Import recordings"
+		}
 		if len(v.paths) > 1 {
 			a.AddWidget(&v.retry)
+			c.SetPassthrough(&v.retry, open)
 			v.retry.SetText("Try again")
 			v.retry.OnDown(func(*guigui.Context) { v.open(v.paths, nil) })
 		}
@@ -193,13 +215,13 @@ func (v *importer) Build(_ *guigui.Context, a *guigui.ChildAdder) error {
 	v.detail.SetVerticalAlign(bw.VerticalAlignTop)
 	v.detail.SetMultiline(true)
 	v.detail.SetWrapMode(bw.WrapModeAnywhere)
-	return nil
 }
 
 func (v *importer) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.ChildLayouter) {
-	if v.catalogue.open {
-		l.LayoutWidget(&v.catalogue, b.Bounds())
-		return
+	if v.catalogue.popup.IsOpen() {
+		size := v.catalogue.Measure(c, guigui.Constraints{})
+		at := b.Bounds().Min.Add(b.Bounds().Size().Sub(size).Div(2))
+		l.LayoutWidget(&v.catalogue.popup, image.Rectangle{Min: at, Max: at.Add(size)})
 	}
 	if v.child != nil {
 		l.LayoutWidget(v.child, b.Bounds())
@@ -208,7 +230,7 @@ func (v *importer) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.C
 	u := bw.UnitSize(c)
 	mid := b.Bounds().Min.Add(b.Bounds().Size().Div(2))
 	half := min(11*u, b.Bounds().Dx()/2-u)
-	l.LayoutWidget(&v.heading, image.Rect(-half, -u/2, half, u).Add(mid))
+	l.LayoutWidget(&v.heading, image.Rect(-half, -u/2, half, u).Add(v.openingHeader(b.Bounds(), u)))
 	height := min(6*u, v.detail.Measure(c, guigui.FixedWidthConstraints(2*half)).Y)
 	l.LayoutWidget(&v.detail, image.Rect(-half, u, half, u+height).Add(mid))
 	y := min(2*u+height, b.Bounds().Dy()/2-2*u)
@@ -224,17 +246,22 @@ func (v *importer) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.C
 	}
 }
 
-func (v *importer) Draw(c *guigui.Context, b *guigui.WidgetBounds, dst *ebiten.Image) {
-	if v.catalogue.open {
-		dst.Fill(paper)
-		return
+// Keep the opening screen recognisable when Models covers the drop target.
+func (v *importer) openingHeader(bounds image.Rectangle, u int) image.Point {
+	mid := bounds.Min.Add(bounds.Size().Div(2))
+	if v.catalogue.popup.IsOpen() && v.catalogue.details == "" {
+		mid.Y = bounds.Min.Y + bounds.Dy()/4 - 3*u/2
 	}
+	return mid
+}
+
+func (v *importer) Draw(c *guigui.Context, b *guigui.WidgetBounds, dst *ebiten.Image) {
 	if v.child != nil {
 		return
 	}
 	dst.Fill(paper)
 	u := bw.UnitSize(c)
-	mid := b.Bounds().Min.Add(b.Bounds().Size().Div(2))
+	mid := v.openingHeader(b.Bounds(), u)
 	for i, h := range []int{4, 8, 12, 7, 4} {
 		height := h * u / 6
 		if v.pending != nil {

@@ -203,6 +203,8 @@ func OpenSession(ctx context.Context, root string, paths []string, progress func
 	if after != key {
 		return nil, errors.New("recordings changed during preparation, open them again")
 	}
+	// Only new imports start in mono. A zero in a saved mix follows the clips.
+	s.Music.Channels = 1
 	if err := s.initialise(); err != nil {
 		return nil, err
 	}

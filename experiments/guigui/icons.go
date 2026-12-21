@@ -27,6 +27,11 @@ var (
 		"cut":       "\uf0c4",
 		"mute":      "\uf131",
 		"restore":   "\uf1da",
+		"download":  "\uf019",
+		"remove":    "\uf2ed",
+		"details":   "\uf05a",
+		"check":     "\uf00c",
+		"cancel":    "\uf00d",
 	}
 )
 

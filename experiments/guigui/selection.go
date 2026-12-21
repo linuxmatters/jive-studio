@@ -120,19 +120,13 @@ func (e *editor) selectTime(start, end, track int) {
 	}
 }
 
-// A caret keeps the whole clicked word. A waveform click keeps its exact
+// A caret keeps the clicked word's start. A waveform click keeps its exact
 // sample, even at zero or in the middle of a word.
-func (e *editor) markSample(end bool) int {
+func (e *editor) markSample() int {
 	if a, row, _, _ := e.selectedAudio(); row >= 0 {
-		if end {
-			return a.End
-		}
 		return a.Start
 	}
 	if e.wordEnd > 0 {
-		if end {
-			return e.wordEnd
-		}
 		// Seeking into a cut skips to its end. The clicked word still
 		// identifies the original source position.
 		return e.caretWord().Start
@@ -168,7 +162,7 @@ func (e *editor) seekStamp(row int) {
 	// the clicked row without scrolling the document under the pointer.
 	e.seek(e.turns[row].start(), row, e.rowStart(row))
 	if e.turns[row].Speaker >= 0 {
-		// A subsequent Move to or Alt+B must retain the incoming word.
+		// A subsequent Move to must retain the incoming word.
 		e.wordEnd = e.displayedWord(row, 0).End
 	}
 }

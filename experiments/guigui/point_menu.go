@@ -20,10 +20,21 @@ type pointMenu struct {
 	target  pointTarget
 }
 
+type pointKind int
+
+const (
+	noPoint pointKind = iota
+	transcriptWord
+	turnTimecode
+	syncHandle
+	startLabel
+	endLabel
+)
+
 type pointTarget struct {
+	kind              pointKind
 	track, start, end int
-	word              int // Original index, or -1 for an exact waveform point.
-	stamp             bool
+	word              int
 	selected          bool
 }
 
@@ -35,45 +46,59 @@ func (m *pointMenu) build(_ *guigui.Context, a *guigui.ChildAdder, r *studio) {
 	if !m.popup.IsOpen() {
 		return
 	}
-	unsynced := !r.session.Synced()
 	t := m.target
-	items := []bw.PopupMenuItem[int]{
-		{Text: "Set Start", Disabled: unsynced},
-		{Text: "Set End", Disabled: unsynced},
-		{Text: "New segment", Disabled: unsynced},
-		{Text: "Ad break", Disabled: unsynced},
-	}
-	if !t.stamp {
-		items = append(items, bw.PopupMenuItem[int]{Text: "Set sync for " + names[t.track]})
-	}
-	selected, valid := r.selectedPhrase()
-	if t.selected {
-		items = append([]bw.PopupMenuItem[int]{{Text: "Correct text…", Disabled: !valid}}, items...)
-	}
-	m.popup.SetItems(items)
-	m.popup.OnItemSelected(func(_ *guigui.Context, i int) {
+	var selected phrase
+	switch t.kind {
+	case transcriptWord:
+		var items []bw.PopupMenuItem[int]
+		var valid bool
 		if t.selected {
-			if i == 0 {
+			selected, valid = r.selectedPhrase()
+			items = append(items, bw.PopupMenuItem[int]{Text: "Correct text", Disabled: !valid})
+		}
+		m.popup.SetItems(append(items, bw.PopupMenuItem[int]{Text: "Set sync for " + names[t.track]}))
+		m.popup.OnItemSelected(func(_ *guigui.Context, i int) {
+			if t.selected && i == 0 {
 				m.pending = valid
 				return
 			}
-			i--
-		}
-		switch i {
-		case 0:
-			r.placeBoundary(true, false, t.start, t.word >= 0)
-		case 1:
-			r.placeBoundary(false, false, t.end, t.word >= 0)
-		case 2, 3:
-			b := review.Break{Anchor: t.start - r.session.OriginFrame, Advert: i == 3}
-			if t.word >= 0 {
-				b.Track, b.Word = t.track+1, t.word
-			}
-			r.musicPanel.addMarker(r, b)
-		case 4:
 			r.setCueAt(t.track, false, t.start)
+		})
+	case turnTimecode:
+		unsynced := !r.session.Synced()
+		m.popup.SetItems([]bw.PopupMenuItem[int]{
+			{Text: "Set Start", Disabled: unsynced},
+			{Text: "Set End", Disabled: unsynced},
+			{Text: "New segment", Disabled: unsynced},
+			{Text: "Ad break", Disabled: unsynced},
+		})
+		m.popup.OnItemSelected(func(_ *guigui.Context, i int) {
+			switch i {
+			case 0:
+				r.placeBoundary(true, false, t.start)
+			case 1:
+				r.placeBoundary(false, false, t.end)
+			case 2, 3:
+				r.musicPanel.addMarker(r, review.Break{
+					Anchor: t.start - r.session.OriginFrame, Advert: i == 3, Track: t.track + 1, Word: t.word,
+				})
+			}
+		})
+	case syncHandle:
+		m.popup.SetItems([]bw.PopupMenuItem[int]{{Text: "Clear sync for " + names[t.track]}})
+		m.popup.OnItemSelected(func(_ *guigui.Context, _ int) {
+			r.setCueAt(t.track, true, r.player.Position())
+		})
+	case startLabel, endLabel:
+		action := "Clear Start"
+		if t.kind == endLabel {
+			action = "Clear End"
 		}
-	})
+		m.popup.SetItems([]bw.PopupMenuItem[int]{{Text: action}})
+		m.popup.OnItemSelected(func(_ *guigui.Context, _ int) {
+			r.placeBoundary(t.kind == startLabel, true, 0)
+		})
+	}
 	m.popup.OnClose(func(c *guigui.Context, _ bw.PopupCloseReason) {
 		if m.pending {
 			m.pending = false
@@ -130,23 +155,31 @@ func (m *pointMenu) HandlePointingInput(c *guigui.Context, b *guigui.WidgetBound
 	}
 	m.at = image.Pt(ebiten.CursorPosition())
 	m.target = m.studio.pointAt(c, m.at)
-	if m.target.track < 0 {
+	if m.target.kind == noPoint {
 		return guigui.AbortHandlingInputByWidget(m)
 	}
 	m.popup.SetOpen(true)
 	return guigui.HandleInputByWidget(m)
 }
 
-// Resolve the word or sample now, but leave the caret, selection and
+// Resolve the target now, but leave the caret, selection and
 // playhead alone. A command can target a different turn from the caret.
 func (r *studio) pointAt(c *guigui.Context, cursor image.Point) pointTarget {
 	if cursor.In(r.overview.rect) {
-		at, track := r.overview.sample(cursor)
-		return pointTarget{track: track, start: at, end: at, word: -1}
+		_, track := r.overview.sample(cursor)
+		if _, hit := r.overview.hitCue(cursor, track); hit {
+			return pointTarget{kind: syncHandle, track: track}
+		}
+		return pointTarget{}
 	}
 	p := &r.page
 	if !cursor.In(p.visible) {
-		return pointTarget{track: -1}
+		return pointTarget{}
+	}
+	for i, kind := range [...]pointKind{startLabel, endLabel} {
+		if d := &p.points[i]; d.row >= 0 && cursor.In(d.label) {
+			return pointTarget{kind: kind}
+		}
 	}
 	for i := p.built.start; i < p.built.end; i++ {
 		row := p.rows.At(i)
@@ -154,22 +187,26 @@ func (r *studio) pointAt(c *guigui.Context, cursor image.Point) pointTarget {
 		if turn.Speaker < 0 || p.folded(i) {
 			continue
 		}
-		if cursor.In(row.stampBounds) {
-			return pointTarget{track: turn.Speaker, start: turn.start(), end: turn.end(), word: turn.Words[0].Source, stamp: true}
+		if cursor.In(row.stampBounds) && (i != p.currentRow || p.transition == "") {
+			for _, box := range row.stamp.AppendBoundsOfTextRange(nil, c, row.stampBounds, 0, len(row.stamp.Value())) {
+				if cursor.In(box) {
+					return pointTarget{kind: turnTimecode, track: turn.Speaker, start: turn.start(), end: turn.end(), word: turn.Words[0].Source}
+				}
+			}
 		}
 		if !cursor.In(p.textBounds) || cursor.Y < row.stampBounds.Min.Y || cursor.Y >= row.stampBounds.Min.Y+row.bounds.Dy() {
 			continue
 		}
 		for j, s := range r.spans[i] {
-			selected := r.mode == editing && r.from < r.to && s.end > r.from && s.start < r.to && r.window.start == r.window.end
+			selected := r.from < r.to && s.end > r.from && s.start < r.to && r.window.start == r.window.end
 			s = p.visibleSpan(s)
 			for _, box := range p.speech.AppendBoundsOfTextRange(nil, c, p.textBounds, s.start, s.end) {
 				if cursor.In(box) {
 					w := r.displayedWord(i, j)
-					return pointTarget{track: turn.Speaker, start: w.Start, end: w.End, word: w.Source, selected: selected}
+					return pointTarget{kind: transcriptWord, track: turn.Speaker, start: w.Start, selected: selected}
 				}
 			}
 		}
 	}
-	return pointTarget{track: -1}
+	return pointTarget{}
 }

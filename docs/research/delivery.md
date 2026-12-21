@@ -12,7 +12,7 @@ projects. They compare local outputs, not published releases.
 
 ## Installed desktop checks
 
-**Linux x86-64:** the [packaged recogniser](transcription-trial.md#packaged-imports)
+**Linux x86-64 at b334f24:** the [packaged recogniser](transcription-trial.md#packaged-imports)
 prepared a non-private pair. In a separate handover check we moved an
 episode 98 project with three recordings and all its clips to an empty
 profile on the same machine. We blocked network access and supplied no
@@ -41,6 +41,26 @@ at 1150 × 760 in mono and 940 × 560 in stereo.
   any of the five documents. Results identified a split range, two
   adverts without captions and short video chapters.
 
+### Revised desktop after b334f24
+
+We repeated the handover with a clean profile, no model weights,
+no IP sockets and only the package's own tools on the search path.
+At 1150 × 760 and 940 × 560 the prepared project played through a
+private PulseAudio sink. The exported stereo files kept their original
+layout. The four default selections produced five files in mono.
+Selecting all current formats produced ten files. A saved PNG-only
+choice selected nothing. An existing PNG survived while the MP4 and
+other three default outputs succeeded. An invalid destination reported
+five unsaved files, not a completed job.
+
+The same cut, advert and sting produced the same speech and music
+positions as before. Stereo audio in each format and all 1,779 decoded
+video frames matched the control. The MP4 ended 19.955 ms after the
+audio. Both outro channels correlated at 0.999999 with the master.
+MP3 tags and cover survived. The MP3s measured 1,142,160 bytes in mono
+and 1,735,755 bytes in stereo, both 59.280045 s. Studio showed the
+actual sizes and duration to the nearest millisecond.
+
 ### Full-length comparison
 
 We used a separate 1,944.110062 s master with a six-second outro.
@@ -68,10 +88,12 @@ video title that Visualiser clips.
 
 ### Release and producer checks
 
-Defer release of each setup change (WW-1059, WW-1060), [text correction](guigui.md#correcting-a-transcript)
+The initial engineering recommendation was to defer release of each
+setup change (WW-1059, WW-1060), [text correction](guigui.md#correcting-a-transcript)
 (WW-1061), export setup (WW-1062), transcripts (WW-1063), chapters
 (WW-1064), audio (WW-1065) and video (WW-1066). All are implemented.
-Martin has not reviewed the interactions. A second presenter has not
+Martin has since [reviewed the desktop](guigui.md#producer-feedback-on-b334f24)
+and requested changes. A second presenter has not
 completed a handover. A clean profile is not a second machine.
 
 **Apple silicon:** the package definition evaluated. We did not build,
@@ -99,6 +121,161 @@ animated preview from the same renderer and mix used for video.
 Use the terminal tools' colours where appropriate, but do not confuse
 their progress displays with the images they export.
 
+### Live export progress
+
+Use Jive Visualiser as the main reference for the running export.
+The original comparison checked the finished video but missed the
+display that the producer watches while making it. Draw the gauges,
+bars, icons, spectrum and image natively. Do not reproduce a terminal
+with text characters or loop the eight-second preview.
+
+We inspected the animated `../jive-visualiser/pages/demo.webp` at
+`69d8c1a` against `internal/ui/{progress,spectrum,widgets}.go`,
+`internal/theme/theme.go` and `cmd/jive-visualiser/pass2.go` in that
+repository. The demo shows analysis at 3.75 s and the wait for the first
+render frame at 4.125 s. Between 6.75 s and 9 s, progress rises from
+41% to 78%. The gauges stay still while their values, speed trace,
+spectrum and picture change. Use that sequence to judge the result.
+
+1. **Analysis:** name the pass and show activity immediately. When the
+   total is unknown, show elapsed time and any measured frame count.
+   With a total, animate a crimson to yellow bar and align the percentage
+   at its right edge. Reset the bar when rendering starts.
+2. **Rendering and encoding:** keep the bar above four aligned gauges.
+   Use clear icons, readable units and fixed digit widths. The gauges
+   describe the current pass, not the whole export queue.
+
+   | Gauge | Measurement |
+   | --- | --- |
+   | Time | Elapsed wall time and estimated total time (elapsed divided by the completed fraction). |
+   | Speed | Programme time rendered divided by elapsed time, as a multiple of real time. Plot the last 12 samples beside it. |
+   | Size | Bytes written to the current output, displayed in readable units. |
+   | Time remaining | Estimated total minus elapsed. Withhold estimates until there is enough measured work. |
+
+3. **Frame and codecs:** put the current and total frame count opposite
+   the video codec, encoder, audio codec and actual sample rate. Add an
+   explicit CPU or GPU label for the encoder in use. The demo names
+   `h264_vulkan`. Studio currently uses H.264 via `libx264` on the CPU
+   with AAC audio. Do not infer GPU encoding from a detected device,
+   transcription acceleration or the desktop renderer. This change
+   does not require a new encoder.
+4. **Spectrum and picture:** mirror 32 measured bands into 64 columns
+   with bass at the centre. Smooth each height towards the latest sample
+   and colour it from crimson through orange to yellow by level. Draw
+   the spectrum above a scaled sample of the actual frame being rendered.
+   Keep the last image between updates. Visualiser animates at 60 ms
+   intervals and samples the picture no more than once per 100 ms.
+   Check silence as well as changing speech and music.
+5. **Completion:** replace the live estimates with per-file results,
+   warnings, failures and the actual MP3 size and duration. Omit the
+   chart of time spent on each stage.
+
+- **Encoder:** see `../jive-encoder/internal/ui/{encode,views,styles}.go`.
+  The cyan shimmer cycles through a dot, a solid star, an outline and a
+  burst every 133 ms per step. The bar reveals a fixed indigo to light
+  grey gradient from left to right. Eight slanted segments reflect the
+  same fraction. Draw the forms, not font characters. Keep the shimmer
+  moving while the master is being prepared. Show elapsed and remaining
+  time, speed, input and output formats, rates and channels. Show the
+  bitrate and mode when they apply.
+- **Studio:** at `b334f24`, [audio](../../internal/encoder/encoder.go)
+  waits for completion and [video](../../internal/video/video.go)
+  reports a fraction every third frame sent to FFmpeg. That is not
+  confirmation of encoding. Expose measured work during mixing, analysis
+  and encoding. Reuse the [spectrum](../../internal/video/spectrum.go)
+  for the current frame. Animate independently of progress reports.
+  Never block encoding on a repaint, invent levels or advance a failed
+  job to 100%. Keep the job running when the panel closes and restore
+  its live state or results on return.
+
+**Timed Linux checks:** we played the animated reference and ran both
+reference tools on disposable material. We compared successive captures
+of the old and revised desktops at both window sizes. The revised
+[display](../../experiments/guigui/export_live.go) replaced the form
+during master preparation. The audio shimmer continued between reports.
+Closing the panel and reopening it returned to the active encoder with
+the file states intact.
+
+- In a 399.28 s export the analysis capture read 6,559 of 11,979 frames.
+  The render pass started at zero. The live picture and mirrored
+  spectrum fell flat during 83 s of silence and resumed with sound.
+  FFprobe counted 11,979 frames and identified 44.1 kHz AAC.
+- In a 2,016.280045 s stereo export Studio showed 33,292 of 60,489
+  encoded frames, 86.5 MB and 18.3 times real time. The corresponding
+  FFmpeg report counted 33,292 frames, 86,507,681 bytes and 18.4 times
+  real time. Studio includes the start of the pass in elapsed time.
+  All four audio decodes (FLAC, WAV, MP3 and MP4) returned 88,917,950
+  frames per channel. FLAC and WAV matched exactly. The finished MP3
+  measured 48,703,500 bytes.
+
+### Where chapters and captions go
+
+**Revised exporter:** write chapter titles and times into
+the selected media where supported. Use one set of named segments
+from the finished mix. A chapter is a navigation point. A timestamp
+list is the same information formatted for a description. A caption
+is a piece of dialogue with a start and end time for on-screen reading.
+Markdown is for editing and reading the transcript, not timed playback.
+
+We tested two chapters and overlapping captions in three seconds of
+synthetic media with FFmpeg and FFprobe 9.0.2. mpv 0.42.0 read the
+chapters and subtitle tracks using the same FFmpeg version. This checks
+the containers, not every player or the Studio exporter at `b334f24`.
+
+| Media | Chapter representation that worked | Caption result |
+| --- | --- | --- |
+| MP3 | [ID3 CHAP and CTOC](https://id3.org/id3v2-chapters-1.0) | No WebVTT track |
+| M4A and MP4 | QuickTime chapter track and Nero `chpl` | Selectable `mov_text`, not direct WebVTT |
+| Ogg Opus | [Xiph chapter comments](https://wiki.xiph.org/Chapter_Extension) | No WebVTT track |
+| FLAC | Explicit Xiph comments, timestamp before name | No WebVTT track |
+
+Mapping chapters alone silently lost them in FLAC. Reordering its
+comments lost a title. Keep the lossless master intact unless the
+chapter tags survive readback. Do not assume that WAV carries them.
+In MP4 and M4A, converting WebVTT directly dropped the speaker markup
+and cut a cue short at the next speaker's start. Use literal names and
+split the timeline at cue edges to display both speakers during an
+overlap. Preserve the original overlapping cues in the WebVTT export.
+Never embed an unreviewed transcript by default.
+
+**Player checks after the change:** FFprobe and mpv read five named
+chapters from the prepared edit. MP3's ID3 times were correct, but
+mpv 0.42.0 subtracted the 1,105-sample encoder delay (25.056 ms).
+`--rebase-start-time=no` restored the stored times. We did not shift
+the tags for one player. The clipboard rounded the shared transition
+forwards to 00:26 and warned about short chapters.
+
+- FFmpeg's automatic Opus mapping shifted some starts by a second.
+  Studio now writes explicit timestamp and name pairs for Opus and
+  FLAC. Before keeping the FLAC comments, Studio reads the titles and
+  times back and compares audio packet hashes with the original.
+- When Segment 1 had no name, the QuickTime track moved the first later
+  chapter to zero. With Nero chapters alone, both MP4 and M4A kept all
+  four later titles. The first started at 25.210023 s. This path needs
+  a final movie box ending in user data and permits up to 255 chapters
+  and 255 UTF-8 bytes per title. Otherwise Studio warns rather than
+  shifting a marker or truncating a title.
+- The MP4 movie clock uses the AAC sample rate. Combining the original
+  clocks had corrupted the opening title with captions enabled. Both
+  versions now keep all 2,614,250 audio frames. In mpv, 16 WebVTT cues
+  became 18 selectable MP4 intervals. Both overlaps and the correction
+  remained visible at the right times. Neither advert carried captions.
+  Results flagged the adverts and the phrase split by an edit.
+
+| Destination | What to supply |
+| --- | --- |
+| [Apple Podcasts](https://podcasters.apple.com/support/5482-using-chapters-on-apple-podcasts) | Supports chapters in file metadata, feeds or descriptions. Other players vary. |
+| [Podcasting 2.0](https://podcasting2.org/docs/podcast-namespace/tags/chapters) | A feed can link to external chapter JSON and a [transcript such as WebVTT](https://podcasting2.org/docs/podcast-namespace/tags/transcript). Keep these available on request. |
+| [PeerTube](https://docs.joinpeertube.org/use/create-upload-video#chapters) | Supports chapters from the media container or description. Supply WebVTT for manual captions and the PNG for a custom thumbnail. |
+| [YouTube](https://support.google.com/youtube/answer/9884579?hl=en) | Copy chapter lines into the description. Supply [timed captions](https://support.google.com/youtube/answer/2734698?hl=en) and the custom PNG separately. Do not rely on MP4 chapter import. |
+
+No live upload was tested. Neither service documents ordinary MP4
+subtitle tracks as a replacement for uploading captions. Keep **Copy
+timestamps** available separately from the video file. Keep a single
+caption export for both services rather than exporting multiple subtitle
+formats. The four default selections produce five files: FLAC, MP3,
+MP4, its PNG thumbnail and the corrected Markdown transcript.
+
 ## One clock for every output
 
 The [render plan](../../internal/render/plan.go) retains the audible
@@ -117,12 +294,12 @@ These are calculated placements at 22,050 and 44,100 Hz, before any
 Recalculate on export. Do not store a second, manually maintained set
 of chapter timestamps.
 
-* Start the first chapter at zero. For later chapters, default to the
+* Start a named opening at zero. Skip unnamed segments. For later chapters, default to the
   bumper start, after any shared advert. Without a bumper, use the retained
   segment boundary. Do not create a chapter for an advert alone. Flag a
   removed anchor rather than guessing where the next topic starts.
-* Export corrected, speaker-labelled plain text and Markdown for the
-  show notes. Exclude the preamble, ending, cuts and muted contributions.
+* Select corrected, speaker-labelled Markdown by default for the show notes.
+  Exclude the preamble, ending, cuts and muted contributions.
   Keep simultaneous voices separate. A fold has no effect on the result.
 * Time WebVTT captions to audible speech, not the bumper start. Keep
   uncertain or partly cut words visible for review. The microphone
@@ -133,12 +310,16 @@ of chapter timestamps.
   requires a first entry at 00:00, at least three ascending timestamps
   and chapters of at least ten seconds. Do not invent chapters to qualify.
 
-The website already has a route for plain text. In `../website`,
-`themes/podly/layouts/episode/single.html` reads the transcript file and
-`list.rss.xml` emits [podcast:transcript](https://podcasting2.org/docs/podcast-namespace/tags/transcript)
-as `text/plain`. Check that the same entry resolves both at build time
-and as a public URL. The feed template does not emit a chapters link.
-Producing files does not require writing to the website or uploading them.
+The Linux Matters site at `2f1453c` supplies the MP3 URL to MediaElement.js
+7.0.7 without chapter or caption controls. Embedding chapters alone will
+not add a chapter menu. Under `../website/themes/podly/layouts/`,
+`episode/single.html` and `partials/episode-latest.html` render a separate
+transcript through `readFile` and `markdownify`. The feed in
+`episode/list.rss.xml` declares `text/plain` and has no chapter link.
+Do not relabel Markdown as plain text. In the local build, episodes
+1 to 13 advertise `/static/transcripts/` but the files are under
+`/transcripts/`. We did not check production redirects. Website and
+feed changes are separate from Studio.
 
 ## Reuse the export code
 

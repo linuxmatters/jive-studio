@@ -22,7 +22,7 @@ func TestStereoDeliveryPreservesLeftOnlySignal(t *testing.T) {
 	}
 	for _, ext := range []string{".mp3", ".m4a", ".opus"} {
 		path := filepath.Join(dir, "episode"+ext)
-		if _, err := encoder.Encode(t.Context(), master, path, 2, encoder.Metadata{LinuxMatters: true}); err != nil {
+		if _, err := encoder.Encode(t.Context(), master, path, 2, 48000, len(pcm)/2, encoder.Metadata{LinuxMatters: true}, nil, nil, nil); err != nil {
 			t.Fatal(err)
 		}
 		wav := path + ".wav"

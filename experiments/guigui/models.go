@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync/atomic"
 
@@ -20,23 +21,53 @@ import (
 
 type modelPanel struct {
 	guigui.DefaultWidget
-	open                                bool
+	popup                               bw.Popup
 	ctx                                 context.Context
 	dir, active, status, retry, confirm string
-	prepared                            string
+	prepared, device, details           string
 	resume                              func()
-	rows                                [2]struct {
-		model                        transcription.Model
-		installed                    bool
-		group, name, results, source bw.Text
-		choose, remove               bw.Button
+	rows                                [2]modelRow
+	title, intro, language, project     bw.Text
+	projectTip                          bw.TooltipArea
+	done                                bw.Button
+	pending                             <-chan string
+	cancel                              context.CancelFunc
+	current                             transcription.Model
+	received                            atomic.Int64
+}
+
+type modelRow struct {
+	model                                      transcription.Model
+	installed                                  bool
+	group, name, size, recommendation, summary bw.Text
+	features, source, trial, results           bw.Text
+	active                                     bw.Text
+	divider                                    bw.Divider
+	choose, remove, details                    bw.Button
+	progress                                   bw.ProgressBar
+}
+
+func modelName(id string) string {
+	switch id {
+	case "cohere":
+		return "Cohere Transcribe 2 2B"
+	case "nano":
+		return "Cohere Transcribe 2 Nano"
 	}
-	title, intro, limits, languages, message bw.Text
-	done                                     bw.Button
-	pending                                  <-chan string
-	cancel                                   context.CancelFunc
-	current                                  transcription.Model
-	received                                 atomic.Int64
+	return id
+}
+
+var languageNames = map[string]string{
+	"ar": "Arabic", "de": "German", "el": "Greek", "en": "English", "es": "Spanish",
+	"fr": "French", "it": "Italian", "ja": "Japanese", "ko": "Korean", "nl": "Dutch",
+	"pl": "Polish", "pt": "Portuguese", "vi": "Vietnamese", "zh": "Chinese",
+}
+
+func languageName(code string) string {
+	if name, ok := languageNames[code]; ok {
+		return name
+	}
+	return code
 }
 
 func (v *importer) showModels() {
@@ -50,8 +81,8 @@ func (v *importer) showModels() {
 		}
 		return
 	}
-	p.open, p.ctx, p.dir = true, v.ctx, filepath.Join(root, "models")
-	p.status, p.retry, p.confirm, p.prepared = "", "", "", ""
+	p.ctx, p.dir = v.ctx, filepath.Join(root, "models")
+	p.status, p.retry, p.confirm, p.prepared, p.details = "", "", "", "", ""
 	if v.child != nil {
 		v.child.player.Pause()
 		v.child.endPreview()
@@ -64,17 +95,12 @@ func (v *importer) showModels() {
 					break
 				}
 			}
-			name := prep.Model
-			switch prep.Model {
-			case "cohere":
-				name = "Cohere Transcribe 2 2B"
-			case "nano":
-				name = "Cohere Transcribe 2 Nano"
-			}
-			p.prepared = fmt.Sprintf("%s: %s    ·    %s    ·    %s\n%s", scope, name, prep.Runtime, prep.Language, prep.Device)
+			p.prepared = fmt.Sprintf("%s: %s   ·   %s   ·   %s", scope, modelName(prep.Model), languageName(prep.Language), prep.Runtime)
+			p.device = prep.Device
 		}
 	}
 	p.refresh()
+	p.popup.SetOpen(true)
 }
 
 func (p *modelPanel) refresh() {
@@ -85,9 +111,14 @@ func (p *modelPanel) refresh() {
 		info, err := os.Lstat(filepath.Join(p.dir, m.File))
 		installed := err == nil && info.Mode().IsRegular()
 		p.rows[i].model, p.rows[i].installed = m, installed
-		if installed && p.active == m.ID && (info.Size() != m.Bytes || p.resume != nil) {
+		if p.active != m.ID {
+			continue
+		}
+		if !installed {
 			p.active = ""
-			p.status = "Studio could not verify the selected file. Remove it and download it again, or use the other model."
+		} else if info.Size() != m.Bytes || p.resume != nil {
+			p.active, p.retry = "", m.ID
+			p.status = "Verification failed. Remove this file and download it again, or use the other model."
 		}
 	}
 	if !p.rows[0].installed && p.rows[1].installed {
@@ -127,24 +158,36 @@ func (p *modelPanel) Write(data []byte) (int, error) {
 	return len(data), nil
 }
 
-func (p *modelPanel) Tick(*guigui.Context, *guigui.WidgetBounds) error {
+func (p *modelPanel) HandleButtonInput(*guigui.Context, *guigui.WidgetBounds) guigui.HandleInputResult {
 	if inpututil.IsKeyJustPressed(ebiten.KeyEscape) {
-		if p.pending != nil {
+		switch {
+		case p.pending != nil:
 			p.cancel()
-		} else {
-			p.open = false
+		case p.confirm != "":
+			p.confirm = ""
+		case p.details != "":
+			p.details = ""
+		default:
+			p.popup.SetOpen(false)
 		}
+		return guigui.HandleInputByWidget(p)
 	}
+	return guigui.AbortHandlingInputByWidget(p)
+}
+
+func (p *modelPanel) Tick(*guigui.Context, *guigui.WidgetBounds) error {
 	select {
 	case status := <-p.pending:
 		p.pending = nil
 		p.cancel()
-		p.refresh()
-		if status != "" {
+		switch {
+		case status != "":
 			p.status, p.retry = status, p.current.ID
-		} else if p.resume != nil {
-			p.open = false
+		case p.resume != nil:
+			p.popup.SetOpen(false)
 			p.resume()
+		default:
+			p.refresh()
 		}
 	default:
 	}
@@ -158,33 +201,32 @@ func (p *modelPanel) WriteStateKey(_ *guigui.Context, k *guigui.StateKeyWriter) 
 }
 
 func (p *modelPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
+	c.SetFocused(p, true)
 	a.AddWidget(&p.title)
+	a.AddWidget(&p.language)
 	a.AddWidget(&p.intro)
 	a.AddWidget(&p.done)
-	a.AddWidget(&p.limits)
-	a.AddWidget(&p.languages)
-	a.AddWidget(&p.message)
 	label(&p.title, "Models", ink, 1.45, true)
-	intro := "Choose a model for new recordings. Saved projects and prepared transcripts do not change."
+	label(&p.language, "Import language: English", subtle, 1, false)
+	p.language.SetHorizontalAlign(bw.HorizontalAlignEnd)
+	intro := "Choose a model for new recordings. Saved projects and transcripts stay unchanged."
 	if p.resume != nil {
-		intro = "Choose one model to prepare these recordings. Studio will check the download, then start automatically."
+		intro = "Choose a model for these recordings. Preparation starts after Studio verifies the file."
 	}
 	label(&p.intro, intro, ink, 1, false)
-	p.done.SetText("Done")
-	p.done.OnDown(func(*guigui.Context) { p.open = false })
-	c.SetEnabled(&p.done, p.pending == nil)
-	label(&p.limits, "Small English samples, not an accuracy ranking. The timing lead changed between samples.", subtle, 1, false)
-	label(&p.languages, "Both models advertise: "+strings.Join(transcription.DesktopModels[0].Languages, ", ")+"     ·     Studio uses and tests English only.", subtle, 1, false)
-	p.message.SetMultiline(true)
-	p.message.SetWrapMode(bw.WrapModeAnywhere)
-	if p.status != "" {
-		label(&p.message, p.status, amber, 1, false)
-	} else {
-		label(&p.message, p.prepared, ink, 1, false)
+	if p.prepared != "" {
+		a.AddWidget(&p.project)
+		a.AddWidget(&p.projectTip)
+		label(&p.project, p.prepared, subtle, 0.95, false)
+		p.project.SetEllipsisString("…")
+		p.projectTip.SetText(p.device)
 	}
+	p.done.SetText("Done")
+	p.done.OnDown(func(*guigui.Context) { p.popup.SetOpen(false) })
+	c.SetEnabled(&p.done, p.pending == nil)
 	for i := range p.rows {
 		r := &p.rows[i]
-		m := r.model
+		a.AddWidget(&r.divider)
 		if i == 0 || r.installed != p.rows[i-1].installed {
 			a.AddWidget(&r.group)
 			group := "Available"
@@ -193,101 +235,215 @@ func (p *modelPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 			}
 			label(&r.group, group, voices[0], 1, true)
 		}
-		a.AddWidget(&r.name)
-		a.AddWidget(&r.results)
-		a.AddWidget(&r.source)
-		a.AddWidget(&r.choose)
-		title := fmt.Sprintf("Cohere Transcribe 2 2B    ·    Recommended    ·    %.2f GB", float64(m.Bytes)/1e9)
-		replaced, missing, first, second, cpu, gpu := 4, 2, 205, 387, 292, 84
-		if m.ID == "nano" {
-			title = fmt.Sprintf("Cohere Transcribe 2 Nano    ·    Smaller and faster    ·    %d MB", m.Bytes/1e6)
-			replaced, missing, first, second, cpu, gpu = 2, 4, 214, 373, 88, 43
-		}
-		results := fmt.Sprintf("Wording: %d substitutions, %d omissions and 1 extra word in 119 words.\n"+
-			"Timing: both edges within 100 ms for %d/233 and %d/459 words.\n"+
-			"Episode 98: %d s on Ryzen AI Max+ 395, %d s on Radeon 8060S.", replaced, missing, first, second, cpu, gpu)
-		label(&r.name, title, ink, 1.15, true)
-		r.results.SetMultiline(true)
-		label(&r.results, results, ink, 1, false)
-		label(&r.source, "Q8_0 conversion: "+m.Source+"    ·    "+m.Licence, subtle, 0.93, false)
-		text := "Download and use"
-		active := r.installed && m.ID == p.active
-		if r.installed {
-			a.AddWidget(&r.remove)
-			text = "Use model"
-			if active {
-				text = "Active"
-			}
-			r.remove.SetText("Remove")
-			if p.confirm == m.ID {
-				r.remove.SetText("Confirm removal")
-			}
-			r.remove.OnDown(func(*guigui.Context) {
-				if p.confirm != m.ID {
-					p.confirm = m.ID
-					p.status = "Remove only the model file? You can download it again. Recordings and edits stay on this computer."
-					return
-				}
-				p.confirm, p.status = "", ""
-				if err := os.Remove(filepath.Join(p.dir, m.File)); err != nil {
-					p.status = err.Error()
-				}
-				p.refresh()
-			})
-			c.SetEnabled(&r.remove, p.pending == nil)
-		}
-		if p.retry == m.ID {
-			text = "Retry"
-		}
-		if p.pending != nil && p.current.ID == m.ID {
-			text = "Cancel"
-			r.choose.OnDown(func(*guigui.Context) { p.cancel() })
-			c.SetEnabled(&r.choose, true)
-			status := "Checking model…"
-			if !r.installed {
-				n := p.received.Load()
-				status = fmt.Sprintf("Downloading and checking   ·   %d / %d MB   ·   %d%%", n/1e6, m.Bytes/1e6, n*100/m.Bytes)
-			}
-			label(&p.message, status, voices[0], 1, true)
-		} else {
-			r.choose.OnDown(func(*guigui.Context) { p.choose(m) })
-			c.SetEnabled(&r.choose, p.pending == nil && !active)
-		}
-		r.choose.SetText(text)
+		p.buildRow(c, a, r)
 	}
 	return nil
 }
 
+func (p *modelPanel) buildRow(c *guigui.Context, a *guigui.ChildAdder, r *modelRow) {
+	m := r.model
+	a.AddWidget(&r.name)
+	a.AddWidget(&r.size)
+	a.AddWidget(&r.recommendation)
+	a.AddWidget(&r.summary)
+	r.summary.SetEllipsisString("…")
+	a.AddWidget(&r.details)
+	label(&r.name, modelName(m.ID), ink, 1.08, true)
+	if m.ID == "nano" {
+		label(&r.size, fmt.Sprintf("%d MB", m.Bytes/1e6), ink, 1, false)
+		label(&r.recommendation, "Smaller and faster", subtle, 1, true)
+		label(&r.summary, "Nano has a smaller download. It prepared the trial recordings faster and used less memory.", subtle, 1, false)
+	} else {
+		label(&r.size, fmt.Sprintf("%.2f GB", float64(m.Bytes)/1e9), ink, 1, false)
+		label(&r.recommendation, "Recommended", voices[0], 1, true)
+		label(&r.summary, "Only 2B found the count-in on all three trial tracks, giving us a shared cue for sync.", subtle, 1, false)
+	}
+
+	r.details.SetIcon(icon(c, "details"))
+	r.details.SetText("Details")
+	r.details.OnDown(func(*guigui.Context) {
+		if p.details == m.ID {
+			p.details = ""
+		} else {
+			p.details = m.ID
+		}
+	})
+	if p.details == m.ID {
+		r.details.SetText("Less")
+		r.buildDetails(a)
+	}
+	p.buildActions(c, a, r)
+}
+
+func (p *modelPanel) buildActions(c *guigui.Context, a *guigui.ChildAdder, r *modelRow) {
+	m := r.model
+	if r.installed {
+		a.AddWidget(&r.remove)
+		r.remove.SetIcon(icon(c, "remove"))
+		r.remove.SetText("Remove")
+		c.SetEnabled(&r.remove, p.pending == nil)
+		r.remove.OnDown(func(*guigui.Context) {
+			if p.confirm != m.ID {
+				p.confirm = m.ID
+				if p.retry == "" {
+					p.status = ""
+				}
+				return
+			}
+			p.confirm, p.status, p.retry = "", "", ""
+			if err := os.Remove(filepath.Join(p.dir, m.File)); err != nil {
+				p.status, p.confirm = "Could not remove model: "+err.Error(), m.ID
+				return
+			}
+			p.refresh()
+		})
+	}
+	if r.installed && m.ID == p.active && p.confirm != m.ID {
+		a.AddWidget(&r.active)
+		label(&r.active, "Active", voices[0], 1, true)
+		r.active.SetHorizontalAlign(bw.HorizontalAlignCenter)
+		return
+	}
+	a.AddWidget(&r.choose)
+	action, glyph := "Download and use", "download"
+	busy := p.pending != nil && p.current.ID == m.ID
+	r.choose.OnDown(func(*guigui.Context) { p.choose(m) })
+	c.SetEnabled(&r.choose, busy || p.pending == nil)
+	r.choose.SetTintColor(nil)
+	switch {
+	case p.confirm == m.ID:
+		action, glyph = "Keep", "cancel"
+		message := "Remove this model file? Recordings, transcripts and edits will stay on this computer."
+		if p.status != "" && p.retry == "" {
+			message = p.status
+		}
+		label(&r.summary, message, amber, 1, false)
+		r.choose.OnDown(func(*guigui.Context) { p.confirm = "" })
+	case busy:
+		action, glyph = "Cancel", "cancel"
+		r.choose.OnDown(func(*guigui.Context) { p.cancel() })
+		label(&r.summary, "Verifying model…", voices[0], 1, true)
+		if !r.installed {
+			n := p.received.Load()
+			a.AddWidget(&r.progress)
+			r.progress.SetMinimumValue(0)
+			r.progress.SetMaximumValueInt64(m.Bytes)
+			r.progress.SetValueInt64(n)
+			status := fmt.Sprintf("Downloading and verifying   ·   %d / %d MB   ·   %d%%", n/1e6, m.Bytes/1e6, n*100/m.Bytes)
+			label(&r.summary, status, voices[0], 1, true)
+		}
+	case p.retry == m.ID:
+		action, glyph = "Retry", "redo"
+		label(&r.summary, p.status, amber, 1, false)
+	case r.installed:
+		action, glyph = "Use", "check"
+	case !r.installed && m.ID == "cohere" && p.active != "nano":
+		r.choose.SetTintColor(voices[0])
+	}
+	r.choose.SetIcon(icon(c, glyph))
+	r.choose.SetText(action)
+}
+
+func (r *modelRow) buildDetails(a *guigui.ChildAdder) {
+	a.AddWidget(&r.features)
+	a.AddWidget(&r.source)
+	a.AddWidget(&r.trial)
+	a.AddWidget(&r.results)
+	m := r.model
+	languages := make([]string, len(m.Languages))
+	for i, code := range m.Languages {
+		languages[i] = languageName(code)
+	}
+	slices.Sort(languages)
+	r.features.SetMultiline(true)
+	r.features.SetWrapMode(bw.WrapModeNormal)
+	label(&r.features, "Local transcription with word timings. "+m.Publisher+" lists these languages: "+strings.Join(languages, ", ")+".", ink, 1, false)
+	label(&r.source, "Q8_0 conversion: "+m.Source+"   ·   "+m.Licence, subtle, 0.95, false)
+	label(&r.trial, "Studio trials on English recordings, not a test of this computer", voices[0], 1, true)
+	replaced, missing, first, second, cpu, gpu := 4, 2, 205, 387, 292, 84
+	if m.ID == "nano" {
+		replaced, missing, first, second, cpu, gpu = 2, 4, 214, 373, 88, 43
+	}
+	results := fmt.Sprintf("Linux Matters 98, three tracks: %d s on a Ryzen AI Max+ 395, %d s on a Radeon 8060S.\n"+
+		"Episode 98 listening pilot, 119 words: %d substitutions, %d omissions and 1 extra word.\n"+
+		"HCRC Map Task: both word edges within 100 ms of human labels for %d/233 and %d/459 words.\n"+
+		"The timing lead changed between samples. These small trials do not establish an accuracy ranking.",
+		cpu, gpu, replaced, missing, first, second)
+	r.results.SetMultiline(true)
+	label(&r.results, results, ink, 1, false)
+}
+
+func (p *modelPanel) Measure(c *guigui.Context, _ guigui.Constraints) image.Point {
+	u := bw.UnitSize(c)
+	h := 23 * u / 2
+	if p.prepared != "" {
+		h += u
+	}
+	if p.details != "" {
+		h += 15 * u / 2
+	}
+	return image.Pt(30*u, h)
+}
+
 func (p *modelPanel) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.ChildLayouter) {
 	u := bw.UnitSize(c)
-	bounds := b.Bounds()
-	left := max(u, (bounds.Dx()-33*u)/2)
-	right := bounds.Dx() - left
+	area := b.Bounds().Inset(3 * u / 4)
+	w := area.Dx()
 	rect := func(x, y, end, height int) image.Rectangle {
-		return image.Rect(x, y, end, y+height).Add(bounds.Min)
+		return image.Rect(x, y, end, y+height).Add(area.Min)
 	}
-	top := max(u/2, (bounds.Dy()-19*u)/2)
-	l.LayoutWidget(&p.title, rect(left, top, right-4*u, 5*u/4))
-	l.LayoutWidget(&p.done, rect(right-4*u, top, right, 5*u/4))
-	l.LayoutWidget(&p.intro, rect(left, top+3*u/2, right, u))
-	y := top + 3*u
+	l.LayoutWidget(&p.title, rect(0, 0, 6*u, 5*u/4))
+	l.LayoutWidget(&p.language, rect(6*u, 0, w-4*u, 5*u/4))
+	l.LayoutWidget(&p.done, rect(w-13*u/4, 0, w, 5*u/4))
+	l.LayoutWidget(&p.intro, rect(0, 3*u/2, w, u))
+	y := 11 * u / 4
+	if p.prepared != "" {
+		l.LayoutWidget(&p.project, rect(0, y-u/4, w, u))
+		l.LayoutWidget(&p.projectTip, rect(0, y-u/4, w, u))
+		y += u
+	}
 	for i := range p.rows {
 		r := &p.rows[i]
+		lineStart := 0
 		if i == 0 || r.installed != p.rows[i-1].installed {
-			l.LayoutWidget(&r.group, rect(left, y, right, u))
+			l.LayoutWidget(&r.group, rect(0, y, 4*u, u))
+			lineStart = 3 * u
 		}
-		y += u
-		x := right - 6*u
-		l.LayoutWidget(&r.name, rect(left, y, x, u))
-		l.LayoutWidget(&r.results, rect(left, y+u, x, 5*u/2))
-		l.LayoutWidget(&r.source, rect(left, y+7*u/2, right, u))
-		l.LayoutWidget(&r.choose, rect(x, y, right, 5*u/4))
+		l.LayoutWidget(&r.divider, rect(lineStart, y, w, u))
+		y += 5 * u / 4
+		h := 5 * u / 4
+		l.LayoutWidget(&r.name, rect(0, y, 33*u/4, h))
+		l.LayoutWidget(&r.size, rect(17*u/2, y, 11*u, h))
+		l.LayoutWidget(&r.recommendation, rect(23*u/2, y, 17*u, h))
+		l.LayoutWidget(&r.details, rect(w-11*u, y, w-15*u/2, h))
 		if r.installed {
-			l.LayoutWidget(&r.remove, rect(x, y+3*u/2, right, 5*u/4))
+			choose, remove := rect(w-29*u/4, y, w-4*u, h), rect(w-15*u/4, y, w, h)
+			if p.confirm == r.model.ID {
+				choose, remove = remove, choose
+			}
+			if p.active == r.model.ID && p.confirm != r.model.ID {
+				l.LayoutWidget(&r.active, choose)
+			} else {
+				l.LayoutWidget(&r.choose, choose)
+			}
+			l.LayoutWidget(&r.remove, remove)
+		} else {
+			l.LayoutWidget(&r.choose, rect(w-29*u/4, y, w, h))
 		}
-		y += 5 * u
+		y += h
+		end := w
+		if p.pending != nil && p.current.ID == r.model.ID && !r.installed {
+			end = w - 13*u
+			l.LayoutWidget(&r.progress, rect(end, y, w, u))
+		}
+		l.LayoutWidget(&r.summary, rect(0, y, end, u))
+		y += 5 * u / 4
+		if p.details == r.model.ID {
+			l.LayoutWidget(&r.features, rect(0, y, w, 9*u/4))
+			l.LayoutWidget(&r.source, rect(0, y+9*u/4, w, u))
+			l.LayoutWidget(&r.trial, rect(0, y+7*u/2, w, u))
+			l.LayoutWidget(&r.results, rect(0, y+9*u/2, w, 3*u))
+			y += 15 * u / 2
+		}
 	}
-	l.LayoutWidget(&p.limits, rect(left, y, right, u))
-	l.LayoutWidget(&p.languages, rect(left, y+u, right, u))
-	l.LayoutWidget(&p.message, rect(left, y+2*u, right, 2*u))
 }

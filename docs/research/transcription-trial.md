@@ -34,9 +34,52 @@ in the first comparison. Keep it out of the initial editing choices.
 The [catalogue](../../internal/transcription/catalogue.go) pins model
 sizes, sources, revisions and checksums. It lists 14 languages for both
 Cohere models. The files are cstr conversions. The [recogniser](../../internal/transcription/crispasr.go)
-requests English. Label the difference explicitly. Use relative speed
+requests English. Distinguish the import language from model capabilities.
+Use relative speed
 on named hardware and separate evidence for wording and timing rather
 than importing dictation grades from [Handy](https://handy.computer/).
+
+### What the model picker should explain
+
+At `b334f24` the [Models view](../../experiments/guigui/models.go)
+contains fixed trial results. A first-time user sees the same figures
+as someone who has edited several episodes. They are not measurements
+of the local computer, a forecast or a score for the open project.
+
+- **2B:** recommend it for the first edit. It found the shared count-in
+  on all three episode tracks and returned fewer long word spans. That
+  does not establish better spelling.
+- **Nano:** choose it for a smaller download, less memory and faster
+  preparation. On the trial CPU it took 88 s rather than 292 s for the
+  [same three tracks](#cost-of-preparing-an-episode).
+- **Trial details:** the [119-word pilot](transcription-accuracy-trial.md)
+  counted substitutions, omissions and additions. The [timing study](prepared-benchmark.md)
+  counted words with both edges within 100 ms of independent labels.
+  Neither trial justifies a single accuracy grade. Put the samples,
+  hardware and limitations in the details for each model.
+
+Give each model its own list of advertised languages, using full names.
+Show the actual recognition language with the import or project, not
+in a blanket warning. If verified weights are missing, open the chooser
+with the import pending. Resume only after the chosen model verifies.
+Do not prompt when opening a prepared project.
+
+### Picker checks after b334f24
+
+The revised dialogue groups installed and available models over the
+current screen. Like Handy, it keeps the recommendation and action
+beside the model. Each details row names its source, licence and
+languages. The trial figures are labelled separately from the English
+import setting and the saved project's recognition record.
+
+On Linux x86-64 a local HTTPS mirror supplied the pinned files for both
+models. We cancelled a download, retried, tested a corrupt file and
+blocked network access. A pending import resumed after verification.
+With both models installed, switching and confirming removal left the
+prepared project unchanged. In empty profiles with only the selected
+weights, the packaged desktop prepared and saved a fresh pair with
+each model offline. Both runs confirmed Vulkan compute on the Radeon
+8060S. These are workflow checks, not new model scores.
 
 ### Packaged imports
 
@@ -99,10 +142,14 @@ joins were outside this comparison.
 
 ## What matters to the editor
 
-Keep the waveform sync point. Around the shared count-in, a transcript
+Keep the waveform handle for refining an existing cue. Around the shared count-in, a transcript
 search for "four" does not always find all three presenters. The lead
 presenter also says the word earlier. A search result is not a sync point
-until the editor checks which occurrence it is.
+until the editor checks which occurrence it is. If the recogniser misses
+the cue, choose another common spoken word and refine the point by ear.
+Without any timed word on a microphone there is no initial sync target.
+Studio names that microphone and leaves its cue unset. It does not
+substitute silence, the first sample or another presenter's timing.
 
 Keep the original recordings. Even when the runtime supplies a start and
 end for every word, a single word can span seconds of quiet audio. Never

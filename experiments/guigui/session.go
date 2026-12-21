@@ -103,10 +103,6 @@ func (e *editor) cueSample(i int) int {
 
 func sampleMS(pos int) int64 { return review.Milliseconds(pos) }
 
-func (r *studio) setCue(track int, clear bool) {
-	r.setCueAt(track, clear, r.markSample(false))
-}
-
 func (r *studio) setCueAt(track int, clear bool, pos int) {
 	if r.session == nil || track < 0 || track >= len(r.session.Tracks) {
 		return
@@ -155,11 +151,6 @@ func (r *studio) setCueAt(track int, clear bool, pos int) {
 	}
 }
 
-func (r *studio) setBoundary(start, clear bool) {
-	word := r.window.start == r.window.end && (r.wordEnd != 0 || r.from != r.to)
-	r.placeBoundary(start, clear, r.markSample(!start), word)
-}
-
 // Start can include a short quiet allowance before the opening word.
 func (r *studio) opensProgramme(b review.Break, start int) bool {
 	at := b.Anchor + r.session.OriginFrame
@@ -167,18 +158,16 @@ func (r *studio) opensProgramme(b review.Break, start int) bool {
 		r.session.WordBoundaryMS(sampleMS(at), true) <= sampleMS(start))
 }
 
-func (r *studio) placeBoundary(start, clear bool, frame int, word bool) {
+func (r *studio) placeBoundary(start, clear bool, frame int) {
 	if r.session == nil || (!clear && !r.session.Synced()) {
 		return
 	}
 	next := *r.session
 	var at *int
 	if !clear {
-		if word {
-			ms := sampleMS(frame)
-			if edge := next.WordBoundaryMS(ms, start); edge != ms {
-				frame = min(reviewSample(edge), r.length)
-			}
+		ms := sampleMS(frame)
+		if edge := next.WordBoundaryMS(ms, start); edge != ms {
+			frame = min(reviewSample(edge), r.length)
 		}
 		at = &frame
 	}

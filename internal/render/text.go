@@ -2,7 +2,9 @@ package render
 
 import (
 	"cmp"
+	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"math"
 	"slices"
@@ -17,11 +19,27 @@ import (
 // without putting editorial notes or excluded speech in the published file.
 func Document(s *review.Session, mix Arrangement, rate int, suffix string) ([]byte, string, error) {
 	switch suffix {
-	case ".chapters.json", ".chapters.txt":
-		return chapters(s, mix, rate, suffix)
-	case ".txt", ".md", ".vtt":
-		data, warning := transcript(s, mix, rate, suffix)
-		return data, warning, nil
+	case ".chapters.json":
+		list, err := chapters(s, mix, rate)
+		if err != nil {
+			return nil, "", err
+		}
+		if len(list) == 0 {
+			return nil, "", errors.New("name a chapter in Running order first")
+		}
+		data, err := json.MarshalIndent(map[string]any{"version": "1.2.0", "chapters": list}, "", "  ")
+		return data, "", err
+	case ".md", ".vtt":
+		cues, warning := transcript(s, mix, rate, suffix == ".vtt")
+		if suffix == ".vtt" {
+			return webVTT(cues, rate, false), warning, nil
+		}
+		var out strings.Builder
+		md := strings.NewReplacer("\\", "\\\\", "*", "\\*", "_", "\\_", "[", "\\[", "]", "\\]", "<", "&lt;", ">", "&gt;", "&", "&amp;", "`", "\\`")
+		for _, c := range cues {
+			fmt.Fprintf(&out, "**%s:** %s\n\n", md.Replace(c.name), md.Replace(c.text))
+		}
+		return []byte(out.String()), warning, nil
 	default:
 		return nil, "", fmt.Errorf("unknown document format: %s", suffix)
 	}
@@ -32,23 +50,24 @@ type caption struct {
 	name, text string
 }
 
-func transcript(s *review.Session, mix Arrangement, rate int, suffix string) ([]byte, string) {
+func stamp(ms int) string {
+	return fmt.Sprintf("%02d:%02d:%02d.%03d", ms/3600000, ms/60000%60, ms/1000%60, ms%1000)
+}
+
+func transcript(s *review.Session, mix Arrangement, rate int, timed bool) ([]caption, string) {
 	corrections := review.CorrectionIndex(s.Corrections)
 	var cues []caption
 	var untimed int
 	var partial, adverts []string
-	stamp := func(frame int) string {
-		ms := media.Frames(frame, rate, 1000)
-		return fmt.Sprintf("%02d:%02d:%02d.%03d", ms/3600000, ms/60000%60, ms/1000%60, ms%1000)
-	}
 	for speaker, t := range s.Tracks {
+		name := strings.Join(strings.Fields(t.Name), " ")
 		at := func(ms int64) int {
 			return media.Frames(t.PaddingFrames+review.Frame(ms), review.PlaybackRate, rate)
 		}
 		var prev *caption
 		var shift int
 		for i, word := range t.Words {
-			if word.StartMS == nil || word.EndMS == nil {
+			if word.StartMS == nil || word.EndMS == nil || *word.EndMS <= *word.StartMS {
 				untimed++
 				prev = nil
 				continue
@@ -66,7 +85,7 @@ func transcript(s *review.Session, mix Arrangement, rate int, suffix string) ([]
 			out, audible, whole := mix.Speech(start, end, speaker)
 			if !whole {
 				if audible {
-					partial = append(partial, t.Name+" "+stamp(out))
+					partial = append(partial, name+" "+stamp(media.Frames(out, rate, 1000)))
 				}
 				prev = nil
 				continue
@@ -74,38 +93,21 @@ func transcript(s *review.Session, mix Arrangement, rate int, suffix string) ([]
 			text = strings.Join(strings.Fields(text), " ")
 			until := out + end - start
 			if prev != nil && out-start == shift && out >= prev.start && out-prev.end < 3*rate/4 {
-				full := suffix == ".vtt" && (until-prev.start > 6*rate || utf8.RuneCountInString(prev.text)+utf8.RuneCountInString(text) >= 80)
+				full := timed && (until-prev.start > 6*rate || utf8.RuneCountInString(prev.text)+utf8.RuneCountInString(text) >= 80)
 				if !full && !strings.HasSuffix(prev.text, ".") && !strings.HasSuffix(prev.text, "?") && !strings.HasSuffix(prev.text, "!") {
 					prev.text += " " + text
 					prev.end = max(prev.end, until)
 					continue
 				}
 			}
-			cues = append(cues, caption{out, until, t.Name, text})
+			cues = append(cues, caption{out, until, name, text})
 			prev, shift = &cues[len(cues)-1], out-start
 		}
 	}
 	slices.SortStableFunc(cues, func(a, b caption) int { return cmp.Compare(a.start, b.start) })
-	var out strings.Builder
-	if suffix == ".vtt" {
-		out.WriteString("WEBVTT\n\n")
-	}
-	vtt := strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;")
-	md := strings.NewReplacer("\\", "\\\\", "*", "\\*", "_", "\\_", "[", "\\[", "]", "\\]", "<", "&lt;", ">", "&gt;", "&", "&amp;", "`", "\\`")
-	for _, c := range cues {
-		name := strings.Join(strings.Fields(c.name), " ")
-		switch suffix {
-		case ".vtt":
-			fmt.Fprintf(&out, "%s --> %s\n<v %s>%s</v>\n\n", stamp(c.start), stamp(c.end), vtt.Replace(name), vtt.Replace(c.text))
-		case ".md":
-			fmt.Fprintf(&out, "**%s:** %s\n\n", md.Replace(name), md.Replace(c.text))
-		case ".txt":
-			fmt.Fprintf(&out, "%s: %s\n\n", name, c.text)
-		}
-	}
 	for _, p := range mix.Clips {
 		if p.Break >= 0 && s.Music.Breaks[p.Break].Advert {
-			adverts = append(adverts, stamp(p.Output))
+			adverts = append(adverts, stamp(media.Frames(p.Output, rate, 1000)))
 		}
 	}
 	var warnings []string
@@ -121,25 +123,78 @@ func transcript(s *review.Session, mix Arrangement, rate int, suffix string) ([]
 	if len(adverts) > 0 {
 		warnings = append(warnings, "Adverts without captions: "+strings.Join(adverts, ", "))
 	}
-	return []byte(out.String()), strings.Join(warnings, ". ")
+	return cues, strings.Join(warnings, ". ")
 }
 
-func chapters(s *review.Session, mix Arrangement, rate int, suffix string) ([]byte, string, error) {
-	type chapter struct {
-		Start float64 `json:"startTime"`
-		Title string  `json:"title"`
+func webVTT(cues []caption, rate int, mp4 bool) []byte {
+	var out strings.Builder
+	out.WriteString("WEBVTT\n\n")
+	escape := strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;")
+	write := func(start, end int, active []caption) {
+		from, to := media.Frames(start, rate, 1000), media.Frames(end, rate, 1000)
+		if from >= to {
+			return
+		}
+		fmt.Fprintf(&out, "%s --> %s\n", stamp(from), stamp(to))
+		for _, c := range active {
+			fmt.Fprintf(&out, "%s: %s\n", escape.Replace(c.name), escape.Replace(c.text))
+		}
+		out.WriteByte('\n')
 	}
+	if !mp4 {
+		for i, c := range cues {
+			write(c.start, c.end, cues[i:i+1])
+		}
+		return []byte(out.String())
+	}
+	// mov_text ends the current subtitle when the next one starts.
+	// At every cue edge, show all the speakers still talking together.
+	var active []caption
+	var at int
+	for len(cues) > 0 || len(active) > 0 {
+		if len(active) == 0 {
+			at = cues[0].start
+		}
+		for len(cues) > 0 && cues[0].start == at {
+			active = append(active, cues[0])
+			cues = cues[1:]
+		}
+		next := active[0].end
+		if len(cues) > 0 {
+			next = min(next, cues[0].start)
+		}
+		for _, c := range active {
+			next = min(next, c.end)
+		}
+		write(at, next, active)
+		at = next
+		active = slices.DeleteFunc(active, func(c caption) bool { return c.end <= at })
+	}
+	return []byte(out.String())
+}
+
+type chapter struct {
+	Start       float64 `json:"startTime"`
+	Title       string  `json:"title"`
+	afterAdvert bool
+}
+
+func chapters(s *review.Session, mix Arrangement, rate int) ([]chapter, error) {
 	m := s.Music
-	list := []chapter{{0, m.OpeningTitle}}
+	var list []chapter
+	if title := strings.Join(strings.Fields(m.OpeningTitle), " "); title != "" {
+		list = append(list, chapter{Title: title})
+	}
 	for _, i := range m.BreakOrder() {
 		b := m.Breaks[i]
-		if b.Advert {
+		title := strings.Join(strings.Fields(b.Title), " ")
+		if b.Advert || title == "" {
 			continue
 		}
 		at := media.Frames(s.OriginFrame+b.Anchor, review.PlaybackRate, rate)
 		speakers := mix.speakersAt(at)
 		if !b.MatchesWord(s) || len(speakers) == 0 || b.Track > 0 && !slices.Contains(speakers, b.Track-1) {
-			return nil, "", fmt.Errorf("%s: move the marker or restore its incoming passage", m.BreakLabel(i))
+			return nil, fmt.Errorf("%s: move the marker or restore its incoming passage", m.BreakLabel(i))
 		}
 		start := mix.output(at)
 		shared := false
@@ -153,48 +208,50 @@ func chapters(s *review.Session, mix Arrangement, rate int, suffix string) ([]by
 			}
 		}
 		seconds := float64(start) / float64(rate)
-		if suffix == ".chapters.txt" && shared {
-			// A whole-second video link must not start inside the advert.
-			seconds = math.Ceil(seconds)
+		if len(list) > 0 && seconds <= list[len(list)-1].Start {
+			return nil, fmt.Errorf("%s: move the chapter after the previous start", m.BreakLabel(i))
 		}
-		if seconds <= list[len(list)-1].Start {
-			return nil, "", fmt.Errorf("%s: move the chapter after the previous start", m.BreakLabel(i))
-		}
-		list = append(list, chapter{seconds, b.Title})
+		list = append(list, chapter{seconds, title, shared})
 	}
-	var warnings []string
+	return list, nil
+}
+
+// Timestamps produces description text, never an extra file on disk.
+func Timestamps(ctx context.Context, s *review.Session) ([]byte, string, error) {
+	m, err := master(ctx, s, nil)
+	if err != nil {
+		return nil, "", err
+	}
+	list, err := chapters(s, m.arrangement, m.rate)
+	if err != nil {
+		return nil, "", err
+	}
+	if len(list) == 0 {
+		return nil, "", errors.New("name a chapter in Running order first")
+	}
 	for i, c := range list {
-		list[i].Title = strings.Join(strings.Fields(c.Title), " ")
-		if list[i].Title == "" {
-			list[i].Title = fmt.Sprintf("Segment %d", i+1)
-			if len(warnings) == 0 {
-				warnings = append(warnings, "Unnamed chapters use segment numbers")
-			}
+		if c.afterAdvert {
+			// A whole-second video link must not start inside the advert.
+			list[i].Start = math.Ceil(c.Start)
 		}
-	}
-	if suffix == ".chapters.json" {
-		data, err := json.MarshalIndent(map[string]any{"version": "1.2.0", "chapters": list}, "", "  ")
-		return data, strings.Join(warnings, ". "), err
 	}
 	var out strings.Builder
-	short := len(list) < 3
+	invalid := len(list) < 3 || int(list[0].Start) != 0
 	for i, c := range list {
 		sec := int(c.Start)
-		end := mix.Frames / rate
+		end := m.arrangement.Frames / m.rate
 		if i+1 < len(list) {
 			end = int(list[i+1].Start)
 		}
-		if i+1 < len(list) && end <= sec || sec*rate >= mix.Frames {
-			return nil, "", fmt.Errorf("%s: YouTube chapter starts need distinct whole seconds within the programme", c.Title)
-		}
-		short = short || end-sec < 10
+		invalid = invalid || end-sec < 10
 		if sec >= 3600 {
 			fmt.Fprintf(&out, "%d:", sec/3600)
 		}
 		fmt.Fprintf(&out, "%02d:%02d %s\n", sec/60%60, sec%60, c.Title)
 	}
-	if short {
-		warnings = append(warnings, "YouTube needs at least three chapters of ten seconds or more")
+	var warning string
+	if invalid {
+		warning = "YouTube needs 3 or more chapters from 00:00, each at least 10 seconds."
 	}
-	return []byte(out.String()), strings.Join(warnings, ". "), nil
+	return []byte(out.String()), warning, nil
 }

@@ -22,15 +22,15 @@ func TestMusicPreviewKeepsBreakTarget(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !r.changeMusic(review.Music{Intro: clip, Sting: clip}) {
+	if !r.changeMusic(review.Music{Intro: clip, Sting: clip, Breaks: []review.Break{{Anchor: 2 * playbackRate}}}) {
 		t.Fatal(r.notice)
 	}
-	// Auditioning the intro must not send a new segment back to the intro.
+	// Auditioning the intro must not send a moved segment back to the intro.
 	at := 4 * playbackRate
 	r.selectTime(at, at, 0)
 	r.showMusic()
 	r.previewMusic(-1)
-	r.musicPanel.addBreak(&r)
+	r.musicPanel.placeBreak(&r, r.markerTarget(), 0)
 	if got := open().session.Music.Breaks; len(got) != 1 || got[0].Anchor != at {
 		t.Fatalf("break moved away from the selected waveform point: %v (%s)", got, r.notice)
 	}

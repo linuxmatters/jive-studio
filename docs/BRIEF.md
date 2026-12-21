@@ -27,8 +27,9 @@ the result without losing their place?
   stable toolbar. Keep [horizontal waveforms](decisions/003-use-horizontal-waveforms.md)
   visible below the transcript. Remove Vertical and the layout switch.
   Selecting words must not shift the document to fit controls.
-  Keep Mute and Cut visible. Put project setup, Running order and export under the
-  project title, with a clear route back to the conversation.
+  Keep Mute and Cut visible. Under the project title, keep Save project,
+  Running order, Export episode and Models. Remove the separate setup
+  and Quick FLAC + WAV commands.
 - **Navigate without playing.** A click places the caret and playhead.
   A timecode click moves both to the start of that turn. Highlight the
   current timecode even when paused. Centre the previous or next audible
@@ -45,7 +46,8 @@ the result without losing their place?
   Highlight the corresponding words. Show which microphone a click targets
   for sync. Hover shows a faint playhead without moving the real one.
 - **Correct what was said.** Keep typing over one word. Let the producer
-  select a word or phrase and choose **Correct text**. In that field,
+  select a word or phrase and choose **Correct text**. Right-clicking
+  selected words offers only correction and sync. In the correction field,
   shortening or deleting text must never cut or mute audio. When the same
   wording occurs again, offer to review matches and replace one or all
   in this episode. Keep the original words and their times. Allow copying
@@ -101,11 +103,15 @@ Start with [two Cohere models](decisions/002-curate-the-desktop-model-catalogue.
 Transcribe 2 2B and Transcribe 2 Nano. Recommend one download.
 Let producers select, download and remove models without a terminal.
 Fetch weights from their publishers. Identify who supplied any conversion.
-As in [Handy](https://handy.computer/), show installed models, languages,
-size, speed and accuracy together. Distinguish advertised languages from
-those tested in Studio. Explain how well a model recognises the words
-and how closely it locates their sound. Keep saved edits independent of
-the models installed on this computer.
+Open Models as a dialogue over the current window. Keep the project
+visible behind it. As in [Handy](https://handy.computer/), group installed
+and available models. Make the recommendation, smaller download, speed
+and active choice easy to compare. Use labelled icons for actions.
+Give each model its own capabilities and full language names.
+Put the [trial evidence](research/transcription-trial.md#model-choices-for-the-desktop)
+behind the comparison, not in the way of choosing a model. Distinguish
+the publisher's languages from the language of this import. Keep saved
+edits independent of the models installed on this computer.
 
 Keep the source transcript. A misspelt word can still select the right
 sound. Accurate wording matters for search and captions, but the test for
@@ -132,15 +138,18 @@ Use one recording per presenter. For Linux Matters, use Jive Vocals outputs
 throughout. Never require a second set of raw tracks or a noise sample.
 
 Align the same sound at its own position on each recording. Suggest a cue
-when the word and sound agree. Allow a word start or an exact waveform
-point, such as a clap. Moving one microphone's cue must not move the others.
+when the word and sound agree. Set each cue by right-clicking the word
+on that microphone. Moving one microphone's cue must not move the others.
 Until all tracks have a cue, do not infer shared pauses or interruptions.
+Name the microphones still needing a cue. Let the producer refine an
+existing cue by dragging its waveform handle and clear it from that handle.
 
-Start and End bound speech across all tracks. Allow a little quiet around
-a selected word and respect exact waveform points, even in silence. Keep
-unset boundaries at the recording edges. Show thin breaks for sync and
-programme bounds. Offer setup from those labels and point commands on the
-transcript and waveforms. Excluding the count-in must not disturb sync.
+Start and End bound speech across all tracks. Set them from a turn
+timecode, not a word, waveform or setup screen. Allow a little quiet
+around the turn. Keep unset boundaries at the recording edges. Show
+thin breaks for sync and programme bounds. Preserve exact points in
+existing edits. Excluding the count-in must not disturb sync.
+Clear either bound from its own transcript divider label.
 Reopening should restore alignment, bounds, edits and analysis.
 
 ## Running order and transcript folds
@@ -263,17 +272,37 @@ Track implementation and producer acceptance in Linear under
    them together. No separate installation of Encoder, Visualiser or
    the website should be necessary.
 
-Keep FLAC and WAV. Offer MP3, AAC in M4A, Ogg Opus, MP4 and a PNG thumbnail.
-Produce speaker-labelled plain text and Markdown, WebVTT captions,
-Podcasting 2.0 chapter JSON and timestamps for video descriptions.
-Generate the files locally. Publishing and retiring the standalone
-tools are separate decisions.
+Default to mono with FLAC, MP3, MP4 and the Markdown transcript selected.
+Show five filenames because every MP4 includes a PNG thumbnail. Do not
+offer a separate PNG or plain text choice. Keep stereo, WAV, AAC in M4A
+and Ogg Opus available. Avoid making producers manage extra files
+when a player can read the information from the media. See the
+[player and upload checks](research/delivery.md#where-chapters-and-captions-go).
+Keep saved channel and format choices. Embed named chapters where the
+format supports them. Make embedding reviewed MP4 captions an explicit
+choice each time the panel opens. Offer WebVTT for upload, feed chapter
+JSON and a copy action for video description timestamps.
 
-Producer acceptance of the new navigation, gap handling, model setup,
-correction and delivery workflows is pending. The engineering results
-belong in the linked research studies, not in this brief.
+Once export starts, use Jive Visualiser as the main reference for
+[live progress](research/delivery.md#live-export-progress) and Jive
+Encoder for audio. Draw the motion as graphics. Show the active codec,
+encoder and whether it uses the CPU or GPU. Let the producer see the
+current frame, speed, file size and time remaining without leaving the
+export. Finish with file results, not a chart of time spent per stage.
+Generate the files locally. Publishing and retiring the tools are
+separate decisions.
+
+Martin reviewed the desktop at `b334f24` and requested these changes.
+He found the correction field useful. That is not acceptance of the
+surrounding menus, the revised designs or the whole workflow. See the
+[desktop review](research/guigui.md#producer-feedback-on-b334f24).
+Producer acceptance of the changes remains pending.
 
 ## Open product questions
+
+How should someone align a clap or a microphone with no timed words
+when initial sync uses words only? The previous waveform command also
+let a producer place Start and End in silence.
 
 Does the proposed adjustment sound natural at marked segments? See the
 [episode 98 joins](research/episode-mix.md#episode-98-segment-gaps).

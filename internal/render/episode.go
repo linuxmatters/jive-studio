@@ -11,16 +11,30 @@ import (
 	"regexp"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/linuxmatters/jive-studio/internal/encoder"
+	"github.com/linuxmatters/jive-studio/internal/media"
 	"github.com/linuxmatters/jive-studio/internal/review"
 	"github.com/linuxmatters/jive-studio/internal/video"
 )
 
 var Formats = []string{
-	".flac", ".wav", ".mp3", ".m4a", ".opus", ".mp4", ".png",
-	".txt", ".md", ".vtt", ".chapters.json", ".chapters.txt",
+	".flac", ".mp3", ".mp4", ".md", ".wav", ".m4a", ".opus", ".vtt", ".chapters.json",
+}
+
+// Files expands the selections for both the filename preview and the writer.
+// A thumbnail is an output of MP4, never a reason to start encoding video.
+func Files(outputs []string) []string {
+	files := make([]string, 0, len(outputs)+1)
+	for _, ext := range outputs {
+		files = append(files, ext)
+		if ext == ".mp4" {
+			files = append(files, ".png")
+		}
+	}
+	return files
 }
 
 var presenterName = regexp.MustCompile(`(?i)^LMP-([0-9]+)-.+\.(flac|wav)$`)
@@ -30,12 +44,14 @@ var presenterName = regexp.MustCompile(`(?i)^LMP-([0-9]+)-.+\.(flac|wav)$`)
 func Details(s *review.Session) review.Publication {
 	if s.Publication != nil {
 		p := *s.Publication
-		p.Outputs = slices.Clone(p.Outputs)
+		p.Outputs = slices.DeleteFunc(slices.Clone(p.Outputs), func(ext string) bool {
+			return ext == ".png" || ext == ".txt" || ext == ".chapters.txt"
+		})
 		return p
 	}
 	p := review.Publication{
 		Title: s.Title, Date: time.Now().Format(time.DateOnly),
-		Outputs: []string{".flac", ".wav"},
+		Outputs: []string{".flac", ".mp3", ".mp4", ".md"},
 	}
 	var number string
 	for _, t := range s.Tracks {
@@ -81,12 +97,12 @@ func Preview(ctx context.Context, s *review.Session) (*video.Preview, error) {
 		return nil, err
 	}
 	defer os.RemoveAll(dir)
-	mix, err := master(ctx, s)
+	mix, err := master(ctx, s, nil)
 	if err != nil {
 		return nil, err
 	}
 	wav := filepath.Join(dir, "mix.wav")
-	if err := mix.encode(ctx, wav); err != nil {
+	if err := mix.encode(ctx, wav, nil); err != nil {
 		return nil, err
 	}
 	return picture(Details(s)).Preview(ctx, wav)
@@ -101,11 +117,20 @@ type Result struct {
 	Err      error
 	Bytes    int64
 	Duration time.Duration
+	Live     media.Progress
+}
+
+func (r Result) progress(report func(Result)) func(media.Progress) {
+	return func(p media.Progress) {
+		r.Live, r.Progress = p, min(p.Fraction(), 0.999)
+		report(r)
+	}
 }
 
 // ExportEpisode renders the snapshot once. Each selected file has its own
 // result so that a failed encode cannot invalidate another finished file.
-func ExportEpisode(ctx context.Context, s *review.Session, dir string, report func(Result)) error {
+// Approval to embed captions applies to this edit, not to future exports.
+func ExportEpisode(ctx context.Context, s *review.Session, dir string, captions bool, report func(Result)) error {
 	p := Details(s)
 	if err := p.Validate(); err != nil {
 		return err
@@ -130,7 +155,8 @@ func ExportEpisode(ctx context.Context, s *review.Session, dir string, report fu
 	}
 	defer os.RemoveAll(stage)
 	report(Result{})
-	mix, err := master(ctx, s)
+	progress := Result{}.progress(report)
+	mix, err := master(ctx, s, progress)
 	if err != nil {
 		return err
 	}
@@ -138,7 +164,7 @@ func ExportEpisode(ctx context.Context, s *review.Session, dir string, report fu
 	// which the producer or another process can move or replace.
 	wav := filepath.Join(stage, "mix.wav")
 	if slices.ContainsFunc(p.Outputs, needsWAV) {
-		if err := mix.encode(ctx, wav); err != nil {
+		if err := mix.encode(ctx, wav, progress); err != nil {
 			return err
 		}
 	}
@@ -148,7 +174,7 @@ func ExportEpisode(ctx context.Context, s *review.Session, dir string, report fu
 	report(Result{Progress: 1})
 	var failures []error
 	// Publish the shared WAV last so every encoder sees the same private input.
-	order := slices.DeleteFunc(slices.Clone(p.Outputs), func(ext string) bool { return ext == ".wav" })
+	order := slices.DeleteFunc(Files(p.Outputs), func(ext string) bool { return ext == ".wav" })
 	if slices.Contains(p.Outputs, ".wav") {
 		order = append(order, ".wav")
 	}
@@ -165,7 +191,7 @@ func ExportEpisode(ctx context.Context, s *review.Session, dir string, report fu
 			r.Err = err
 		} else {
 			path := filepath.Join(stage, "mix"+ext)
-			r.Err = mix.write(ctx, s, p, wav, path, &r, report)
+			r.Err = mix.write(ctx, s, p, wav, path, captions, &r, report)
 			if r.Err == nil {
 				r.Bytes, r.Err = publish(ctx, path, dest)
 			}
@@ -187,20 +213,37 @@ func needsWAV(ext string) bool {
 	return ext == ".wav" || ext == ".mp3" || ext == ".m4a" || ext == ".opus" || ext == ".mp4"
 }
 
-func (m *programmeMaster) write(ctx context.Context, s *review.Session, p review.Publication, wav, path string, result *Result, report func(Result)) error {
+func (m *programmeMaster) write(ctx context.Context, s *review.Session, p review.Publication, wav, path string, captions bool, result *Result, report func(Result)) error {
+	progress := result.progress(report)
 	switch ext := result.Suffix; ext {
 	case ".flac":
-		return m.encode(ctx, path)
+		if err := m.encode(ctx, path, progress); err != nil {
+			return err
+		}
+		warning, err := m.tagFLAC(ctx, s, path)
+		result.Warning = warning
+		return err
 	case ".wav":
 		return nil // Already encoded for the delivery formats.
-	case ".mp3", ".m4a", ".opus":
-		duration, err := encoder.Encode(ctx, wav, path, m.channels, Metadata(p))
-		result.Duration = duration
+	case ".mp3", ".m4a", ".opus", ".mp4":
+		inputs, maps, warning, err := m.mediaOptions(s, path, captions && ext == ".mp4")
+		result.Warning = warning
+		if err != nil {
+			return err
+		}
+		if ext == ".mp4" {
+			err = picture(p).Encode(ctx, wav, path, m.channels, inputs, maps, progress)
+		} else {
+			result.Duration, err = encoder.Encode(ctx, wav, path, m.channels, m.rate, m.arrangement.Frames, Metadata(p), inputs, maps, progress)
+		}
+		if err == nil && (ext == ".mp4" || ext == ".m4a") && strings.TrimSpace(s.Music.OpeningTitle) == "" {
+			var note string
+			note, err = m.tagLateChapters(s, path)
+			if note != "" {
+				result.Warning = strings.TrimSpace(result.Warning + " " + note)
+			}
+		}
 		return err
-	case ".mp4":
-		return picture(p).Encode(ctx, wav, path, func(progress float64) {
-			report(Result{Suffix: ext, Progress: min(progress, 0.999)})
-		})
 	case ".png":
 		img, err := Thumbnail(p)
 		if err != nil {

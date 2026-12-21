@@ -1,6 +1,6 @@
 # Toolbar icons
 
-`toolbar.otf` contains ten glyphs from [Font Awesome Free 7.2.0](https://fontawesome.com/),
+`toolbar.otf` contains fifteen glyphs from [Font Awesome Free 7.2.0](https://fontawesome.com/),
 copyright 2026 Fonticons, Inc. The [SIL Open Font License 1.1](OFL.txt)
 applies to the font, not to the Go code.
 

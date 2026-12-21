@@ -7,6 +7,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"time"
 
 	"github.com/linuxmatters/jive-studio/internal/media"
 	"github.com/linuxmatters/jive-studio/internal/review"
@@ -26,13 +27,13 @@ func Export(ctx context.Context, s *review.Session, base string) error {
 		return err
 	}
 	defer os.RemoveAll(dir)
-	mix, err := master(ctx, s)
+	mix, err := master(ctx, s, nil)
 	if err != nil {
 		return err
 	}
 	flac, wav := filepath.Join(dir, "mix.flac"), filepath.Join(dir, "mix.wav")
 	for _, path := range []string{flac, wav} {
-		if err := mix.encode(ctx, path); err != nil {
+		if err := mix.encode(ctx, path, nil); err != nil {
 			return fmt.Errorf("encode %s: %w", filepath.Base(path), err)
 		}
 		if err := os.Chmod(path, 0o600); err != nil {
@@ -58,15 +59,18 @@ type programmeMaster struct {
 	rate, channels int
 }
 
-func (m *programmeMaster) encode(ctx context.Context, path string) error {
-	return media.EncodeChannels(ctx, path, m.samples, m.rate, m.channels)
+func (m *programmeMaster) encode(ctx context.Context, path string, report func(media.Progress)) error {
+	return media.EncodeMaster(ctx, path, m.samples, m.rate, m.channels, report)
 }
 
-func master(ctx context.Context, s *review.Session) (*programmeMaster, error) {
+func master(ctx context.Context, s *review.Session, report func(media.Progress)) (*programmeMaster, error) {
+	channels := s.Music.OutputChannels()
+	if report != nil {
+		report(media.Progress{Stage: "Preparing master", Started: time.Now(), Channels: channels})
+	}
 	if len(s.Tracks) < 2 || !s.Synced() {
 		return nil, errors.New("set sync on each microphone before exporting")
 	}
-	channels := s.Music.OutputChannels()
 	type source struct {
 		samples       []float32
 		rate, padding int
@@ -165,16 +169,29 @@ func master(ctx context.Context, s *review.Session) (*programmeMaster, error) {
 	var pcm []int32
 	for pass := range 2 {
 		scale := min(-full/low, (full-1)/high)
+		progress := media.Progress{
+			Stage: "Checking levels", Started: time.Now(), Duration: media.ProgrammeTime(mix.Frames, rate),
+			InputRate: rate, Rate: rate, Channels: channels,
+		}
 		if pass == 1 {
+			progress.Stage = "Mixing"
 			pcm = make([]int32, mix.Frames*channels)
 		}
+		var last time.Time
 		// Include the gap before each passage. The final empty passage
 		// brings the cursor to the end of the last music clip.
 		out := 0
 		for _, p := range mix.Parts {
 			for ; out < p.Output+p.End-p.Start; out++ {
-				if out%65536 == 0 && ctx.Err() != nil {
-					return nil, ctx.Err()
+				if out%65536 == 0 {
+					if err := ctx.Err(); err != nil {
+						return nil, err
+					}
+					if report != nil && time.Since(last) >= 60*time.Millisecond {
+						progress.Position = media.ProgrammeTime(out, rate)
+						report(progress)
+						last = time.Now()
+					}
 				}
 				var voice float64
 				if out >= p.Output {
@@ -197,6 +214,10 @@ func master(ctx context.Context, s *review.Session) (*programmeMaster, error) {
 					}
 				}
 			}
+		}
+		if report != nil {
+			progress.Position = media.ProgrammeTime(out, rate)
+			report(progress)
 		}
 	}
 	return &programmeMaster{mix, pcm, rate, channels}, nil

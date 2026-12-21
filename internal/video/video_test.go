@@ -24,7 +24,7 @@ func TestSoundtrackKeepsStereoThroughOutro(t *testing.T) {
 	}
 	output := filepath.Join(dir, "episode.mp4")
 	episode := video.Episode{LinuxMatters: true, Number: 7, Title: "Stereo check"}
-	if err := episode.Encode(t.Context(), master, output, nil); err != nil {
+	if err := episode.Encode(t.Context(), master, output, 2, nil, nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	decoded := filepath.Join(dir, "decoded.wav")

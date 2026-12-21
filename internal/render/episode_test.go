@@ -37,6 +37,8 @@ func TestPublicationFollowsProjectNotRecordingNames(t *testing.T) {
 		t.Fatal("matching recordings did not resolve show artwork and names")
 	}
 	p.Show, p.Number, p.Title = "Other", "5", "An episode"
+	p.Outputs = []string{".opus"}
+	s.Music.Channels = 2
 	s.Publication = &p
 	if err := s.SaveProject(t.Context(), filepath.Join(dir, "edit.jive")); err != nil {
 		t.Fatal(err)
@@ -51,13 +53,27 @@ func TestPublicationFollowsProjectNotRecordingNames(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := render.Details(opened)
-	if !reflect.DeepEqual(got, p) || got.Base() != "Other-5" || len(render.Metadata(got).Cover()) != 0 {
+	if !reflect.DeepEqual(got, p) || got.Base() != "Other-5" || len(render.Metadata(got).Cover()) != 0 || opened.Music.OutputChannels() != 2 {
 		t.Fatal("reopening replaced the saved publication details")
 	}
 }
 
-// The export workspace reports individual failures. The quick lossless pair
-// still has its original all-or-nothing behaviour.
+// A saved thumbnail request is not consent to produce a video or to
+// substitute the new default set of files.
+func TestLegacyThumbnailDoesNotStartVideo(t *testing.T) {
+	dir := t.TempDir()
+	s := recordings(t, dir, 44100, 44100, make([]int32, 4410), make([]int32, 4410))
+	s.Publication = &review.Publication{Outputs: []string{".png"}}
+	out := filepath.Join(dir, "export")
+	if err := render.ExportEpisode(t.Context(), s, out, false, func(render.Result) {}); err == nil {
+		t.Fatal("exported files for an obsolete selection")
+	}
+	if _, err := os.Stat(out); !errors.Is(err, os.ErrNotExist) {
+		t.Fatal("started an export without a current selection")
+	}
+}
+
+// A collision must not overwrite a recording or suppress unrelated files.
 func TestEpisodeReportsCollisionWithoutReplacingFile(t *testing.T) {
 	dir := t.TempDir()
 	s := recordings(t, dir, 44100, 44100, make([]int32, 4410), make([]int32, 4410))
@@ -67,7 +83,7 @@ func TestEpisodeReportsCollisionWithoutReplacingFile(t *testing.T) {
 		t.Fatal(err)
 	}
 	results := make(map[string]render.Result)
-	err = render.ExportEpisode(t.Context(), s, dir, func(r render.Result) { results[r.Suffix] = r })
+	err = render.ExportEpisode(t.Context(), s, dir, false, func(r render.Result) { results[r.Suffix] = r })
 	if !errors.Is(err, os.ErrExist) || !errors.Is(results[".wav"].Err, os.ErrExist) || results[".flac"].Progress != 1 {
 		t.Fatalf("expected just the WAV to fail, got %v, %v", err, results)
 	}

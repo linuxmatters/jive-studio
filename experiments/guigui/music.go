@@ -89,7 +89,7 @@ func (r *studio) previewMusic(index int) {
 		return
 	}
 	// Audition the transition without moving the transcript or marker target.
-	r.musicPanel.returnTo, r.musicPanel.breakAt = r.player.OutputPosition(), r.markSample(false)
+	r.musicPanel.returnTo, r.musicPanel.breakAt = r.player.OutputPosition(), r.markSample()
 	r.player.SeekOutput(max(lo, from-2*playbackRate))
 	r.mixEnd = min(hi, to+2*playbackRate)
 	r.player.PlayUntilOutput(r.mixEnd)

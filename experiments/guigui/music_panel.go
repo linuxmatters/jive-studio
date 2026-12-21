@@ -204,13 +204,9 @@ func (p *musicPanel) drop(r *studio, path string) {
 	}
 }
 
-func (p *musicPanel) addBreak(r *studio) {
-	p.addMarker(r, r.markerTarget())
-}
-
 func (r *studio) markerTarget() review.Break {
 	r.stopMusicPreview()
-	b := review.Break{Anchor: r.markSample(false) - r.session.OriginFrame}
+	b := review.Break{Anchor: r.markSample() - r.session.OriginFrame}
 	if r.wordEnd > 0 && r.selectedTrack >= 0 {
 		b.Track, b.Word = r.selectedTrack+1, r.caretWord().Source
 	}
@@ -377,7 +373,7 @@ func (p *musicPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	}
 
 	b := m.Breaks[index]
-	at := r.markSample(false)
+	at := r.markSample()
 	if r.mixEnd > 0 {
 		at = p.breakAt
 	}

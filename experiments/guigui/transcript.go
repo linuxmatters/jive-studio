@@ -33,16 +33,15 @@ type row struct {
 type transcript struct {
 	guigui.DefaultWidget
 	*editor
-	inspect         bool
 	now, out        int
 	transition      string
 	selectBreak     func(int)
-	setup           func()
 	points          [3]segmentDivider
 	dividers        guigui.WidgetSlice[*segmentDivider]
 	rows            guigui.WidgetSlice[*row]
 	inline          []inlineMarker
 	speech          bw.Text
+	focusSpeech     bool
 	view            transcriptView
 	textBounds      image.Rectangle
 	visible         image.Rectangle
@@ -56,6 +55,7 @@ type segmentDivider struct {
 	word   span
 	point  image.Point
 	line   image.Rectangle
+	label  image.Rectangle
 	colour color.RGBA
 }
 
@@ -95,7 +95,7 @@ func (p *transcript) lineHeight(u int) int {
 func (p *transcript) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	a.AddWidget(&p.speech)
 	t := &p.speech
-	t.SetEditable(!p.inspect && (!p.readOnly || p.session != nil))
+	t.SetEditable(!p.readOnly || p.session != nil)
 	t.SetSelectable(true)
 	t.SetMultiline(true)
 	t.SetWrapMode(bw.WrapModeNormal)
@@ -120,7 +120,7 @@ func (p *transcript) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 			t.ForceSetValue(p.view.value)
 		}
 		t.SetSelection(p.visibleByte(p.from), p.visibleByte(p.to))
-		c.SetFocused(t, true)
+		p.focusSpeech = true
 		p.resetText = false
 	}
 	t.OnValueChanged(func(_ *guigui.Context, value string, _ bool) {
@@ -513,8 +513,6 @@ func (p *transcript) boundaryLabels(a *guigui.ChildAdder) {
 		d.row, d.colour = edge, tint
 		a.AddWidget(&d.Text)
 		label(&d.Text, name, tint, 0.86, false)
-		d.SetHotspotRanges([]bw.TextRange{{EndInBytes: len(name)}})
-		d.OnHotspotDown(func(*guigui.Context, bw.TextRange) { p.setup() })
 	}
 	if p.session.StartFrame != nil {
 		add(0, first, "Segment 1", startColour)
@@ -666,7 +664,7 @@ func (p *transcript) sessionMarkerTools(c *guigui.Context, a *guigui.ChildAdder,
 			p.seekInline(p.inline[r.indices[(r.current+1)%n]])
 		})
 	}
-	r.hasAction = action != "" && !p.inspect
+	r.hasAction = action != ""
 	if !r.hasAction {
 		return
 	}
@@ -787,7 +785,8 @@ func (p *transcript) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui
 			prev.line = image.Rectangle{}
 		}
 		end := start + d.Text.Measure(c, guigui.Constraints{}).X + u/2
-		l.LayoutWidget(&d.Text, image.Rect(start, y-u/3, end, y+u/3))
+		d.label = image.Rect(start, y-u/3, end, y+u/3)
+		l.LayoutWidget(&d.Text, d.label)
 		d.line = image.Rect(end, y, origin.X+right, y+1)
 		lines[y] = d
 	}

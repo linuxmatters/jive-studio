@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 	"unsafe"
 
 	ff "github.com/linuxmatters/ffmpeg-statigo"
@@ -194,6 +195,10 @@ func Encode(ctx context.Context, path string, samples []int32, rate int) error {
 
 // EncodeChannels writes interleaved mono or stereo signed 24-bit samples, left-aligned in int32.
 func EncodeChannels(ctx context.Context, path string, samples []int32, rate, channels int) error {
+	return EncodeMaster(ctx, path, samples, rate, channels, nil)
+}
+
+func EncodeMaster(ctx context.Context, path string, samples []int32, rate, channels int, report func(Progress)) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -206,12 +211,19 @@ func EncodeChannels(ctx context.Context, path string, samples []int32, rate, cha
 	if channels < 1 || channels > 2 || len(samples)%channels != 0 {
 		return errors.New("expected complete mono or stereo frames")
 	}
+	frames := len(samples) / channels
+	progress := Progress{
+		Stage: "Encoding", Started: time.Now(), Duration: ProgrammeTime(frames, rate),
+		InputRate: rate, Rate: rate, Channels: channels, Device: "CPU", Mode: "24-bit",
+	}
 	var id ff.AVCodecID
 	switch strings.ToLower(filepath.Ext(path)) {
 	case ".flac":
 		id = ff.AVCodecIdFlac
+		progress.AudioCodec = "FLAC"
 	case ".wav":
 		id = ff.AVCodecIdPcmS24Le
+		progress.AudioCodec = "PCM"
 	default:
 		return errors.New("output must be a .flac or .wav file")
 	}
@@ -234,6 +246,10 @@ func EncodeChannels(ctx context.Context, path string, samples []int32, rate, cha
 		return err
 	}
 	defer encoder.Close()
+	if report != nil {
+		progress.Encoder = encoder.Raw().Codec().Name().String()
+		report(progress)
+	}
 	stream, err := output.AddStream(encoder)
 	if err != nil {
 		return err
@@ -262,7 +278,7 @@ func EncodeChannels(ctx context.Context, path string, samples []int32, rate, cha
 	if _, err := ff.AVFrameGetBuffer(frame, 0); err != nil {
 		return err
 	}
-	frames := len(samples) / channels
+	last := progress.Started
 	for start := 0; start < frames; start += size {
 		if err := ctx.Err(); err != nil {
 			return err
@@ -277,6 +293,11 @@ func EncodeChannels(ctx context.Context, path string, samples []int32, rate, cha
 		if err := encoder.Encode(frame, write); err != nil {
 			return err
 		}
+		if report != nil && time.Since(last) >= 60*time.Millisecond {
+			progress.Position = ProgrammeTime(start+n, rate)
+			progress.Report(path, report)
+			last = time.Now()
+		}
 	}
 	if err := encoder.Flush(write); err != nil {
 		return err
@@ -284,5 +305,10 @@ func EncodeChannels(ctx context.Context, path string, samples []int32, rate, cha
 	if err := output.WriteTrailer(); err != nil {
 		return err
 	}
-	return output.Close()
+	err = output.Close()
+	if err == nil && report != nil {
+		progress.Position = progress.Duration
+		progress.Report(path, report)
+	}
+	return err
 }

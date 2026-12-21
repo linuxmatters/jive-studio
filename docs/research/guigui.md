@@ -71,17 +71,81 @@ waveforms stands.
 | Correct a word | The demo accepts corrections across words, including changes to word breaks. Delete edits text. | Typing corrects one timed word. Delete on a selection now cuts shared time. |
 | Return from music | The demo has no music workflow. | Music replaces the transcript. During a transition a label replaces the clickable timecode and the caret disappears. |
 
-The producer specifically requested shared Delete for interruptions,
+At that stage the producer specifically requested shared Delete for interruptions,
 independent microphone sync and programme boundaries in silence after
 the synthetic trial. Preserve these and the ability to save, reopen and
-export. Do not assume that every later difference was agreed, or that
+export. The later review below changes where points are set.
+Do not assume that every later difference was agreed, or that
 restoring the old executable would solve the editing problems.
+
+## Producer feedback on b334f24
+
+Martin found the correction field useful. The surrounding menu combines
+two different jobs. Correct selected wording or set sync on the clicked
+word. Reserve Start, End, New segment and Ad break for turn timecodes.
+Remove the setup and quick export entries from the project menu.
+This changes the earlier request for point commands on waveforms.
+Test the first unsynchronised import, not just an aligned project.
+In the [transcription trial](transcription-trial.md#what-matters-to-the-editor)
+the recogniser sometimes missed the common cue.
+
+We inspected the desktop captures at 1150 × 760 and 940 × 560.
+The first import fills the window with two text blocks. On the larger
+window the download count sits below both models, far from Cancel.
+On the smaller window the last few lines mix the active choice, project
+history and shared language codes. The app behind Models disappears.
+
+Use a raised dialogue with a visible boundary and space around it.
+Compare the two models in aligned rows, with installation state,
+size and the main action visible together. Show a download glyph and
+a bin icon for removal. Give each row its own details and progress.
+Compare the grouping and recommendation with [Handy](https://handy.computer/),
+not its dictation grades. See the [model comparison](transcription-trial.md#what-the-model-picker-should-explain).
+
+The export capture shows a disabled form, the filename and a small
+percentage at the far right of the MP4 row. The left side is largely
+empty. There is no comparable audio progress. Martin wants the
+[live export animations](delivery.md#live-export-progress). Compare
+successive frames during a real export with Jive Visualiser's demo.
+At both window sizes, check that the gauges stay aligned, the codec
+and CPU or GPU label remain legible and the spectrum moves with the
+current render. A looping preview does not show progress. None of the
+revised interactions has had a producer review.
+
+### Engineering checks after b334f24
+
+On Linux x86-64 we compared disposable copies of the same prepared
+project at 1150 × 760 and 940 × 560. The project menu now contains
+Save project, Running order, Export episode and Models. Opening export
+with Ctrl+E wrote nothing. Dismissing it restored keyboard editing on
+the selection. The [running export](delivery.md#live-export-progress)
+continued after closing the panel.
+
+- Right-clicking selected text offered **Correct text** and sync for the
+  clicked microphone. Outside the selection only sync appeared. In a
+  selection across speakers, only the clicked microphone's cue changed.
+  Direct typing, correction shortcuts, batch undo and redo, waveform
+  selection and folding worked after dismissal.
+- A left click on a turn timecode sought to the turn. Only its context
+  menu offered **Set Start**, **Set End**, **New segment** and **Ad break**.
+  The Sync divider no longer activates the neighbouring timecode.
+  Dragging an existing sync handle refined the cue. Its context menu
+  cleared it. The Segment 1 and End labels cleared existing bounds.
+  Saved points reopened at the same source frames.
+- Fresh imports with controlled recogniser output covered a missed
+  count-in and a microphone with no timed words. Both identified the
+  microphone and saved its cue as null. See the [remaining limitation](transcription-trial.md#what-matters-to-the-editor).
+- With Models open, typing, navigation and waveform clicks left the
+  project unchanged. Escape returned focus to the transcript. We checked
+  the expanded model details and action rows at both sizes.
 
 ## Desktop design review
 
 On 20 December 2026, Martin approved a revised prepared editor design.
 Implementation and producer acceptance are tracked in Linear (WW-1046).
 The design approval is not acceptance of the implemented interactions.
+The [later review](#producer-feedback-on-b334f24) replaces the following
+menu and point instructions.
 
 - Keep the project title, undo and redo, transport, Mute and Cut, marker
   navigation and layout selector in the editing toolbar. Show the elapsed
@@ -104,7 +168,7 @@ the first committed prototype's audio cut shortcut:
 | Mute one microphone | <kbd>Ctrl</kbd>+<kbd>L</kbd> | <kbd>Command</kbd>+<kbd>L</kbd> |
 | Open project menu | <kbd>F10</kbd> | <kbd>F10</kbd> |
 | Save project | <kbd>Ctrl</kbd>+<kbd>S</kbd> | <kbd>Command</kbd>+<kbd>S</kbd> |
-| Export mix | <kbd>Ctrl</kbd>+<kbd>E</kbd> | <kbd>Command</kbd>+<kbd>E</kbd> |
+| Open Export episode | <kbd>Ctrl</kbd>+<kbd>E</kbd> | <kbd>Command</kbd>+<kbd>E</kbd> |
 
 Compare the revised interactions with the prepared editor before this
 change, using the [same task and starting state](#comparing-an-interaction).

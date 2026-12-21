@@ -68,7 +68,6 @@ type editorMode int
 
 const (
 	editing editorMode = iota
-	settingPoints
 	arrangingMusic
 	exportingMix
 )
@@ -84,8 +83,6 @@ type studio struct {
 	lastSize                      image.Point
 	compact                       bool
 	legend                        guigui.WidgetSlice[*bw.Text]
-	track                         bw.Text
-	syncPoint, start, end         pointTool
 	done                          tool
 	musicPanel                    musicPanel
 	exportPanel                   exportPanel
@@ -182,10 +179,7 @@ func (r *studio) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	if r.session == nil || r.mode != editing {
 		a.AddWidget(&r.title)
 		title := "Jive Studio"
-		switch r.mode {
-		case settingPoints:
-			title = "Sync, start and end"
-		case arrangingMusic:
+		if r.mode == arrangingMusic {
 			title = "Running order"
 		}
 		label(&r.title, title, ink, 1.12, true)
@@ -222,10 +216,8 @@ func (r *studio) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	r.next.add(c, a, "next", "", "Next turn  "+jumpKey+"Right", true, func() { r.navigate(1) })
 
 	r.page.editor = &r.editor
-	r.page.inspect = r.mode != editing
 	r.page.now = r.now
 	r.page.out = r.out
-	r.page.setup = r.showSetup
 	r.page.selectBreak = func(i int) { r.musicPanel.selectBreak(i); r.jumpMusic(i) }
 	r.panel.SetContent(&r.page)
 	r.panel.SetContentConstraints(bw.PanelContentConstraintsFixedWidth)
@@ -254,12 +246,10 @@ func (r *studio) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 
 	s, row, canCut, canMute := r.selectedAudio()
 	if r.session != nil {
-		r.sessionTools(c, a, jumpKey)
-		if r.mode == editing {
-			r.manualTools(c, a, mod, s, canCut, canMute)
-			r.reviewTools(c, a, jumpKey)
-			r.project.build(c, a, r)
-		}
+		r.sessionTools(a)
+		r.manualTools(c, a, mod, s, canCut, canMute)
+		r.reviewTools(c, a, jumpKey)
+		r.project.build(c, a, r)
 		r.points.build(c, a, r)
 		return nil
 	}
@@ -329,8 +319,6 @@ func (r *studio) manualTools(c *guigui.Context, a *guigui.ChildAdder, mod string
 		r.mute.button.SetIcon(nil)
 	}
 }
-
-func (r *studio) showSetup() { r.mode = settingPoints }
 
 func (r *studio) history(redo bool) {
 	r.stopMusicPreview()
@@ -414,9 +402,6 @@ func (r *studio) bottom(u, h int) int {
 	if r.mode == arrangingMusic {
 		return y
 	}
-	if r.mode == settingPoints {
-		y -= 3 * u / 2
-	}
 	y -= max(4*u, min(h/3, r.legend.Len()*u))
 	return y
 }
@@ -477,19 +462,17 @@ func (r *studio) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.Chi
 			return
 		}
 		l.LayoutWidget(&r.points, b.Bounds())
-		if r.mode == editing {
-			margin, count := 3*u/4, 4*u
-			x, width := transport+27*u/4, 17*u/4
-			if r.compact {
-				margin, count = u/3, 9*u/4
-				x, width = transport+6*u, 7*u/2
-			}
-			r.mute.place(l, rect(x, y, width, size))
-			r.cut.place(l, rect(x+width+u/4, y, width+u/2, size))
-			placeStep(0, w-count-2*size-margin)
-			l.LayoutWidget(&r.markerCount, rect(w-count-size-margin, y, count, size))
-			placeStep(1, w-size-margin)
+		margin, count := 3*u/4, 4*u
+		x, width := transport+27*u/4, 17*u/4
+		if r.compact {
+			margin, count = u/3, 9*u/4
+			x, width = transport+6*u, 7*u/2
 		}
+		r.mute.place(l, rect(x, y, width, size))
+		r.cut.place(l, rect(x+width+u/4, y, width+u/2, size))
+		placeStep(0, w-count-2*size-margin)
+		l.LayoutWidget(&r.markerCount, rect(w-count-size-margin, y, count, size))
+		placeStep(1, w-size-margin)
 	case r.readOnly:
 		transport = 6 * u
 		x := (w - 10*u) / 2
@@ -517,12 +500,8 @@ func (r *studio) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.Chi
 		l.LayoutWidget(&r.elapsedTip, clockRect)
 		message := rect(7*u, bottom, w-8*u, 3*u/2)
 		l.LayoutWidget(&r.hint, message)
-		if r.notice != "" || r.musicIssue != "" {
+		if r.notice != "" || r.musicIssue != "" || !r.session.Synced() {
 			l.LayoutWidget(&r.messageTip, message)
-		}
-		if r.mode == settingPoints {
-			bottom += 3 * u / 2
-			r.placeSessionTools(l, b.Bounds().Min.Add(image.Pt(u, bottom)), w-2*u, u, size)
 		}
 	}
 	y = bottom + 3*u/2
@@ -640,7 +619,8 @@ func (r *studio) shortcuts(c *guigui.Context) {
 		case r.session != nil && save:
 			r.saveProject()
 		case r.session != nil && !transportModifier() && inpututil.IsKeyJustPressed(ebiten.KeyE):
-			r.exportMix()
+			r.stopMusicPreview()
+			r.showExport()
 		case inpututil.IsKeyJustPressed(ebiten.KeyZ):
 			r.history(ebiten.IsKeyPressed(ebiten.KeyShift))
 		case inpututil.IsKeyJustPressed(ebiten.KeyY):
@@ -672,13 +652,6 @@ func (r *studio) shortcuts(c *guigui.Context) {
 		r.preview(r.reviewIndex, second)
 	}
 	if r.mode != arrangingMusic && transportModifier() {
-		if r.session != nil {
-			if inpututil.IsKeyJustPressed(ebiten.KeyB) {
-				r.musicPanel.addBreak(r)
-				return
-			}
-			r.pointShortcuts()
-		}
 		switch {
 		case inpututil.IsKeyJustPressed(ebiten.KeyHome):
 			r.navigate(0)
@@ -704,6 +677,9 @@ func (r *studio) Tick(c *guigui.Context, bounds *guigui.WidgetBounds) error {
 	case r.notice = <-r.exporting:
 		r.exporting = nil
 	default:
+		if r.exporting != nil {
+			r.exportPanel.advance()
+		}
 	}
 	if r.saveCountdown > 1 {
 		r.saveCountdown--
@@ -712,11 +688,18 @@ func (r *studio) Tick(c *guigui.Context, bounds *guigui.WidgetBounds) error {
 			r.notice = "Correction not saved: " + err.Error()
 		}
 	}
-	if r.mode == exportingMix {
+	// Models keeps the editor visible. Its raw keyboard and mouse reads
+	// in Tick must respect the same input boundary as Guigui's handlers.
+	if r.mode == exportingMix || c.Passthrough(r) {
 		return nil
 	}
 	// Do not cut the previous frame's selection while a drag is still in progress.
 	blocked := r.project.blocked() || r.points.blocked()
+	if r.page.focusSpeech && !blocked && r.mode == editing {
+		// Text delegates focus to a child that does not exist until after Build.
+		c.SetFocused(&r.page.speech, true)
+		r.page.focusSpeech = false
+	}
 	if !blocked && !r.dragging && !r.waveDrag && !ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft) {
 		r.shortcuts(c)
 	}
@@ -880,7 +863,7 @@ func (r *studio) waveformSelection(cursor image.Point, pressed, down bool) {
 		if !r.waveDrag {
 			r.cueDrag = false
 			if sample != at {
-				r.setCue(track, false)
+				r.setCueAt(track, false, sample)
 			} else {
 				r.jumpToCue(track)
 			}

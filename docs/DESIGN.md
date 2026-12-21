@@ -5,8 +5,10 @@ A project ties each word to its microphone, aligns the recordings and
 describes what to play. Preview and export use the same decisions.
 
 The [brief](BRIEF.md) defines the intended experience. The [README](../README.md)
-describes today's desktop. Producer acceptance of the new workflows is
-pending. We [chose to build in Go](decisions/001-build-jive-studio.md).
+describes today's desktop. The [review of b334f24](research/guigui.md#producer-feedback-on-b334f24)
+distinguishes requested changes from proposals and tested behaviour.
+The changes following that review await producer acceptance.
+We [chose to build in Go](decisions/001-build-jive-studio.md).
 The current toolkit, recogniser and media libraries are implementations,
 not permanent commitments. The [original assessment](#original-assessment)
 records the alternatives we started with.
@@ -15,9 +17,9 @@ records the alternatives we started with.
 
 The [desktop design review](research/guigui.md#desktop-design-review)
 updates the [reviewed prototype](research/guigui.md#reference-for-editor-changes).
-The desktop keeps Mute and Cut visible, with a separate project menu for
-setup, music and export. Inline markers keep their labels and previews
-beside the relevant actions. The change is pending producer acceptance.
+Keep Mute and Cut visible. The revised project menu contains
+Save project, Running order, Export episode and Models. Inline markers
+keep their labels and previews beside the relevant actions.
 
 The [desktop entry point](../cmd/jive-studio/main.go) and synthetic demo
 share [Guigui code](../experiments/guigui/). Prefer existing widgets and
@@ -72,8 +74,9 @@ a single microphone when the selection makes that target clear. Use
 <kbd>Command</kbd> instead of <kbd>Ctrl</kbd> on macOS.
 
 **Correction control:** right-click selected text to open
-**Correct text** with the wording already selected. Keep point commands
-available. While the field has focus, route editing keys to the field,
+**Correct text** with the wording already selected. The only other
+command on selected words should set sync for the clicked word's
+microphone. While the field has focus, route editing keys to the field,
 not the audio shortcuts. Default to one replacement. Find matches in
 the displayed wording, including earlier corrections. Show the count
 and context before **Replace all**. Match within one transcript turn,
@@ -119,7 +122,7 @@ The desktop editor now supports the workflow from episode 98. See the
 [interaction checks](research/guigui.md#running-order-and-fold-checks)
 and [audio checks](research/episode-mix.md#running-order-and-adverts).
 Producer review is incomplete. Keep the existing
-[editing interactions](#editing-a-conversation) and both waveform layouts.
+[editing interactions](#editing-a-conversation) and horizontal waveforms.
 
 ### Fold excluded passages
 
@@ -156,10 +159,9 @@ seek, change the selection or edit the project. Left-click still seeks.
 | Ad break | Before speech resumes | Ad break 1 onwards |
 
 Use the existing [quiet allowances](#sync-points-and-programme-boundaries)
-for Start and End. Keep precise word and waveform commands, including
-bounds in silence. Replace the sting-dependent Add break command with
-the same structural choices. Keep sync per microphone. Allow a producer
-to move or remove a marker without cutting audio.
+for Start and End. Reserve all four commands for timecodes. Keep sync
+per microphone. Allow a producer to move or remove a marker without
+cutting audio.
 
 Use thin labelled dividers, not suggestions in the edit queue. Derive
 both sets of numbers from the aligned programme order, not the order of
@@ -235,22 +237,22 @@ and after folding and placing unassigned markers. The samples must match.
 
 ## Sync points and programme boundaries
 
-The project menu opens the setup controls. The word and waveform context
-menu offers point commands at the position clicked. At revision
-`d58b420`, Add break requires a default sting. The
-[running order](#mark-the-conversation) removes that dependency.
-Opening the menu does not edit the project. Selecting a command applies
-it to the clicked position.
+The revision after `b334f24` removes the setup view. Unsynchronised
+imports open the transcript. The status names microphones still needing
+a cue, and the timecode commands stay disabled until all have one.
+Opening or dismissing a menu must not change the project or seek.
 
-**Set sync point** acts on one recording. In the transcript, use the
-start of the selected word on that presenter's track. On the waveform,
-use the exact point on the chosen track, even without a transcript.
-Show the same mark in both views so the editor can refine a word time
-by ear or mark a clap that has no text. Highlight the selected microphone.
-Drag its blue handle to replace just that point. Show two seconds around
-Sync in the paused horizontal view. New spoken cues use the
-[rise into the vowel](research/sync-refinement.md). Never recalculate
-saved points on opening.
+**Set sync point** acts on one recording. Right-click an unselected
+word for sync alone. In a selection, sync targets the word under the
+pointer, not the caret or the first speaker. Correction applies to the
+selection. Keep the existing safeguards for invalid ranges.
+Show the mark on both transcript and waveform. Drag an existing blue
+waveform handle to refine its cue. Right-click it to clear that cue.
+A track without timed words has no word to click for its initial cue.
+This remains an [open question](BRIEF.md#open-product-questions).
+Automatic count-in suggestions use the
+[rise into the vowel](research/sync-refinement.md). A manual choice uses
+the clicked word's start. Never recalculate saved points on opening.
 
 Store each point as a position in the source audio, independent of the
 word's spelling. Subtract that track's sync time from each source time to
@@ -269,13 +271,12 @@ time from milliseconds once, then add the exact padding for its microphone.
 Use the decoded length, not a duration rounded to milliseconds. Earlier
 sessions keep their original rounded delays and edit positions on load.
 
-**Set start** and **Set end** act on the whole conversation. From text,
+**Set Start** and **Set End** act on the whole conversation. From a timecode,
 allow up to 100 ms before the first word or 200 ms after the last.
 Stop at a timed word, a missing measurement or a 10 ms block at or above
--50 dBFS on any microphone. From a waveform, use the playhead or selection
-edge without adding time, even in silence. Leave an
-unset boundary at the corresponding edge of the recordings. Let the editor
-move or clear either boundary without changing the other.
+-50 dBFS on any microphone. Leave an unset boundary at the corresponding
+edge of the recordings. Preserve exact saved points, including points in
+silence. Right-click the Segment 1 or End divider label to clear that point.
 
 Apply these bounds to the aligned presenter tracks for playback and
 export. Keep the excluded audio and its sync points in the project.
@@ -348,16 +349,58 @@ Opening and saving must still work when a clip is missing or has changed.
 Reuse the previous project's roles, not a live link to its decisions.
 
 Average stereo presenters for speech, but preserve both music channels
-until the producer chooses a layout. Start in mono unless a placed clip
-is stereo. Preview that choice and render the master from the original
+until the producer chooses a layout. At `b334f24`, a stereo clip selected
+stereo automatically. New projects now start in mono instead.
+Preview the selected layout and render the master from the original
 recordings. Compare the generated examples with the show's real music
 before relying on the suggested voice entry.
 
 ### Export episode
 
-**Export episode** replaces the Export mix panel rather than adding
-permanent controls to the transcript. **Quick FLAC + WAV** remains in the
-project menu.
+**Export episode** is the only export command. Ctrl+E (Command+E on
+macOS) opens the panel rather than immediately writing files.
+
+For a new export, select mono and four outputs: FLAC, MP3, MP4 and
+Markdown. Do not downmix an existing project when it opens. Respect an
+explicit channel choice and saved format choices. Derive the PNG from
+MP4, never an independent checkbox. Preview the five actual filenames
+and report each result, including a pre-existing PNG. An
+incomplete pair must be obvious. Do not replace an existing file.
+Keep WAV, M4A and Opus available. Offer only Markdown for the transcript.
+Explain obsolete selections when reopening an older project rather
+than starting a video because someone once selected a thumbnail.
+Keep the legacy automatic layout for older projects until the producer
+chooses Mono or Stereo. Remove obsolete standalone PNG, plain text and
+timestamp file choices from the panel, without adding replacement outputs.
+
+**Progress:** when export starts, give the space occupied by the setup
+controls to a live display. Keep the files and their states visible.
+Use [Visualiser's layout and motion](research/delivery.md#live-export-progress)
+with native graphics. Place the stage and progress bar above four aligned
+gauges for time, speed, size and time remaining. Pair the frame count with
+the codecs and active encoder. Give the spectrum and current render room
+to move below them. Keep labels and digits steady as values change.
+Use Encoder's animation and audio details during audio work.
+
+Report measurements from the running job, not the preview or the
+computer's device list. Distinguish frames drawn from frames encoded.
+Show activity until totals are known. Sample the current image without
+blocking the encoder. Keep the latest measurements with the job so
+reopening the panel restores the live display. On completion, show file
+results and warnings instead of Visualiser's timing breakdown.
+
+**Metadata delivery:** embed named chapters in FLAC, MP3, M4A, Opus and
+MP4. Use Xiph chapter tags in FLAC and Opus. For FLAC, verify the copied
+audio packets and chapter titles and times before replacing the staged
+file. If the opening has no name, use Nero chapters alone in MP4 and M4A.
+The QuickTime chapter track moves the first named marker to zero.
+Warn if the file cannot store the names and times without loss.
+**Copy timestamps** calculates video description timestamps and warns
+when they fail YouTube's chapter rules. **WebVTT upload** and **Feed
+chapters** are optional files. Embedding reviewed captions in MP4 is
+opt-in each time Export episode opens. See the
+[format checks](research/delivery.md#where-chapters-and-captions-go).
+
 Resolve show, number, title, date and output names once. Let the producer
 choose the channel layout, deliverables and destination, inspect the
 actual cover, tags, thumbnail and animated preview, then follow progress.
@@ -378,8 +421,8 @@ and inserted clips. Apply corrections without moving source boundaries.
 Do not print excluded speech because its fold was open. Flag uncertain
 word ranges and missing advert captions instead of manufacturing text.
 
-Keep a chapter name with its segment when the order changes. Start the
-first chapter at zero. For later chapters use the bumper start after
+Keep a chapter name with its segment when the order changes. When named,
+the opening segment starts at zero. For later chapters use the bumper start after
 any shared advert, or the retained boundary without a bumper. Captions
 follow the voice, not the bumper. Recalculate both on export. See the
 [measured example and format rules](research/delivery.md#one-clock-for-every-output).
@@ -412,8 +455,22 @@ smaller, faster alternative. Keep three concerns separate:
   [Independent labels](research/timing-corpus.md) let us score the sound
   of a word even when the spelling differs.
 
-**Setup:** the same Models view is available from the opening screen and
-project menu. Offer the recommended download when recordings need
+**Models dialogue:** a centred modal opens over the opening screen or
+the editor. The underlying view stays visible but inactive.
+The pinned Guigui uses one application root. Its `basicwidget.Popup`
+supports modal content, as the [correction popup](../experiments/guigui/point_menu.go)
+illustrates. Do not launch another process or introduce a window toolkit.
+Restore focus and the editing position on close.
+
+Group Installed and Available rows. Align model, download size,
+recommendation, status and actions. Use recognisable icons with labels
+or tooltips, including a bin for removal. Show download progress, cancel,
+verification, retry and removal confirmation beside the affected model.
+Each model owns its full language names, source, licence, capabilities
+and [trial details](research/transcription-trial.md#what-the-model-picker-should-explain).
+Do not use country flags for languages or a shared language footer.
+
+**Setup:** offer the recommended download when recordings need
 recognition, never as a condition of opening a project. The Nix package
 includes CrispASR and the transcription helper. On x86-64 the CPU path
 requires AVX2, FMA and F16C, not AVX-512. Use Radeon Vulkan acceleration

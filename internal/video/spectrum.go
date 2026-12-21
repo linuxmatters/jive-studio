@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"math"
+	"time"
 	"unsafe"
 
 	ff "github.com/linuxmatters/ffmpeg-statigo"
@@ -24,7 +25,7 @@ type (
 	heights  = [barCount / 2]uint8
 )
 
-func analyse(ctx context.Context, master string) ([]heights, error) {
+func analyse(ctx context.Context, master string, update func(frame, total, rate int)) ([]heights, error) {
 	samples, rate, err := media.Decode(ctx, master)
 	if err != nil {
 		return nil, err
@@ -53,10 +54,15 @@ func analyse(ctx context.Context, master string) ([]heights, error) {
 	}
 
 	frames := make([]spectrum, (len(samples)*FPS+rate-1)/rate)
+	var last time.Time
 	peak := 0.0
 	for n := range frames {
 		if err := ctx.Err(); err != nil {
 			return nil, err
+		}
+		if update != nil && time.Since(last) >= 60*time.Millisecond {
+			update(n, len(frames), rate)
+			last = time.Now()
 		}
 		// Use absolute sample positions so partial frames cannot accumulate drift.
 		start := n * rate / FPS
@@ -76,7 +82,11 @@ func analyse(ctx context.Context, master string) ([]heights, error) {
 			peak = max(peak, frames[n][bar])
 		}
 	}
-	return animate(frames, peak), nil
+	bars := animate(frames, peak)
+	if update != nil {
+		update(len(bars), len(bars), rate)
+	}
+	return bars, nil
 }
 
 func animate(frames []spectrum, peak float64) []heights {
