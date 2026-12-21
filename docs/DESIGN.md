@@ -30,6 +30,19 @@ keep the exact dragged interval even inside a word. Highlight simultaneous
 words separately when their text is not adjacent. A gap can contain a
 playhead or selection without containing a word.
 
+**Proposed navigation:** page by the height of the visible transcript,
+not a count of turns or seconds. Count wrapped lines and closed folds as
+displayed. Keep the caret near its previous screen position and seek to
+the destination word as for a click. Leave wheel scrolling independent.
+
+**[Horizontal waveforms only](decisions/003-use-horizontal-waveforms.md):**
+remove the layout switch, per-turn waveform strips and Vertical-only
+input and drawing code. Keep the transcript scrollable. At either edge
+of the horizontal waveform, scroll the time window while the pointer
+remains down. Hold the original source sample fixed as the other endpoint
+moves. Keep selection separate from dragging a sync handle. Check both
+endpoints on release, not just the highlight.
+
 A marker locates a passage to check. It does not identify the right edit.
 Keep its range separate from the longer contextual preview. For a restart,
 store both attempts so either can play without selecting the conversation
@@ -56,6 +69,22 @@ A waveform selection already includes every microphone. Neither gesture
 means mute the highlighted microphone. <kbd>Ctrl</kbd>+<kbd>L</kbd> mutes
 a single microphone when the selection makes that target clear. Use
 <kbd>Command</kbd> instead of <kbd>Ctrl</kbd> on macOS.
+
+**Proposed correction control:** right-click selected text to open
+**Correct text** with the wording already selected. Keep point commands
+available. While the field has focus, route editing keys to the field,
+not the audio shortcuts. Default to one replacement. Find matches in
+the displayed wording, including earlier corrections. Show the count
+and context before **Replace all**. Keep matches within a speaker's
+passage and make a batch replacement one undo step. Cancel changes
+nothing. Preserve direct typing over one word in the transcript.
+See the [current interaction](research/guigui.md#correcting-a-transcript).
+
+Keep corrections tied to original word references. For a phrase that
+changes the word count, preserve the original range on one microphone.
+Do not invent timings for replacement words. If a later cut splits the
+range, flag it for review rather than printing the full phrase against
+partial speech. Check older readers before extending the saved format.
 
 The check uses timed words, not proof that no other voice is present.
 In the [cut safety trial](research/cut-safety.md), comparing levels
@@ -165,6 +194,17 @@ inherit the default sting unless they have their own clip or the producer
 chooses **Detach clip**. **Use default** restores inheritance. An ad break
 never inherits music.
 
+**Proposed gap handling:** use the [marked segment](research/episode-mix.md#episode-98-segment-gaps)
+to find the preceding gap after edits. Preview from the outgoing speech,
+not just the two seconds before the clip. Shorten only excess quiet across
+all microphones. Count the sting up to voice entry, not its overlapping
+tail. Preserve the full advert and all music. If a sound has no transcript,
+let the producer check it before cutting. Keep the change reversible and
+leave unassigned markers and existing saves unchanged on opening.
+Check existing projects by offering the transition for review, not by
+applying a hidden edit on load. Do not shorten the same gap twice after
+a move, a changed cue, Undo or reopening.
+
 Keep existing version 1 and 2 projects and local sessions readable.
 Treat earlier sting breaks as segment transitions. Keep their original
 positions, clip overrides and sound. Protect new data from older editors
@@ -250,6 +290,12 @@ paths and verify their contents before reuse. A saved project can open
 without running the recogniser. Moving the project requires moving its
 media with it.
 
+Keep versions 1 to 3 and local sessions readable. Store new editorial
+decisions, including phrase corrections, named segments and the chosen
+show details, with the episode. Protect incompatible saves from older
+readers. Keep the model installed on this machine separate from the
+record of how the original words were produced.
+
 The [episode export](research/episode-export.md) checked that an edit could
 survive reopening, selective restoration and rendering. It did not check
 whether the producer wanted that edit. Compare the original and the join.
@@ -299,20 +345,49 @@ is stereo. Preview that choice and render the master from the original
 recordings. Compare the generated examples with the show's real music
 before relying on the suggested voice entry.
 
-**Open question:** how should Studio produce additional files locally?
-For delivery, give Jive Encoder and Jive Visualiser the same finished
-master, artwork and metadata. Use their MP3, MP4 and PNG outputs as
-references. Compare integrating those tools with reimplementing the
-required behaviour in Studio. Check metadata, duration, picture and sound
-sync, packaging on Linux and macOS, and the cost of maintaining two
-implementations. Do not make either project a dependency yet.
+### Export episode
+
+Extend **Export mix** into **Export episode** rather than adding permanent
+controls to the transcript. Keep the quick lossless export available.
+Resolve show, number, title, date and output names once. Let the producer
+choose the channel layout, deliverables and destination, inspect the
+actual cover, tags, thumbnail and animated preview, then follow progress.
+Keep existing files safe. Identify any failed output rather than reporting
+the whole selection as complete.
+
+Use one lossless master and one arrangement for the selected outputs.
+Never encode video from a compressed podcast file. Preserve stereo in
+the soundtrack, even if the spectrum uses mono. Resolve the Linux Matters
+preset from consistent episode identifiers. Save the confirmed choice,
+not a path to the producer's website checkout. Keep unrelated projects
+free of Linux Matters branding.
+
+Map retained speech through each microphone's alignment, cuts, mutes
+and inserted clips. Apply corrections without moving source boundaries.
+Do not print excluded speech because its fold was open. Flag uncertain
+word ranges and missing advert captions instead of manufacturing text.
+
+Keep a chapter name with its segment when the order changes. Start the
+first chapter at zero. For later chapters use the bumper start after
+any shared advert, or the retained boundary without a bumper. Captions
+follow the voice, not the bumper. Recalculate both on export. See the
+[measured example and format rules](research/delivery.md#one-clock-for-every-output).
+
+The [delivery assessment](research/delivery.md) favours reusing the Go
+encoding and drawing code rather than driving terminal interfaces. Keep
+both tools as references, not dependencies. Compare metadata, duration,
+picture, channels and sound sync on Linux and macOS before deciding how
+to share the code or whether to retire either tool.
 
 ## Local transcription and timing
 
 The [transcription study](research/transcription.md) led to a
 [comparison of three models](research/transcription-trial.md#original-comparison-protocol).
 The Go engine uses CrispASR with different weights. Preparation currently
-uses Cohere 2B. Keep three concerns separate:
+uses Cohere 2B. Offer only 2B and Nano in the
+[initial desktop catalogue](decisions/002-curate-the-desktop-model-catalogue.md).
+Recommend 2B initially and show Nano as the
+smaller, faster alternative. Keep three concerns separate:
 
 - The catalogue records the source, revision, licence, size and advertised
   languages of each model.
@@ -325,6 +400,27 @@ uses Cohere 2B. Keep three concerns separate:
 - Compare recognition, both word edges and resource use on the same speech.
   [Independent labels](research/timing-corpus.md) let us score the sound
   of a word even when the spelling differs.
+
+**Proposed setup:** expose the same Models view from the opening screen
+and the project menu. Offer the recommended download when recordings
+need recognition, never as a condition of opening a project. Package
+a compatible recogniser without a build at import time. Download only
+the chosen weights. Show installed and available models, active choice,
+size, languages and measured performance. Show progress, cancellation
+and retry. Verify size and checksum before making a download selectable.
+Remove only Studio-managed weights, never a transcript or project.
+
+Apply a new selection to fresh preparations. Record the model revision,
+language and runtime used. Do not silently prepare an existing session
+again: the recording-based cache holds corrections and edits against
+the original words. See the [catalogue comparison](research/transcription-trial.md#model-choices-for-the-desktop).
+
+Check the [producer workflow](BRIEF.md#a-producer-can-finish-an-episode)
+from an empty cache, not just the developer launch. Test a CPU-only
+import without assuming AVX-512. Check acceleration separately. Reopen
+the moved project and media offline without either model. Report which
+steps ran on Linux and Apple silicon, distinguishing a build from a
+verified import, playback or export.
 
 Transcribe each microphone locally. Identify the presenter by track.
 Store each word's source times separately from corrections. Keep overlapping

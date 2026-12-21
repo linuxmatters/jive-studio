@@ -26,7 +26,9 @@ Jive Studio is a private Linux Matters project for editing multi-presenter podca
 - Keep the transcript central and waveforms visible. Prefer existing Guigui widgets.
   Keep common desktop shortcuts. Do not add Vim bindings or permanent controls for experiments.
 - Compare the task before and after in a prepared project, not just the demo.
-  Use the same material and starting state in both horizontal and vertical layouts at matching small and normal window sizes.
+  Use the same material and starting state at matching small and normal window sizes throughout.
+  Before removing Vertical, record a baseline for both layouts. Compare the horizontal layout with its baseline at each stage.
+  After removal, check only the horizontal layout at both sizes.
   For example, select overlapping speech, mute one voice, preview and restore without losing your place.
 - Report engineering checks separately from Martin's acceptance. Until Martin reviews the interaction, mark it unreviewed.
   Continue unrelated work, but wait for acceptance before building on the change.

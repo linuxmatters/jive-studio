@@ -47,6 +47,28 @@ exports matched the checked mono and stereo files byte for byte.
 These checks establish timing, not whether the transitions sound right.
 Martin has not confirmed a listening check with the show's music.
 
+## Episode 98 segment gaps
+
+On 21 December 2026, a copy of the producer's saved edit contained two
+assigned bumpers. The [arrangement](../../internal/render/music.go) gave
+the same timings to 0.01 s at 22,050 and 44,100 Hz. The word gap runs
+from the previous timed word's end to the incoming word. It is not a
+measurement of silence.
+
+| Incoming segment | Word gap | Quiet reused | Time before bumper | Voice entry into bumper | Music under speech |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Segment 2 | 24.38 s | 0.21 s | 24.17 s | 4.19 s | 0.00 s |
+| Segment 3 | 10.71 s | 1.08 s | 9.63 s | 1.89 s | 1.80 s |
+
+Studio searches backwards from the incoming word for uninterrupted quiet.
+Brief sounds on one microphone stopped that search at both joins. Studio
+inserted extra time to reach the voice cues but kept the earlier gaps.
+Neither join produced a Pause suggestion. The current two-second preview
+lead-in misses both outgoing lines. These measurements do not identify
+the sounds or establish how much quiet to keep.
+
+## Earlier trial
+
 The following sections record the earlier trial. For the current
 controls, see the [editor workflow](../../README.md). Version 3 protects
 ad breaks and segments without stings from older readers. Studio now

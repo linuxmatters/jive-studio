@@ -26,10 +26,17 @@ private episode 98 recordings. Use `just studio` for another project.
 
 Check the same task in the reference and a prepared project. For a change
 to Studio, repeat it before and after on the same material. Match the
-window size, playhead, selection, sync and applied edits. Check Transcript
-and Vertical at normal and small sizes. Use a copy of the project because
+window size, playhead, selection, sync and applied edits. Check horizontal
+waveforms at 1150 × 760 and 940 × 560. Use a copy of the project because
 Studio saves changes. Record what the producer could find, predict and
 undo. A screenshot cannot show whether a click changed the selection.
+
+Before [removing Vertical](../decisions/003-use-horizontal-waveforms.md),
+record both layouts at both sizes. Drag across a gap longer than the
+visible time window in each direction. Select a short overlap, mute one
+voice, preview and restore. Compare the selected intervals and playback
+with the horizontal editor during and after the change. References to
+switching layouts below describe earlier revisions.
 
 ### Comparison on 20 December 2026, revision 0dd6755
 
@@ -123,6 +130,21 @@ See the [playback and export comparison](episode-mix.md#running-order-and-advert
 These are engineering checks. Martin reported that what he tested worked
 well. He did not specify which interactions he tried, so this is not
 acceptance of the full workflow.
+
+### Correcting a transcript
+
+On 21 December 2026, I selected a complete timed word with Shift and the
+arrow keys in a disposable prepared project. I typed a shorter word
+directly over it and saved. Only `Corrections` changed in the project.
+This was the real Linux desktop editor at `8226cfa`, not the demo.
+
+Do not press Delete first. Even part of a selected word can target the
+whole word for an audio cut. [The input handler](../../experiments/guigui/transcript.go)
+intercepts Delete on a selection and blocks paste.
+[The correction code](../../experiments/guigui/document.go) accepts a
+non-empty replacement within one timed word, without whitespace. There
+is no correction command in the point menu or way to replace repeated
+occurrences together. See the [proposed control](../DESIGN.md#text-cuts-and-mutes).
 
 ## Synthetic conversation
 

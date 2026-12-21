@@ -24,26 +24,33 @@ a job: can the producer hear an overlap, mute one contribution and check
 the result without losing their place?
 
 - **Keep the conversation in view.** Use one editable document and a small,
-  stable toolbar. Always show waveforms below the transcript in Transcript
-  view or beside it in Vertical. Preserve the selection, position and edits
-  when switching. Selecting words must not shift the document to fit controls.
+  stable toolbar. Keep [horizontal waveforms](decisions/003-use-horizontal-waveforms.md)
+  visible below the transcript. Remove Vertical and the layout switch.
+  Selecting words must not shift the document to fit controls.
   Keep Mute and Cut visible. Put project setup, Running order and export under the
   project title, with a clear route back to the conversation.
 - **Navigate without playing.** A click places the caret and playhead.
   A timecode click moves both to the start of that turn. Highlight the
   current timecode even when paused. Centre the previous or next audible
   turn where space allows. Keep the insertion point visible without focus.
+  Page Up and Page Down move one visible transcript page. Move both
+  the caret and the playhead to the destination word without playing.
 - **Edit in place.** After a manual cut or mute, leave the caret at the
   start of the edited passage. Keep the transcript in place through
   Restore, Undo and Redo. During playback, scroll only when needed to
   keep the current turn visible.
 - **Select text or time.** Select across lines and speakers. A waveform
   drag selects the exact time on all microphones, including silence.
+  Let the producer drag past either edge without losing the starting point.
   Highlight the corresponding words. Show which microphone a click targets
   for sync. Hover shows a faint playhead without moving the real one.
-- **Correct what was said.** Type in place without altering audio. Allow
-  copying out, not pasting or inventing speech. Follow Common User Access
-  (CUA) and VS Code conventions, not Vim bindings.
+- **Correct what was said.** Keep typing over one word. Let the producer
+  select a word or phrase and choose **Correct text**. In that field,
+  shortening or deleting text must never cut or mute audio. When the same
+  wording occurs again, offer to review matches and replace one or all
+  in this episode. Keep the original words and their times. Allow copying
+  out, not pasting new speech into the transcript. Follow Common User
+  Access (CUA) and VS Code conventions, not Vim bindings.
 - **Listen and edit in one pass.** Put Play beside each suggestion. During
   playback, applying or restoring a marker edit replays the affected turn
   and continues through the episode. An edit while paused stays paused.
@@ -90,9 +97,15 @@ The producer should not need a hosted service, a powerful GPU or a model
 choice to get started. A prepared project should travel to another editor
 without repeating recognition.
 
-If we offer a small model catalogue, recommend a default. Fetch weights
-from their publishers. As in Handy, distinguish advertised languages from
-tested ones and explain accuracy and speed on relevant hardware.
+Start with [two Cohere models](decisions/002-curate-the-desktop-model-catalogue.md):
+Transcribe 2 2B and Transcribe 2 Nano. Recommend one download.
+Let producers select, download and remove models without a terminal.
+Fetch weights from their publishers. Identify who supplied any conversion.
+As in [Handy](https://handy.computer/), show installed models, languages,
+size, speed and accuracy together. Distinguish advertised languages from
+those tested in Studio. Explain how well a model recognises the words
+and how closely it locates their sound. Keep saved edits independent of
+the models installed on this computer.
 
 Keep the source transcript. A misspelt word can still select the right
 sound. Accurate wording matters for search and captions, but the test for
@@ -146,6 +159,11 @@ new segment. When both markers share a point, play the advert first,
 then the sting. Bring in speech at the sting's voice entry.
 Detaching a clip keeps the marker. Shows without adverts need no advert
 setup. A show without music can still use segments.
+
+When a segment has a bumper, account for the time up to its voice entry
+before shortening excess quiet. Keep the full bumper and its overlap
+with speech. Let the producer hear both sides of the join, review any
+unidentified sound and restore the original gap.
 
 Let the producer fold a long preamble, an excluded ending or an
 interruption cut across all microphones. Leave the choice to the producer.
@@ -207,14 +225,55 @@ simultaneous editing.
 
 Preview and export mono or stereo FLAC and WAV. Today, Jive Encoder turns
 `LMP<nn>.flac` into an MP3 for Cloudflare R2. Jive Visualiser produces an
-MP4 for PeerTube and YouTube and a PNG thumbnail. Producing those files
-together is desirable. Publishing is separate.
+MP4 for PeerTube and YouTube and a PNG thumbnail.
+
+The next aim is for any of the three producers to finish those files in
+Studio without installing the other tools or copying artwork between
+machines. Recognise Linux Matters projects and supply the show's artwork,
+fonts, colours, naming and metadata defaults. Show the cover, thumbnail
+and animated video preview before export. Keep publishing separate.
+
+Use the corrected, audible conversation for the show notes and timed
+captions. Let the producer name chapters in Running order. Derive their
+times from the finished programme, not the recording. See the
+[delivery assessment](research/delivery.md).
+
+## A producer can finish an episode
+
+Judge the next round by what another presenter can do without the
+developer's help. Start from the installed application, not a development
+shell. Keep the existing manual editing workflow available throughout.
+Track implementation and producer acceptance in Linear under
+[editor changes](https://linear.app/wimpress/issue/WW-1054) and
+[setup, corrections and exports](https://linear.app/wimpress/issue/WW-1058).
+
+1. On a fresh machine, choose or accept a model, download it and prepare
+   the processed microphones locally. No terminal, build tools or GPU
+   should be necessary. Opening an existing project skips model setup.
+2. Sync and bound the programme, navigate the transcript, correct a
+   repeated name, review an overlap and restore an edit. Mark segments
+   before assigning clips. Check a transition with and without an advert.
+3. Save and reopen on a second machine with the project, recordings and
+   assigned clips. Without network access or a recognition model, finish
+   the episode with the same edits, cues, chapter names and branding.
+4. In **Export episode**, check the metadata, artwork, animated preview,
+   output names and destination. Select the required files and produce
+   them together. No separate installation of Encoder, Visualiser or
+   the website should be necessary.
+
+Keep FLAC and WAV. Offer MP3, AAC in M4A, Ogg Opus, MP4 and a PNG thumbnail.
+Produce speaker-labelled plain text and Markdown, WebVTT captions,
+Podcasting 2.0 chapter JSON and timestamps for video descriptions.
+Generate the files locally. Publishing and retiring the standalone
+tools are separate decisions.
 
 ## Open product questions
 
+How should Studio shorten dead air at a marked segment while respecting
+the bumper and its voice entry? See the [episode 98 joins](research/episode-mix.md#episode-98-segment-gaps).
+
 How much of a draft can a producer trust without a full listen? Can another
 presenter finish it on modest hardware? Should Studio integrate Jive Vocals
-or continue to accept prepared tracks? Captions timed to the final mix,
-local recording and a group video call remain possibilities. Recording
-could belong in a separate Jive application. None is required to edit
-existing tracks.
+or continue to accept prepared tracks? Local recording and a group video
+call remain possibilities. Recording could belong in a separate Jive
+application. None is required to edit existing tracks.

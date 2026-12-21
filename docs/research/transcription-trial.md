@@ -11,6 +11,40 @@ underlying models. See the [prior research](transcription.md) and the
 later [human-checked pilot](transcription-accuracy-trial.md) and
 [reserved-dialogue benchmark](prepared-benchmark.md).
 
+## Model choices for the desktop
+
+21 December 2026. The [initial desktop catalogue](../decisions/002-curate-the-desktop-model-catalogue.md)
+includes Cohere Transcribe 2 2B and Nano. Keep 2B as the provisional
+default and offer Nano as the smaller, faster choice. The default is
+a recommendation, not an accuracy ranking or a runtime decision.
+
+| Q8_0 model | Download | Episode 98 CPU / Radeon | Both word edges within 100 ms, first comparison / replication |
+| --- | ---: | ---: | ---: |
+| Cohere Transcribe 2 2B | 2.31 GB | 292 / 84 s | 205/233 and 387/459 |
+| Cohere Transcribe 2 Nano | 504 MB | 88 / 43 s | 214/233 and 373/459 |
+
+The times cover three processed tracks on one Ryzen AI Max+ 395
+with a Radeon 8060S. The [word edge results](prepared-benchmark.md) use
+different English conversations. The lead changed between samples.
+Only 2B found the shared count-in on all three episode tracks. The
+[listening pilot](transcription-accuracy-trial.md) was too small to grade
+spelling accuracy. Parakeet TDT v3 placed both edges on 68/233 words
+in the first comparison. Keep it out of the initial editing choices.
+
+The [catalogue](../../internal/transcription/catalogue.go) pins model
+sizes, sources, revisions and checksums. It lists 14 languages for both
+Cohere models. The files are cstr conversions. The [recogniser](../../internal/transcription/crispasr.go)
+requests English. Label the difference explicitly. Use relative speed
+on named hardware and separate evidence for wording and timing rather
+than importing dictation grades from [Handy](https://handy.computer/).
+
+The [preparation command](../../cmd/transcribe/main.go) selects 2B, not
+the fastest installed model. The [helper](../../experiments/transcription/prepare.sh)
+selects a device, requires the AVX-512 runtime and builds the command
+on import. A model download alone will not remove these setup steps.
+The [cache](../../internal/review/cache.go) identifies the recordings,
+not the model. A saved project can reopen without the recogniser.
+
 ## Original comparison protocol
 
 The aim was to use one Go entry point for the editor and development
