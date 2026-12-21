@@ -12,11 +12,11 @@ records the alternatives we started with.
 
 ## Editing a conversation
 
-The [reviewed prototype](research/guigui.md#reference-for-editor-changes)
-is the interaction reference. The prepared editor does not yet match it.
-In particular, toolbar actions change with selection, the pause action is
-absent and correction is narrower. The comparison records these differences
-separately from later requests such as deleting a phone interruption.
+The [desktop design review](research/guigui.md#desktop-design-review)
+updates the [reviewed prototype](research/guigui.md#reference-for-editor-changes).
+The desktop keeps Mute and Cut visible, with a separate project menu for
+setup, music and export. Inline markers keep their labels and previews
+beside the relevant actions. The change is pending producer acceptance.
 
 The [desktop entry point](../cmd/jive-studio/main.go) and synthetic demo
 share [Guigui code](../experiments/guigui/). Prefer existing widgets and
@@ -41,11 +41,14 @@ and editing paths. Do not infer overlap from coincident word times alone.
 ### Text, cuts and mutes
 
 Typing corrects one timed word without changing its source time or audio.
-Delete acts on a selection, not a caret. Use the earliest start and
-latest end of the selected words, including intervening silence. If an
+<kbd>Delete</kbd> and <kbd>Ctrl</kbd>+<kbd>K</kbd> act on a selection,
+not a caret. Use the earliest start and latest end of the selected words,
+including intervening silence. If an
 unselected audible word overlaps that range, require **Cut all voices**.
 A waveform selection already includes every microphone. Neither gesture
-means mute the highlighted microphone.
+means mute the highlighted microphone. <kbd>Ctrl</kbd>+<kbd>L</kbd> mutes
+a single microphone when the selection makes that target clear. Use
+<kbd>Command</kbd> instead of <kbd>Ctrl</kbd> on macOS.
 
 The check uses timed words, not proof that no other voice is present.
 In the [cut safety trial](research/cut-safety.md), comparing levels
@@ -71,6 +74,11 @@ would show a false gap or cover the sound now playing there. See the
 overlapping edits, individual restoration and music cues.
 
 ## Sync points and programme boundaries
+
+The project menu opens the setup controls. The word and waveform context
+menu offers point commands at the position clicked. It also offers Add
+break when a default sting exists. Opening the menu does not edit the
+project. Selecting a command applies it to the clicked position.
 
 **Set sync point** acts on one recording. In the transcript, use the
 start of the selected word on that presenter's track. On the waveform,
@@ -192,8 +200,11 @@ uses Cohere 2B. Keep three concerns separate:
 
 - The catalogue records the source, revision, licence, size and advertised
   languages of each model.
-- The runtime returns words and timings. Report the device that ran
-  inference, including CPU fallback. The [compute comparison](research/prepared-compute.md)
+- The runtime returns words and timings. On fresh imports, `just run`
+  reports the selected device and timings in the terminal. Only a non-zero
+  compute counter from the recogniser confirms GPU work. The Vulkan driver
+  selection applies to transcription, not the editor window.
+  The [compute comparison](research/prepared-compute.md)
   used a [synthetic pair](research/prepared-pair.md), not a general speed test.
 - Compare recognition, both word edges and resource use on the same speech.
   [Independent labels](research/timing-corpus.md) let us score the sound

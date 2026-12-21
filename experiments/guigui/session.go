@@ -51,23 +51,23 @@ func (e *editor) initPresenters() {
 	}
 }
 
-func (e *editor) secondOccurrence(first marker) (int, int) {
+// Resolve on the original recording. Even after a cut, the second
+// occurrence identifies the row that should offer Restore.
+func (e *editor) repeatMarker(first marker) (marker, bool) {
 	if e.session == nil || first.title != "Restart" {
-		return 0, 0
+		return marker{}, false
 	}
 	for j, m := range e.suggestions {
 		if m == first {
 			s := e.session.Markers[j]
 			t := e.session.Tracks[s.Speaker]
-			start := markerFrame(s.RepeatStartMS, t)
-			end := min(t.PaddingFrames+e.sourceLengths[s.Speaker], markerFrame(s.RepeatEndMS, t))
-			if e.player.OutputTime(start) < e.player.OutputTime(end) {
-				return start, end
-			}
-			break
+			m.Start = markerFrame(s.RepeatStartMS, t)
+			m.End = min(t.PaddingFrames+e.sourceLengths[s.Speaker], markerFrame(s.RepeatEndMS, t))
+			m.row = markerRow(e.turns, m.title, m.edit)
+			return m, m.row >= 0
 		}
 	}
-	return 0, 0
+	return marker{}, false
 }
 
 func (e *editor) programme() (int, int) {

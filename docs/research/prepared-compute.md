@@ -44,9 +44,10 @@ speech. The helper needs the
 under `bin/asr/avx512/` and Cohere Transcribe 2 2B Q8_0 weights under
 `models/`. It verifies those weights locally and uses eight threads.
 It does not run the trial or download anything. The Vulkan path also
-needs `bin/asr/vulkan/`, `patchelf` and `vulkaninfo` with the workstation's
-RADV driver. A missing driver, failed probe or absent Vulkan build leaves
-the CPU path selected.
+needs `bin/asr/vulkan/` and the workstation's RADV driver. The development
+shell now supplies `vulkaninfo` and the loader path directly through
+`JIVE_STUDIO_VULKAN_LIB`. A missing driver, failed probe or absent Vulkan
+build leaves the CPU path selected.
 
 From the repository root in Bash:
 

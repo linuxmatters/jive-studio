@@ -31,6 +31,8 @@ and Vertical at normal and small sizes. Use a copy of the project because
 Studio saves changes. Record what the producer could find, predict and
 undo. A screenshot cannot show whether a click changed the selection.
 
+### Comparison on 20 December 2026, revision 0dd6755
+
 | Task | Reviewed reference | Difference to check in the prepared editor at 0dd6755 |
 | --- | --- | --- |
 | Find a manual edit | Mute and Cut stay in the toolbar, disabled when unavailable. | Marker navigation occupies that space until a suitable selection exists. |
@@ -46,6 +48,39 @@ the synthetic trial. Preserve these and the ability to save, reopen and
 export. Do not assume that every later difference was agreed, or that
 restoring the old executable would solve the editing problems.
 
+## Desktop design review
+
+On 20 December 2026, Martin approved a revised prepared editor design.
+Implementation and producer acceptance are tracked in Linear (WW-1046).
+The design approval is not acceptance of the implemented interactions.
+
+- Keep the project title, undo and redo, transport, Mute and Cut, marker
+  navigation and layout selector in the editing toolbar. Show the elapsed
+  and total mix time in the status area when inside the programme.
+- Put Save project, Sync, start and end, Episode music and Export mix in
+  the project menu. Use Done or <kbd>Escape</kbd> to return from the secondary panels.
+- Keep labels and contextual preview controls beside the corresponding
+  edits. Show Shorten when a pause has an eligible reduction, and Restore
+  after an edit. Clicking the pause duration selects the gap.
+- Offer Sync, Start, End and, with a sting assigned, Add break from the
+  context menu on a word or waveform. Sync, Start and End labels provide
+  a route to setup.
+
+The current desktop uses the following manual editing shortcuts instead of
+the first committed prototype's audio cut shortcut:
+
+| Action | Linux | macOS |
+| --- | --- | --- |
+| Cut audio unless guarded | <kbd>Ctrl</kbd>+<kbd>K</kbd> or <kbd>Delete</kbd> | <kbd>Command</kbd>+<kbd>K</kbd> or <kbd>Delete</kbd> |
+| Mute one microphone | <kbd>Ctrl</kbd>+<kbd>L</kbd> | <kbd>Command</kbd>+<kbd>L</kbd> |
+| Open project menu | <kbd>F10</kbd> | <kbd>F10</kbd> |
+| Save project | <kbd>Ctrl</kbd>+<kbd>S</kbd> | <kbd>Command</kbd>+<kbd>S</kbd> |
+| Export mix | <kbd>Ctrl</kbd>+<kbd>E</kbd> | <kbd>Command</kbd>+<kbd>E</kbd> |
+
+Compare the revised interactions with the prepared editor before this
+change, using the [same task and starting state](#comparing-an-interaction).
+Martin has not yet reviewed the implemented interactions.
+
 ## Synthetic conversation
 
 Run `just prototype` from the development shell. The
@@ -56,7 +91,8 @@ Edits stay in memory. Reopen the window to reset the example.
 
 ## What to try
 
-Times refer to the first cut. Restore each edit before trying the next.
+These instructions refer to revision df818f1. Times refer to the first cut.
+Restore each edit before trying the next.
 
 1. Click in the middle of Bea's "mint tin" line. Click its timecode.
    The playhead returns to 00:06.3 and the caret moves before "The".

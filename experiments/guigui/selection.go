@@ -316,7 +316,13 @@ func (e *editor) canMute(a edit) bool {
 }
 
 func (e *editor) muteAudio() {
-	if a, _, _, ok := e.selectedAudio(); e.session != nil && ok {
+	a, row, _, ok := e.selectedAudio()
+	if !ok {
+		return
+	}
+	if e.session != nil {
 		e.changePassage(a, false)
+	} else if !e.readOnly {
+		e.applySelection(a, row)
 	}
 }

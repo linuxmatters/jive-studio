@@ -25,8 +25,9 @@ type waveform struct {
 	guigui.DefaultWidget
 	*editor
 	vertical        bool
-	start, end, out int // Output frames. The source clock stops during inserted music.
-	now             int // Source frame for sync handles.
+	showMusic       bool // Shared across vertical strips to keep microphones aligned.
+	start, end, out int  // Output frames. The source clock stops during inserted music.
+	now             int  // Source frame for sync handles.
 	rect            image.Rectangle
 	hover           int // Pixel along the time axis, or -1 outside the waveform.
 	hotCue          int // Microphone under the pointer, or -1 away from a handle.
@@ -35,6 +36,7 @@ type waveform struct {
 
 func (w *waveform) WriteStateKey(_ *guigui.Context, k *guigui.StateKeyWriter) {
 	k.WriteBool(w.vertical)
+	k.WriteBool(w.showMusic)
 	k.WriteInt(w.start)
 	k.WriteInt(w.end)
 	k.WriteInt(w.now)
@@ -77,9 +79,32 @@ func (w *waveform) framePlayhead() {
 	w.end = min(length, w.start+width)
 }
 
+func (p *playback) musicBetween(start, end int) bool {
+	for i, clip := range p.placements {
+		if clip.Output < end && clip.Output+len(p.music[i][0]) > start {
+			return true
+		}
+	}
+	return false
+}
+
+func (p *transcript) musicInView() bool {
+	if len(p.player.placements) == 0 || p.inView.start >= p.inView.end {
+		return false
+	}
+	start, end := 0, p.player.OutputTime(p.length)
+	if p.inView.start > 0 {
+		start = p.player.OutputTime(p.turns[p.inView.start].start())
+	}
+	if p.inView.end < len(p.turns) {
+		end = p.player.OutputTime(p.turns[p.inView.end].start())
+	}
+	return p.player.musicBetween(start, end)
+}
+
 func (w *waveform) lanes() int {
 	n := len(w.player.tracks)
-	if len(w.player.placements) != 0 {
+	if w.showMusic || !w.vertical && w.player.musicBetween(w.start, w.end) {
 		n++
 	}
 	return n
@@ -248,7 +273,7 @@ func (w *waveform) Draw(c *guigui.Context, b *guigui.WidgetBounds, dst *ebiten.I
 	if w.readOnly {
 		for i := range w.markers {
 			m := w.displayedMarker(i)
-			if m.applied || w.session != nil && m.title == "Sync" {
+			if m.applied || w.session != nil && (m.title == "Sync" || i != w.reviewIndex) {
 				continue
 			}
 			lo, hi := w.player.OutputTime(m.Start), w.player.SpeechEnd(m.End)
@@ -261,12 +286,18 @@ func (w *waveform) Draw(c *guigui.Context, b *guigui.WidgetBounds, dst *ebiten.I
 				y = lane(m.Speaker)
 				h = lane(m.Speaker+1) - y
 			}
-			tint := color.NRGBA{amber.R, amber.G, amber.B, 36}
-			if i == w.reviewIndex {
-				tint.A = 78
+			clr := amber
+			if w.session != nil && m.title != "Overlap" {
+				clr = candidateColour
+			}
+			tint := color.NRGBA{clr.R, clr.G, clr.B, 24}
+			if i == w.reviewIndex && w.session == nil {
+				tint.A = 56
 			}
 			fill(x, y, max(2, z-x), h, tint)
-			fill(x, y, max(2, z-x), max(2, u/12), amber)
+			if w.session == nil {
+				fill(x, y, max(2, z-x), max(2, u/12), clr)
+			}
 		}
 	}
 	step := max(2, u/12)
@@ -289,7 +320,7 @@ func (w *waveform) Draw(c *guigui.Context, b *guigui.WidgetBounds, dst *ebiten.I
 				}
 			}
 		}
-		fill(0, middle, size, 1, line)
+		fill(0, middle, size, 1, color.NRGBA{ink.R, ink.G, ink.B, 14})
 		for x := 0; x < size; x += step {
 			from := start + x*(end-start)/size
 			to := start + min(size, x+step)*(end-start)/size
@@ -297,7 +328,7 @@ func (w *waveform) Draw(c *guigui.Context, b *guigui.WidgetBounds, dst *ebiten.I
 			if peak < 0.003 {
 				continue
 			}
-			h := max(1, min(height/2-1, int(peak*float32(height))))
+			h := max(1, min(height/2-1, int(peak*float32(height)/2)))
 			fill(x, middle-h, step-1, h*2, clr)
 		}
 	}
@@ -329,7 +360,7 @@ func (w *waveform) Draw(c *guigui.Context, b *guigui.WidgetBounds, dst *ebiten.I
 	if i := w.selectedTrack; w.session != nil && i >= 0 {
 		clr := voices[i]
 		height := lane(i+1) - lane(i)
-		fill(0, lane(i), size, height, color.NRGBA{clr.R, clr.G, clr.B, 34})
+		fill(0, lane(i), size, height, color.NRGBA{clr.R, clr.G, clr.B, 12})
 		if w.vertical {
 			fill(0, lane(i), size, step, clr)
 		} else {
@@ -340,7 +371,13 @@ func (w *waveform) Draw(c *guigui.Context, b *guigui.WidgetBounds, dst *ebiten.I
 		fill(w.hover, 0, 1, span, color.NRGBA{ink.R, ink.G, ink.B, 96})
 	}
 	if !w.cueDrag && w.out >= start && (w.out < end || w.out == end && (!w.vertical || end == w.player.OutputTime(w.length))) {
-		fill(min(w.position(w.out), size-2), 0, 2, span, ink)
+		x := min(w.position(w.out), size-2)
+		fill(x, 0, 2, span, ink)
+		if w.session != nil {
+			for i := range u / 6 {
+				fill(x-i, u/6-1-i, 2+2*i, 1, ink)
+			}
+		}
 	}
 	if w.session != nil {
 		for i := range tracks {

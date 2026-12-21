@@ -30,12 +30,9 @@ func (e *editor) applyPassages(pos int) {
 			start := c.StartFrame + e.session.OriginFrame
 			end := c.EndFrame + e.session.OriginFrame
 			a := edit{Start: start, End: end, Speaker: c.MuteTrack - 1}
-			row, title := e.rowAt(start), "Cut"
+			row, title := e.cutRow(a), "Cut"
 			if a.Speaker >= 0 {
 				title = "Mute"
-				if i := markerRow(e.turns, title, a); i >= 0 {
-					row = i
-				}
 			}
 			e.markers = append(e.markers, marker{a, row, title, true})
 		}
@@ -45,8 +42,11 @@ func (e *editor) applyPassages(pos int) {
 		if e.duration(m.edit) == 0 || m.title == "Overlap" && !e.canMute(m.edit) {
 			continue
 		}
+		if m.title == "Pause" && e.duration(m.edit) < m.End-m.Start {
+			continue // The cut already has its own preview and Restore.
+		}
 		if m.title == "Restart" {
-			if _, end := e.secondOccurrence(m); end == 0 {
+			if repeat, ok := e.repeatMarker(m); !ok || e.duration(repeat.edit) == 0 {
 				continue // There is no longer a pair to compare.
 			}
 		}
@@ -56,37 +56,61 @@ func (e *editor) applyPassages(pos int) {
 	e.selectTime(e.player.Position(), e.player.Position(), e.selectedTrack)
 }
 
-// Show an action only for the highlighted suggestion. Both restart
-// attempts use the same marker, but never the time between them.
-func (e *editor) markerAction(i int) (action, risk string) {
+// Keep Restore next to the original action, even if another turn starts
+// at the same time. A manual edit may not match any suggestion.
+func (e *editor) cutRow(a edit) int {
+	if a.Speaker >= 0 {
+		if i := markerRow(e.turns, "Mute", a); i >= 0 {
+			return i
+		}
+		return e.rowAt(a.Start)
+	}
+	for _, m := range e.suggestions {
+		switch m.title {
+		case "Pause":
+			if a.Start >= m.Start && a.End <= m.End {
+				return m.row
+			}
+		case "Restart", "Hesitation", "Repetition":
+			if a.Start == m.Start && a.End == m.End {
+				return m.row
+			}
+			if repeat, ok := e.repeatMarker(m); ok && a.Start == repeat.Start && a.End == repeat.End {
+				return repeat.row
+			}
+		}
+	}
+	return e.rowAt(a.Start)
+}
+
+// The action belongs to the displayed words, not the latest preview.
+func (e *editor) markerAction(m marker) (action, risk string, target edit) {
 	if e.session == nil || !e.session.Synced() {
-		return "", ""
+		return
 	}
-	m := e.displayedMarker(i)
 	if m.applied {
-		return "Restore", ""
+		return "Restore", "", m.edit
 	}
-	if i != e.reviewIndex || m.Speaker < 0 {
-		return "", ""
+	if m.title == "Pause" {
+		if a, ok := e.pauseCut(m); ok {
+			return "Shorten", e.cutRisk(a, true), a
+		}
+		return
+	}
+	if m.Speaker < 0 {
+		return
 	}
 	switch m.title {
 	case "Overlap":
-		return "Mute " + e.presenters[m.Speaker], ""
-	case "Restart":
-		action = "Cut first"
-		if e.secondAttempt.end > 0 {
-			action = "Cut second"
-		}
-	case "Hesitation", "Repetition":
-		action = "Cut"
-	default:
-		return "", ""
+		return "Mute " + e.presenters[m.Speaker], "", m.edit
+	case "Restart", "Hesitation", "Repetition":
+		return "Cut", e.cutRisk(m.edit, true), edit{m.Start, m.End, -1}
 	}
-	return action, e.cutRisk(m.edit, true)
+	return
 }
 
-func (e *editor) actOnMarker(i int, confirmed bool) {
-	action, risk := e.markerAction(i)
+func (e *editor) actOnMarker(m marker, confirmed bool) {
+	action, risk, target := e.markerAction(m)
 	if action == "" {
 		return
 	}
@@ -94,11 +118,8 @@ func (e *editor) actOnMarker(i int, confirmed bool) {
 		e.notice = "Other speech overlaps. Use Cut all voices to confirm."
 		return
 	}
-	m := e.displayedMarker(i)
-	if !m.applied && m.title != "Overlap" {
-		m.Speaker = -1
-	}
-	e.changePassage(m.edit, m.applied)
+	e.changePassage(target, m.applied)
+	e.reveal = false // Keep the row and its replacement action under the pointer.
 }
 
 // History stores source-relative decisions, not the row order or clock
@@ -127,19 +148,26 @@ func (e *editor) saveDecisions(d decisions, pos int) bool {
 		return false
 	}
 	old := e.session.Music
-	audioChanged := !slices.Equal(e.session.Cuts, d.cuts) || old.Channels != d.music.Channels ||
+	cutsChanged := !slices.Equal(e.session.Cuts, d.cuts)
+	musicChanged := old.Channels != d.music.Channels ||
 		old.Intro != d.music.Intro || old.Sting != d.music.Sting || old.Outro != d.music.Outro ||
 		!slices.Equal(old.Breaks, d.music.Breaks)
 	e.session, e.saveCountdown, e.typing = &next, 0, false
-	if audioChanged {
-		out := e.player.OutputPosition()
-		keepPosition := old.Channels != d.music.Channels && e.player.MusicOnly(out)
+	switch {
+	case cutsChanged:
 		e.applyPassages(pos)
-		// A source position alone cannot identify a point in a lead-in.
-		if keepPosition {
-			e.seekMix(out)
+	case musicChanged:
+		// Music affects playback, not the selected words or microphone.
+		out := e.player.OutputPosition()
+		row, track, word := e.currentRow, e.selectedTrack, e.wordEnd
+		from, to, attempt := e.from, e.to, e.secondAttempt
+		e.remix(pos)
+		if old.Channels != d.music.Channels {
+			e.player.SeekOutput(out) // A source time alone cannot identify a lead-in.
 		}
-	} else {
+		e.currentRow, e.selectedTrack, e.wordEnd = row, track, word
+		e.from, e.to, e.secondAttempt, e.resetText = from, to, attempt, true
+	default:
 		e.document = newDocument(e.turns, d.corrections...)
 		e.selectTime(pos, pos, e.selectedTrack)
 	}
@@ -166,7 +194,19 @@ func (e *editor) changePassage(a edit, restore bool) {
 	}
 	e.editUndo = append(e.editUndo, prior)
 	e.editRedo = nil
-	if !restore {
+	if restore {
+		// A second speaker may be the most recent turn at this sample.
+		// Return to the original suggestion, including the chosen attempt.
+		for _, m := range e.inlineMarkers(nil) {
+			if m.applied || m.Start > a.Start || m.End < a.End {
+				continue
+			}
+			if action, _, target := e.markerAction(m.marker); action != "" && target == a {
+				e.seekInline(m)
+				break
+			}
+		}
+	} else {
 		for i, m := range e.markers {
 			if m.applied && m.edit == a {
 				e.seekMarker(i)

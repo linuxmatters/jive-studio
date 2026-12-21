@@ -6,8 +6,8 @@ func (e *editor) hasSecondAttempt() bool {
 	if e.reviewIndex < 0 {
 		return false
 	}
-	_, end := e.secondOccurrence(e.markers[e.reviewIndex])
-	return end > 0
+	_, ok := e.repeatMarker(e.markers[e.reviewIndex])
+	return ok
 }
 
 // Both attempts share a marker number. Move the highlight, not the
@@ -20,29 +20,58 @@ func (e *editor) displayedMarker(i int) marker {
 	return m
 }
 
+// A restart counts once for navigation, but each occurrence has its own
+// words, preview and action, even before the producer visits the marker.
+type inlineMarker struct {
+	marker
+	index  int
+	second bool
+}
+
+func (e *editor) inlineMarkers(dst []inlineMarker) []inlineMarker {
+	dst = dst[:0]
+	for i, m := range e.markers {
+		dst = append(dst, inlineMarker{m, i, false})
+		if repeat, ok := e.repeatMarker(m); ok {
+			dst = append(dst, inlineMarker{repeat, i, true})
+		}
+	}
+	return dst
+}
+
+func (e *editor) activeMarker(m inlineMarker) bool {
+	return m.index == e.reviewIndex && m.second == (e.secondAttempt.end > 0)
+}
+
+func (e *editor) seekInline(m inlineMarker) {
+	if m.second {
+		e.seek(m.Start, m.row, e.caretAt(m.Start, m.Speaker))
+		e.reviewIndex, e.secondRow = m.index, m.row
+		e.secondAttempt = span{m.Start, m.End}
+	} else {
+		e.seekMarker(m.index)
+	}
+	e.reveal = false
+}
+
 func (e *editor) preview(i int, second bool) {
 	m := e.markers[i]
 	if e.previewing == &e.markers[i] && second == (e.secondAttempt.end > 0) {
 		e.toggle()
 		return
 	}
-	next, last := e.secondOccurrence(m)
 	lo, hi := 0, e.length
 	attempt := span{}
+	repeat, ok := e.repeatMarker(m)
 	if second {
-		if last <= next {
+		if !ok {
 			return
 		}
-		lo = m.End
-		m.Start, m.End = next, last
-		attempt = span{next, last}
-		m.row = markerRow(e.turns, m.title, m.edit)
-		if m.row < 0 {
-			return
-		}
+		lo, m = m.End, repeat
 		e.secondRow = m.row
-	} else if next >= m.End {
-		hi = next
+		attempt = span{m.Start, m.End}
+	} else if ok {
+		hi = repeat.Start
 	}
 	start, end := e.previewRange(m)
 	start, end = max(lo, start), min(hi, end)

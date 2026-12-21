@@ -110,13 +110,25 @@ func prepare(ctx context.Context, model transcription.Model, dir string, paths [
 		fmt.Fprintf(log, "%s words=%d inference=%s\n", t.Track, len(t.Words), elapsed)
 	}
 	fmt.Fprintf(log, "input=%s inference=%s total=%s\n", input, inference, time.Since(start))
-	reportDevice(log)
+	computed := reportDevice(log)
+	if indexed {
+		device := "CPU (AVX-512)"
+		if gpu := os.Getenv("JIVE_STUDIO_ASR_GPU"); gpu != "" {
+			device = gpu + " via Vulkan (GPU compute unconfirmed)"
+			if computed {
+				device = gpu + " via Vulkan (GPU compute confirmed)"
+			}
+		}
+		fmt.Fprintf(log, "Transcription: %s, inference %s, total %s\n", device,
+			inference.Round(time.Millisecond), time.Since(start).Round(time.Millisecond))
+	}
 	return nil
 }
 
 // On Linux, report the process high-water mark and actual GPU work before
 // closing the device. A Vulkan loader alone is not evidence of acceleration.
-func reportDevice(log *os.File) {
+func reportDevice(log *os.File) bool {
+	computed := false
 	files, _ := filepath.Glob("/proc/self/fdinfo/*")
 	for _, path := range append(files, "/proc/self/status") {
 		data, _ := os.ReadFile(path)
@@ -124,9 +136,16 @@ func reportDevice(log *os.File) {
 			if strings.HasPrefix(line, "VmHWM:") || strings.HasPrefix(line, "drm-engine-") ||
 				strings.HasPrefix(line, "drm-pdev:") || strings.HasPrefix(line, "drm-driver:") {
 				fmt.Fprintln(log, line)
+				if strings.HasPrefix(line, "drm-engine-compute:") {
+					var ns uint64
+					if _, err := fmt.Sscanf(line, "drm-engine-compute: %d ns", &ns); err == nil && ns > 0 {
+						computed = true
+					}
+				}
 			}
 		}
 	}
+	return computed
 }
 
 func compare(dir string, paths []string) error {

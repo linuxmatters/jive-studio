@@ -111,6 +111,9 @@ func (v *importer) Tick(*guigui.Context, *guigui.WidgetBounds) error {
 		}
 		r.editor.initPresenters()
 		v.child = &studio{editor: r.editor}
+		if !r.editor.session.Synced() {
+			v.child.showSetup()
+		}
 		for i, m := range v.child.markers {
 			if m.title == "Sync" {
 				v.child.seekMarker(i)

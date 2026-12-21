@@ -17,8 +17,9 @@ be able to return after a break and finish an episode without rebuilding a
 workspace, configuring plugins or remembering settings. Aim for the speed
 and visual restraint of Zed. Prefer one good default to another switch.
 
-Use the [reviewed prototype](research/guigui.md#reference-for-editor-changes)
-as the reference for everyday interactions. Judge the experience by doing
+Use the [reviewed desktop design](research/guigui.md#desktop-design-review)
+and the [reviewed prototype](research/guigui.md#reference-for-editor-changes)
+as the references for everyday interactions. Judge the experience by doing
 a job: can the producer hear an overlap, mute one contribution and check
 the result without losing their place?
 
@@ -26,6 +27,8 @@ the result without losing their place?
   stable toolbar. Always show waveforms below the transcript in Transcript
   view or beside it in Vertical. Preserve the selection, position and edits
   when switching. Selecting words must not shift the document to fit controls.
+  Keep Mute and Cut visible. Put project setup, music and export under the
+  project title, with a clear route back to the conversation.
 - **Navigate without playing.** A click places the caret and playhead.
   A timecode click moves both to the start of that turn. Highlight the
   current timecode even when paused. Centre the previous or next audible
@@ -66,10 +69,13 @@ setting for the producer to adjust. Judge whether a pause interrupts the
 conversation separately from how much silence to leave.
 
 For an interruption such as a phone call, select across turns and press
-Delete. Cut that exact span on every microphone. If other timed speech
-would also disappear, show which words and require **Cut all voices**.
-Never silently turn a cut into a mute. An untranscribed reply can escape
-the warning, so keep the original available to hear.
+<kbd>Delete</kbd> or <kbd>Ctrl</kbd>+<kbd>K</kbd>. Cut that exact span on
+every microphone. If other timed speech would also disappear, show which
+words and require **Cut all voices**. Use <kbd>Ctrl</kbd>+<kbd>L</kbd> to
+mute a single microphone without removing time. On macOS, use <kbd>Command</kbd>
+in place of <kbd>Ctrl</kbd>. Never silently turn a cut into a mute. An
+untranscribed reply can escape the warning, so keep the original available
+to hear.
 
 ## Local transcription
 
@@ -114,8 +120,9 @@ Until all tracks have a cue, do not infer shared pauses or interruptions.
 Start and End bound speech across all tracks. Allow a little quiet around
 a selected word and respect exact waveform points, even in silence. Keep
 unset boundaries at the recording edges. Show thin breaks for sync and
-programme bounds. Excluding the count-in must not disturb sync. Reopening
-should restore alignment, bounds, edits and analysis.
+programme bounds. Offer setup from those labels and point commands on the
+transcript and waveforms. Excluding the count-in must not disturb sync.
+Reopening should restore alignment, bounds, edits and analysis.
 
 ## Reference workflow: Linux Matters
 

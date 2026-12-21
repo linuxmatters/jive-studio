@@ -5,6 +5,7 @@ import (
 )
 
 func (r *studio) changeMusic(m review.Music) bool {
+	r.stopMusicPreview()
 	prior := r.decisions()
 	next := prior
 	next.music = m
@@ -58,10 +59,21 @@ func (r *studio) previewMusic(index int) {
 		if p.Break != index {
 			continue
 		}
-		r.seekMix(max(lo, p.Output-2*playbackRate))
+		// Audition the transition without moving the transcript or break target.
+		r.musicPanel.returnTo, r.musicPanel.breakAt = r.player.OutputPosition(), r.markSample(false)
+		r.player.SeekOutput(max(lo, p.Output-2*playbackRate))
 		r.mixEnd = min(hi, p.Output+len(r.player.music[i][0])+2*playbackRate)
 		r.player.PlayUntilOutput(r.mixEnd)
 		return
 	}
 	r.notice = r.musicIssue
+}
+
+func (r *studio) stopMusicPreview() {
+	if r.mode != arrangingMusic || r.mixEnd == 0 {
+		return
+	}
+	r.player.Pause()
+	r.player.SeekOutput(r.musicPanel.returnTo)
+	r.mixEnd = 0
 }

@@ -283,12 +283,17 @@ func transcribe(ctx context.Context, root, dir string, paths []string, progress 
 	if ctx.Err() != nil {
 		return ctx.Err()
 	}
+	// Keep the recogniser's detailed logs and recording names out of the terminal.
+	msg := strings.TrimSpace(diagnostics.String())
+	msg = msg[strings.LastIndexByte(msg, '\n')+1:]
 	if err != nil {
-		msg := strings.TrimSpace(diagnostics.String())
 		if msg == "" {
 			msg = last
 		}
-		return fmt.Errorf("transcription: %w: %s", err, msg[strings.LastIndexByte(msg, '\n')+1:])
+		return fmt.Errorf("transcription: %w: %s", err, msg)
+	}
+	if strings.HasPrefix(msg, "Transcription: ") {
+		fmt.Fprintln(os.Stderr, msg)
 	}
 	return lines.Err()
 }

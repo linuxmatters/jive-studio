@@ -11,6 +11,31 @@ import (
 	"github.com/linuxmatters/jive-studio/internal/review"
 )
 
+func TestMusicPreviewKeepsBreakTarget(t *testing.T) {
+	open := restartProject(t)
+	r := studio{editor: open()}
+	path := filepath.Join(filepath.Dir(r.session.Tracks[0].File), "theme.wav")
+	if err := media.Encode(t.Context(), path, make([]int32, playbackRate), playbackRate); err != nil {
+		t.Fatal(err)
+	}
+	clip, err := review.OpenClip(t.Context(), path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !r.changeMusic(review.Music{Intro: clip, Sting: clip}) {
+		t.Fatal(r.notice)
+	}
+	// Auditioning the intro must not send Add break back to the intro.
+	at := 4 * playbackRate
+	r.selectTime(at, at, 0)
+	r.showMusic()
+	r.previewMusic(-1)
+	r.musicPanel.addBreak(&r)
+	if got := open().session.Music.Breaks; len(got) != 1 || got[0].Anchor != at {
+		t.Fatalf("break moved away from the selected waveform point: %v (%s)", got, r.notice)
+	}
+}
+
 func TestMusicPreviewKeepsInsertedFramesAndLinkedGain(t *testing.T) {
 	const cue, speech = 221, 442
 	const anchor = speech - 1

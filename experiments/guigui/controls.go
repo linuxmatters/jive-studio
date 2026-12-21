@@ -45,7 +45,7 @@ func (p *pointTool) add(c *guigui.Context, a *guigui.ChildAdder, name, key, hint
 	p.set.button.SetTintColor(tint)
 }
 
-func (r *studio) sessionTools(c *guigui.Context, a *guigui.ChildAdder, key string) {
+func (r *studio) setupPoints(c *guigui.Context, a *guigui.ChildAdder, key string) {
 	s := r.session
 	track := r.selectedTrack
 	name, tint := "Select mic", subtle
@@ -70,69 +70,66 @@ func (r *studio) sessionTools(c *guigui.Context, a *guigui.ChildAdder, key strin
 	r.end.add(c, a, "End", key+"O", "Keep audio through the last selected word or waveform point",
 		s.EndFrame, exactClock(sampleMS(r.length)), endColour, synced,
 		func(clear bool) { r.setBoundary(false, clear) }, func() { r.jumpBoundary(hi) })
+}
 
-	label(&r.episode, s.Title, ink, 1, true)
-	r.episode.SetEllipsisString("…")
-	hint := "Drag to select."
+func (r *studio) sessionTools(c *guigui.Context, a *guigui.ChildAdder, key string) {
+	if r.mode == settingPoints {
+		r.setupPoints(c, a, key)
+	}
+
+	s := r.session
+	begin, finish := r.mixBounds()
+	inProgramme := s.Synced() && r.out >= begin && r.out <= finish
+	elapsed := "Source " + clock(r.now)
+	detail := "Source " + exactClock(sampleMS(r.now))
+	var styles bw.TextStyles
+	if inProgramme {
+		current := clock(r.out - begin)
+		elapsed = current + "  /  " + clock(finish-begin)
+		styles.SetColorInRange(len(current), len(elapsed), subtle)
+		detail += "\nMix " + exactClock(sampleMS(r.out-begin)) + "  /  " + exactClock(sampleMS(finish-begin))
+	}
+	label(&r.elapsed, elapsed, ink, 1, true)
+	r.elapsed.SetOverrideStyles(&styles, false)
+	a.AddWidget(&r.elapsedTip)
+	r.elapsedTip.SetText(detail)
+
+	hint, colour := "", subtle
 	switch {
 	case r.cueDrag:
-		hint = "Release to move sync on " + names[track]
-	case !synced:
+		hint = "Release to move sync on " + names[r.selectedTrack]
+	case !s.Synced():
 		n := 0
 		for _, v := range s.CueFrames {
 			if v != nil {
 				n++
 			}
 		}
-		hint = fmt.Sprintf("Sync %d/%d   ·   Mark a shared sound", n, len(s.CueFrames))
+		hint = fmt.Sprintf("Sync %d/%d   ·   Mark the same sound on each mic", n, len(s.CueFrames))
 	case r.from != r.to || r.window.start < r.window.end:
-		selection, _, canCut, _ := r.selectedAudio()
-		switch {
-		case !canCut:
-			hint = "Use Restore beside the cut to bring it back"
-		case r.atRisk(selection) != "":
-			hint = "Cut also removes the highlighted speech"
-		case r.window.start == r.window.end:
-			hint = "Type to correct. Delete cuts all voices."
-		default:
-			hint = "Delete cuts time on all microphones"
-		}
-		if canCut {
-			hint = fmt.Sprintf("%.2f s   ·   %s", float64(r.duration(selection))/playbackRate, hint)
-		}
-	case len(r.player.placements) > 0:
-		begin, finish := r.mixBounds()
-		if r.out < begin || r.out > finish {
-			hint = "Outside programme"
+		if selection, _, canCut, _ := r.selectedAudio(); canCut {
+			hint = fmt.Sprintf("%.2f s selected", float64(r.duration(selection))/playbackRate)
+			if risk := r.atRisk(selection); risk != "" {
+				hint += "   ·   Cut also removes speech from " + risk
+				colour = amber
+			}
 		} else {
-			hint = "Mix " + exactClock(sampleMS(r.out-begin)) + "  /  " + exactClock(sampleMS(finish-begin))
+			hint = "Already cut   ·   Use Restore beside the cut"
 		}
-	case r.hasSecondAttempt():
-		hint = "First: Enter   ·   Second: Shift+Enter"
-	case r.reviewIndex >= 0 && r.markers[r.reviewIndex].title == "Sync":
-		hint = "Drag a blue handle to sync one mic   ·   Enter to preview"
-	case r.reviewIndex >= 0 && r.markers[r.reviewIndex].applied:
-		m := r.markers[r.reviewIndex]
-		hint = fmt.Sprintf("%.2f s cut   ·   Enter to hear the join", float64(m.End-m.Start)/playbackRate)
-		if m.Speaker >= 0 {
-			hint = fmt.Sprintf("%s muted for %.2f s   ·   Enter to preview", names[m.Speaker], float64(m.End-m.Start)/playbackRate)
-		}
-	case sampleMS(r.now) < sampleMS(lo) || sampleMS(r.now) >= sampleMS(hi):
-		hint = "Outside programme   ·   Drag to select"
-	case !r.vertical:
-		hint = clock(r.player.SourceTime(r.overview.start)) + " to " + clock(r.player.SourceTime(r.overview.end)) + "   ·   Scroll to seek"
+	case !inProgramme:
+		hint = "Outside programme"
 	}
-	colour := subtle
 	if r.unplaced > 0 {
-		hint = fmt.Sprintf("Untimed words: %d   ·   %s", r.unplaced, hint)
+		if hint != "" {
+			hint += "   ·   "
+		}
+		hint += fmt.Sprintf("Untimed words: %d", r.unplaced)
 	}
 	switch {
 	case r.notice != "":
 		hint, colour = r.notice, amber
 	case r.musicIssue != "":
 		hint, colour = r.musicIssue, amber
-	case r.player.MusicOnly(r.out):
-		colour = musicColour
 	}
 	if r.notice != "" || r.musicIssue != "" {
 		a.AddWidget(&r.messageTip)

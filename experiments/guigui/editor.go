@@ -26,6 +26,8 @@ type revision struct {
 type editor struct {
 	revision
 	session            *review.Session
+	pauseSession       *review.Session
+	pauseCuts          []edit
 	suggestions        []marker
 	editUndo, editRedo []decisions
 	saveCountdown      int

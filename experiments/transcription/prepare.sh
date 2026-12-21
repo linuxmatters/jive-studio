@@ -36,9 +36,14 @@ GOPROXY=off "${offline[@]}" go build -tags crispasr,embedded -o bin/prepare-tran
 # Use only the tested Radeon driver, never the software renderer.
 gpu="$runtime/vulkan/libcrispasr-linux-x86_64-vulkan/lib"
 icd=/run/opengl-driver/share/vulkan/icd.d/radeon_icd.x86_64.json
-if [[ -r "$gpu/libcrispasr.so" && -r "$icd" && ":${VK_DRIVER_FILES-$icd}:" == *":$icd:"* ]] &&
-    loader=$(patchelf --print-rpath "$(command -v vulkaninfo)" 2>/dev/null | tr : '\n' | grep '/[^/]*-vulkan-loader-') &&
-    VK_DRIVER_FILES="$icd" "${offline[@]}" env -u DISPLAY -u WAYLAND_DISPLAY vulkaninfo --summary 2>/dev/null | grep -q 'DRIVER_ID_MESA_RADV'; then
+loader=${JIVE_STUDIO_VULKAN_LIB-}
+unset JIVE_STUDIO_ASR_GPU
+if [[ -r "$gpu/libcrispasr.so" && -n "$loader" && -r "$loader/libvulkan.so.1" &&
+      -r "$icd" && ":${VK_DRIVER_FILES-$icd}:" == *":$icd:"* ]] &&
+    devices=$(VK_DRIVER_FILES="$icd" "${offline[@]}" env -u DISPLAY -u WAYLAND_DISPLAY vulkaninfo --summary 2>/dev/null) &&
+    [[ $devices == *DRIVER_ID_MESA_RADV* ]]; then
+    name=$(awk -F ' = ' '/deviceName/ { name=$2; n++ } END { if (n == 1) print name }' <<<"$devices")
+    export JIVE_STUDIO_ASR_GPU="${name:-AMD Radeon (RADV)}"
     export VK_DRIVER_FILES="$icd" LD_LIBRARY_PATH="$gpu:$loader:$libs"
 fi
 exec "${offline[@]}" bin/prepare-transcripts prepare "$@"

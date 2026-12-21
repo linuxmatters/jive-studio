@@ -45,6 +45,7 @@
                 unset statigo_link
               fi
             '';
+            JIVE_STUDIO_VULKAN_LIB = pkgs.lib.optionalString pkgs.stdenv.hostPlatform.isLinux "${pkgs.vulkan-loader}/lib";
             GOFLAGS = "-tags=embedded";
             packages =
               with pkgs;
@@ -56,6 +57,8 @@
                 soxr
               ]
               ++ (pkgs.lib.optionals pkgs.stdenv.hostPlatform.isLinux [
+                python3
+                util-linux
                 vulkan-loader
                 vulkan-tools
               ])

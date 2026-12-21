@@ -35,11 +35,14 @@ type musicPanel struct {
 	title, file, detail, prompt, cue, at, hint    bw.Text
 	preview, clear, add, jump, move, remove, wait tool
 
-	clip, suggested *review.Clip
-	wave            image.Rectangle
-	peaks           []float32
-	dragging        bool
-	entry, playhead int
+	previewIndex      int
+	returnTo, breakAt int
+	canPreview        bool
+	clip, suggested   *review.Clip
+	wave              image.Rectangle
+	peaks             []float32
+	dragging          bool
+	entry, playhead   int
 }
 
 func (p *musicPanel) selectBreak(index int) {
@@ -167,6 +170,7 @@ func (p *musicPanel) addBreak(r *studio) {
 }
 
 func (p *musicPanel) placeBreak(r *studio, moving int) {
+	r.stopMusicPreview()
 	if !r.session.Synced() {
 		r.notice = "Sync the microphones before placing a break"
 		return
@@ -229,6 +233,9 @@ func (p *musicPanel) list(c *guigui.Context) {
 	}
 	p.roles.OnItemSelected(func(_ *guigui.Context, index int) {
 		if index >= 0 {
+			if p.row != index {
+				p.root.stopMusicPreview()
+			}
 			p.row = index
 		}
 	})
@@ -243,7 +250,7 @@ func (p *musicPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		a.AddWidget(t)
 		t.SetEllipsisString("…")
 	}
-	label(&p.title, "Episode music", ink, 1.14, true)
+	label(&p.title, "Clips and breaks", ink, 1.14, true)
 
 	index := p.row - firstBreakRow
 	preview := index
@@ -273,8 +280,15 @@ func (p *musicPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		}
 	}
 	synced := r.session.Synced()
-	canPreview := synced && r.musicIssue == "" && p.clip != nil && (p.row != stingRow || preview >= 0)
-	p.preview.add(c, a, "play", "Preview", "Hear this transition with speech", canPreview, func() { r.previewMusic(preview) })
+	p.previewIndex = preview
+	p.canPreview = synced && r.musicIssue == "" && p.clip != nil && (p.row != stingRow || preview >= 0)
+	glyph, action := "play", "Preview"
+	if r.playing {
+		glyph, action = "pause", "Pause"
+	} else if r.mixEnd > r.out {
+		action = "Resume"
+	}
+	p.preview.add(c, a, glyph, action, "Hear this transition with speech  Enter", p.canPreview, p.togglePreview)
 	p.preview.button.SetTintColor(musicColour)
 	p.clear.add(c, a, "", clearText, "Remove this assignment", canClear, func() { p.assign(nil) })
 	detail := "Drop a .jive project to reuse its intro, default sting, outro and voice cues."
@@ -312,11 +326,14 @@ func (p *musicPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	}
 	label(&p.cue, cue, syncColour, 1, true)
 	at := r.markSample(false)
+	if r.mixEnd > 0 {
+		at = p.breakAt
+	}
 	label(&p.at, exactClock(sampleMS(at)), ink, 1, true)
 	p.add.add(c, a, "", "Add break", "Mark the incoming voice at the selected word or waveform point", synced, func() { p.addBreak(r) })
 	p.add.button.SetTintColor(musicColour)
 	if index >= 0 {
-		p.jump.add(c, a, "", "Go to", "Seek to the incoming voice", synced, func() { r.jumpMusic(index) })
+		p.jump.add(c, a, "", "Go to", "Seek to the incoming voice", synced, func() { r.closePanel(); r.jumpMusic(index) })
 		moved := m.Breaks[index].Anchor != at-r.session.OriginFrame || !m.Breaks[index].MatchesWord(r.session)
 		p.move.add(c, a, "", "Move here", "Move the break to the selected word or waveform point", synced && moved, func() { p.placeBreak(r, index) })
 		p.remove.add(c, a, "", "Remove break", "Remove this break without cutting speech", true, func() {
@@ -331,6 +348,21 @@ func (p *musicPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		p.hint.SetEllipsisString("…")
 	}
 	return nil
+}
+
+func (p *musicPanel) togglePreview() {
+	if !p.canPreview {
+		return
+	}
+	r := p.root
+	switch {
+	case r.player.Playing():
+		r.player.Pause()
+	case r.mixEnd > 0:
+		r.player.PlayUntilOutput(r.mixEnd)
+	default:
+		r.previewMusic(p.previewIndex)
+	}
 }
 
 func (p *musicPanel) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.ChildLayouter) {

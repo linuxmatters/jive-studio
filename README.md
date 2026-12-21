@@ -11,17 +11,18 @@ See the [brief](docs/BRIEF.md) for the intended experience and the
 
 ## Edit an episode
 
-From the repository root, enter the development shell:
+From the repository root, launch Studio with Nix and Just installed:
 
 ```sh
-nix develop
+just run
 ```
 
-To reopen a saved project, run `just studio` and drop the `.jive` file into
-the window, or pass its path. This does not require a speech recogniser.
+The launcher enters the Nix development shell if needed. Drop a saved
+`.jive` project into the window or pass its path. Reopening a project does
+not require a speech recogniser. The previous `just studio` command still works.
 
 ```sh
-just studio recordings/recordings.jive
+just run recordings/recordings.jive
 ```
 
 To prepare an episode, use at least two presenter recordings, one per
@@ -30,8 +31,8 @@ including 32-bit floating-point WAV. Neither opening nor preparing calls
 the `ffmpeg` or `ffprobe` executables.
 
 **Before importing new recordings**, set up local transcription once.
-The current preparation helper requires Linux x86-64 with AVX-512, Python 3
-and `setpriv` with seccomp filter support.
+The current preparation helper requires Linux x86-64 with AVX-512.
+Run `nix develop` before the installation steps below.
 
 <details>
 <summary>Install CrispASR 0.8.61 and the Cohere Transcribe 2 2B Q8_0 model</summary>
@@ -68,8 +69,8 @@ If verification fails, do not proceed. Remove the invalid download before
 retrying. The setup has not been validated end to end from an empty cache.
 Preparation checks the model again and runs offline. Optional Radeon
 acceleration uses the [tested RADV path](docs/research/prepared-compute.md#reproduce-the-comparison).
-On that configuration, with `patchelf` and `vulkaninfo` available, also
-install the Vulkan archive. Studio uses it only when its driver check passes.
+On that configuration, also install the Vulkan archive. Nix supplies the
+Vulkan loader and driver probe. Keep the CPU runtime installed too.
 
 ```sh
 (
@@ -87,32 +88,45 @@ install the Vulkan archive. Studio uses it only when its driver check passes.
 
 </details>
 
-Run `just studio` and drop the presenter recordings into the window,
+Run `just run` and drop the presenter recordings into the window,
 or pass their paths:
 
 ```sh
-just studio recordings/fern.wav recordings/moss.flac
+just run recordings/fern.wav recordings/moss.flac
 ```
 
-1. Check the sync points. If there is no count-in, click the same sound
-   on each microphone and press Alt+S each time. Use Alt+I and Alt+O
-   to set Start and End, including in silence.
-2. Use Alt+Down to review suggestions and Enter to preview. Type over one
-   timed word to correct its text. **Delete on a selection cuts audio
-   across all microphones.** Check the other voices before confirming an
-   overlap warning. To keep the timing, mute one voice instead. Choose
+After a fresh transcription, the terminal reports the device and timings.
+`GPU compute confirmed` means that the recogniser recorded GPU work.
+If the Vulkan runtime or tested Radeon driver is unavailable, Studio uses
+the CPU. Cached recordings and saved projects skip transcription.
+
+1. Open the project menu from the episode title and choose **Sync, start
+   and end** to check the alignment and programme bounds. Right-click a
+   word or waveform point to set Sync for that microphone, Start or End.
+   Mark the same sound on every microphone. Choose Done to return to editing.
+2. Use the marker arrows and the Play button beside each suggestion to
+   review edits. Type over one timed word to correct its text.
+   **<kbd>Delete</kbd> or <kbd>Ctrl</kbd>+<kbd>K</kbd> on a selection cuts
+   audio across all microphones.**
+   Check the other voices before confirming an overlap warning. To keep
+   the timing, use Mute or <kbd>Ctrl</kbd>+<kbd>L</kbd> on a single microphone. Choose
    **Restore** to reverse one edit.
-3. Press Ctrl+S to save a project beside the first recording. Before this,
+3. Press <kbd>Ctrl</kbd>+<kbd>S</kbd> to save a project beside the first recording. Before this,
    Studio stores edits in a local preparation cache. Studio names the project
    using the episode prefix or folder name and saves further changes
    automatically. Reopen the project, not the recordings.
-4. Open **Music** to assign the intro, default sting and outro. Select the
-   incoming word or waveform point to add a break. Set voice entry cues and
-   preview transitions. Choose **Mono** or **Stereo** for playback and export.
-5. Press Ctrl+E to write 24-bit FLAC and WAV beside the project, or beside
+4. Choose **Episode music** from the project menu to assign the intro,
+   default sting and outro. Set voice entry cues and preview transitions.
+   With a sting assigned, right-click an incoming word or waveform point
+   and choose **Add break**.
+5. Choose **Export mix** from the project menu and select Mono or Stereo
+   for playback and export. Click **Export FLAC + WAV** or press <kbd>Ctrl</kbd>+<kbd>E</kbd>
+   to write 24-bit FLAC and WAV beside the project, or beside
    the first recording if no project is saved. Studio numbers new files to
    avoid replacing existing ones. The destination must support hard links
    for the first save and for export.
+
+On macOS, use <kbd>Command</kbd> instead of <kbd>Ctrl</kbd> for these shortcuts.
 
 A project references its recordings and music by relative paths. It does
 not contain them. Keep those paths intact when moving the project and media.
@@ -123,7 +137,7 @@ not contain them. Keep those paths intact when moving the project and media.
 
 ## Development
 
-Run `just --list` in the development shell to see the available commands.
+Run `nix develop`, then `just --list` to see the available commands.
 The shell includes Go with CGO, FFmpeg and the Tailor development tools.
 On Linux, run `vulkaninfo --summary` to check which devices Vulkan can see.
 

@@ -193,6 +193,14 @@ No boundary moved. Studio does not suppress these words.
 
 ## Did the markers improve?
 
+While editing episode 98, Martin heard hesitations, repetitions and brief
+overlapping replies such as "yes" that Studio did not mark. These are
+producer observations, not measured miss rates. For the
+[marker review](https://linear.app/wimpress/issue/WW-1035), distinguish
+speech missing from the transcript from speech present but not marked.
+Score whether the voices overlap separately from whether the producer
+would mute the reply. A short agreement can belong in the conversation.
+
 Keep the existing speaker rules for now. On [six unseen conversations](prepared-events.md),
 the broader rules found 45/57 labelled fillers and 23/63 repetitions,
 up from 1/57 and 7/63. But unmatched prompts rose from one to 42 in

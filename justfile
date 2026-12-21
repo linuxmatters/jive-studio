@@ -17,14 +17,22 @@ prepare-review:
 review:
     go run ./experiments/guigui/demo -review renders/episode-98-review/episode.json
 
-# Drop presenter recordings into the window or supply them as arguments
+# Open Studio, a saved project or presenter recordings in the development shell
 [positional-arguments]
-studio *tracks:
-    go run ./cmd/jive-studio -- "$@"
+run *paths:
+    #!/usr/bin/env bash
+    set -eu
+    set -- go run ./cmd/jive-studio -- "$@"
+    if [[ ${JIVE_STUDIO_ROOT-} != "$PWD" || ( $OSTYPE == linux* && -z ${JIVE_STUDIO_VULKAN_LIB-} ) ]]; then
+        exec nix develop -c "$@"
+    fi
+    exec "$@"
+
+alias studio := run
 
 # Open the prepared episode 98 session with editable sync and programme points
 episode:
-    just studio testdata/LMP-98-*-LUFS-16-processed.flac
+    just run testdata/LMP-98-*-LUFS-16-processed.flac
 
 # Compare the three local models on the processed episode 98 tracks
 transcription-trial:
