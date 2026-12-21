@@ -1,7 +1,6 @@
 package render
 
 import (
-	"cmp"
 	"context"
 	"fmt"
 	"slices"
@@ -31,7 +30,7 @@ func MusicRate(m review.Music) int {
 		}
 	}
 	for _, b := range m.Breaks {
-		if c := cmp.Or(b.Clip, m.Sting); c != nil {
+		if c := b.EffectiveClip(m); c != nil {
 			rate = max(rate, c.Rate)
 		}
 	}
@@ -56,11 +55,10 @@ func Arrange(s *review.Session, parts []Passage, rate int) (Arrangement, error) 
 	if s.EndFrame != nil {
 		end = min(end, at(*s.EndFrame))
 	}
-	var order []int
-	for i := range m.Breaks {
-		order = append(order, i)
+	order, err := m.CheckedBreakOrder()
+	if err != nil {
+		return Arrangement{}, err
 	}
-	slices.SortFunc(order, func(i, j int) int { return cmp.Compare(m.Breaks[i].Anchor, m.Breaks[j].Anchor) })
 	if m.Intro != nil {
 		entry := start
 		// Set start from text can preserve up to 100 ms before the first word.
@@ -83,41 +81,51 @@ func Arrange(s *review.Session, parts []Passage, rate int) (Arrangement, error) 
 		a.insert(m.Intro, -1, start, entry, start, rate)
 	}
 	previous := start
-	for j, i := range order {
+	for _, i := range order {
 		b := m.Breaks[i]
-		clip := cmp.Or(b.Clip, m.Sting)
+		clip := b.EffectiveClip(m)
+		if clip == nil {
+			continue
+		}
 		frame := s.OriginFrame + b.Anchor
 		anchor := at(frame)
-		if clip == nil {
-			return Arrangement{}, fmt.Errorf("break %d: choose a sting", i+1)
-		}
-		if j > 0 && b.Anchor == m.Breaks[order[j-1]].Anchor {
-			return Arrangement{}, fmt.Errorf("break %d: move the duplicate break", i+1)
-		}
 		if !b.MatchesWord(s) {
-			return Arrangement{}, fmt.Errorf("break %d: sync changed, choose the incoming word again", i+1)
+			return Arrangement{}, fmt.Errorf("%s: sync changed, choose the incoming word again", m.BreakLabel(i))
 		}
 		speakers := a.speakersAt(anchor)
 		if anchor < start || anchor >= end || len(speakers) == 0 {
-			return Arrangement{}, fmt.Errorf("break %d: restore the incoming passage or move the break", i+1)
+			return Arrangement{}, fmt.Errorf("%s: restore the incoming passage or move the marker", m.BreakLabel(i))
 		}
 		quiet, err := quietBefore(s, frame, speakers)
 		if err != nil {
-			return Arrangement{}, fmt.Errorf("break %d: %w", i+1, err)
+			return Arrangement{}, fmt.Errorf("%s: %w", m.BreakLabel(i), err)
 		}
-		a.insert(clip, i, anchor, anchor, max(previous, at(quiet)), rate)
+		if b.Advert {
+			// A short cut can bring the advert into the previous sting's
+			// fade. Let that finish, then play the advert alone in full.
+			at := a.output(anchor)
+			begin := max(at, a.clipEnd(rate))
+			a.Clips = append(a.Clips, Placement{clip, begin, anchor, i})
+			a.delay(anchor, begin-at+media.Frames(clip.Frames, clip.Rate, rate))
+		} else {
+			a.insert(clip, i, anchor, anchor, max(previous, at(quiet)), rate)
+		}
 		previous = anchor
 	}
 	tail := a.output(end)
 	if m.Outro != nil {
 		a.Clips = append(a.Clips, Placement{m.Outro, tail, end, -2})
 	}
-	finish := tail
+	a.delay(end, max(0, a.clipEnd(rate)-tail))
+	return a, nil
+}
+
+func (a Arrangement) clipEnd(rate int) int {
+	finish := 0
 	for _, p := range a.Clips {
 		finish = max(finish, p.Output+media.Frames(p.Clip.Frames, p.Clip.Rate, rate))
 	}
-	a.delay(end, finish-tail)
-	return a, nil
+	return finish
 }
 
 func (a Arrangement) speakersAt(frame int) []int {

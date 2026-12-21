@@ -119,11 +119,24 @@ the CPU. Cached recordings and saved projects skip transcription.
    Studio stores edits in a local preparation cache. Studio names the project
    using the episode prefix or folder name and saves further changes
    automatically. Reopen the project, not the recordings.
-4. Choose **Episode music** from the project menu to assign the intro,
-   default sting and outro. Set voice entry cues and preview transitions.
-   With a sting assigned, right-click an incoming word or waveform point
-   and choose **Add break**.
-5. Choose **Export mix** from the project menu and select Mono or Stereo
+4. Right-click a turn timecode to **Set Start**, **Set End**, mark a
+   **New segment** or add an **Ad break**. Left-click to seek. For a more
+   precise position, right-click a word or a point on a waveform.
+   Start opens Segment 1. You do not need any clips to mark the programme.
+5. Click the triangle beside two or more complete turns outside the
+   programme or cut across all microphones. Click again to expand them.
+   Folding changes only the view. Use **Restore** to undo a cut.
+6. Open **Running order** from the project menu. Select a row and drop a
+   FLAC or WAV to assign or replace a clip. Choose **Default sting** for
+   all later segments, or drop a previous `.jive` to reuse its intro,
+   default sting, outro and voice entries. This does not copy adverts.
+   Drag the voice entry on an intro or sting and choose **Preview**.
+   At a shared point, the full advert plays before the sting.
+   - **Detach clip** keeps the marker. **Use default** restores the shared sting.
+   - To move a marker, first click the destination in the editor. Select
+     the marker in **Running order** and choose **Move to**. **Remove marker**
+     removes its clip too, without cutting speech.
+7. Choose **Export mix** from the project menu and select Mono or Stereo
    for playback and export. Click **Export FLAC + WAV** or press <kbd>Ctrl</kbd>+<kbd>E</kbd>
    to write 24-bit FLAC and WAV beside the project, or beside
    the first recording if no project is saved. Studio numbers new files to
@@ -132,12 +145,12 @@ the CPU. Cached recordings and saved projects skip transcription.
 
 On macOS, use <kbd>Command</kbd> instead of <kbd>Ctrl</kbd> for these shortcuts.
 
-A project references its recordings and music by relative paths. It does
+A project references its recordings and clips by relative paths. It does
 not contain them. Keep those paths intact when moving the project and media.
 
 > [!IMPORTANT]
-> Projects with mix settings use format version 2, which older Studio
-> versions cannot open.
+> Studio still reads versions 1 and 2. Ad breaks and segments without
+> a sting need version 3. Older editors cannot open these projects.
 
 ## Development
 

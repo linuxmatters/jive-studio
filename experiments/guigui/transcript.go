@@ -16,6 +16,9 @@ type row struct {
 	guigui.DefaultWidget
 	name, stamp, count bw.Text
 	pause              bw.Text
+	disclosure         foldButton
+	caption            bw.Text
+	foldTip            bw.TooltipArea
 	pauseWidth         int
 	cue, action, next  tool
 	gap                tool
@@ -23,6 +26,7 @@ type row struct {
 	hasAction          bool
 	strip              waveform
 	bounds             image.Rectangle
+	stampBounds        image.Rectangle
 	indices            []int
 	current            int
 }
@@ -35,26 +39,24 @@ type transcript struct {
 	transition        string
 	selectBreak       func(int)
 	setup             func()
-	points            [3]struct {
-		bw.Text
-		row    int
-		line   image.Rectangle
-		colour color.RGBA
-	}
-	dividers        guigui.WidgetSlice[*segmentDivider]
-	rows            guigui.WidgetSlice[*row]
-	inline          []inlineMarker
-	speech          bw.Text
-	textBounds      image.Rectangle
-	visible         image.Rectangle
-	inView, built   span // Rows near the viewport, and the rows added in Build.
-	wrapWidth, unit int
+	points            [3]segmentDivider
+	dividers          guigui.WidgetSlice[*segmentDivider]
+	rows              guigui.WidgetSlice[*row]
+	inline            []inlineMarker
+	speech            bw.Text
+	view              transcriptView
+	textBounds        image.Rectangle
+	visible           image.Rectangle
+	inView, built     span // Rows near the viewport, and the rows added in Build.
+	wrapWidth, unit   int
 }
 
 type segmentDivider struct {
 	bw.Text
+	row    int
 	word   span
 	point  image.Point
+	line   image.Rectangle
 	colour color.RGBA
 }
 
@@ -75,7 +77,10 @@ func (p *transcript) transitionName() string {
 		case -2:
 			return "Outro"
 		default:
-			return fmt.Sprintf("Sting %d", clip.Break+1)
+			if p.session.Music.Breaks[clip.Break].Advert {
+				return "Advert"
+			}
+			return "Sting"
 		}
 	}
 	return ""
@@ -107,20 +112,21 @@ func (p *transcript) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	var style bw.TextStyle
 	style.SetColor(ink)
 	t.SetBaseStyle(&style)
-	if p.resetText || t.Value() != p.text {
-		if t.Value() != p.text {
+	p.projectText()
+	if p.resetText || t.Value() != p.view.value {
+		if t.Value() != p.view.value {
 			// Realigning tracks can reorder turns and add or remove pauses.
 			p.inView = span{}
 			p.wrapWidth = 0
-			t.ForceSetValue(p.text)
+			t.ForceSetValue(p.view.value)
 		}
-		t.SetSelection(p.from, p.to)
+		t.SetSelection(p.visibleByte(p.from), p.visibleByte(p.to))
 		c.SetFocused(t, true)
 		p.resetText = false
 	}
 	t.OnValueChanged(func(_ *guigui.Context, value string, _ bool) {
 		a, b := t.Selection()
-		p.correct(value, a, b)
+		p.correctVisible(value, a, b)
 		p.wrapWidth = 0
 	})
 	// The application history includes both speech edits and typing.
@@ -152,6 +158,15 @@ func (p *transcript) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	showMusic := p.vertical && p.musicInView()
 	for i := p.built.start; i < p.built.end; i++ {
 		r := p.rows.At(i)
+		if f := p.foldAt(i); f != nil {
+			if f.rows.start == i {
+				p.disclosure(a, r, f)
+			}
+			if f.closed {
+				r.overlap = false
+				continue
+			}
+		}
 		turn := p.turns[i]
 		if turn.Speaker >= 0 {
 			a.AddWidget(&r.name)
@@ -234,33 +249,48 @@ func (p *transcript) segmentLabels(a *guigui.ChildAdder) {
 		p.dividers.SetLen(0)
 		return
 	}
-	p.dividers.SetLen(len(p.session.Music.Breaks))
-	for i, d := range p.dividers.All() {
-		anchor := p.session.OriginFrame + p.session.Music.Breaks[i].Anchor
+	m := p.session.Music
+	p.dividers.SetLen(len(m.Breaks))
+	for n, i := range m.BreakOrder() {
+		d := p.dividers.At(n)
+		d.row, d.word = -1, span{}
+		b := m.Breaks[i]
+		anchor := p.session.OriginFrame + b.Anchor
 		row := p.rowAt(anchor)
 		for row+1 < len(p.turns) && (p.turns[row].end() <= anchor || p.turns[row].Speaker < 0) {
 			row++
 		}
-		d.word = span{}
-		if row < p.built.start || row >= p.built.end {
+		// During overlap the last turn to start need not own the clicked word.
+		matches := b.MatchesWord(p.session)
+		if b.Track > 0 && matches {
+			for j := row; j >= 0; j-- {
+				t := p.turns[j]
+				if t.Speaker == b.Track-1 && t.Words[0].Source <= b.Word {
+					row = j
+					break
+				}
+			}
+		}
+		if row < p.built.start || row >= p.built.end || p.folded(row) {
 			continue
 		}
+		d.row = row
 		for j, w := range p.turns[row].Words {
-			if w.End > anchor {
-				d.word = p.spans[row][j]
+			if w.End > anchor && (b.Track == 0 || matches && w.Source == b.Word) {
+				d.word = p.visibleSpan(p.spans[row][j])
 				break
 			}
 		}
-		if d.word.start == d.word.end {
-			continue
+		if anchor >= p.turns[row].end() {
+			d.row++
 		}
 		a.AddWidget(&d.Text)
-		title := fmt.Sprintf("Segment end %d", i+1)
+		title := m.BreakLabel(i)
 		d.colour = musicColour
-		if strings.HasPrefix(p.musicIssue, fmt.Sprintf("Break %d:", i+1)) {
-			title, d.colour = fmt.Sprintf("Check break %d", i+1), amber
+		if !matches || strings.HasPrefix(p.musicIssue, title+":") {
+			d.colour = amber
 		}
-		label(&d.Text, title, d.colour, 0.94, true)
+		label(&d.Text, title, d.colour, 0.86, true)
 		d.SetHotspotRanges([]bw.TextRange{{EndInBytes: len(title)}})
 		d.OnHotspotDown(func(*guigui.Context, bw.TextRange) { p.selectBreak(i) })
 	}
@@ -279,6 +309,8 @@ func (p *transcript) styleWords(styles *bw.TextStyles, i int, selection edit) bo
 		if s.start == s.end {
 			continue
 		}
+		outside := s.end <= p.from || s.start >= p.to
+		s = p.visibleSpan(s)
 
 		atRisk := false
 		if p.readOnly {
@@ -329,10 +361,10 @@ func (p *transcript) styleWords(styles *bw.TextStyles, i int, selection edit) bo
 		case hit && p.window.end > p.window.start:
 			styles.SetBackgroundColorInRange(s.start, s.end, rgb(0x275794))
 			styles.SetColorInRange(s.start, s.end, ink)
-		case atRisk || hit && (s.end <= p.from || s.start >= p.to):
+		case atRisk || hit && outside:
 			styles.SetBackgroundColorInRange(s.start, s.end, rgb(0x714029))
 			styles.SetColorInRange(s.start, s.end, ink)
-		case p.transition == "" && p.now >= w.Start && p.now < w.End && p.player.Playing() && p.audible(i, p.now, p.now+1) && (s.end <= p.from || s.start >= p.to || p.from == p.to):
+		case p.transition == "" && p.now >= w.Start && p.now < w.End && p.player.Playing() && p.audible(i, p.now, p.now+1) && (outside || p.from == p.to):
 			styles.SetBackgroundColorInRange(s.start, s.end, voices[turn.Speaker])
 			styles.SetColorInRange(s.start, s.end, paper)
 		}
@@ -392,7 +424,7 @@ func (p *transcript) WriteStateKey(_ *guigui.Context, k *guigui.StateKeyWriter) 
 	for i := range p.points {
 		k.WriteInt(p.points[i].row)
 	}
-	k.WriteString(p.text)
+	k.WriteString(p.view.value)
 	k.WriteBool(p.vertical)
 	k.WriteInt(p.currentRow)
 	k.WriteString(p.transition)
@@ -412,8 +444,8 @@ func (p *transcript) Draw(c *guigui.Context, b *guigui.WidgetBounds, dst *ebiten
 	}
 	// Keep the insertion point visible at the left edge and after a
 	// preview, even when Guigui does not draw its own caret.
-	if p.from == p.to && p.transition == "" {
-		top, bottom, ok := p.speech.CaretPositionAtTextIndexInBytes(c, p.from)
+	if p.from == p.to && p.transition == "" && !p.folded(p.currentRow) {
+		top, bottom, ok := p.speech.CaretPositionAtTextIndexInBytes(c, p.visibleByte(p.from))
 		if ok {
 			width := max(2, u/11)
 			vector.FillRect(dst, float32(top.X-width), float32(top.Y), float32(width), float32(bottom.Y-top.Y), ink, false)
@@ -422,6 +454,14 @@ func (p *transcript) Draw(c *guigui.Context, b *guigui.WidgetBounds, dst *ebiten
 	for i := p.built.start; i < p.built.end; i++ {
 		r := p.rows.At(i)
 		box := r.bounds.Add(b.Bounds().Min)
+		if f := p.foldAt(i); f != nil {
+			if i == f.rows.start {
+				f.drawTriangle(dst, box.Min.X-u/2, box.Min.Y+p.lineHeight(u)/2, u)
+			}
+			if f.closed {
+				continue
+			}
+		}
 		if i == p.currentRow {
 			clr := stampColour(p.turns[i])
 			if p.transition != "" {
@@ -495,12 +535,12 @@ func (p *transcript) boundaryLabels(a *guigui.ChildAdder) {
 		d.OnHotspotDown(func(*guigui.Context, bw.TextRange) { p.setup() })
 	}
 	if p.session.StartFrame != nil {
-		add(0, first, "Start", startColour)
+		add(0, first, "Segment 1", startColour)
 	}
 	if p.session.EndFrame != nil {
 		add(1, after, "End", endColour)
 	}
-	if sync >= 0 {
+	if sync >= 0 && !p.folded(sync) {
 		add(2, sync, "Sync", syncColour)
 	}
 }
@@ -510,22 +550,21 @@ func (p *transcript) drawBreaks(dst *ebiten.Image, u int) {
 		vector.FillRect(dst, float32(x), float32(y), float32(w), float32(h), clr, false)
 	}
 	tab, stroke := u/3, max(2, u/9)
-	for _, d := range p.dividers.All() {
-		if d.word.start == d.word.end {
-			continue
-		}
-		clr := d.colour
-		fill(p.textBounds.Min.X, d.point.Y, p.textBounds.Dx(), 1, color.NRGBA{clr.R, clr.G, clr.B, 96})
-		fill(d.point.X, d.point.Y, stroke, tab, clr)
-	}
-
-	for i := range p.points {
-		d := &p.points[i]
+	draw := func(d *segmentDivider) {
 		if d.row < 0 {
-			continue
+			return
 		}
 		clr := d.colour
 		fill(d.line.Min.X, d.line.Min.Y, d.line.Dx(), 1, color.NRGBA{clr.R, clr.G, clr.B, 96})
+		if d.point != (image.Point{}) {
+			fill(d.point.X, d.point.Y, stroke, tab, clr)
+		}
+	}
+	for i := range p.points {
+		draw(&p.points[i])
+	}
+	for _, d := range p.dividers.All() {
+		draw(d)
 	}
 }
 
@@ -706,7 +745,7 @@ func (p *transcript) textRect(c *guigui.Context, width int) image.Rectangle {
 
 func (p *transcript) Measure(c *guigui.Context, constraints guigui.Constraints) image.Point {
 	width, _ := constraints.FixedWidth()
-	return image.Pt(width, p.textRect(c, width).Max.Y+bw.UnitSize(c)/3)
+	return image.Pt(width, p.textRect(c, width).Max.Y+bw.UnitSize(c)/3+p.view.padding)
 }
 
 func (p *transcript) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.ChildLayouter) {
@@ -732,8 +771,13 @@ func (p *transcript) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui
 	y := tr.Min.Y
 	for i, r := range p.rows.All() {
 		h := r.bounds.Dy()
-		if measure {
-			boxes := p.speech.AppendBoundsOfTextRange(nil, c, p.textBounds, p.rowStart(i), p.rowEnd(i))
+		if f := p.foldAt(i); f != nil && f.closed {
+			h = 0
+			if i == f.rows.start {
+				h = p.lineHeight(u)
+			}
+		} else if measure {
+			boxes := p.speech.AppendBoundsOfTextRange(nil, c, p.textBounds, p.visibleByte(p.rowStart(i)), p.visibleByte(p.rowEnd(i)))
 			h = max(1, len(boxes)) * p.lineHeight(u)
 		}
 		r.bounds = image.Rect(x, y, right, y+h)
@@ -743,38 +787,40 @@ func (p *transcript) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui
 		}
 	}
 	p.inView = span{max(0, first-1), min(len(p.turns), last+1)}
-	for i := range p.points {
-		d := &p.points[i]
+	// Labels on one line share a rule. An advert and its segment remain
+	// separate targets even when both start at the same word.
+	lines := make(map[int]*segmentDivider)
+	placeDivider := func(d *segmentDivider) {
 		if d.row < 0 {
-			continue
+			return
 		}
 		y := p.textBounds.Min.Y
 		if d.row > 0 {
 			y = origin.Y + p.rows.At(d.row-1).bounds.Max.Y
 		}
-		start := origin.X + left
-		for j := range i {
-			if p.points[j].row == d.row {
-				p.points[j].line = image.Rectangle{}
-				start += 3 * u / 2
+		d.point = image.Point{}
+		if d.word.start != d.word.end {
+			boxes := p.speech.AppendBoundsOfTextRange(nil, c, p.textBounds, d.word.start, d.word.end)
+			if len(boxes) > 0 {
+				y += (boxes[0].Min.Y - y) / p.lineHeight(u) * p.lineHeight(u)
+				d.point = image.Pt(boxes[0].Min.X, y)
 			}
 		}
-		l.LayoutWidget(&d.Text, image.Rect(start, y-u/2, start+3*u/2, y+u/2))
-		d.line = image.Rect(start+3*u/2, y, origin.X+right, y+1)
+		start := origin.X + left
+		if prev := lines[y]; prev != nil {
+			start = prev.line.Min.X
+			prev.line = image.Rectangle{}
+		}
+		end := start + d.Text.Measure(c, guigui.Constraints{}).X + u/2
+		l.LayoutWidget(&d.Text, image.Rect(start, y-u/3, end, y+u/3))
+		d.line = image.Rect(end, y, origin.X+right, y+1)
+		lines[y] = d
+	}
+	for i := range p.points {
+		placeDivider(&p.points[i])
 	}
 	for _, d := range p.dividers.All() {
-		if d.word.start == d.word.end {
-			continue
-		}
-		// Put the rule above the wrapped line, with a short tick at the
-		// incoming word. Never insert a label into the editable document.
-		boxes := p.speech.AppendBoundsOfTextRange(nil, c, p.textBounds, d.word.start, d.word.end)
-		if len(boxes) == 0 {
-			continue
-		}
-		d.point = boxes[0].Min
-		d.point.Y -= (d.point.Y - p.textBounds.Min.Y) % p.lineHeight(u)
-		l.LayoutWidget(&d.Text, image.Rect(origin.X+left, d.point.Y-u/2, p.textBounds.Min.X-u/2, d.point.Y+u/2))
+		placeDivider(d)
 	}
 	for i := p.built.start; i < p.built.end; i++ {
 		r := p.rows.At(i)
@@ -782,7 +828,23 @@ func (p *transcript) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui
 		place := func(x, w int) image.Rectangle {
 			return image.Rect(x, y, x+w, y+p.lineHeight(u)).Add(origin)
 		}
-		l.LayoutWidget(&r.stamp, place(left, 5*u/2))
+		if f := p.foldAt(i); f != nil {
+			if f.rows.start == i {
+				target := place(x-u, u)
+				if f.closed {
+					w := r.caption.Measure(c, guigui.Constraints{}).X
+					l.LayoutWidget(&r.caption, place(x, w))
+					target.Max.X += w
+				}
+				l.LayoutWidget(&r.disclosure, target)
+				l.LayoutWidget(&r.foldTip, target)
+			}
+			if f.closed {
+				continue
+			}
+		}
+		r.stampBounds = place(left, 5*u/2)
+		l.LayoutWidget(&r.stamp, r.stampBounds)
 		gap := p.turns[i].Speaker < 0
 		if !gap {
 			l.LayoutWidget(&r.name, place(left+3*u, 2*u))
@@ -842,7 +904,7 @@ func (p *transcript) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui
 }
 
 func (p *transcript) revealCaret(c *guigui.Context, panel *bw.Panel) {
-	top, bottom, ok := p.speech.CaretPositionAtTextIndexInBytes(c, p.to)
+	top, bottom, ok := p.speech.CaretPositionAtTextIndexInBytes(c, p.visibleByte(p.to))
 	if !ok {
 		return
 	}

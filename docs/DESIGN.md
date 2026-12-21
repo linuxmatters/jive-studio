@@ -85,10 +85,11 @@ overlapping edits, individual restoration and music cues.
 
 ## Running order and transcript folds
 
-This is the agreed direction from editing episode 98, not a description
-of the released controls. Keep the [editing interactions](#editing-a-conversation)
-and both waveform layouts. Do not add another toolbar or a permanent
-track for each type of clip.
+The desktop editor now supports the workflow from episode 98. See the
+[interaction checks](research/guigui.md#running-order-and-fold-checks)
+and [audio checks](research/episode-mix.md#running-order-and-adverts).
+Producer review is incomplete. Keep the existing
+[editing interactions](#editing-a-conversation) and both waveform layouts.
 
 ### Fold excluded passages
 
@@ -107,6 +108,10 @@ Reveal the target when navigating into hidden material, including sync
 in the preamble. Recheck eligibility after edits, changes to bounds,
 Undo and Redo. Restored speech must become visible. Expanding a fold
 alone must not change audio, consume an undo step or mark a project dirty.
+
+The [transcript view](../experiments/guigui/folds.go) replaces each closed
+range with one space in the text widget. It maps selections and corrections
+back to the original text. The project stores no fold state.
 
 ### Mark the conversation
 
@@ -148,16 +153,25 @@ Keep the pre-ducked overlap for music. Play a supplied advert in full,
 without speech over it or a default sting in its place. Do not copy
 advert assignments when reusing another episode's music.
 
-**Proposed default for a shared boundary:** allow one ad break and one
-new segment at the same point. Play the advert, then the sting, then
-bring in speech at the sting's voice entry cue. Reject duplicate markers
-of the same kind there. This order is a design recommendation, not
-producer acceptance.
+**Shared boundary:** allow one ad break and one new segment at the same
+point. Finish any preceding music tail, play the full advert, then start
+the sting. Bring in speech at the sting's voice entry. Do not reuse any
+of the advert as quiet time for the sting. Reject duplicate markers of
+the same kind there. Preview either clip to hear the whole transition.
+
+The [running order](../experiments/guigui/running_order.go) sorts indices
+by source position, not the stored markers themselves. Later segments
+inherit the default sting unless they have their own clip or the producer
+chooses **Detach clip**. **Use default** restores inheritance. An ad break
+never inherits music.
 
 Keep existing version 1 and 2 projects and local sessions readable.
 Treat earlier sting breaks as segment transitions. Keep their original
 positions, clip overrides and sound. Protect new data from older editors
-that would silently discard it on save.
+that would silently discard it on save. Write version 3 for ad breaks
+and segments without a sting. Nest those edits in versioned local sessions
+so earlier readers reject them too. Keep writing the earlier formats
+when they can express the whole edit.
 
 ### Check the complete edit
 
@@ -269,12 +283,14 @@ the show must move both together.
 The [shared arrangement](../internal/render/music.go)
 maps the retained voices and music to output frames. The mix clock includes
 the intro, inserted time at breaks and the full outro. The source clock
-stops during inserted time. One extra waveform shows music without
+stops during inserted time. One extra waveform shows clips without
 adding a microphone to sync, transcription or automatic editing.
 
 Save breaks relative to sync and voice cues in the clip's original frames.
 Keep the original word index for breaks set in the transcript. If a cut,
-mute or sync change invalidates a break, keep it for repair and stop export.
+mute or sync change invalidates an assigned marker, keep it for repair
+and stop export. Check clip contents for playback, export and reuse.
+Opening and saving must still work when a clip is missing or has changed.
 Reuse the previous project's roles, not a live link to its decisions.
 
 Average stereo presenters for speech, but preserve both music channels

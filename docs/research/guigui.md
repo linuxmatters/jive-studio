@@ -96,6 +96,34 @@ playback replays the turn and continues. An edit while paused stays
 paused. Compare these behaviours before and after folding. A screenshot
 can establish position, but not what played or when playback stopped.
 
+### Running order and fold checks
+
+On 21 December 2026, the Linux desktop checks used disposable copies of
+the prepared episode 98 project. The comparison used the editor at
+`d58b420`, intermediate builds and the complete editor. Each used the
+same material in Transcript and Vertical at 1150 × 760 and 940 × 560.
+
+- Folding the 1m 53s preamble kept the project byte for byte unchanged.
+  Navigating back to Sync revealed the count-in. The excluded ending
+  also expanded at the original disclosure position.
+- A 5.05 s cut across overlapping voices folded to one line. The images
+  before folding and after expanding matched in all four configurations.
+  Review, Restore, Undo, Redo and Mute kept the edit in place. The first
+  build lacked a triangle in the bundled font. The final control draws it.
+- The editor's audio stream matched the reference byte for byte.
+  At 22,050 Hz, Review stopped after 98,783 frames for the cut and
+  111,353 for the mute. Acting on the marker during playback replayed
+  the turn and continued to End.
+- Opening and dismissing the timecode menu kept the selection and
+  playhead. Placing the later markers first, then adding earlier ones,
+  renumbered the two kinds independently. A shared divider showed both
+  labels. All four configurations saved identical projects.
+
+See the [playback and export comparison](episode-mix.md#running-order-and-adverts).
+These are engineering checks. Martin reported that what he tested worked
+well. He did not specify which interactions he tried, so this is not
+acceptance of the full workflow.
+
 ## Synthetic conversation
 
 Run `just prototype` from the development shell. The

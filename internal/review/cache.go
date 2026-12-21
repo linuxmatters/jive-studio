@@ -29,8 +29,16 @@ type frameEdits struct {
 	Music                Music        `json:",omitzero"`
 }
 
+// Legacy readers ignore unknown fields but require top-level CueFrames.
+// Nest the edits so they cannot open and overwrite a new running order.
+type versionedSession struct {
+	Version int
+	Edits   frameEdits
+}
+
 type sessionEdits struct {
 	frameEdits
+	versionedSession
 
 	// Read the first desktop sessions without changing their saved selection.
 	Cues           []*int64                         `json:",omitempty"`
@@ -80,11 +88,16 @@ func OpenSession(ctx context.Context, root string, paths []string, progress func
 		if err := readJSON(filepath.Join(dir, "session.json"), &edits); err != nil {
 			return nil, err
 		}
+		if edits.Version == 3 {
+			edits.frameEdits = edits.Edits
+		} else if edits.Version != 0 {
+			return nil, fmt.Errorf("unsupported session version %d", edits.Version)
+		}
 		s.CueFrames, s.StartFrame, s.EndFrame = edits.CueFrames, edits.StartFrame, edits.EndFrame
 		s.OriginFrame, s.Cuts = edits.OriginFrame, edits.FrameCuts
 		s.Corrections = edits.Corrections
 		s.Music = edits.Music
-		if err := s.Music.resolve(ctx, dir); err != nil {
+		if err := s.Music.resolve(dir); err != nil {
 			return nil, err
 		}
 		if edits.Cues != nil {
@@ -396,19 +409,23 @@ func (s *Session) Save() error {
 	if err := s.checkCorrections(); err != nil {
 		return err
 	}
-	edits, err := s.edits(context.Background(), s.dir)
+	edits, err := s.edits(s.dir)
 	if err != nil {
 		return err
 	}
-	data, err := json.Marshal(edits)
+	var payload any = edits
+	if edits.Music.needsRunningOrder() {
+		payload = versionedSession{Version: 3, Edits: edits}
+	}
+	data, err := json.Marshal(payload)
 	if err != nil {
 		return err
 	}
 	return writeSession(context.Background(), filepath.Join(s.dir, "session.json"), data, true)
 }
 
-func (s *Session) edits(ctx context.Context, dir string) (frameEdits, error) {
-	if err := s.Music.Check(ctx); err != nil {
+func (s *Session) edits(dir string) (frameEdits, error) {
+	if err := s.Music.validate(); err != nil {
 		return frameEdits{}, err
 	}
 	music, err := s.Music.relative(dir)

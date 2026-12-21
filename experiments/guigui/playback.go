@@ -72,12 +72,16 @@ func (p *playback) Apply(edits []edit) {
 
 // Keep speech editable when a clip cannot be loaded or a break needs repair.
 func (p *playback) ApplySession(edits []edit, s *review.Session) error {
-	withMusic := s != nil && (s.Music.Intro != nil || s.Music.Outro != nil || len(s.Music.Breaks) != 0)
+	var err error
+	if s != nil {
+		err = s.Music.Check(context.Background())
+	}
+	withMusic := s != nil && err == nil && render.MusicRate(s.Music) > 0
 	position, output := 0, 0
 	if p.player != nil {
 		p.player.PauseAndStopReading()
 		if !withMusic && len(p.music) == 0 && slices.Equal(edits, p.edits) {
-			return nil
+			return err
 		}
 		output = p.OutputPosition()
 		position = p.SourceTime(output)
@@ -85,7 +89,6 @@ func (p *playback) ApplySession(edits []edit, s *review.Session) error {
 	p.edits = slices.Clone(edits)
 	frames := p.applyEdits(edits)
 	p.placements, p.music, p.musicPeaks = nil, nil, nil
-	var err error
 	if withMusic {
 		var a render.Arrangement
 		a, err = render.Arrange(s, p.parts, playbackRate)

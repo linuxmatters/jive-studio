@@ -156,9 +156,6 @@ func (e *editor) remix(position int) {
 	if e.session != nil && e.session.Synced() {
 		if err := e.player.ApplySession(edits, e.session); err != nil {
 			e.musicIssue = err.Error()
-			if len(e.musicIssue) >= 6 && e.musicIssue[:6] == "break " {
-				e.musicIssue = "B" + e.musicIssue[1:]
-			}
 		}
 	} else {
 		e.player.Apply(edits)

@@ -167,6 +167,10 @@ func (e *editor) seekStamp(row int) {
 	// A muted turn can share its timecode with another speaker. Honour
 	// the clicked row without scrolling the document under the pointer.
 	e.seek(e.turns[row].start(), row, e.rowStart(row))
+	if e.turns[row].Speaker >= 0 {
+		// A subsequent Move to or Alt+B must retain the incoming word.
+		e.wordEnd = e.turns[row].Words[0].End
+	}
 }
 
 // Step from the candidate, not the end of its preview. Two markers can

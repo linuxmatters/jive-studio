@@ -138,12 +138,14 @@ mark an ad break. Keep left-click for seeking. Start opens Segment 1.
 Show thin dividers in the transcript. Number segments and ad breaks
 independently in programme order, even when the producer works backwards.
 
-Replace Episode music with **Running order** in the project menu.
+Use **Running order** in the project menu to manage the marked programme.
 Assign an intro, a reusable sting and an outro without repeating the
 assignment at every segment. Allow a different sting at one transition.
 An ad break has its own recording, plays in full and does not start a
-new segment. Shows without adverts need no advert setup. A show without
-music can still use segments.
+new segment. When both markers share a point, play the advert first,
+then the sting. Bring in speech at the sting's voice entry.
+Detaching a clip keeps the marker. Shows without adverts need no advert
+setup. A show without music can still use segments.
 
 Let the producer fold a long preamble, an excluded ending or an
 interruption cut across all microphones. Leave the choice to the producer.

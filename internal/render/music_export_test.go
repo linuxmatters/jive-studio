@@ -48,10 +48,76 @@ func TestBreakNeedsAnAudibleAnchorAndAClearSplit(t *testing.T) {
 	}
 	levels[399], levels[400] = -90, -90
 	// Restore the word. Half a second of quiet leaves three seconds to add.
+	// An empty ad break in that gap must not reserve any of the quiet.
+	s.Music.Breaks = append(s.Music.Breaks, review.Break{Anchor: anchor - rate/4, Advert: true})
 	a, err := arrange()
 	if err != nil || a.Frames != 9*rate || len(a.Clips) != 1 || a.Clips[0].Output != 7*rate/2 {
 		t.Fatalf("restored break: %+v, %v", a, err)
 	}
+}
+
+func TestUnassignedMarkersLeaveSpeechAlone(t *testing.T) {
+	dir := t.TempDir()
+	voice := [1000]int32{0: 12 << 8, 500: 34 << 8, 999: 56 << 8}
+	s := recordings(t, dir, 44100, 44100, voice[:], make([]int32, len(voice)))
+	s.Music.Breaks = []review.Break{{Anchor: 800, Track: 1}, {Anchor: 900, Advert: true}}
+	want := [1000]int32{0: 12, 500: 34, 999: 56}
+	checkExport(t, s, filepath.Join(dir, "markers"), 44100, want[:])
+
+	// Neither an advert nor a detached segment should use the stereo default.
+	s.Music.Breaks[0].Silent = true
+	s.Music.Sting = &review.Clip{Rate: 48000, Channels: 2}
+	if render.MusicRate(s.Music) != 0 || s.Music.OutputChannels() != 1 {
+		t.Fatal("unused sting changed the master format")
+	}
+}
+
+func TestExportPlaysFullAdvertsBeforeSpeechOrASting(t *testing.T) {
+	const rate = review.PlaybackRate
+	dir := t.TempDir()
+	voice := [1000]int32{441: 11 << 8, 882: 22 << 8, 999: 33 << 8}
+	s := recordings(t, dir, rate, rate, voice[:], make([]int32, len(voice)))
+	s.Cuts = []review.Cut{{StartFrame: 100, EndFrame: 200}}
+	for _, track := range s.Tracks {
+		track.Sound.Levels[1], track.Sound.Levels[3] = -90, -90
+	}
+	files := recordings(t, t.TempDir(), rate, rate,
+		[]int32{1 << 8, 2 << 8, 3 << 8}, []int32{4 << 8, 5 << 8, 6 << 8})
+	advert, err := review.OpenClip(t.Context(), files.Tracks[0].File)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sting, err := review.OpenClip(t.Context(), files.Tracks[1].File)
+	if err != nil {
+		t.Fatal(err)
+	}
+	advert.Cue, sting.Cue = 1, 2
+	s.Music.Sting = sting
+	s.Music.Breaks = []review.Break{
+		{Anchor: 882},
+		{Anchor: 441, Advert: true, Clip: advert},
+		{Anchor: 882, Advert: true, Clip: advert},
+	}
+	// The earlier cut removes 100 frames. Both adverts add three frames.
+	// Only the final sting sample overlaps the returning voice.
+	want := [908]int32{341: 1, 2, 3, 11, 785: 1, 2, 3, 4, 5, 28, 907: 33}
+	checkExport(t, s, filepath.Join(dir, "adverts"), rate, want[:])
+
+	// The earlier cut leaves one frame of the intro still playing at
+	// the first ad break. Do not mix it into the advert or truncate it.
+	intro := [342]int32{341: 9 << 8}
+	path := filepath.Join(dir, "intro.wav")
+	if err := media.Encode(t.Context(), path, intro[:], rate); err != nil {
+		t.Fatal(err)
+	}
+	s.Music.Intro, err = review.OpenClip(t.Context(), path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.Music.Intro.Cue = 0
+	extended := [909]int32{341: 9}
+	copy(extended[342:], want[341:])
+	checkExport(t, s, filepath.Join(dir, "tail"), rate, extended[:])
 }
 
 func TestExportFoldsOrLinksStereoAtTheNativeVoiceCue(t *testing.T) {

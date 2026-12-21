@@ -94,11 +94,14 @@ func (e *editor) cueSample(i int) int {
 func sampleMS(pos int) int64 { return review.Milliseconds(pos) }
 
 func (r *studio) setCue(track int, clear bool) {
+	r.setCueAt(track, clear, r.markSample(false))
+}
+
+func (r *studio) setCueAt(track int, clear bool, pos int) {
 	if r.session == nil || track < 0 || track >= len(r.session.Tracks) {
 		return
 	}
 	r.player.Pause()
-	pos := r.markSample(false)
 	var cue *int
 	if !clear {
 		source := pos - r.session.Tracks[track].PaddingFrames
@@ -143,14 +146,25 @@ func (r *studio) setCue(track int, clear bool) {
 }
 
 func (r *studio) setBoundary(start, clear bool) {
+	word := r.window.start == r.window.end && (r.wordEnd != 0 || r.from != r.to)
+	r.placeBoundary(start, clear, r.markSample(!start), word)
+}
+
+// Start can include a short quiet allowance before the opening word.
+func (r *studio) opensProgramme(b review.Break, start int) bool {
+	at := b.Anchor + r.session.OriginFrame
+	return !b.Advert && (at == start || b.Track > 0 && at > start && at-start <= playbackRate/10 &&
+		r.session.WordBoundaryMS(sampleMS(at), true) <= sampleMS(start))
+}
+
+func (r *studio) placeBoundary(start, clear bool, frame int, word bool) {
 	if r.session == nil || (!clear && !r.session.Synced()) {
 		return
 	}
 	next := *r.session
 	var at *int
 	if !clear {
-		frame := r.markSample(!start)
-		if r.window.start == r.window.end && (r.wordEnd != 0 || r.from != r.to) {
+		if word {
 			ms := sampleMS(frame)
 			if edge := next.WordBoundaryMS(ms, start); edge != ms {
 				frame = min(reviewSample(edge), r.length)
@@ -159,6 +173,12 @@ func (r *studio) setBoundary(start, clear bool) {
 		at = &frame
 	}
 	if start {
+		for i, b := range next.Music.Breaks {
+			if !clear && r.opensProgramme(b, frame) {
+				r.notice = "Move or remove " + next.Music.BreakLabel(i) + " before setting Start here"
+				return
+			}
+		}
 		next.StartFrame = at
 	} else {
 		next.EndFrame = at
@@ -175,7 +195,7 @@ func (r *studio) setBoundary(start, clear bool) {
 	r.endPreview()
 	r.session = &next
 	if !next.Music.IsZero() {
-		r.applyPassages(r.player.Position())
+		r.remixInPlace(r.player.Position())
 	}
 	r.saveCountdown = 0
 	r.generation++

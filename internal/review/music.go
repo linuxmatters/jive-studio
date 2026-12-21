@@ -1,6 +1,7 @@
 package review
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"path/filepath"
@@ -19,11 +20,20 @@ type Clip struct {
 
 type Break struct {
 	Anchor int   // Playback frames relative to the shared sync point.
-	Clip   *Clip `json:",omitempty"` // Nil uses the project's sting.
+	Clip   *Clip `json:",omitempty"`
+	Advert bool  `json:",omitempty"`
+	Silent bool  `json:",omitempty"` // This segment never inherits the default sting.
 	// Remember the original word when the producer selects it in the
 	// transcript. A later sync correction can move this microphone.
 	Track int `json:",omitempty"` // One-based. Zero marks a waveform point.
 	Word  int `json:",omitempty"` // Original transcript index.
+}
+
+func (b Break) EffectiveClip(m Music) *Clip {
+	if b.Clip == nil && !b.Advert && !b.Silent {
+		return m.Sting
+	}
+	return b.Clip
 }
 
 func (b Break) MatchesWord(s *Session) bool {
@@ -45,6 +55,49 @@ type Music struct {
 	Intro, Sting, Outro *Clip   `json:",omitempty"`
 	Breaks              []Break `json:",omitempty"`
 	Channels            int     `json:",omitempty"` // Zero follows the music in use.
+}
+
+// BreakOrder returns project indices in listening order, with the advert
+// before the sting when both introduce the same passage.
+func (m Music) BreakOrder() []int {
+	order := make([]int, len(m.Breaks))
+	for i := range order {
+		order[i] = i
+	}
+	slices.SortStableFunc(order, func(i, j int) int {
+		a, b := m.Breaks[i], m.Breaks[j]
+		if a.Anchor != b.Anchor || a.Advert == b.Advert {
+			return cmp.Compare(a.Anchor, b.Anchor)
+		}
+		if a.Advert {
+			return -1
+		}
+		return 1
+	})
+	return order
+}
+
+func (m Music) BreakLabel(i int) string {
+	b := m.Breaks[i]
+	n := 1
+	for _, other := range m.Breaks {
+		if other.Advert == b.Advert && other.Anchor < b.Anchor {
+			n++
+		}
+	}
+	if b.Advert {
+		return fmt.Sprintf("Ad break %d", n)
+	}
+	return fmt.Sprintf("Segment %d", n+1)
+}
+
+func (m Music) needsRunningOrder() bool {
+	for _, b := range m.Breaks {
+		if b.Advert || b.Silent || b.EffectiveClip(m) == nil {
+			return true
+		}
+	}
+	return false
 }
 
 func musicHash(ctx context.Context, path string) (string, error) {
@@ -85,10 +138,7 @@ func (m Music) OutputChannels() int {
 		return 2
 	}
 	for _, b := range m.Breaks {
-		c := b.Clip
-		if c == nil {
-			c = m.Sting
-		}
+		c := b.EffectiveClip(m)
 		if c != nil && c.Channels == 2 {
 			return 2
 		}
@@ -104,11 +154,31 @@ func (m Music) clips() []*Clip {
 	return clips
 }
 
-// Check verifies the assigned files, including a sting saved for later use.
-// A break may need repair after a cut. The producer can still save it.
-func (m Music) Check(ctx context.Context) error {
+func (m Music) CheckedBreakOrder() ([]int, error) {
+	order := m.BreakOrder()
+	for j, i := range order {
+		b := m.Breaks[i]
+		if b.Silent && (b.Advert || b.Clip != nil) {
+			return nil, fmt.Errorf("%s: invalid silent segment", m.BreakLabel(i))
+		}
+		if j > 0 {
+			prev := m.Breaks[order[j-1]]
+			if prev.Advert == b.Advert && prev.Anchor == b.Anchor {
+				return nil, fmt.Errorf("%s: duplicate marker", m.BreakLabel(i))
+			}
+		}
+	}
+	return order, nil
+}
+
+// Opening and saving must not require the files that the producer needs
+// to replace. Keep their paths and original hashes until reassignment.
+func (m Music) validate() error {
 	if m.Channels < 0 || m.Channels > 2 {
 		return fmt.Errorf("invalid output channel count: %d", m.Channels)
+	}
+	if _, err := m.CheckedBreakOrder(); err != nil {
+		return err
 	}
 	for _, c := range m.clips() {
 		if c == nil {
@@ -117,12 +187,39 @@ func (m Music) Check(ctx context.Context) error {
 		if c.Rate <= 0 || c.Channels < 1 || c.Channels > 2 || c.Frames <= 0 || c.Cue < 0 || c.Cue > c.Frames {
 			return fmt.Errorf("invalid music format or voice cue: %s", c.File)
 		}
-		hash, err := musicHash(ctx, c.File)
-		if err != nil {
-			return err
+	}
+	return nil
+}
+
+func (c *Clip) Check(ctx context.Context) error {
+	hash, err := musicHash(ctx, c.File)
+	if err != nil {
+		return err
+	}
+	if hash != c.SHA256 {
+		return fmt.Errorf("music changed: %s", c.File)
+	}
+	return nil
+}
+
+// Check verifies the assigned files, including a sting saved for later use.
+func (m Music) Check(ctx context.Context) error {
+	if err := m.validate(); err != nil {
+		return err
+	}
+	for i, c := range m.clips() {
+		if c == nil {
+			continue
 		}
-		if hash != c.SHA256 {
-			return fmt.Errorf("music changed: %s", c.File)
+		if err := c.Check(ctx); err != nil {
+			roles := [...]string{"Intro", "Default sting", "Outro"}
+			var role string
+			if i < len(roles) {
+				role = roles[i]
+			} else {
+				role = m.BreakLabel(i - len(roles))
+			}
+			return fmt.Errorf("%s: %s unavailable: %w", role, filepath.Base(c.File), err)
 		}
 	}
 	return nil
@@ -152,7 +249,7 @@ func (m Music) relative(dir string) (Music, error) {
 }
 
 // resolve expands paths only on freshly read clips, before sharing them.
-func (m Music) resolve(ctx context.Context, dir string) error {
+func (m Music) resolve(dir string) error {
 	for _, c := range m.clips() {
 		if c == nil {
 			continue
@@ -163,5 +260,5 @@ func (m Music) resolve(ctx context.Context, dir string) error {
 		}
 		c.File = filepath.Join(dir, file)
 	}
-	return m.Check(ctx)
+	return m.validate()
 }

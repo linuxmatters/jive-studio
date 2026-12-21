@@ -184,7 +184,7 @@ func (r *studio) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		case settingPoints:
 			title = "Sync, start and end"
 		case arrangingMusic:
-			title = "Episode music"
+			title = "Running order"
 		case exportingMix:
 			title = "Export mix"
 		}
@@ -232,7 +232,7 @@ func (r *studio) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	r.view.SelectItemByIndex(mode)
 	r.view.OnItemSelected(func(_ *guigui.Context, i int) {
 		r.vertical = i == 1
-		r.reveal = true
+		r.reveal = !r.page.folded(r.currentRow)
 	})
 
 	r.page.editor = &r.editor
@@ -257,7 +257,7 @@ func (r *studio) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 			a.AddWidget(t)
 			if i == len(r.player.tracks) {
 				t.SetHotspotRanges(nil)
-				label(t, "Music", musicColour, 1, true)
+				label(t, "Clips", musicColour, 1, true)
 				continue
 			}
 			label(t, names[i], voices[i], 1, true)
@@ -363,6 +363,7 @@ func (r *studio) history(redo bool) {
 
 func (r *studio) showMusic() {
 	r.player.Pause()
+	r.musicPanel.clip = nil // Recheck the file when the panel reopens.
 	r.mixEnd, r.previewEnd, r.previewing = 0, 0, nil
 	r.mode = arrangingMusic
 	r.notice = ""
@@ -663,6 +664,10 @@ func (r *studio) centreRow(row int) {
 	if r.mode == arrangingMusic || row >= r.page.rows.Len() {
 		return
 	}
+	if r.page.folded(row) {
+		r.reveal = true
+		return
+	}
 	// The panel clamps this content offset at the beginning and end.
 	box := r.page.rows.At(row).bounds
 	if r.session != nil {
@@ -739,7 +744,7 @@ func (r *studio) Tick(c *guigui.Context, bounds *guigui.WidgetBounds) error {
 	if size := bounds.Bounds().Size(); r.lastSize != size {
 		r.lastSize = size
 		r.compact = size.X < 41*bw.UnitSize(c)
-		r.reveal = true
+		r.reveal = !r.page.folded(r.currentRow)
 	}
 	select {
 	case r.notice = <-r.exporting:
@@ -774,7 +779,7 @@ func (r *studio) Tick(c *guigui.Context, bounds *guigui.WidgetBounds) error {
 		r.scrollSelection(c)
 		r.waveformSelection()
 	}
-	a, b := r.page.speech.Selection()
+	a, b := r.page.sourceSelection(r.page.speech.Selection())
 	if !blocked && r.mode != arrangingMusic && !r.reveal && !r.resetText && (r.from != a || r.to != b || (r.dragging && inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft))) {
 		r.notice = ""
 		r.typing = false
@@ -793,19 +798,28 @@ func (r *studio) Tick(c *guigui.Context, bounds *guigui.WidgetBounds) error {
 			r.selectedTrack = s.Speaker
 		}
 		r.player.Seek(pos)
-		if !ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft) {
+		if a == b && r.page.folded(r.currentRow) {
+			// A caret entering a placeholder is navigation. Extending a
+			// selection through it must leave the passage closed.
+			r.reveal = true
+		} else if !ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft) {
 			r.page.revealCaret(c, &r.panel)
 		}
 	}
 	r.out = r.player.OutputPosition()
 	r.now = r.player.SourceTime(r.out)
 	if r.reveal && r.mode != arrangingMusic && r.currentRow < r.page.rows.Len() {
-		if r.readOnly && r.reviewIndex >= 0 {
+		r.reveal = false
+		if f := r.page.foldAt(r.currentRow); f != nil && f.closed {
+			// Centre a hidden destination only after Layout measures it.
+			r.page.toggleFold(f)
+			r.resetText, r.reveal, r.page.view.centre = true, true, true
+		} else if r.page.view.centre || r.readOnly && r.reviewIndex >= 0 {
 			r.centreRow(r.currentRow)
+			r.page.view.centre = false
 		} else if !r.vertical || !r.waveDrag {
 			r.panel.EnsureRectangleVisible(r.page.rows.At(r.currentRow).bounds)
 		}
-		r.reveal = false
 	}
 	if r.mode == arrangingMusic {
 		if r.mixEnd > 0 && r.out >= r.mixEnd {
@@ -868,12 +882,20 @@ func (r *studio) waveformSelection() {
 			return
 		}
 	} else if r.vertical {
+		w = nil
 		for i := r.page.built.start; i < r.page.built.end; i++ {
+			if r.page.folded(i) {
+				continue
+			}
 			row := r.page.rows.At(i)
 			w = &row.strip
 			if cursor.Y < w.rect.Max.Y {
 				break
 			}
+		}
+		if w == nil {
+			r.waveDrag = false
+			return
 		}
 	}
 	sample, track := w.sample(cursor)

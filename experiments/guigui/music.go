@@ -14,6 +14,7 @@ func (r *studio) changeMusic(m review.Music) bool {
 	}
 	r.editUndo = append(r.editUndo, prior)
 	r.editRedo = nil
+	r.notice = ""
 	return true
 }
 
@@ -43,6 +44,7 @@ func (r *studio) jumpMusic(index int) {
 	}
 	at = max(0, min(at, r.length))
 	r.selectTime(at, at, -1)
+	r.centreRow(r.currentRow)
 	if index < 0 {
 		for _, p := range r.player.placements {
 			if p.Break == index {
@@ -55,18 +57,26 @@ func (r *studio) jumpMusic(index int) {
 
 func (r *studio) previewMusic(index int) {
 	lo, hi := r.mixBounds()
+	from, to := hi, lo
 	for i, p := range r.player.placements {
-		if p.Break != index {
+		// A shared transition must not cut the advert short or stop
+		// before the sting brings in the incoming voice.
+		if p.Break != index && (index < 0 || p.Break < 0 ||
+			r.session.Music.Breaks[p.Break].Anchor != r.session.Music.Breaks[index].Anchor) {
 			continue
 		}
-		// Audition the transition without moving the transcript or break target.
-		r.musicPanel.returnTo, r.musicPanel.breakAt = r.player.OutputPosition(), r.markSample(false)
-		r.player.SeekOutput(max(lo, p.Output-2*playbackRate))
-		r.mixEnd = min(hi, p.Output+len(r.player.music[i][0])+2*playbackRate)
-		r.player.PlayUntilOutput(r.mixEnd)
+		from = min(from, p.Output)
+		to = max(to, p.Output+len(r.player.music[i][0]))
+	}
+	if from >= to {
+		r.notice = r.musicIssue
 		return
 	}
-	r.notice = r.musicIssue
+	// Audition the transition without moving the transcript or marker target.
+	r.musicPanel.returnTo, r.musicPanel.breakAt = r.player.OutputPosition(), r.markSample(false)
+	r.player.SeekOutput(max(lo, from-2*playbackRate))
+	r.mixEnd = min(hi, to+2*playbackRate)
+	r.player.PlayUntilOutput(r.mixEnd)
 }
 
 func (r *studio) stopMusicPreview() {

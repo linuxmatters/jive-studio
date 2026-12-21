@@ -62,12 +62,14 @@ func (s *Session) writeProject(ctx context.Context) error {
 	if err := s.CheckBounds(s.frameLimit()); err != nil {
 		return err
 	}
-	edits, err := s.edits(ctx, filepath.Dir(s.projectPath))
+	edits, err := s.edits(filepath.Dir(s.projectPath))
 	if err != nil {
 		return err
 	}
 	p := projectFile{Version: 1, Title: s.Title, frameEdits: edits}
-	if !p.Music.IsZero() {
+	if p.Music.needsRunningOrder() {
+		p.Version = 3
+	} else if !p.Music.IsZero() {
 		p.Version = 2 // Older editors would discard the mix on save.
 	}
 	for i, t := range s.Tracks {
@@ -120,10 +122,10 @@ func (p *projectFile) load(path string) ([sha256.Size]byte, error) {
 	if err := json.Unmarshal(data, p); err != nil {
 		return [sha256.Size]byte{}, fmt.Errorf("%s: %w", path, err)
 	}
-	if p.Version != 1 && p.Version != 2 {
+	if p.Version < 1 || p.Version > 3 {
 		return [sha256.Size]byte{}, fmt.Errorf("unsupported project version %d", p.Version)
 	}
-	if p.Version == 2 && p.Music.IsZero() {
+	if p.Version >= 2 && p.Music.IsZero() {
 		return [sha256.Size]byte{}, fmt.Errorf("missing music settings: %s", path)
 	}
 	return sha256.Sum256(data), nil
@@ -144,7 +146,10 @@ func ReuseMusic(ctx context.Context, path string) (Music, error) {
 	if m.IsZero() {
 		return Music{}, fmt.Errorf("no reusable music in %s", path)
 	}
-	if err := m.resolve(ctx, filepath.Dir(path)); err != nil {
+	if err := m.resolve(filepath.Dir(path)); err != nil {
+		return Music{}, err
+	}
+	if err := m.Check(ctx); err != nil {
 		return Music{}, err
 	}
 	return m, nil
@@ -161,7 +166,7 @@ func OpenProject(ctx context.Context, path string) (*Session, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := p.Music.resolve(ctx, filepath.Dir(path)); err != nil {
+	if err := p.Music.resolve(filepath.Dir(path)); err != nil {
 		return nil, err
 	}
 	s := &Session{

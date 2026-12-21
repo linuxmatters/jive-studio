@@ -10,6 +10,49 @@ The breaks are timing tests, not suggested edits. One deliberately splits
 a sentence between words. The tests establish which samples play, not
 whether a transition sounds natural.
 
+## Running order and adverts
+
+On 21 December 2026, the Linux desktop checks used disposable copies of
+a prepared 50-second episode 98 excerpt and generated clips. Studio saved
+and reopened seven markers before any clip was assigned. With the preamble
+folded, the unassigned markers produced byte-identical FLAC and WAV files
+to speech alone, each with 2,205,000 frames at 44,100 Hz.
+
+The edit used an intro, a shared sting, an override, two adverts and an
+outro. One segment had no sting and one ad break had no recording. An
+earlier cut removed 65,268 frames. Moving the override from Segment 2
+to Segment 4, undoing and redoing the move, then reopening preserved
+the assignments and voice cues. Reusing music copied only the intro,
+default sting, outro and their cues.
+
+| Placement | First output frame at 44,100 Hz | Speech resumes |
+| --- | ---: | ---: |
+| Intro | 0 | 44,100 |
+| Standalone advert | 563,158 | 673,408 |
+| Shared advert | 979,462 | After the sting starts |
+| Shared sting | 1,111,762 | 1,166,888 |
+| Default sting | 1,577,018 | 1,632,144 |
+| Override | 1,888,364 | 1,936,874 |
+| Outro | 2,526,050 | No speech |
+
+Both channel layouts produced 2,614,250 frames. An independent calculation
+matched all 35,230,628 decoded channel samples across five pairs of 24-bit
+FLAC and WAV files. Moving the project with its media reproduced both
+stereo files byte for byte.
+
+The editor played 1,307,125 frames per layout at 22,050 Hz. The shared
+preview matched 203,963 frames of the stereo stream starting at frame
+445,631 in both window sizes and both waveform layouts. The desktop
+exports matched the checked mono and stereo files byte for byte.
+These checks establish timing, not whether the transitions sound right.
+Martin has not confirmed a listening check with the show's music.
+
+The following sections record the earlier trial. For the current
+controls, see the [editor workflow](../../README.md). Version 3 protects
+ad breaks and segments without stings from older readers. Studio now
+opens projects with missing or changed clips so the producer can repair
+the assignments. It still blocks export until the producer fixes them.
+
 ## Trial scope and criteria
 
 The original proposal used a regular Linux Matters running order as an
@@ -143,7 +186,7 @@ recalculates a saved cue. A moved project opened with an empty home and
 cache, no model and no executable on the search path. Missing music and
 a one-byte change to an otherwise valid WAV both named the file and wrote
 neither output. Failed saves preserved the previous project. Restore the
-original file at its recorded path to reopen it.
+original file at its recorded path to reopen it in that trial build.
 
 ## Can the level suggest a voice entry?
 

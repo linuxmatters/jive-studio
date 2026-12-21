@@ -167,21 +167,27 @@ func (e *editor) saveDecisions(d decisions, pos int) bool {
 	case cutsChanged:
 		e.applyPassages(pos)
 	case musicChanged:
-		// Music affects playback, not the selected words or microphone.
-		out := e.player.OutputPosition()
-		row, track, word := e.currentRow, e.selectedTrack, e.wordEnd
-		from, to, attempt := e.from, e.to, e.secondAttempt
-		e.remix(pos)
-		if old.Channels != d.music.Channels {
-			e.player.SeekOutput(out) // A source time alone cannot identify a lead-in.
-		}
-		e.currentRow, e.selectedTrack, e.wordEnd = row, track, word
-		e.from, e.to, e.secondAttempt, e.resetText = from, to, attempt, true
+		e.remixInPlace(pos)
 	default:
 		e.document = newDocument(e.turns, d.corrections...)
 		e.selectTime(pos, pos, e.selectedTrack)
 	}
 	return true
+}
+
+// Programme and clip changes affect playback, not the selected words or microphone.
+func (e *editor) remixInPlace(pos int) {
+	out := e.player.OutputPosition()
+	inClip := e.player.MusicOnly(out)
+	row, track, word := e.currentRow, e.selectedTrack, e.wordEnd
+	from, to, attempt := e.from, e.to, e.secondAttempt
+	e.remix(pos)
+	if inClip && e.player.MusicOnly(out) && e.player.SourceTime(out) == pos {
+		// A source time alone cannot identify a position inside an advert.
+		e.player.SeekOutput(out)
+	}
+	e.currentRow, e.selectedTrack, e.wordEnd = row, track, word
+	e.from, e.to, e.secondAttempt, e.resetText = from, to, attempt, true
 }
 
 func (e *editor) changePassage(a edit, restore bool) bool {

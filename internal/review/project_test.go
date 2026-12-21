@@ -97,7 +97,12 @@ func TestMoveAndReuseMusic(t *testing.T) {
 		t.Fatalf("lost the end of the native clip: %+v", sting)
 	}
 	sting.Cue = 3789
-	s.Music = Music{Sting: sting, Breaks: []Break{{Anchor: 89, Clip: other}}}
+	s.Music = Music{Sting: sting, Breaks: []Break{
+		{Anchor: 89, Clip: other},
+		{Anchor: 89, Advert: true, Clip: other},
+		{Anchor: 57, Silent: true},
+		{Anchor: 33, Advert: true},
+	}}
 	if s.Music.OutputChannels() != 1 {
 		t.Fatal("an unused stereo sting changed the layout")
 	}
@@ -109,6 +114,17 @@ func TestMoveAndReuseMusic(t *testing.T) {
 	s.Music.Intro, s.Music.Outro = sting, sting
 	if err := s.Save(); err != nil {
 		t.Fatal(err)
+	}
+	var legacy struct {
+		CueFrames []*int
+		Cues      []*int64
+		Version   int
+	}
+	if err := readJSON(filepath.Join(s.dir, "session.json"), &legacy); err != nil {
+		t.Fatal(err)
+	}
+	if len(legacy.Cues) != 0 || len(legacy.CueFrames) != 0 {
+		t.Fatal("an older editor could load the cache and discard advert assignments on save")
 	}
 	cached, err := OpenSession(ctx, root, []string{s.Tracks[0].File, s.Tracks[1].File}, nil)
 	if err != nil || !reflect.DeepEqual(cached.Music, s.Music) {
@@ -122,6 +138,9 @@ func TestMoveAndReuseMusic(t *testing.T) {
 		t.Fatal(err)
 	}
 	path := filepath.Join(moved, "mix.jive")
+	if err := readJSON(path, &legacy); err != nil || legacy.Version <= 2 {
+		t.Fatalf("an older editor could open the running order as a sting-only mix: %v", err)
+	}
 	got, err := OpenProject(ctx, path)
 	sting.File, other.File = filepath.Join(moved, "sting.flac"), filepath.Join(moved, "other.wav")
 	if err != nil || !reflect.DeepEqual(got.Music, s.Music) || got.Music.OutputChannels() != 1 {
@@ -138,7 +157,7 @@ func TestMoveAndReuseMusic(t *testing.T) {
 	}
 }
 
-func TestMissingOrChangedMusicKeepsLastProject(t *testing.T) {
+func TestMissingOrChangedMusicKeepsAssignmentForRepair(t *testing.T) {
 	s, root := preparedSession(t)
 	ctx := t.Context()
 	path, music := filepath.Join(root, "mix.jive"), filepath.Join(root, "intro.wav")
@@ -149,24 +168,33 @@ func TestMissingOrChangedMusicKeepsLastProject(t *testing.T) {
 	if err := os.Rename(music, music+".original"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := OpenProject(ctx, path); !errors.Is(err, os.ErrNotExist) || !strings.Contains(err.Error(), music) {
+	got, err := OpenProject(ctx, path)
+	if err != nil || !reflect.DeepEqual(got.Music, s.Music) {
+		t.Fatalf("could not open the missing clip for repair: %v", err)
+	}
+	if err := got.Music.Check(ctx); !errors.Is(err, os.ErrNotExist) || !strings.Contains(err.Error(), music) {
 		t.Fatalf("missing music: %v", err)
 	}
 	if err := os.Link(s.Tracks[0].File, music); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := OpenProject(ctx, path); err == nil || !strings.Contains(err.Error(), music) {
+	got, err = OpenProject(ctx, path)
+	if err != nil || !reflect.DeepEqual(got.Music, s.Music) {
+		t.Fatalf("could not open the changed clip for repair: %v", err)
+	}
+	if err := got.Music.Check(ctx); err == nil || !strings.Contains(err.Error(), music) {
 		t.Fatalf("changed music: %v", err)
 	}
-	s.Music.Channels = 2
-	if err := s.Save(); err == nil {
-		t.Fatal("saved a new mix over the last good project")
+	got.Music.Channels = 2
+	if err := got.Save(); err != nil {
+		t.Fatal(err)
 	}
 	if err := os.Rename(music+".original", music); err != nil {
 		t.Fatal(err)
 	}
-	if got, err := OpenProject(ctx, path); err != nil || got.Music.OutputChannels() != 1 {
-		t.Fatalf("restoring the file did not recover the last good project: %v", err)
+	after, err := OpenProject(ctx, path)
+	if err != nil || after.Music.Check(ctx) != nil || !reflect.DeepEqual(after.Music, got.Music) {
+		t.Fatalf("saving an edit lost the original assignment: %v", err)
 	}
 }
 

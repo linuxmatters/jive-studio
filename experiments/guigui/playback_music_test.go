@@ -25,7 +25,7 @@ func TestMusicPreviewKeepsBreakTarget(t *testing.T) {
 	if !r.changeMusic(review.Music{Intro: clip, Sting: clip}) {
 		t.Fatal(r.notice)
 	}
-	// Auditioning the intro must not send Add break back to the intro.
+	// Auditioning the intro must not send a new segment back to the intro.
 	at := 4 * playbackRate
 	r.selectTime(at, at, 0)
 	r.showMusic()
@@ -33,6 +33,49 @@ func TestMusicPreviewKeepsBreakTarget(t *testing.T) {
 	r.musicPanel.addBreak(&r)
 	if got := open().session.Music.Breaks; len(got) != 1 || got[0].Anchor != at {
 		t.Fatalf("break moved away from the selected waveform point: %v (%s)", got, r.notice)
+	}
+}
+
+func TestMovingSegmentKeepsItsCueAtSharedAdBreak(t *testing.T) {
+	open := restartProject(t)
+	r := studio{editor: open()}
+	for _, track := range r.session.Tracks {
+		for i := range track.Sound.Levels {
+			track.Sound.Levels[i] = -80
+		}
+	}
+	clip, err := review.OpenClip(t.Context(), r.session.Tracks[0].File)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const destination, cue = 4 * playbackRate, playbackRate / 2
+	if !r.changeMusic(review.Music{Sting: clip, Breaks: []review.Break{
+		{Anchor: playbackRate, Track: 1},
+		{Anchor: 3 * playbackRate},
+		{Anchor: destination, Advert: true, Clip: clip},
+	}}) {
+		t.Fatal(r.notice)
+	}
+	// The first transition gets its own entry, then moves past the second.
+	r.selectTime(destination, destination, 0)
+	r.showMusic()
+	p := &r.musicPanel
+	p.selectBreak(0)
+	p.configure(&r)
+	p.setEntry(cue)
+	p.placeBreak(&r, r.markerTarget(), 0)
+	r.history(false)
+	r.history(true)
+	reopened := open()
+	placements := reopened.player.placements
+	if len(placements) != 3 {
+		t.Fatalf("expected three clips after reopening: %v (%s)", placements, reopened.musicIssue)
+	}
+	first, ad, moved := placements[0], placements[1], placements[2]
+	if first.Anchor != 3*playbackRate || first.Clip.Cue != clip.Cue ||
+		ad.Anchor != destination || !reopened.session.Music.Breaks[ad.Break].Advert || ad.Clip.Cue != clip.Cue ||
+		moved.Anchor != destination || moved.Clip.Cue != cue {
+		t.Fatalf("the cue did not follow the moved segment: %+v", placements)
 	}
 }
 

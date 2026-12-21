@@ -38,7 +38,7 @@ func (m *projectMenu) build(c *guigui.Context, a *guigui.ChildAdder, r *studio) 
 	m.popup.SetItems([]bw.PopupMenuItem[int]{
 		m.rows[0].item("Save project", mod+"S", false, r.saveProject),
 		m.rows[1].item("Sync, start and end…", "", true, r.showSetup),
-		m.rows[2].item("Episode music…", "", false, r.showMusic),
+		m.rows[2].item("Running order…", "", false, r.showMusic),
 		m.rows[3].item("Export mix…", mod+"E", true, r.showExport),
 	})
 	// Switching views removes the menu from the tree. Let Guigui finish
