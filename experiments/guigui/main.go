@@ -442,10 +442,7 @@ func (r *studio) reviewTools(c *guigui.Context, a *guigui.ChildAdder, key string
 		count = fmt.Sprintf("Marker %d / %d", i+1, len(r.markers))
 		title = fmt.Sprintf("%s   %.2f s", m.title, float64(m.End-m.Start)/playbackRate)
 		if m.applied {
-			title = "Preview join"
-			if m.Speaker >= 0 {
-				title = "Preview mute"
-			}
+			title = "Review"
 		}
 		glyph, tip = r.previewIcon(i, false)
 		tip += "  Enter"
@@ -834,7 +831,9 @@ func (r *studio) Tick(c *guigui.Context, bounds *guigui.WidgetBounds) error {
 		r.previewEnd = 0
 	}
 	if r.player.Playing() || r.playing && r.now == r.length {
-		if r.readOnly && r.reviewIndex >= 0 && r.previewing == nil && r.now > r.displayedMarker(r.reviewIndex).End+3*playbackRate {
+		// Do not dismiss Cut all voices while the producer reads the warning.
+		if r.readOnly && r.reviewIndex >= 0 && r.previewing == nil && r.notice == "" &&
+			r.now > r.displayedMarker(r.reviewIndex).End+3*playbackRate {
 			r.reviewIndex = -1
 		}
 		previous := r.currentRow

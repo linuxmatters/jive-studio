@@ -33,6 +33,10 @@ the result without losing their place?
   A timecode click moves both to the start of that turn. Highlight the
   current timecode even when paused. Centre the previous or next audible
   turn where space allows. Keep the insertion point visible without focus.
+- **Edit in place.** After a manual cut or mute, leave the caret at the
+  start of the edited passage. Keep the transcript in place through
+  Restore, Undo and Redo. During playback, scroll only when needed to
+  keep the current turn visible.
 - **Select text or time.** Select across lines and speakers. A waveform
   drag selects the exact time on all microphones, including silence.
   Highlight the corresponding words. Show which microphone a click targets
@@ -40,11 +44,13 @@ the result without losing their place?
 - **Correct what was said.** Type in place without altering audio. Allow
   copying out, not pasting or inventing speech. Follow Common User Access
   (CUA) and VS Code conventions, not Vim bindings.
-- **Check an edit in context.** Put Play beside the suggestion. Let the
-  producer pause, resume and hear the join without winding back. Stop just
-  after it. Ignoring a suggestion keeps the audio. Replace the action with
-  Restore after an edit. Show removed words in the transcript, not a ghost
-  waveform where the sound used to be.
+- **Listen and edit in one pass.** Put Play beside each suggestion. During
+  playback, applying or restoring a marker edit replays the affected turn
+  and continues through the episode. An edit while paused stays paused.
+  Show Review and Restore together after an edit. Review plays the edited
+  turn once, or the transition across a removed turn or shortened pause.
+  Ignoring a suggestion keeps the audio. Show removed words in the
+  transcript, not a ghost waveform where the sound used to be.
 
 ## What a good edit sounds like
 

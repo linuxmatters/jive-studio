@@ -168,3 +168,92 @@ func TestRestoreMuteKeepsSharedCutAtSameTime(t *testing.T) {
 		t.Fatalf("restoring the mute changed the other edit: %v", got)
 	}
 }
+
+func TestReviewPlaysOnlyTheEditedTurn(t *testing.T) {
+	e := restartProject(t)()
+	// Remove two words in the middle of the first turn.
+	e.selectTime(review.Frame(1400), review.Frame(1800), 0)
+	e.cutAudio(false)
+	if e.player.Playing() || e.reviewIndex < 0 {
+		t.Fatal("a paused cut should leave Review available without starting playback")
+	}
+	e.preview(e.reviewIndex, false)
+	defer e.player.Pause()
+	if got := e.player.Position(); got != review.Frame(1000) {
+		t.Fatalf("Review started at frame %d instead of the turn start", got)
+	}
+	if got := e.player.stream.Size() / 8; got != int64(review.Frame(1800)) {
+		t.Fatalf("Review stopped at output frame %d instead of the edited turn end", got)
+	}
+}
+
+func TestTranscriptEditKeepsItsPlace(t *testing.T) {
+	e := restartProject(t)()
+	start := strings.Index(e.text, "put")
+	e.from, e.to = start, start+len("put it")
+	e.cutAudio(false)
+	check := func(action string) {
+		t.Helper()
+		if e.reveal || e.from != start || e.to != start {
+			t.Fatalf("%s moved the transcript: reveal=%t, caret=%d:%d, want %d", action, e.reveal, e.from, e.to, start)
+		}
+	}
+	check("cut")
+	if e.reviewIndex < 0 || !e.markers[e.reviewIndex].applied {
+		t.Fatal("the cut lost its Review and Restore actions")
+	}
+	e.actOnMarker(e.markers[e.reviewIndex], false)
+	check("restore")
+	e.from, e.to = start, start+len("put it")
+	e.muteAudio()
+	check("mute")
+	e.history(false)
+	check("undo")
+	e.history(true)
+	check("redo")
+}
+
+func TestReviewRemovedTurnReachesSpeechAcrossSilence(t *testing.T) {
+	open := restartProject(t)
+	e := open()
+	// The preceding speech lies outside the usual three-second preview search.
+	e.session.Tracks[0].Words = []transcription.Word{
+		{Text: "Before", StartMS: new(int64(100)), EndMS: new(int64(300))},
+		{Text: "Sorry", StartMS: new(int64(3600)), EndMS: new(int64(3800))},
+	}
+	if err := e.session.Save(); err != nil {
+		t.Fatal(err)
+	}
+	e = open()
+	e.selectTime(review.Frame(3600), review.Frame(3800), 0)
+	e.cutAudio(false)
+	e.preview(e.reviewIndex, false)
+	defer e.player.Pause()
+	if e.player.Position() >= review.Frame(300) || e.previewEnd <= review.Frame(4300) {
+		t.Fatalf("Review missed speech beside the removed turn: %d to %d", e.player.Position(), e.previewEnd)
+	}
+}
+
+func TestPlayingMarkerEditAndRestoreReplayThroughProgrammeEnd(t *testing.T) {
+	e := restartProject(t)()
+	e.session.EndFrame = new(review.Frame(5700))
+	i := slices.IndexFunc(e.markers, func(m marker) bool { return m.title == "Overlap" })
+	if i < 0 {
+		t.Fatal("missing overlap")
+	}
+	m := e.markers[i]
+	e.player.Seek(review.Frame(4700))
+	e.toggle()
+	defer e.player.Pause()
+	for _, action := range []string{"mute", "restore"} {
+		e.actOnMarker(m, false)
+		if !e.player.Playing() || e.player.Position() != e.turns[m.row].start() ||
+			e.player.stream.Size()/8 != int64(*e.session.EndFrame) {
+			t.Fatalf("%s: playing=%t, start=%d, end=%d", action, e.player.Playing(), e.player.Position(), e.player.stream.Size()/8)
+		}
+		if action == "mute" {
+			m = e.markers[e.reviewIndex]
+			e.player.Seek(review.Frame(4800))
+		}
+	}
+}

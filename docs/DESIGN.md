@@ -38,6 +38,13 @@ remove. The [read-only marker trial](research/marker-placement.md) and
 [prepared editor](research/prepared-review.md) use different detection
 and editing paths. Do not infer overlap from coincident word times alone.
 
+After an edit, **Review** plays the edited mix from the start of the
+marker's transcript turn to its end. Use the clicked row, not the most
+recent speaker at the playhead. If the turn has gone or the marker sits
+on a pause, include speech either side. During playback, a successful
+marker action starts at the same point but keeps playing to the end of
+the programme, including music. Do not start playback on a paused edit.
+
 ### Text, cuts and mutes
 
 Typing corrects one timed word without changing its source time or audio.
@@ -66,6 +73,9 @@ Keep each decision separately, even when intervals touch or overlap.
 Restoring a mute must not expose sound covered by another mute.
 Undo and redo follow the sequence of changes. Restore targets one edit,
 including one saved in a draft, without undoing later changes.
+Selecting the resulting marker for Review and Restore must not centre
+the row. Preserve the transcript position independently of the audio
+clock because a cut maps both ends of the passage to the same instant.
 
 The transcript shows what changed. The waveforms show what plays.
 A faint muted waveform looks like quiet speech. Drawing a removed interval

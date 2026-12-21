@@ -110,7 +110,11 @@ the CPU. Cached recordings and saved projects skip transcription.
    audio across all microphones.**
    Check the other voices before confirming an overlap warning. To keep
    the timing, use Mute or <kbd>Ctrl</kbd>+<kbd>L</kbd> on a single microphone. Choose
-   **Restore** to reverse one edit.
+   **Restore** to reverse one edit. During playback, a marker action
+   replays the changed turn and continues through the episode. If you
+   edit while paused, Studio stays paused. Choose **Review** to hear the
+   edited turn once. For a removed turn or shortened pause, Review plays
+   the speech on either side.
 3. Press <kbd>Ctrl</kbd>+<kbd>S</kbd> to save a project beside the first recording. Before this,
    Studio stores edits in a local preparation cache. Studio names the project
    using the episode prefix or folder name and saves further changes

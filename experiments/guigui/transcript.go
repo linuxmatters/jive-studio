@@ -614,9 +614,9 @@ func (p *transcript) sessionMarkerTools(c *guigui.Context, a *guigui.ChildAdder,
 	case "Overlap":
 		tint = amber
 	case "Mute":
-		title, tint = "Muted", amber
+		title, tint = "Review", amber
 	case "Cut":
-		title = "Join"
+		title = "Review"
 	case "Sync":
 		tint = syncColour
 	}
@@ -672,7 +672,7 @@ func (p *transcript) sessionMarkerTools(c *guigui.Context, a *guigui.ChildAdder,
 	}
 	r.action.add(c, a, glyph, action, description, true, func() {
 		if risk != "" && !confirm {
-			p.seekInline(m)
+			p.requestCut(m)
 		}
 		p.actOnMarker(m.marker, confirm)
 	})

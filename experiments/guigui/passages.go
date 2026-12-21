@@ -118,8 +118,18 @@ func (e *editor) actOnMarker(m marker, confirmed bool) {
 		e.notice = "Other speech overlaps. Use Cut all voices to confirm."
 		return
 	}
-	e.changePassage(target, m.applied)
-	e.reveal = false // Keep the row and its replacement action under the pointer.
+	playing := e.player.Playing()
+	if !e.changePassage(target, m.applied) {
+		return
+	}
+	if playing {
+		start, _ := e.reviewRange(m)
+		lo, hi := e.programme()
+		if start >= lo && e.player.OutputTime(start) < e.player.SpeechEnd(hi) {
+			e.player.Seek(start)
+			e.toggle() // Normal playback, including any remaining music.
+		}
+	}
 }
 
 // History stores source-relative decisions, not the row order or clock
@@ -174,11 +184,11 @@ func (e *editor) saveDecisions(d decisions, pos int) bool {
 	return true
 }
 
-func (e *editor) changePassage(a edit, restore bool) {
+func (e *editor) changePassage(a edit, restore bool) bool {
 	s := e.session
 	if !s.Synced() {
 		e.notice = "Set sync on each microphone before editing audio"
-		return
+		return false
 	}
 	origin := s.OriginFrame
 	c := review.Cut{StartFrame: a.Start - origin, EndFrame: a.End - origin, MuteTrack: a.Speaker + 1}
@@ -190,7 +200,7 @@ func (e *editor) changePassage(a edit, restore bool) {
 	}
 	prior := e.decisions()
 	if !e.saveDecisions(decisions{cuts, s.Corrections, s.Music}, a.Start) {
-		return
+		return false
 	}
 	e.editUndo = append(e.editUndo, prior)
 	e.editRedo = nil
@@ -214,6 +224,9 @@ func (e *editor) changePassage(a edit, restore bool) {
 			}
 		}
 	}
+	// Focus the edit for Review and Restore without navigating to it.
+	e.reveal = false
+	return true
 }
 
 func (e *editor) canRestore(stack []decisions) bool {
@@ -230,7 +243,16 @@ func (e *editor) passageHistory(redo bool) {
 	}
 	prior := e.decisions()
 	n := len(*src) - 1
+	caret, row, track := e.from, e.currentRow, e.selectedTrack
+	keepCaret := e.from == e.to && !slices.Equal(prior.cuts, (*src)[n].cuts)
 	if e.saveDecisions((*src)[n], e.player.Position()) {
+		// A cut collapses source time and a mute hides words from caretAt.
+		// The transcript itself has not changed, so keep its original anchor.
+		if keepCaret {
+			e.from, e.to = caret, caret
+			e.currentRow, e.selectedTrack = row, track
+		}
+		e.reveal = false
 		*dst = append(*dst, prior)
 		*src = (*src)[:n]
 	}

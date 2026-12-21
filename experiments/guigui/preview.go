@@ -54,6 +54,20 @@ func (e *editor) seekInline(m inlineMarker) {
 	e.reveal = false
 }
 
+func (e *editor) requestCut(m inlineMarker) {
+	if !e.player.Playing() {
+		e.seekInline(m)
+		return
+	}
+	// Show Cut all voices without interrupting the listening pass.
+	e.reviewIndex = m.index
+	e.secondAttempt = span{}
+	if m.second {
+		e.secondRow = m.row
+		e.secondAttempt = span{m.Start, m.End}
+	}
+}
+
 func (e *editor) preview(i int, second bool) {
 	m := e.markers[i]
 	if e.previewing == &e.markers[i] && second == (e.secondAttempt.end > 0) {
@@ -73,9 +87,14 @@ func (e *editor) preview(i int, second bool) {
 	} else if ok {
 		hi = repeat.Start
 	}
-	start, end := e.previewRange(m)
+	var start, end int
+	if m.applied {
+		start, end = e.reviewRange(m)
+	} else {
+		start, end = e.previewRange(m)
+	}
 	start, end = max(lo, start), min(hi, end)
-	if e.player.OutputTime(start) >= e.player.OutputTime(end) {
+	if e.player.OutputTime(start) >= e.player.SpeechEnd(end) {
 		return
 	}
 	if e.readOnly {
@@ -100,12 +119,52 @@ func (e *editor) preview(i int, second bool) {
 
 func (e *editor) previewIcon(i int, second bool) (string, string) {
 	if e.previewing != &e.markers[i] || second != (e.secondAttempt.end > 0) {
+		if e.markers[i].applied {
+			return "play", "Review this edit in the mix"
+		}
 		return "play", "Play this passage in context"
 	}
 	if e.player.Playing() {
 		return "pause", "Pause this preview"
 	}
 	return "play", "Resume this preview"
+}
+
+// Review the clicked turn, not the speaker who happens to be audible
+// at the playhead. A pause or a removed turn needs speech on both sides.
+func (e *editor) reviewRange(m marker) (int, int) {
+	lo, hi := e.programme()
+	if m.End <= lo || m.Start >= hi {
+		// An explicit review can audition an edit outside the programme.
+		lo, hi = 0, e.length
+	}
+	t := e.turns[m.row]
+	start, end := max(lo, t.start()), min(hi, t.end())
+	if t.Speaker >= 0 && m.Start < end && m.End > start && m.End <= t.end() &&
+		e.player.OutputTime(start) < e.player.SpeechEnd(end) {
+		return start, end
+	}
+	// Anchor the context to speech rather than the middle of a gap.
+	// Otherwise both ends of a short review can land in silence.
+	before, after := -1, e.length+1
+	for _, parts := range e.live {
+		for _, part := range parts {
+			if part.End <= m.Start {
+				before = max(before, part.End)
+			}
+			if part.Start >= m.End {
+				after = min(after, part.Start)
+			}
+		}
+	}
+	if before >= lo {
+		m.Start = before
+	}
+	if after <= hi {
+		m.End = after
+	}
+	start, end = e.previewRange(m)
+	return max(lo, start), min(hi, end)
 }
 
 func (e *editor) previewRange(m marker) (int, int) {
