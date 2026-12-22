@@ -115,8 +115,10 @@ func (t *track) openVideo(out *ff.AVFormatContext, p *media.Progress) error {
 		c.SetMaxBFrames(0)
 		options = map[string]string{"qp": "24"}
 	case "h264_videotoolbox":
-		p.Mode, device = "4 Mb/s", "videotoolbox"
-		c.SetPixFmt(ff.AVPixFmtVideotoolbox)
+		// Let VideoToolbox create full-range buffers from the codec's range.
+		// The generic hardware pool allocates video-range NV12 instead.
+		p.Mode = "4 Mb/s"
+		c.SetPixFmt(host)
 		c.SetBitRate(4000000)
 		options = map[string]string{"allow_sw": "0"}
 	}
