@@ -19,6 +19,8 @@ import (
 	"github.com/linuxmatters/jive-studio/internal/transcription"
 )
 
+const modelsTitle = "Transcription models"
+
 type modelPanel struct {
 	guigui.DefaultWidget
 	popup                               bw.Popup
@@ -206,7 +208,7 @@ func (p *modelPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	a.AddWidget(&p.language)
 	a.AddWidget(&p.intro)
 	a.AddWidget(&p.done)
-	label(&p.title, "Models", ink, 1.45, true)
+	label(&p.title, modelsTitle, ink, 1.45, true)
 	label(&p.language, "Import language: English", subtle, 1, false)
 	p.language.SetHorizontalAlign(bw.HorizontalAlignEnd)
 	intro := "Choose a model for new recordings. Saved projects and transcripts stay unchanged."
@@ -392,8 +394,8 @@ func (p *modelPanel) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui
 	rect := func(x, y, end, height int) image.Rectangle {
 		return image.Rect(x, y, end, y+height).Add(area.Min)
 	}
-	l.LayoutWidget(&p.title, rect(0, 0, 6*u, 5*u/4))
-	l.LayoutWidget(&p.language, rect(6*u, 0, w-4*u, 5*u/4))
+	l.LayoutWidget(&p.title, rect(0, 0, 12*u, 5*u/4))
+	l.LayoutWidget(&p.language, rect(12*u, 0, w-4*u, 5*u/4))
 	l.LayoutWidget(&p.done, rect(w-13*u/4, 0, w, 5*u/4))
 	l.LayoutWidget(&p.intro, rect(0, 3*u/2, w, u))
 	y := 11 * u / 4

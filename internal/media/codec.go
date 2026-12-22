@@ -35,10 +35,7 @@ func DecodeProfileMusic(ctx context.Context, path string) ([][]float32, int, err
 	return decode(ctx, path, false, 1<<24)
 }
 
-func decode(ctx context.Context, path string, mono bool, maxFrames int) ([][]float32, int, error) {
-	if err := ctx.Err(); err != nil {
-		return nil, 0, err
-	}
+func openRecording(path string) (*ff.AVFormatContext, int64, error) {
 	info, err := os.Stat(path)
 	if err != nil {
 		return nil, 0, err
@@ -67,6 +64,42 @@ func decode(ctx context.Context, path string, mono bool, maxFrames int) ([][]flo
 	var input *ff.AVFormatContext
 	if _, err := ff.AVFormatOpenInput(&input, name, nil, &options); err != nil {
 		return nil, 0, fmt.Errorf("open %s as FLAC or WAV: %w", path, err)
+	}
+	return input, info.Size(), nil
+}
+
+// RecordingDates keeps the source's own calendar day, even across midnight
+// in the importing computer's zone. FFmpeg maps WAV ICRD and BWF dates to date.
+func RecordingDates(path string) []string {
+	input, _, err := openRecording(path)
+	if err != nil {
+		return nil
+	}
+	defer ff.AVFormatCloseInput(&input)
+	var days []string
+	tags := input.Metadata()
+	for tag := ff.AVDictIterate(tags, nil); tag != nil; tag = ff.AVDictIterate(tags, tag) {
+		switch strings.ToLower(tag.Key().String()) {
+		case "date", "creation_time", "origination_date", "recording_date":
+			value := strings.TrimSpace(tag.Value().String())
+			for _, layout := range []string{time.DateOnly, time.RFC3339, time.DateTime, "2006-01-02T15:04:05"} {
+				if t, err := time.Parse(layout, value); err == nil && !t.IsZero() {
+					days = append(days, t.Format(time.DateOnly))
+					break
+				}
+			}
+		}
+	}
+	return days
+}
+
+func decode(ctx context.Context, path string, mono bool, maxFrames int) ([][]float32, int, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, 0, err
+	}
+	input, bytes, err := openRecording(path)
+	if err != nil {
+		return nil, 0, err
 	}
 	defer ff.AVFormatCloseInput(&input)
 	if _, err := ff.AVFormatFindStreamInfo(input, nil); err != nil {
@@ -109,7 +142,7 @@ func decode(ctx context.Context, path string, mono bool, maxFrames int) ([][]flo
 	}
 	audio := make([][]float32, output)
 	for i := range audio {
-		audio[i] = make([]float32, 0, max(0, min(expected, info.Size()*8/int64(output), int64(maxFrames))))
+		audio[i] = make([]float32, 0, max(0, min(expected, bytes*8/int64(output), int64(maxFrames))))
 	}
 	consume := func(frame *ff.AVFrame) error {
 		if frame.NbSamples() > maxFrames-len(audio[0]) {

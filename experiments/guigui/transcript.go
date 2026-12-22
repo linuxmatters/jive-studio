@@ -47,6 +47,8 @@ type transcript struct {
 	visible         image.Rectangle
 	inView, built   span // Rows near the viewport, and the rows added in Build.
 	wrapWidth, unit int
+	playLine        int
+	manualScroll    bool
 }
 
 type segmentDivider struct {
@@ -279,6 +281,29 @@ func (p *transcript) segmentLabels(a *guigui.ChildAdder) {
 	}
 }
 
+// A replacement phrase shares one span across its original words. Leave
+// unchanged words at each end plain, including around an inserted word.
+func (p *transcript) correctionSpan(i, j int) span {
+	row, words := p.spans[i], p.turns[i].Words
+	s := row[j]
+	last := j
+	for last+1 < len(row) && row[last+1] == s {
+		last++
+	}
+	for j <= last && strings.HasPrefix(p.text[s.start:s.end], words[j].Text+" ") {
+		s.start += len(words[j].Text) + 1
+		j++
+	}
+	for j <= last && strings.HasSuffix(p.text[s.start:s.end], " "+words[last].Text) {
+		s.end -= len(words[last].Text) + 1
+		last--
+	}
+	if j == last && p.text[s.start:s.end] == words[j].Text {
+		return span{}
+	}
+	return s
+}
+
 func (p *transcript) styleWords(styles *bw.TextStyles, i int, selection edit) bool {
 	turn := p.turns[i]
 	overlap := false
@@ -293,6 +318,12 @@ func (p *transcript) styleWords(styles *bw.TextStyles, i int, selection edit) bo
 			continue
 		}
 		outside := s.end <= p.from || s.start >= p.to
+		if p.session != nil && (j == 0 || p.spans[i][j-1] != s) && p.text[s.start:s.end] != w.Text {
+			if changed := p.correctionSpan(i, j); changed.start < changed.end {
+				mark := p.visibleSpan(changed)
+				styles.SetBackgroundColorInRange(mark.start, mark.end, rgb(0x433754))
+			}
+		}
 		s = p.visibleSpan(s)
 
 		atRisk := false
@@ -935,4 +966,38 @@ func (p *transcript) revealCaret(c *guigui.Context, panel *bw.Panel) {
 	}
 	y := top.Y - p.textBounds.Min.Y + bw.UnitSize(c)/3
 	panel.EnsureRectangleVisible(image.Rect(0, y, 1, y+bottom.Y-top.Y))
+}
+
+func (p *transcript) followLine(c *guigui.Context, panel *bw.Panel, starting bool) {
+	if starting {
+		p.manualScroll = false
+	}
+	cursor := image.Pt(ebiten.CursorPosition())
+	down := ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft)
+	_, wheel := ebiten.Wheel()
+	if cursor.In(p.visible) && (wheel != 0 || down && cursor.X >= p.visible.Max.X-p.unit/2) {
+		p.manualScroll = true
+		return
+	}
+	if down || p.transition != "" || p.folded(p.currentRow) {
+		return
+	}
+	top, bottom, ok := p.speech.CaretPositionAtTextIndexInBytes(c, p.visibleByte(p.from))
+	if !ok {
+		return
+	}
+	mid := (top.Y + bottom.Y) / 2
+	y := mid - p.textBounds.Min.Y + p.unit/3
+	if !starting && !p.manualScroll && p.playLine == y {
+		return
+	}
+	p.playLine = y
+	// Resume if the producer scrolls back to the spoken line or the
+	// conversation catches up. Otherwise leave their reading position alone.
+	h := p.visible.Dy()
+	if offset := mid - p.visible.Min.Y; offset >= 2*h/5 && offset <= 3*h/5 {
+		p.manualScroll = false
+	} else if !p.manualScroll {
+		panel.EnsureRectangleVisible(image.Rect(0, y-h/2, 1, y+h/2))
+	}
 }

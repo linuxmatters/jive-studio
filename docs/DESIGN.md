@@ -8,8 +8,9 @@ The [brief](BRIEF.md) defines the intended experience. The [README](../README.md
 describes today's desktop. The [review of b334f24](research/guigui.md#producer-feedback-on-b334f24)
 distinguishes requested changes from proposals and tested behaviour.
 The [workspace, profile and export review](https://linear.app/wimpress/issue/WW-1075)
-supersedes conflicting instructions from that review. The implemented
-changes await producer acceptance.
+supersedes conflicting instructions from that review. The later
+[production review](https://linear.app/wimpress/issue/WW-1089)
+takes precedence over both. The implemented changes await producer acceptance.
 We [chose to build in Go](decisions/001-build-jive-studio.md).
 The current toolkit, recogniser and media libraries are implementations,
 not permanent commitments. The [original assessment](#original-assessment)
@@ -39,9 +40,10 @@ Keep the active destination visible in every workspace. These are
 destinations, not required steps. A producer can switch straight from
 Export to Show to finish the notes with MP3 measurements and video IDs.
 
-In Edit, move playback towards the centre. Place previous marker, the
-count and next marker beside playback, followed by Mute and Cut. Try the
-project name and Save at the right end. At narrow widths, shorten
+In Edit, keep playback and the two navigators together. Segment navigation
+uses the same ordered markers as Order, including Start but skipping adverts.
+Go to pauses at the source anchor and reveals the corresponding passage.
+Keep Save beside Mute and Cut, not after the project name. At narrow widths, shorten
 the marker count and omit icons before removing labels from the four
 destinations. Reserve room for **Mute Martin** and **Cut all voices**
 so selecting an overlap does not move the controls under the pointer.
@@ -52,8 +54,9 @@ Switching views must not trigger transcription, export or a reset of the
 producer's draft. A running export continues in the background.
 
 Use Show for the current episode's details and notes. Keep changes to the
-reusable profile separate from episode edits. Offer Models on the opening
-screen and as a local setting in Show, not part of a shared profile.
+reusable profile separate from episode edits. Offer **Podcast profiles**
+and **Transcription models** on opening and in Show. Models belong to
+the local computer, not the shared profile.
 Edit opens the transcript. Order opens Running order. Export handles
 file creation and the files on disk. Do not require Done to switch
 workspaces. Keep modal input separate from workspace navigation.
@@ -76,6 +79,11 @@ playhead or selection without containing a word.
 not a count of turns or seconds. Count wrapped lines and closed folds as
 displayed. Keep the caret near its previous screen position and seek to
 the destination word as for a click. Leave wheel scrolling independent.
+
+**Playback:** measure the spoken line in the wrapped document, including
+folds. Reposition only when the line leaves the middle 40% to 60% band.
+Manual scrolling suspends following until the line returns to that band
+or playback restarts. Do not move an active selection or correction.
 
 **[Horizontal waveforms only](decisions/003-use-horizontal-waveforms.md):**
 the editor uses a single layout without per-turn waveform strips. Keep
@@ -128,6 +136,14 @@ changes the word count, preserve the original range on one microphone.
 Do not invent timings for replacement words. If a later cut splits the
 range, flag it for review rather than printing the full phrase against
 partial speech. Version 4 protects multi-word corrections from older readers.
+
+Compare displayed UTF-8 byte ranges with the original words before
+mapping them into the folded view. Tint only changed wording, leaving
+matching words at either end of an insertion plain. Playback, risks
+and selection take precedence. The tint is not part of the document.
+Use original lengths and sentence endings to group timed captions,
+so a longer replacement does not shift the next cue. Keep a corrected
+phrase together over its retained source range.
 
 The check uses timed words, not proof that no other voice is present.
 In the [cut safety trial](research/cut-safety.md), comparing levels
@@ -256,6 +272,23 @@ Preserve explicit alignments in native frames across overrides, reuse,
 save and offline handover. No incoming cue applies to an outro. See the
 [join checks](research/episode-mix.md#production-review-of-the-joins).
 
+**Implementation:** `Clip.Cue = -1` resolves to the native frame count.
+An explicit end stores that count. The MP3 measurement key uses the
+resolved cue so confirmation alone cannot invalidate the measurement.
+Order draws the music and retained speech against the same output range
+that Preview plays, including the closing words before the outro.
+
+New markers with music and first sting assignments set `Break.Join`.
+The arrangement finds the last retained word end, including partial
+mutes, and protects earlier markers and music tails. It removes only
+measured quiet from retained passages. It leaves 150 ms beside unknown
+sound where available, not at a known word edge. **Check join** points
+to retained sound for preview. If the split crosses speech or an
+unlabelled reply, move the marker. The advert and sting move together.
+Changing the incoming cue changes the overlap, not the outgoing end.
+**Join ends** opts an old mix in. **Restore gap** clears the join and
+returns to the previous setting, including legacy shortening.
+
 **Gap handling at f208b6a:** use the [marked segment](research/episode-mix.md#episode-98-segment-gaps)
 to find the preceding gap after edits. Preview from the outgoing speech,
 not just the two seconds before the clip. Count the sting up to voice entry,
@@ -270,9 +303,8 @@ from the retained source intervals on each render, rather than saving a
 second cut. Changing a cue, moving a marker or reopening recalculates the
 same decision instead of subtracting the gap twice.
 
-New markers with an assigned sting and newly assigned stings opt in to
-shortening. Existing markers keep their timing on open. Unassigned
-markers do not shorten audio.
+At that revision new stings opted in to shortening. Existing markers
+keep that timing on open. Unassigned markers do not shorten audio.
 
 Keep existing version 1 to 3 projects and local sessions readable. Treat
 earlier sting breaks as segment transitions. Keep their original positions,
@@ -373,6 +405,9 @@ preserve the decisions. Even unbranded publication settings need version 5
 because older readers selected Linux Matters by show name. Version 4
 projects with explicitly saved Linux Matters details migrate to its
 profile reference. They still require a local unlock to use the assets.
+Version 6 protects automatic entries, outgoing joins, unresolved source
+dates and geographic publication zones. Opening a project does not infer
+a recording date from the timestamps of its copies.
 
 The [episode export](research/episode-export.md) checked that an edit could
 survive reopening, selective restoration and rendering. It did not check
@@ -479,18 +514,26 @@ date. The [production review](research/delivery.md#episode-details-and-publishin
 replaces the empty time and numeric zone picker with editable local
 defaults. Keep the draft separate from the confirmed instant. Preserve
 legacy fixed offsets rather than guessing a geographic zone.
+On first import prefer embedded recording dates across the recordings.
+Only when none exist, use file modification dates. Keep conflicting
+dates for the producer to choose. For publication resolve the chosen
+wall time against the zone rules on that date. Reject skipped times and
+offer both offsets for repeated times. Save the date, time, zone and
+offset together so handover does not reinterpret the instant.
 Use one Markdown editor in Show. Populate the draft from episode fields
 and the template once. Refresh computed fields without replacing edited
 prose. Never silently overwrite a manual change to a generated value.
 Copy the complete website document including its front matter.
 **Save as** opens a file chooser with `<nn>.md` as the suggested name.
-It writes a new file rather than overwriting an existing file. The current
-publication picker uses a calendar, 24-hour time and a numeric UTC offset.
+It writes a new file rather than overwriting an existing file. Linux Matters
+host, guest and sponsor lists belong to the editable front matter.
+Preserve saved values and substitutions for imported profiles.
 Keep this separate from saving the project or exporting the transcript.
 Use named substitutions in the supplied video template. Keep the MP3
 measurements with the export they describe. Flag missing or stale values
 after a relevant edit. Adding video IDs or editing notes does not change
-the encoded audio. Preview each text before copying, without publishing.
+the encoded audio. Copy each read-only video field separately, without
+including warnings or publishing.
 
 ### Export episode
 

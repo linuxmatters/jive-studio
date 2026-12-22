@@ -65,7 +65,8 @@ func transcript(s *review.Session, mix Arrangement, rate int, timed bool) ([]cap
 			return media.Frames(t.PaddingFrames+review.Frame(ms), review.PlaybackRate, rate)
 		}
 		var prev *caption
-		var shift int
+		var shift, width int
+		var sentenceEnd bool
 		for i, word := range t.Words {
 			if word.StartMS == nil || word.EndMS == nil || *word.EndMS <= *word.StartMS {
 				untimed++
@@ -74,12 +75,14 @@ func transcript(s *review.Session, mix Arrangement, rate int, timed bool) ([]cap
 			}
 			first, last := *word.StartMS, *word.EndMS
 			text := word.Text
+			lastWord := i
 			if c, ok := corrections[[2]int{speaker, i}]; ok {
 				if i != c.Word {
 					continue
 				}
 				text = c.Text
 				first, last = c.RangeMS(t)
+				lastWord = c.End() - 1
 			}
 			start, end := at(first), at(last)
 			out, audible, whole := mix.Speech(start, end, speaker)
@@ -91,16 +94,28 @@ func transcript(s *review.Session, mix Arrangement, rate int, timed bool) ([]cap
 				continue
 			}
 			text = strings.Join(strings.Fields(text), " ")
+			// Spelling, punctuation and insertions must not move the next
+			// caption. Group by the original words, then display the edit.
+			size, ending := utf8.RuneCountInString(text), text
+			if timed {
+				size = lastWord - i // spaces between the original words
+				for _, source := range t.Words[i : lastWord+1] {
+					size += utf8.RuneCountInString(source.Text)
+				}
+				ending = t.Words[lastWord].Text
+			}
+			stop := strings.HasSuffix(ending, ".") || strings.HasSuffix(ending, "?") || strings.HasSuffix(ending, "!")
 			until := out + end - start
-			if prev != nil && out-start == shift && out >= prev.start && out-prev.end < 3*rate/4 {
-				full := timed && (until-prev.start > 6*rate || utf8.RuneCountInString(prev.text)+utf8.RuneCountInString(text) >= 80)
-				if !full && !strings.HasSuffix(prev.text, ".") && !strings.HasSuffix(prev.text, "?") && !strings.HasSuffix(prev.text, "!") {
+			if prev != nil && !sentenceEnd && out-start == shift && out >= prev.start && out-prev.end < 3*rate/4 {
+				if !timed || until-prev.start <= 6*rate && width+size < 80 {
 					prev.text += " " + text
 					prev.end = max(prev.end, until)
+					width, sentenceEnd = width+1+size, stop
 					continue
 				}
 			}
 			cues = append(cues, caption{out, until, name, text})
+			width, sentenceEnd = size, stop
 			prev, shift = &cues[len(cues)-1], out-start
 		}
 	}
@@ -182,6 +197,7 @@ type chapter struct {
 func chapters(s *review.Session, mix Arrangement, rate int) ([]chapter, error) {
 	m := s.Music
 	var list []chapter
+	var issues []error
 	if title := strings.Join(strings.Fields(m.OpeningTitle), " "); title != "" {
 		list = append(list, chapter{Title: title})
 	}
@@ -194,7 +210,8 @@ func chapters(s *review.Session, mix Arrangement, rate int) ([]chapter, error) {
 		at := media.Frames(s.OriginFrame+b.Anchor, review.PlaybackRate, rate)
 		speakers := mix.speakersAt(at)
 		if !b.MatchesWord(s) || len(speakers) == 0 || b.Track > 0 && !slices.Contains(speakers, b.Track-1) {
-			return nil, fmt.Errorf("%s: move the marker or restore its incoming passage", m.BreakLabel(i))
+			issues = append(issues, fmt.Errorf("%s: move the marker or restore its incoming passage", m.BreakLabel(i)))
+			continue
 		}
 		start := mix.output(at)
 		shared := false
@@ -209,9 +226,13 @@ func chapters(s *review.Session, mix Arrangement, rate int) ([]chapter, error) {
 		}
 		seconds := float64(start) / float64(rate)
 		if len(list) > 0 && seconds <= list[len(list)-1].Start {
-			return nil, fmt.Errorf("%s: move the chapter after the previous start", m.BreakLabel(i))
+			issues = append(issues, fmt.Errorf("%s: move the chapter after the previous start", m.BreakLabel(i)))
+			continue
 		}
 		list = append(list, chapter{seconds, title, shared})
+	}
+	if len(issues) > 0 {
+		return nil, errors.Join(issues...)
 	}
 	return list, nil
 }

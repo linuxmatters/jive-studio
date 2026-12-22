@@ -276,7 +276,20 @@ func (e *editor) followPlayback(pos int) {
 	if e.previewing == nil {
 		e.selectedTrack = e.turns[e.currentRow].Speaker
 	}
-	caret := e.caretAt(pos, e.turns[e.currentRow].Speaker)
+	// In the gap between two words, keep the caret at the end of the
+	// preceding word. Jumping to the row start would scroll back a line.
+	caret := e.rowStart(e.currentRow)
+	for j, w := range e.turns[e.currentRow].Words {
+		if w.Start > pos {
+			break
+		}
+		s := e.spans[e.currentRow][j]
+		if pos < w.End {
+			caret = s.start
+			break
+		}
+		caret = s.end
+	}
 	if caret != e.from {
 		e.from, e.to = caret, caret
 		e.resetText = true

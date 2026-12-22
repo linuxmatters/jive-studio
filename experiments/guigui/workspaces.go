@@ -30,7 +30,7 @@ func (r *studio) buildToolbar(c *guigui.Context, a *guigui.ChildAdder, mod strin
 	}
 	r.episode.SetHorizontalAlign(bw.HorizontalAlignEnd)
 	r.episode.SetEllipsisString("…")
-	r.save.add(c, a, "", "Save", "Save project  "+mod+"S", true, r.saveProject)
+	r.save.add(c, a, "save", "Save", "Save project  "+mod+"S", true, r.saveProject)
 	if r.mode == editing || r.mode == arrangingMusic {
 		r.undo.add(c, a, "undo", "", "Undo  "+mod+"Z", r.canRestore(r.editUndo), func() { r.history(false) })
 		r.redo.add(c, a, "redo", "", "Redo  "+mod+"Shift+Z", r.canRestore(r.editRedo), func() { r.history(true) })
@@ -40,26 +40,25 @@ func (r *studio) buildToolbar(c *guigui.Context, a *guigui.ChildAdder, mod strin
 func (r *studio) layoutToolbar(c *guigui.Context, l *guigui.ChildLayouter, bar image.Rectangle) {
 	u, size := bw.UnitSize(c), bar.Dy()
 	margin, gap, x := u/2, u/4, 2*u
-	tabs, save, count := 17*u/2, 5*u/2, 4*u
+	tabs, save, step := 17*u/2, 3*u, u
 	mute, cut := 9*u/2, 5*u
 	if r.compact {
-		margin, gap, x = u/3, u/6, u/3
-		tabs, save, count = 8*u, 2*u, 2*u
-		mute, cut = 15*u/4, 4*u
+		margin, gap, x = u/4, u/8, u/4
+		tabs, save, step = 31*u/4, 5*u/2, 3*u/4
+		mute, cut = 11*u/3, 4*u
 	}
 	box := func(x, width int) image.Rectangle {
 		return image.Rect(x, 0, x+width, size).Add(bar.Min)
 	}
 	l.LayoutWidget(&r.workspaces, box(x, tabs))
 	x += tabs + margin
-	end := bar.Dx() - margin - save
-	r.save.place(l, box(end, save))
+	end := bar.Dx() - margin
 	if r.mode == editing || r.mode == arrangingMusic {
 		history := 2*size + gap + margin
-		// Centre playback and markers together. Keep the full width of
+		// Centre playback and navigation together. Keep the full width of
 		// both overlap actions even when they have the shorter idle labels.
-		transport := 6*size + 3*gap + count
-		limit := end - 2*margin - 3*u - history - transport - mute - gap - cut
+		transport := 4*size + 3*gap + 2*step + 4*u
+		limit := end - margin - 3*u - history - transport - mute - cut - 2*gap - save
 		x = max(x, min(limit, (bar.Dx()-transport)/2-history))
 		r.undo.place(l, box(x, size))
 		r.redo.place(l, box(x+size+gap, size))
@@ -72,19 +71,28 @@ func (r *studio) layoutToolbar(c *guigui.Context, l *guigui.ChildLayouter, bar i
 				t.place(l, box(x+i*(size+gap), size))
 			}
 			x += 4*size + 3*gap
-			for i := range r.steps {
-				step := box(x+i*(size+count), size)
-				l.LayoutWidget(&r.steps[i], step)
-				l.LayoutWidget(&r.stepTips[i], step)
+			// Keep both counts labelled without taking a line from the transcript.
+			height := 7 * u / 8
+			for i, n := range []*navigator{&r.markerNav, &r.segmentNav} {
+				y := bar.Min.Y + size/2 + u/12 + (i-1)*height
+				row := image.Rect(bar.Min.X+x, y, bar.Min.X+x+step, y+height)
+				n.placeStep(l, 0, row)
+				l.LayoutWidget(&n.count, image.Rect(row.Max.X, y, row.Max.X+4*u, y+height))
+				n.placeStep(l, 1, row.Add(image.Pt(step+4*u, 0)))
 			}
-			l.LayoutWidget(&r.markerCount, box(x+size, count))
-			x += 2*size + count
+			x += 2*step + 4*u
 			r.mute.place(l, box(x, mute))
 			r.cut.place(l, box(x+mute+gap, cut))
-			x += mute + gap + cut
+			x += mute + cut + 2*gap
+			r.save.place(l, box(x, save))
+			x += save
 		}
 	}
-	title := box(x+margin, end-x-2*margin)
+	if r.mode != editing {
+		r.save.place(l, box(end-save, save))
+		end -= save + margin
+	}
+	title := box(x+margin, max(0, end-x-margin))
 	l.LayoutWidget(&r.episode, title)
 	l.LayoutWidget(&r.projectTip, title)
 }

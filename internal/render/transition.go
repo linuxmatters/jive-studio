@@ -7,14 +7,13 @@ import (
 	"github.com/linuxmatters/jive-studio/internal/review"
 )
 
-// Work from the retained speech each time. Never save a second cut whose
-// position would become stale when a marker, cue or earlier edit changes.
-func (a *Arrangement) transition(s *review.Session, start, end, tail, rate int, gates []float64) {
+// Set the preview bounds for the most recent placement and return the
+// outgoing word end. A long pause can put either word outside the clip.
+func (a *Arrangement) wordContext(s *review.Session, start, end, rate int) int {
 	at := func(frame int) int { return media.Frames(frame, review.PlaybackRate, rate) }
-	i := len(a.Clips) - 1
-	clip := &a.Clips[i]
+	clip := &a.Clips[len(a.Clips)-1]
+	joined := clip.Break >= 0 && s.Music.Breaks[clip.Break].Join
 	clip.Outgoing, clip.Incoming = clip.Anchor, clip.Anchor
-	b := s.Music.Breaks[clip.Break]
 	last, next := start, end
 	for speaker, t := range s.Tracks {
 		for _, w := range t.Words {
@@ -26,8 +25,20 @@ func (a *Arrangement) transition(s *review.Session, start, end, tail, rate int, 
 			if hi <= last || lo >= next || hi <= lo {
 				continue
 			}
-			if _, audible, _ := a.Speech(lo, hi, speaker); !audible {
+			_, audible, whole := a.Speech(lo, hi, speaker)
+			if !audible {
 				continue
+			}
+			// Older mixes counted a partly muted word in full. Only a new
+			// join can move to the last retained frame of that word.
+			if joined && !whole {
+				for j := len(a.Parts) - 1; j >= 0; j-- {
+					p := a.Parts[j]
+					if p.Start < hi && slices.Contains(p.Speakers, speaker) {
+						hi = min(hi, p.End)
+						break
+					}
+				}
 			}
 			if hi <= clip.Anchor && hi > last {
 				last, clip.Outgoing = hi, lo
@@ -37,36 +48,67 @@ func (a *Arrangement) transition(s *review.Session, start, end, tail, rate int, 
 			}
 		}
 	}
-	if b.Advert || last == start {
+	return last
+}
+
+// Work from the retained speech each time. Never save a second cut whose
+// position would become stale when a marker, cue or earlier edit changes.
+func (a *Arrangement) transition(s *review.Session, start, end, tail, rate int, gates []float64) {
+	last := a.wordContext(s, start, end, rate)
+	i := len(a.Clips) - 1
+	clip := &a.Clips[i]
+	b := s.Music.Breaks[clip.Break]
+	if b.Advert {
 		return
 	}
-	// The sting already uses quiet up to its cue. Only remove time before
-	// it, or before the advert at a shared anchor, after any previous tail.
+	// The first clip may be an advert. Move both together, without
+	// subtracting any part of a previous tail or the advert itself.
 	if i > 0 && a.Clips[i-1].Break >= 0 && a.Clips[i-1].Anchor == clip.Anchor {
 		i--
 	}
+	clip.Retained = max(0, a.Clips[i].Output-a.output(last))
+	if last == start {
+		clip.Review = true // No timed outgoing speech establishes an end.
+		return
+	}
 	// Assess the same blocks at every output rate, including partially
 	// covered blocks on microphones with a fractional sync offset.
+	at := func(frame int) int { return media.Frames(frame, review.PlaybackRate, rate) }
 	source := func(frame int) int { return media.Frames(frame, rate, review.PlaybackRate) }
 	guard := review.Frame(150)
+	apply := b.Join || b.Shorten
 	var parts []Passage
-	for _, p := range a.Parts {
-		from := source(max(last, p.Start, p.Start+tail-p.Output))
+	for j, p := range a.Parts {
+		earliest := max(last, p.Start, p.Start+tail-p.Output)
+		from := source(earliest)
 		to := source(min(clip.Anchor, p.End, p.Start+a.Clips[i].Output-p.Output))
 		p.Output -= clip.Quiet
 		run := from
-		// Leave the pause edit's safety margin on both sides of every
-		// unidentified sound. Skip cuts shorter than a tenth of a second.
+		// A new join can run right up to established boundaries. Keep the
+		// safety margin around unidentified sounds. Older shortened mixes
+		// also kept margins at both word edges and ignored small reductions.
 		shorten := func(stop int) {
-			if stop-run < 2*guard+review.Frame(100) {
+			left, right := at(run+guard), at(stop-guard)
+			if b.Join {
+				if run == from {
+					left = max(at(run), earliest)
+				}
+				if stop == to {
+					right = min(at(stop), p.End, clip.Anchor)
+				}
+			} else if stop-run < 2*guard+review.Frame(100) {
 				return
 			}
-			left, right := at(run+guard), at(stop-guard)
+			if right <= left {
+				return
+			}
 			clip.Quiet += right - left
-			if b.Shorten {
-				before := p
-				before.End, before.right = left, left
-				parts = append(parts, before)
+			if apply {
+				if left > p.Start {
+					before := p
+					before.End, before.right = left, left
+					parts = append(parts, before)
+				}
 				p.Output += left - p.Start
 				p.Start, p.left = right, right
 			}
@@ -86,13 +128,14 @@ func (a *Arrangement) transition(s *review.Session, start, end, tail, rate int, 
 			pos = until
 		}
 		shorten(to)
-		if b.Shorten {
+		if apply && (p.Start < p.End || j == len(a.Parts)-1) {
 			parts = append(parts, p)
 		}
 	}
-	if !b.Shorten || clip.Quiet == 0 {
+	if !apply || clip.Quiet == 0 {
 		return
 	}
+	clip.Retained -= clip.Quiet
 	a.Parts = parts
 	for j := i; j < len(a.Clips); j++ {
 		a.Clips[j].Output -= clip.Quiet

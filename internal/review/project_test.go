@@ -105,7 +105,7 @@ func TestMoveAndReuseMusic(t *testing.T) {
 	ctx := t.Context()
 	sting := musicClip(t, filepath.Join(root, "sting.flac"), 2)
 	other := musicClip(t, filepath.Join(root, "other.wav"), 1)
-	if sting.Rate != 48000 || sting.Frames != 4801 || sting.Cue != sting.Frames {
+	if sting.Rate != 48000 || sting.Frames != 4801 || sting.Cue != -1 || sting.VoiceEntry() != sting.Frames {
 		t.Fatalf("lost the end of the native clip: %+v", sting)
 	}
 	sting.Cue = 3789

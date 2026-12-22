@@ -88,6 +88,14 @@ func (p *musicPanel) list(c *guigui.Context) {
 		if title != "" {
 			role = title + "   ·   " + role
 		}
+		if id >= firstBreakRow && m.Breaks[id-firstBreakRow].Join {
+			for _, placement := range p.root.player.placements {
+				if placement.Break == id-firstBreakRow && placement.Review {
+					role = "Check join   ·   " + role
+					break
+				}
+			}
+		}
 		row.clip.SetValue(role)
 		items = append(items, bw.ListItem[int]{Value: id, Content: row})
 	}

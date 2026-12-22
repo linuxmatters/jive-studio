@@ -32,7 +32,7 @@ func (s *Session) MP3Key() string {
 		if c == nil {
 			return nil
 		}
-		return &Clip{SHA256: c.SHA256, Cue: c.Cue}
+		return &Clip{SHA256: c.SHA256, Cue: c.VoiceEntry()}
 	}
 	m.Channels = m.OutputChannels()
 	m.Breaks = slices.Clone(m.Breaks)
@@ -66,7 +66,19 @@ sponsors: <sponsors>
 func websiteParts(text string) ([]string, string) {
 	if rest, ok := strings.CutPrefix(text, "---\n"); ok {
 		if header, body, found := strings.Cut(rest, "\n---\n"); found {
-			return strings.Split(header, "\n"), body
+			// Keep each list with its key so a refresh cannot replace
+			// the key but leave the previous profile's IDs behind.
+			lines := strings.Split(header, "\n")
+			fields := lines[:0]
+			for len(lines) > 0 {
+				n := 1
+				for n < len(lines) && strings.HasPrefix(lines[n], " - ") {
+					n++
+				}
+				fields = append(fields, strings.Join(lines[:n], "\n"))
+				lines = lines[n:]
+			}
+			return fields, body
 		}
 	}
 	return nil, text
@@ -106,15 +118,21 @@ func (p Publication) websiteTemplate(template string, measured bool) string {
 			"podcast_file":     "https://audio.linuxmatters.net/LMP<nn>.mp3",
 			"podcast_duration": "<duration>", "podcast_bytes": "<bytes>",
 			"#youtube": "<youtube>", "#peertube": "<peertube>",
-			"hosts": "<hosts>", "guests": "<guests>", "sponsors": "<sponsors>",
 		}
-		for i := 0; i < len(header); i++ {
-			key, _, _ := strings.Cut(header[i], ":")
+		// Use the supplied lists unless an older episode set its own IDs.
+		if p.Hosts != "" || strings.Contains(p.Website.Generated, "\nhosts: []\n") {
+			fields["hosts"] = "<hosts>"
+		}
+		if p.Guests != "" {
+			fields["guests"] = "<guests>"
+		}
+		if p.Sponsors != "" {
+			fields["sponsors"] = "<sponsors>"
+		}
+		for i, line := range header {
+			key, _, _ := strings.Cut(line, ":")
 			if field, ok := fields[key]; ok {
 				header[i] = strings.TrimPrefix(key, "#") + ": " + field
-				for i+1 < len(header) && strings.HasPrefix(header[i+1], " - ") {
-					header = slices.Delete(header, i+1, i+2)
-				}
 			}
 		}
 	}

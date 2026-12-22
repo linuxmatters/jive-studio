@@ -49,6 +49,31 @@ func TestTranscriptOmitsRemovedSpeechWithoutLosingOverlaps(t *testing.T) {
 	}
 }
 
+func TestInsertedWordingKeepsCaptionTimes(t *testing.T) {
+	const rate = review.PlaybackRate
+	s := review.Session{Tracks: []review.Track{{Name: "Sam", Words: []transcription.Word{
+		{Text: "One", StartMS: new(int64(0)), EndMS: new(int64(500))},
+		{Text: "two", StartMS: new(int64(500)), EndMS: new(int64(1000))},
+		{Text: "three.", StartMS: new(int64(1000)), EndMS: new(int64(1500))},
+	}}}}
+	parts, _ := render.Plan(2*rate, 1, rate, nil)
+	mix, err := render.Arrange(&s, parts, rate)
+	if err != nil {
+		t.Fatal(err)
+	}
+	before, _, err := render.Document(&s, mix, rate, ".vtt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The longer spelling takes the displayed cue past the grouping limit.
+	replacement := "One " + strings.Repeat("extra ", 12) + "two"
+	s.Corrections = []review.Correction{{Word: 0, EndWord: 2, Text: replacement}}
+	after, _, err := render.Document(&s, mix, rate, ".vtt")
+	if err != nil || string(after) != strings.Replace(string(before), "One two", replacement, 1) {
+		t.Fatalf("correction changed more than the wording: %s, %v", after, err)
+	}
+}
+
 func TestBumperStartsChapterBeforeSpeechAfterAdvert(t *testing.T) {
 	const rate = review.PlaybackRate
 	s := recordings(t, t.TempDir(), rate, rate, make([]int32, 39*rate), make([]int32, 40*rate))

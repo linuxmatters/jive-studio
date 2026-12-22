@@ -2,6 +2,7 @@ package render
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 
@@ -15,7 +16,8 @@ type Placement struct {
 	Clip                  *review.Clip
 	Output, Anchor, Break int
 	Outgoing, Incoming    int // Retained word edges in source frames for Preview.
-	Quiet                 int // Removable frames before this transition, applied only with Shorten.
+	Quiet                 int // Removable frames before this transition.
+	Retained              int // Frames kept after the outgoing word, before the advert or sting.
 	Review                bool
 }
 
@@ -82,16 +84,20 @@ func Arrange(s *review.Session, parts []Passage, rate int) (Arrangement, error) 
 			entry = first
 		}
 		a.insert(m.Intro, -1, start, entry, start, rate)
+		a.wordContext(s, start, end, rate)
 	}
 	previous, marker, tail := start, start, a.clipEnd(rate)
+	protected := start
 	var gates []float64
-	for _, i := range order {
+	var issues []error
+	for pos, i := range order {
 		b := m.Breaks[i]
 		frame := s.OriginFrame + b.Anchor
 		anchor := at(frame)
 		// Protect a retained marker without reserving any lead-in for it.
 		if anchor > marker {
 			tail = max(a.clipEnd(rate), a.output(marker))
+			protected = marker
 			marker = anchor
 		}
 		clip := b.EffectiveClip(m)
@@ -99,37 +105,66 @@ func Arrange(s *review.Session, parts []Passage, rate int) (Arrangement, error) 
 			continue
 		}
 		if !b.MatchesWord(s) {
-			return Arrangement{}, fmt.Errorf("%s: sync changed, choose the incoming word again", m.BreakLabel(i))
+			issues = append(issues, fmt.Errorf("%s: sync changed, choose the incoming word again", m.BreakLabel(i)))
+			continue
 		}
 		speakers := a.speakersAt(anchor)
 		if anchor < start || anchor >= end || len(speakers) == 0 {
-			return Arrangement{}, fmt.Errorf("%s: restore the incoming passage or move the marker", m.BreakLabel(i))
+			issues = append(issues, fmt.Errorf("%s: restore the incoming passage or move the marker", m.BreakLabel(i)))
+			continue
 		}
-		quiet, err := quietBefore(s, frame, speakers)
+		joined := b.Join
+		if b.Advert && pos+1 < len(order) {
+			next := m.Breaks[order[pos+1]]
+			joined = next.Anchor == b.Anchor && next.Join && next.EffectiveClip(m) != nil
+		}
+		if joined && b.Track != 0 && !slices.Contains(speakers, b.Track-1) {
+			issues = append(issues, fmt.Errorf("%s: restore the muted word or move the break", m.BreakLabel(i)))
+			continue
+		}
+		if gates == nil && (!b.Advert || joined) {
+			for _, t := range s.Tracks {
+				gates = append(gates, t.QuietGate(media.Frames(start, rate, review.PlaybackRate), media.Frames(end, rate, review.PlaybackRate)))
+			}
+		}
+		var splitGates []float64
+		if joined {
+			splitGates = gates
+		}
+		quiet, err := quietBefore(s, frame, speakers, splitGates)
 		if err != nil {
-			return Arrangement{}, fmt.Errorf("%s: %w", m.BreakLabel(i), err)
+			issues = append(issues, fmt.Errorf("%s: %w", m.BreakLabel(i), err))
+			continue
 		}
-		if b.Advert {
+		switch {
+		case b.Advert:
 			// A short cut can bring the advert into the previous sting's
 			// fade. Let that finish, then play the advert alone in full.
 			at := a.output(anchor)
 			begin := max(at, a.clipEnd(rate))
 			a.Clips = append(a.Clips, Placement{Clip: clip, Output: begin, Anchor: anchor, Break: i})
 			a.delay(anchor, begin-at+media.Frames(clip.Frames, clip.Rate, rate))
-		} else {
-			a.insert(clip, i, anchor, anchor, max(previous, at(quiet)), rate)
-		}
-		if gates == nil && !b.Advert {
-			for _, t := range s.Tracks {
-				gates = append(gates, t.QuietGate(media.Frames(start, rate, review.PlaybackRate), media.Frames(end, rate, review.PlaybackRate)))
+		case b.Join:
+			// Make room for the whole lead-in independently of the outgoing
+			// gap. A shared advert has already delayed the incoming anchor.
+			a.delay(anchor, max(0, a.clipEnd(rate)-a.output(anchor)))
+			a.insert(clip, i, anchor, anchor, anchor, rate)
+			if protected > start {
+				tail = max(tail, a.output(protected)+at(1))
 			}
+		default:
+			a.insert(clip, i, anchor, anchor, max(previous, at(quiet)), rate)
 		}
 		a.transition(s, start, end, tail, rate, gates)
 		previous = anchor
 	}
+	if len(issues) != 0 {
+		return Arrangement{}, errors.Join(issues...)
+	}
 	tail = a.output(end)
 	if m.Outro != nil {
 		a.Clips = append(a.Clips, Placement{Clip: m.Outro, Output: tail, Anchor: end, Break: -2})
+		a.wordContext(s, start, end, rate)
 	}
 	a.delay(end, max(0, a.clipEnd(rate)-tail))
 	return a, nil
@@ -165,7 +200,7 @@ func (a Arrangement) output(frame int) int {
 }
 
 func (a *Arrangement) insert(c *review.Clip, index, split, anchor, quiet, rate int) {
-	cue := media.Frames(c.Cue, c.Rate, rate)
+	cue := media.Frames(c.VoiceEntry(), c.Rate, rate)
 	voice := a.output(anchor)
 	gap := max(0, voice-a.output(quiet))
 	extra := max(0, cue-gap)
@@ -197,9 +232,12 @@ func (a *Arrangement) delay(split, extra int) {
 
 // Count only measured quiet immediately before the incoming passage. A
 // recogniser can miss a whole reply, so test sound across the split too.
-func quietBefore(s *review.Session, anchor int, speakers []int) (int, error) {
+func quietBefore(s *review.Session, anchor int, speakers []int, splitGates []float64) (int, error) {
 	quiet := 0
 	for i, t := range s.Tracks {
+		if splitGates != nil && !slices.Contains(speakers, i) {
+			continue // A muted microphone cannot straddle the split.
+		}
 		local := anchor - t.PaddingFrames
 		levels := t.Sound.Levels
 		if local < 0 || local*100 >= len(levels)*review.PlaybackRate {
@@ -228,7 +266,12 @@ func quietBefore(s *review.Session, anchor int, speakers []int) (int, error) {
 		}
 		// The block containing an off-grid incoming onset can contain both
 		// quiet and speech. Check the complete blocks on either side.
-		const gate = -50
+		gate := -50.0
+		if splitGates != nil && !onset {
+			// Do not bisect a quiet, unlabelled reply that the join
+			// would have kept intact on either side of the split.
+			gate = splitGates[i]
+		}
 		before := local * 100 / review.PlaybackRate
 		after := before
 		if review.Frame(int64(before)*10) < local {

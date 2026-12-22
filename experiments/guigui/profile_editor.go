@@ -27,7 +27,7 @@ type profileEditor struct {
 	page                                                    int
 	tabs                                                    bw.SegmentedControl[int]
 	cancel, save                                            tool
-	name, prefix, hosts, artist, album, comment             profileField
+	name, prefix, artist, album, comment                    profileField
 	textColour, barColour, website, videoTitle, description profileField
 	artwork                                                 [5]profileAsset
 	music                                                   [len(profile.Roles)]profileAsset
@@ -161,7 +161,6 @@ func (d *profileEditor) build(p *profilePanel, c *guigui.Context, a *guigui.Chil
 	case profileDetails:
 		d.name.add(a, "Show name", "Required", &s.Name, false)
 		d.prefix.add(a, "Filename prefix", "Before the episode number", &s.Prefix, false)
-		d.hosts.add(a, "Host IDs", "Separate website IDs with commas", &s.Hosts, false)
 		d.artist.add(a, "Artist", "Artist tag", &s.Artist, false)
 		d.album.add(a, "Album", "Album tag", &s.Album, false)
 		d.comment.add(a, "Comment", "Comment tag", &s.Comment, false)
@@ -266,9 +265,10 @@ func (d *profileEditor) layout(p *profilePanel, body image.Rectangle, u int, l *
 	cell := (w - u) / 2
 	switch d.page {
 	case profileDetails:
-		for i, f := range []*profileField{&d.name, &d.prefix, &d.hosts, &d.artist, &d.album, &d.comment} {
+		for i, f := range []*profileField{&d.name, &d.prefix, &d.artist, &d.album} {
 			field(f, i%2*(cell+u), 4*u+i/2*7*u/2, cell, size)
 		}
+		field(&d.comment, 0, 11*u, w, size)
 	case profileArtwork:
 		for i := range d.artwork {
 			d.artwork[i].place(l, rect(0, 4*u+i*3*u/2, w, size), u)

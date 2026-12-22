@@ -6,8 +6,9 @@ between sections. Prepare recordings locally, correct the transcript and
 export publication files without changing the original recordings.
 
 Studio is in development. We have tested the desktop on Linux x86-64.
-The workspace, profile and export changes following Martin's review of
-`e5fe701` await producer acceptance.
+The workspace, profile and export changes following Martin's reviews of
+`e5fe701` and `f208b6a` await producer acceptance. The latest interactions
+remain unreviewed by Martin.
 See the [brief](docs/BRIEF.md) for the intended experience and the
 [design](docs/DESIGN.md) for the implementation and trial results.
 
@@ -32,7 +33,8 @@ just run
 
 The launcher enters the Nix development shell if needed. Choose **Open
 project** in the opening dialogue and select a saved `.jive` file.
-The shortcut is Ctrl+O on Linux or Command+O on macOS. You can also drop
+The shortcut is <kbd>Ctrl</kbd>+<kbd>O</kbd> on Linux or
+<kbd>Command</kbd>+<kbd>O</kbd> on macOS. You can also drop
 the file into the window or run `just run /path/to/episode.jive`.
 
 Use a disposable copy of the project and a separate export folder to try
@@ -44,14 +46,14 @@ Use at least two presenter recordings, one per presenter. Studio accepts
 mono or stereo FLAC and 16-, 24- or 32-bit PCM WAV, including 32-bit
 floating-point WAV. For Linux Matters, use the prepared Jive Vocals files.
 
-Open **Models** in the opening dialogue (or in Show). Choose
+Open **Transcription models…** in the opening dialogue (or in Show). Choose
 **Download and use** for one of the two models:
 
 - Cohere Transcribe 2 2B (recommended, 2.31 GB).
 - Cohere Transcribe 2 Nano (smaller and faster, 504 MB).
 
-Models opens a dialogue over the current window. Installed and available
-models have separate rows. Expand **Details** for each model's languages,
+Transcription models opens a dialogue over the current window. Installed
+and available models have separate rows. Expand **Details** for each model's languages,
 conversion source, licence and measured English wording, timing and speed.
 Studio currently recognises English. Downloads
 show progress and Studio checks the model before use. Choose **Cancel**
@@ -61,8 +63,8 @@ not the recordings or edits. Selecting another model affects new imports,
 not projects or previously prepared transcripts.
 
 Drop the recordings into Studio. If a model is needed, Studio opens
-Models and resumes the import after verification. Recognition runs locally on the
-CPU with optional Radeon Vulkan acceleration. On x86-64, recognition
+Transcription models and resumes the import after verification. Recognition
+runs locally on the CPU with optional Radeon Vulkan acceleration. On x86-64, recognition
 requires AVX2, FMA and F16C, not AVX-512. Reopening a saved project does
 not need a model or network connection.
 
@@ -70,7 +72,7 @@ not need a model or network connection.
 
 The toolbar has four workspaces: **Show**, **Edit**, **Order** and
 **Export**. Switch freely between them. The transcript stays in Edit,
-and Save is available throughout.
+and **Save** is available throughout. In Edit, Save sits beside Mute and Cut audio.
 
 1. Check the alignment in the transcript. **Sync needed** lists microphones
    without a cue. Right-click the same spoken cue on each microphone and
@@ -80,7 +82,13 @@ and Save is available throughout.
    every microphone has a cue, the programme marker commands are disabled.
    A microphone without timed words cannot receive its first cue this way.
 2. Use the marker arrows and the Play button beside each suggestion to
-   review edits. Press <kbd>Page Up</kbd> or <kbd>Page Down</kbd> to move
+   review edits. Use the separate segment arrows to jump between programme
+   segments, including Segment 1 and segments without clips. They skip adverts
+   and pause playback at the destination. The segment counter shows your position
+   and total. During playback, the spoken line stays near the middle of the
+   transcript where space permits. Scroll manually to read elsewhere. Following
+   resumes when the spoken line returns to the centre or you resume playback.
+   Press <kbd>Page Up</kbd> or <kbd>Page Down</kbd> to move
    one visible transcript page with the caret and playhead together.
    Drag across the horizontal waveforms to select time on all tracks.
    Drag beyond either edge to extend the selection without moving its start.
@@ -91,6 +99,8 @@ and Save is available throughout.
    If a name crosses two turns, correct each part separately.
    Enter the replacement, review the matching passages and choose **Replace**
    or **Replace all**. Undo a batch in one step. Corrections do not change audio.
+   A muted purple background marks changed wording. Restoring the original
+   wording removes the mark. Copied text and captions have no highlighting.
    **<kbd>Delete</kbd> or <kbd>Ctrl</kbd>+<kbd>K</kbd> on a selection cuts
    audio across all microphones.**
    Check the other voices before confirming an overlap warning. To keep
@@ -100,8 +110,9 @@ and Save is available throughout.
    edit while paused, Studio stays paused. Choose **Review** to hear the
    edited turn once. For a removed turn or shortened pause, Review plays
    the speech on either side.
-3. Press <kbd>Ctrl</kbd>+<kbd>S</kbd> to save a project beside the first recording. Before this,
-   Studio stores edits in a local preparation cache. Studio names the project
+3. Choose **Save** or press <kbd>Ctrl</kbd>+<kbd>S</kbd> to save a project
+   beside the first recording. Before this, Studio stores edits in a local
+   preparation cache. Studio names the project
    using the episode prefix or folder name and saves further changes
    automatically. Reopen the project, not the recordings.
 4. Right-click a turn timecode to **Set Start**, **Set End**, mark a
@@ -121,15 +132,20 @@ and Save is available throughout.
    With a show profile selected, choose Intro, Bumper 1, Bumper 2 or
    Outro where offered. Choose either bumper explicitly as the default
    or for a single segment. Studio does not alternate them.
-   Drag the voice entry on an intro or sting and choose **Preview**.
-   At a shared point, the full advert plays before the sting.
+   The music and adjacent speech waveforms use the same time scale. For
+   an intro or sting, drag the cue to overlap speech with music. Without
+   a cue, speech starts automatically at clip end. Choose **Clip end** to
+   confirm that timing. For an outro, the speech waveform shows the closing
+   words.
    Name Segment 1 and each later segment in the **Chapter title** field.
-   Studio automatically shortens excess quiet when you create a segment
-   with a sting or assign its first sting. Replacing the sting keeps your
-   gap choice. **Preview** plays both sides of the
-   join, including the full advert and sting. Check any unlabelled sound
-   flagged for review. For an existing segment, choose **Shorten gap** to
-   opt in. Choose **Restore gap** to keep the original gap.
+   When you create a segment with a sting or assign its first sting, Studio
+   removes quiet between the outgoing speech and the join without cutting the
+   transcript. At a shared point, the full advert plays before the sting.
+   Studio retains unidentified sounds and protects previous music tails.
+   **Preview** plays both sides of the join, including the full advert and sting.
+   Check any retained sound flagged for review. For an existing segment,
+   choose **Join ends** to opt in. Choose **Restore gap** to return to the
+   previous timing. Replacing the sting keeps your gap choice.
    - **Detach clip** keeps the marker. **Use default** restores the shared sting.
    - To move a marker, first click the destination in the editor. Select
      the marker in **Running order** and choose **Move to**. **Remove marker**
@@ -139,14 +155,21 @@ On macOS, use <kbd>Command</kbd> instead of <kbd>Ctrl</kbd> for these shortcuts.
 
 ### Set up the show
 
-Open **Show** to enter the episode number, title, recording date, summary
-and host, guest and sponsor IDs. Use plain text for the summary. Studio
-shows its length against the 240-character recommendation.
-Choose a publication date, time and UTC offset separately from the
-recording date. Studio leaves the publication fields unset until you choose them.
+Open **Show** to enter the episode number, title, recording date and summary.
+Use plain text for the summary. Studio shows its length against the
+240-character recommendation.
+On first import, Studio prefers recording metadata to file modification dates.
+If source dates conflict, choose **Check dates…** to review them. If the date
+is unknown, choose **Choose date…**. Use the calendar to correct the date.
+When you open an unset publication picker, it proposes today at 15:30 in your
+computer's geographic time zone. Choose a date, local time and zone separately
+from the recording date. The offset reflects daylight saving on the chosen date.
+For a repeated hour, choose the correct offset. For a skipped hour, choose another
+time. **Apply** confirms the choice. **Cancel** leaves the previous value unchanged.
+Studio preserves legacy fixed offsets and saved publication choices on another computer.
 Choose **Save** to keep the episode details and publication drafts.
 
-For Linux Matters, choose **Show profiles…**, enter the temporary test PIN
+For Linux Matters, choose **Podcast profiles…**, enter the temporary test PIN
 `000000` and choose **Unlock**, then select Linux Matters and choose
 **Use profile** in Show.
 Unlocking is required once per local user on each computer. It prevents
@@ -156,7 +179,7 @@ recording names suggest the profile, but do not select or unlock it.
 Typing a show name does not select a profile. Choose **No profile** for
 an unbranded episode. Changing the profile does not change assigned clips.
 
-To create your own show profile, open Show profiles and choose
+To create your own show profile, open Podcast profiles and choose
 **New profile…**. The Details tab needs a show name. Add naming and tag
 defaults, then optional Artwork, Music, Website and Video text settings.
 Choose PNG artwork, TrueType fonts and FLAC or WAV clips. Enter voice
@@ -177,19 +200,20 @@ The profile reference and episode details travel with the project, but the
 unlock does not. Unlock Linux Matters locally on the other computer before
 using its assets. Studio requires the saved profile revision, rather than
 silently substituting another mix.
-For a user profile, select the revision in Show profiles and choose
+For a user profile, select the revision in Podcast profiles and choose
 **Export…** to save a `.jive-profile` bundle. Copy it with the project,
 then use **Import…** on the other computer. Export each earlier revision
 marked **Music** too if the episode still uses its clips. The bundle contains the profile's own
 settings and assets, not episodes, recordings or model settings.
 
 > [!IMPORTANT]
-> Studio reads project versions 1 to 5. Ad breaks and segments without a
+> Studio reads project versions 1 to 6. Ad breaks and segments without a
 > sting need version 3. New imports, phrase corrections, chapter names
 > and gap shortening need version 4. Saved publication settings and
-> profile clips need version 5. Older editors
-> cannot open the newer formats. Opening an old project does not shorten
-> its existing gaps. A version 4 project with Linux Matters saved as its
+> profile clips need version 5. Automatic voice entries, joined ends,
+> geographic publication zones and unresolved recording dates need version 6.
+> Older editors cannot open the newer formats. Opening an old project does not
+> change its existing joins or gaps. A version 4 project with Linux Matters saved as its
 > show name keeps that profile choice, but still needs a local unlock.
 
 ### Export publication files
@@ -197,6 +221,11 @@ settings and assets, not episodes, recordings or model settings.
 Choose **Export** or press <kbd>Ctrl</kbd>+<kbd>E</kbd>. Opening the workspace
 writes nothing. Check the details in Show and name chapters in Order before
 export. Drop a folder onto Export or enter its absolute path in **Destination**.
+If export is unavailable, check the **Required** reasons above Destination.
+Follow their links to repair each problem, then return to Export. **Warning**
+lists transitions where speech starts automatically at clip end. These warnings
+do not block preview or export. Follow the **Order** link to change or confirm
+each voice entry.
 
 New projects default to Mono. Studio remembers explicit channel and
 format choices in saved projects. Older projects with automatic channel
@@ -256,14 +285,18 @@ The destination must support hard links for the first save and export.
 
 Return to **Show**, then **Website**. With a profile that supplies a
 website template, edit the whole Markdown draft, including its front matter.
+For Linux Matters, edit host, guest and sponsor IDs in this draft, rather than
+in Episode or the profile. Studio supplies the template defaults.
 Studio records successful MP3 measurements and updates generated fields
 without replacing edited prose. Review missing or stale measurement warnings.
-Choose **Copy** for the complete document or **Save as…** to save a new
-Markdown file, with the episode number as its suggested filename.
+Above the draft, choose **Copy** for the complete document or **Save as…**
+to save a new Markdown file, with the episode number as its suggested filename.
 
 In **Video**, review the title and description for YouTube and PeerTube.
 Named chapters use the finished programme times. Review any chapter warnings,
-then choose **Copy title** and **Copy description** separately. Use
+then choose **Copy title** and **Copy description** beside their respective
+headings to copy each complete field. You can also select text within either
+read-only field. Use
 **Copy timestamps** in Export to copy just the chapter lines.
 Adding video IDs to Show later does not require another media export.
 Choose **Save** to keep any publication changes with the project.

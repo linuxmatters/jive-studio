@@ -14,7 +14,7 @@ import (
 )
 
 // Clip uses native frames. Cue is the voice entry, including the option
-// of waiting until the clip ends. A profile track with no entry yet uses -1.
+// of waiting until the clip ends. -1 means automatic, not a confirmed end.
 // Replace rather than mutate shared clips.
 type Clip struct {
 	File                        string      `json:",omitempty"`
@@ -22,6 +22,14 @@ type Clip struct {
 	Role                        string      `json:",omitempty"`
 	SHA256                      string
 	Rate, Frames, Channels, Cue int
+}
+
+// VoiceEntry resolves the incoming cue without losing the producer's choice.
+func (c *Clip) VoiceEntry() int {
+	if c.Cue == -1 {
+		return c.Frames
+	}
+	return c.Cue
 }
 
 func (c *Clip) Name() string {
@@ -44,7 +52,8 @@ type Break struct {
 	Clip    *Clip `json:",omitempty"`
 	Advert  bool  `json:",omitempty"`
 	Silent  bool  `json:",omitempty"` // This segment never inherits the default sting.
-	Shorten bool  `json:",omitempty"` // Recalculate from retained quiet. Older mixes keep their timing.
+	Shorten bool  `json:",omitempty"` // Legacy quiet reduction before the cue's lead-in.
+	Join    bool  `json:",omitempty"` // Place the transition at the outgoing programme end.
 	// Remember the original word when the producer selects it in the
 	// transcript. A later sync correction can move this microphone.
 	Track int    `json:",omitempty"` // One-based. Zero marks a waveform point.
@@ -150,7 +159,7 @@ func OpenClip(ctx context.Context, path string) (*Clip, error) {
 	}
 	return &Clip{
 		File: path, SHA256: hash, Rate: rate, Channels: len(pcm),
-		Frames: len(pcm[0]), Cue: len(pcm[0]),
+		Frames: len(pcm[0]), Cue: -1,
 	}, nil
 }
 
@@ -256,7 +265,6 @@ func (m Music) validate() error {
 		if c == nil {
 			continue
 		}
-		minCue := 0
 		if c.Role != "" || c.Profile != (profile.Ref{}) {
 			validRole := c.Role == "bumper-1" || c.Role == "bumper-2"
 			switch {
@@ -270,11 +278,8 @@ func (m Music) validate() error {
 			if c.File != "" || c.Profile.ID == "" || c.Profile.Revision == "" || !validRole {
 				return fmt.Errorf("invalid profile assignment: %s", c.Role)
 			}
-			if c.Role != "outro" {
-				minCue = -1
-			}
 		}
-		if c.Rate <= 0 || c.Channels < 1 || c.Channels > 2 || c.Frames <= 0 || c.Cue < minCue || c.Cue > c.Frames {
+		if c.Rate <= 0 || c.Channels < 1 || c.Channels > 2 || c.Frames <= 0 || c.Cue < -1 || c.Cue > c.Frames {
 			return fmt.Errorf("invalid music format or voice cue: %s", c.Name())
 		}
 	}
@@ -301,12 +306,24 @@ func (m Music) Check(ctx context.Context) error {
 	if err := m.validate(); err != nil {
 		return err
 	}
-	for i, c := range m.Clips() {
+	for _, err := range m.CheckClips(ctx) {
+		if err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// CheckClips reports every unavailable assignment in Clips order, so that
+// Export can take the producer straight to each row in Order.
+func (m Music) CheckClips(ctx context.Context) []error {
+	clips := m.Clips()
+	issues := make([]error, len(clips))
+	for i, c := range clips {
 		if c == nil {
 			continue
 		}
-		err := c.Check(ctx)
-		if err != nil || c.Cue < 0 {
+		if err := c.Check(ctx); err != nil {
 			roles := [...]string{"Intro", "Default sting", "Outro"}
 			var role string
 			if i < len(roles) {
@@ -314,13 +331,10 @@ func (m Music) Check(ctx context.Context) error {
 			} else {
 				role = m.BreakLabel(i - len(roles))
 			}
-			if err != nil {
-				return fmt.Errorf("%s: %s unavailable: %w", role, c.Name(), err)
-			}
-			return fmt.Errorf("%s: set the voice entry in Order or choose Clip end", role)
+			issues[i] = fmt.Errorf("%s: %s unavailable: %w", role, c.Name(), err)
 		}
 	}
-	return nil
+	return issues
 }
 
 func (m Music) IsZero() bool {

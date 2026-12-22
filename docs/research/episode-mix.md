@@ -45,6 +45,44 @@ Compare the following on copies, against the same retained speech:
    Compare rendered frames, decoded audio, chapters and selectable
    captions through the outro. Leave listening acceptance to Martin.
 
+### Linux checks for WW-1091, WW-1095 and WW-1096
+
+22 December 2026. Reopening the saved mix did not move either transition
+or the outro. The [delivery checks](delivery.md#linux-production-checks-after-f208b6a)
+establish equivalence with the supplied exports. These are engineering
+results, not listening approval.
+
+For a known boundary, decode the lossless outputs and count frames from
+zero at 44.1 kHz. After a 0.2 s cut the advert began at the outgoing end,
+frame 79,380. The sting began at 90,405 and speech resumed at 112,455.
+Separate trials preserved an earlier music tail and a quiet reply at
+-55 dBFS. A new join now rejects a split through that reply. Muting
+part of the last word moved the end to its last retained frame. Muting a
+whole interruption removed it from the split check.
+
+For a production comparison, keep passages around both transitions,
+add a three-second advert at the first marker and use one shared sting
+and one override. The joins kept 12,942 and 21,814 frames for review.
+The advert played all 132,300 frames before the first sting.
+The preview and decoded stereo export agreed at these boundaries:
+
+| Output at 44.1 kHz | Clip starts | Voice starts |
+| --- | ---: | ---: |
+| Intro | 0 | 185,600 |
+| First sting | 1,802,598 | 1,987,158 |
+| Override | 3,034,298 | 3,196,954 |
+| Outro | 4,133,196 | No incoming voice |
+
+Automatic and confirmed ends produced identical preview audio, WAV,
+FLAC, Markdown, WebVTT and chapter data. Confirmation removed only
+the corresponding warning. A manual override at frame 97,037 left
+65,619 frames of overlap without moving the shared cue. An earlier
+one-second cut moved both joins and the outro by exactly 44,100 frames.
+Restoring the gap reproduced the old unshortened mix. After two saves
+and reopens under a separate offline configuration, the native samples
+still matched the decoded FLAC in all seven trials. A missing override
+blocked rendering.
+
 ### Profile music
 
 **WW-1078, Linux x86-64:** the four [credited masters](../../internal/profile/CREDITS.md)

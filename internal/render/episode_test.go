@@ -3,14 +3,39 @@ package render_test
 import (
 	"errors"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"reflect"
 	"testing"
+	"time"
 
 	"github.com/linuxmatters/jive-studio/internal/profile"
 	"github.com/linuxmatters/jive-studio/internal/render"
 	"github.com/linuxmatters/jive-studio/internal/review"
 )
+
+func TestRecordingDateUsesSourceEvidence(t *testing.T) {
+	dir := t.TempDir()
+	s := &review.Session{}
+	if render.Details(s).Date != "" {
+		t.Fatal("used the import date without a source")
+	}
+	for i, name := range []string{"first.flac", "second.wav"} {
+		path := filepath.Join(dir, name)
+		tag := []string{"date=2025-04-11T23:30:00-07:00", "date=2025-04-12"}[i]
+		if err := exec.CommandContext(t.Context(), "ffmpeg", "-v", "error", "-f", "lavfi", "-i", "anullsrc", "-t", "0.1", "-metadata", tag, path).Run(); err != nil {
+			t.Fatal(err)
+		}
+		s.Tracks = append(s.Tracks, review.Track{File: path})
+		p := render.Details(s)
+		if i == 0 && p.Date != "2025-04-11" {
+			t.Fatalf("lost the recorded calendar day: %q", p.Date)
+		}
+		if i == 1 && (p.Date != "" || !reflect.DeepEqual(p.RecordingDates, []string{"2025-04-11", "2025-04-12"})) {
+			t.Fatalf("did not surface conflicting tags: %+v", p)
+		}
+	}
+}
 
 // The new producer's filenames must not override a confirmed show choice.
 func TestPublicationFollowsProjectNotRecordingNames(t *testing.T) {
@@ -33,7 +58,16 @@ func TestPublicationFollowsProjectNotRecordingNames(t *testing.T) {
 		t.Fatal("applied a preset to conflicting episode numbers")
 	}
 	rename(1, "LMP-98-Lee-LUFS-16-processed.flac")
+	day := time.Date(2025, 3, 2, 12, 0, 0, 0, time.Local)
+	for _, track := range s.Tracks {
+		if err := os.Chtimes(track.File, day, day); err != nil {
+			t.Fatal(err)
+		}
+	}
 	p := render.Details(s)
+	if p.Date != "2025-03-02" {
+		t.Fatal("lost the source file date")
+	}
 	if p.Number != "98" || p.Show != "" || len(render.Metadata(p).Cover()) != 0 {
 		t.Fatal("matching recordings must only suggest the number and profile")
 	}
@@ -58,6 +92,7 @@ func TestPublicationFollowsProjectNotRecordingNames(t *testing.T) {
 		t.Fatal("typed show name selected an unlocked profile")
 	}
 	p.Show, p.Number, p.Title = "Other", "5", "An episode"
+	p.Date = "2025-02-26"
 	p.Outputs = []string{".opus"}
 	s.Music.Channels = 2
 	s.Publication = &p

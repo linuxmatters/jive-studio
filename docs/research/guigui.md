@@ -37,11 +37,11 @@ undo. A screenshot cannot show whether a click changed the selection.
 episode. He found transcript editing and correction effective. He lost
 the view ahead as playback reached the bottom of the page and could not
 see which words he had corrected. The [production review](https://linear.app/wimpress/document/production-review-after-f208b6a-editing-and-delivering-an-episode-ad85fe60ae78)
-and [WW-1089](https://linear.app/wimpress/issue/WW-1089) record the next
-changes, not completed checks or blanket acceptance.
+and [WW-1089](https://linear.app/wimpress/issue/WW-1089) recorded these
+requests before implementation. The Linux results follow the list.
 
 - During playback, follow the spoken line rather than centring an entire
-  long turn. At present `revealCaret` only ensures visibility. Try keeping
+  long turn. At `f208b6a` `revealCaret` only ensured visibility. Try keeping
   the line between 40% and 60% of the viewport. Move by line, not word.
   Check wrapped speech, closed cuts, manual scrolling, selections, pause
   and resume with timed captures. Do not move the view while correcting.
@@ -60,6 +60,46 @@ changes, not completed checks or blanket acceptance.
   Try a document with a downward arrow, not a floppy disk. Retain a
   recognisable name, shortcut hint, keyboard saving and access elsewhere.
   Check title space with both navigators at small, normal and wide sizes.
+
+### Linux production checks after f208b6a
+
+22 December 2026. Compare the same disposable prepared project before
+and after at 940 × 560, 1150 × 760 and 1640 × 940. The baseline was
+`f208b6a` plus documentation only. We checked actual windows under Xvfb,
+including the packaged desktop. No private screenshots belong in this study.
+
+- **Playback:** ten seconds after the same seek, the spoken line was
+  92.9% down the small viewport before the change and 50.3% after it.
+  At normal width it stayed at 42.4% without an extra scroll. The
+  start of the document limits centring. The view moved on a wrap,
+  not on each word. Scrolling ahead held the chosen position for four
+  seconds of playback. Pause and resume brought the speech back into
+  view. A 52-second cut stayed folded. Text and waveform selections
+  retained their ranges through playback.
+- **Corrections:** a violet tint marked a replacement and the inserted
+  word inside a phrase. It left the adjacent words plain. Undo removed
+  the mark and redo restored it. Expanding and closing the preamble
+  preserved the mapping. Restoring the first phrase and reopening left
+  the later replacement marked. The [caption check](delivery.md#linux-production-checks-after-f208b6a)
+  found and fixed a change in grouping when the replacement grew longer.
+- **Navigation:** after a 1.30 s cut and reopening, both directions
+  visited four segments in programme order despite creation order.
+  The unassigned segment counted and the shared advert did not.
+  The end controls stopped at the first and last segments. Jumping
+  stopped playback, moved the waveform and kept the preamble folded.
+- **Toolbar:** selecting an overlap kept the controls stable. Both
+  navigators, Mute, Cut and Save fitted at minimum width. The project
+  name has a tooltip when shortened. Pointer Save and Ctrl+S persisted
+  separate corrections. Both setup dialogues returned focus to their
+  calling buttons from the opening screen and Show.
+- **Order:** timed captures followed the playhead from outgoing speech
+  through a shared advert and sting into the next voice. Dragging moved
+  the incoming waveform before release. Release saved the displayed
+  frame. Automatic and confirmed ends drew identical waveforms. The
+  closing words preceded the outro. See the [decoded checks](episode-mix.md#linux-checks-for-ww-1091-ww-1095-and-ww-1096).
+
+These are engineering checks. The interactions and listening quality
+await Martin's review. We did not test the desktop on Apple silicon.
 
 ### Opening a saved project
 

@@ -4,10 +4,35 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/linuxmatters/jive-studio/internal/profile"
 )
+
+func TestPublicationClocksAtDaylightSavingChanges(t *testing.T) {
+	zone, err := time.LoadLocation("Europe/London")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for clock, want := range map[string]string{
+		"2027-03-28 01:30": "",
+		"2027-10-31 01:30": "BST+01:00 GMT+00:00",
+	} {
+		wall, err := time.Parse("2006-01-02 15:04", clock)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var offsets []string
+		for _, instant := range PublicationTimes(wall, zone) {
+			offsets = append(offsets, instant.Format("MST-07:00"))
+		}
+		if got := strings.Join(offsets, " "); got != want {
+			t.Errorf("London %s resolves to %q, want %q", clock, got, want)
+		}
+	}
+}
 
 func TestPublicationHandover(t *testing.T) {
 	s, root := preparedSession(t)
@@ -42,6 +67,7 @@ func TestPublicationHandover(t *testing.T) {
 		t.Fatal("cache changed the episode fields or summer time offset")
 	}
 	cached.Publication.PublishOffset = "+00:00"
+	cached.Publication.PublishZone = "Europe/London"
 	path := filepath.Join(root, "handover.jive")
 	if err := cached.SaveProject(ctx, path); err != nil {
 		t.Fatal(err)
@@ -52,5 +78,9 @@ func TestPublicationHandover(t *testing.T) {
 	}
 	if !reflect.DeepEqual(opened.Publication, cached.Publication) || opened.Publication.PublishedAt() != "2027-10-31T01:30:00+00:00" {
 		t.Fatal("project changed the episode fields or winter time offset")
+	}
+	draft, _ := opened.RefreshWebsite("Date: <date>")
+	if !strings.Contains(draft.Text, "Date: 2027-10-31T01:30:00+00:00") {
+		t.Fatal("handed-over website used another publication instant")
 	}
 }

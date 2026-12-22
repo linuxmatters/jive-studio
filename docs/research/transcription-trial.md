@@ -81,6 +81,16 @@ weights, the packaged desktop prepared and saved a fresh pair with
 each model offline. Both runs confirmed Vulkan compute on the Radeon
 8060S. These are workflow checks, not new model scores.
 
+### Production review after f208b6a
+
+22 December 2026. **Transcription models** opens the same local chooser
+from the opening dialogue and Show. The waveform icon distinguishes
+it from **Podcast profiles**. At 940 × 560, 1150 × 760 and 1640 × 940
+closing either dialogue returned focus to the button that opened it.
+With network access blocked, the Linux package used Nano to prepare a
+new FLAC and WAV pair. A separate configuration with no model opened
+the saved edit. This checks the workflow, not recognition accuracy.
+
 ### Packaged imports
 
 21 December 2026. The [Nix package](../../nix/package.nix) supplies

@@ -7,7 +7,6 @@ import (
 	"github.com/guigui-gui/guigui"
 	bw "github.com/guigui-gui/guigui/basicwidget"
 	"github.com/linuxmatters/jive-studio/internal/profile"
-	"github.com/linuxmatters/jive-studio/internal/render"
 )
 
 const (
@@ -23,24 +22,26 @@ type episodeField struct {
 
 type showPanel struct {
 	guigui.DefaultWidget
-	root                                       *studio
-	tab                                        int
-	tabs                                       bw.SegmentedControl[int]
-	website                                    websitePanel
-	video                                      videoPanel
-	models, pick, release                      tool
-	profiles                                   *profilePanel
-	profileName, publish, advice, count, ids   bw.Text
-	profileTip                                 bw.TooltipArea
-	show, number, recorded, title, summary     episodeField
-	hosts, guests, sponsors, youtube, peertube episodeField
-	picker                                     releasePicker
+	root                                     *studio
+	tab                                      int
+	tabs                                     bw.SegmentedControl[int]
+	website                                  websitePanel
+	video                                    videoPanel
+	models, pick, release                    tool
+	profiles                                 *profilePanel
+	profileName, publish, advice, count, ids bw.Text
+	profileTip                               bw.TooltipArea
+	recorded                                 bw.Text
+	record                                   tool
+	show, number, title, summary             episodeField
+	youtube, peertube                        episodeField
+	picker                                   releasePicker
 }
 
 func (p *showPanel) focusedInput(c *guigui.Context) *bw.TextInput {
 	for _, input := range []*bw.TextInput{
-		&p.show.input, &p.number.input, &p.recorded.input, &p.title.input, &p.summary.input,
-		&p.hosts.input, &p.guests.input, &p.sponsors.input, &p.youtube.input, &p.peertube.input, &p.website.editor,
+		&p.show.input, &p.number.input, &p.title.input, &p.summary.input,
+		&p.youtube.input, &p.peertube.input, &p.website.editor,
 	} {
 		if c.IsFocusedOrHasFocusedDescendant(input) {
 			return input
@@ -54,7 +55,7 @@ func (p *showPanel) selectProfile(settings profile.Settings) {
 	pub := &draft.details
 	if settings.Ref != pub.Profile {
 		previous, _ := profile.Resolve(pub.Profile)
-		if pub.Hosts == previous.Hosts {
+		if pub.Hosts == previous.Hosts || pub.Profile == profile.LinuxMatters && pub.Hosts == profile.LinuxMattersHosts {
 			pub.Hosts = settings.Hosts
 		}
 		pub.Profile, pub.Show = settings.Ref, settings.Name
@@ -87,15 +88,15 @@ func (p *showPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		name, colour = err.Error(), amber
 	} else if settings.ID != "" {
 		name, colour = settings.Name, voices[0]
-	} else if p.root.session.Publication == nil && render.Details(p.root.session).Number != "" {
+	} else if pub.Show == "" && pub.Number != "" && pub.Number == p.root.session.SuggestedNumber() {
 		name = "Suggested: Linux Matters"
 	}
 	label(&p.profileName, name, colour, 1, false)
 	p.profileName.SetEllipsisString("…")
 	p.profileName.SetHorizontalAlign(bw.HorizontalAlignEnd)
 	p.profileTip.SetText(name)
-	p.pick.add(c, a, "", "Show profiles…", "Choose the profile for this episode", true, func() { p.profiles.open(p) })
-	p.models.add(c, a, "", "Models…", "Manage transcription models on this computer", true, p.root.showModels)
+	p.pick.add(c, a, "microphone", profilesTitle+"…", "Choose the profile for this episode", true, func() { p.profiles.open(p) })
+	p.models.add(c, a, "waveform", modelsTitle+"…", "Manage transcription models on this computer", true, p.root.showModels)
 
 	switch p.tab {
 	case showWebsite:
@@ -123,14 +124,27 @@ func (p *showPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	}
 	field(&p.show, "Show", "Show name", &pub.Show)
 	field(&p.number, "Episode", "", &pub.Number)
-	field(&p.recorded, "Recording date", "YYYY-MM-DD", &pub.Date)
+	a.AddWidget(&p.recorded)
+	label(&p.recorded, "Recording date", ink, 1, true)
+	date := pub.Date
+	if len(pub.RecordingDates) != 0 {
+		date = "Check dates…"
+	} else if date == "" {
+		date = "Choose date…"
+	}
+	p.record.add(c, a, "", date, "Set the recording date", true, func() { p.picker.open(draft, true) })
 	a.AddWidget(&p.publish)
-	label(&p.publish, "Publication", ink, 1, true)
+	publication := "Publication"
+	if pub.PublishZone != "" {
+		publication += " (" + place(pub.PublishZone) + ")"
+	}
+	label(&p.publish, publication, ink, 1, true)
+	p.publish.SetEllipsisString("…")
 	when := "Choose date, time and zone…"
 	if pub.PublishedAt() != "" {
 		when = pub.PublishDate + "   " + pub.PublishTime + "   UTC" + pub.PublishOffset
 	}
-	p.release.add(c, a, "", when, "Set the date and time for the website", true, func() { p.picker.open(draft) })
+	p.release.add(c, a, "", when, "Set the date and time for the website", true, func() { p.picker.open(draft, false) })
 	if p.picker.popup.IsOpen() {
 		a.AddWidget(&p.picker.popup)
 		p.picker.popup.SetContent(&p.picker)
@@ -154,9 +168,6 @@ func (p *showPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	label(&p.count, fmt.Sprintf("%d / 240", n), colour, 1, false)
 	p.count.SetHorizontalAlign(bw.HorizontalAlignEnd)
 
-	field(&p.hosts, "Host IDs", "Separate website IDs with commas", &pub.Hosts)
-	field(&p.guests, "Guest IDs", "Optional", &pub.Guests)
-	field(&p.sponsors, "Sponsor IDs", "Optional", &pub.Sponsors)
 	field(&p.youtube, "YouTube ID", "Optional", &pub.YouTubeID)
 	field(&p.peertube, "PeerTube short ID", "Optional", &pub.PeerTubeID)
 	a.AddWidget(&p.ids)
@@ -174,11 +185,14 @@ func (p *showPanel) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.
 	}
 	size, gap := bw.LineHeight(c)+2*bw.RoundedCornerRadius(c), u/2
 	l.LayoutWidget(&p.tabs, rect(0, 0, 10*u, size))
-	name := rect(10*u+gap, 0, w-21*u, size)
+	profiles := p.pick.button.Measure(c, guigui.Constraints{}).X
+	models := p.models.button.Measure(c, guigui.Constraints{}).X
+	start := w - models - gap - profiles
+	name := rect(10*u+gap, 0, start-10*u-2*gap, size)
 	l.LayoutWidget(&p.profileName, name)
 	l.LayoutWidget(&p.profileTip, name)
-	p.pick.place(l, rect(w-10*u, 0, 11*u/2, size))
-	p.models.place(l, rect(w-4*u, 0, 4*u, size))
+	p.pick.place(l, rect(start, 0, profiles, size))
+	p.models.place(l, rect(w-models, 0, models, size))
 
 	h := b.Bounds().Dy() - top - 5*u/2
 	body := rect(0, 2*u, w, h)
@@ -198,7 +212,8 @@ func (p *showPanel) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.
 	}
 	field(&p.show, 0, w-21*u, size)
 	field(&p.number, w-21*u+gap, 7*u/2, size)
-	field(&p.recorded, w-33*u/2, 11*u/2, size)
+	l.LayoutWidget(&p.recorded, rect(w-33*u/2, y, 6*u, u))
+	p.record.place(l, rect(w-33*u/2, y+u, 6*u, size))
 	l.LayoutWidget(&p.publish, rect(w-10*u, y, 10*u, u))
 	p.release.place(l, rect(w-10*u, y+u, 10*u, size))
 	y += step
@@ -206,18 +221,14 @@ func (p *showPanel) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.
 	y += step
 	l.LayoutWidget(&p.advice, rect(7*u/2, y, w-8*u, u))
 	l.LayoutWidget(&p.count, rect(w-4*u, y, 4*u, u))
-	field(&p.summary, 0, w, size+3*u/2)
-	y += step + 3*u/2
+	field(&p.summary, 0, w, size+step+3*u/2)
+	y += 2*step + 3*u/2
 	col := (w - 2*gap) / 3
-	field(&p.hosts, 0, col, size)
-	field(&p.guests, col+gap, col, size)
-	field(&p.sponsors, 2*(col+gap), w-2*(col+gap), size)
-	y += step
 	field(&p.youtube, 0, col, size)
 	field(&p.peertube, col+gap, col, size)
 	l.LayoutWidget(&p.ids, rect(2*(col+gap), y+u, w-2*(col+gap), size))
 	if p.picker.popup.IsOpen() {
-		popupSize := image.Pt(20*u, 15*u)
+		popupSize := image.Pt(26*u, 15*u)
 		at := b.Bounds().Min.Add(b.Bounds().Size().Sub(popupSize).Div(2))
 		l.LayoutWidget(&p.picker.popup, image.Rectangle{Min: at, Max: at.Add(popupSize)})
 	}

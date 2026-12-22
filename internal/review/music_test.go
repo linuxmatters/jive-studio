@@ -29,10 +29,10 @@ func TestProfileMusicKeepsAssignmentsWithoutBranding(t *testing.T) {
 		Intro: clip("intro"), Sting: clip("bumper-1"), Outro: clip("outro"),
 		Breaks: []Break{{Anchor: 101}, {Anchor: 302}, {Anchor: 501, Clip: other}},
 	}
-	if s.Music.Check(ctx) == nil {
-		t.Fatal("mix accepted profile music without voice entries")
+	if err := s.Music.Check(ctx); err != nil {
+		t.Fatal(err)
 	}
-	s.Music.Intro.Cue, s.Music.Sting.Cue, other.Cue = 67001, 55003, other.Frames
+	s.Music.Intro.Cue, other.Cue = 67001, other.Frames
 	if err := s.Save(); err != nil {
 		t.Fatal(err)
 	}
@@ -62,6 +62,10 @@ func TestProfileMusicKeepsAssignmentsWithoutBranding(t *testing.T) {
 	}
 	if err := got.Music.Check(ctx); err != nil {
 		t.Fatal(err)
+	}
+	if got.Music.Sting.Cue != -1 || got.Music.Sting.VoiceEntry() != got.Music.Sting.Frames ||
+		got.Music.Breaks[2].Clip.Cue != other.Frames {
+		t.Fatal("handover lost the distinction between automatic and confirmed end")
 	}
 	reused, err := ReuseMusic(ctx, path)
 	if err != nil || !reflect.DeepEqual(reused.Sting, s.Music.Sting) || len(reused.Breaks) != 0 {

@@ -97,9 +97,7 @@ type studio struct {
 	undo, redo, play, cut, mute   tool
 	beginning, previous, next     tool
 	cueMark                       tool
-	steps                         [2]bw.Text
-	stepTips                      [2]bw.TooltipArea
-	markerCount                   bw.Text
+	markerNav, segmentNav         navigator
 	panel                         bw.Panel
 	page                          transcript
 	overview                      waveform
@@ -351,42 +349,14 @@ func (r *studio) reviewTools(c *guigui.Context, a *guigui.ChildAdder, key string
 	if r.player != nil {
 		prev, next = r.adjacentMarker(-1), r.adjacentMarker(1)
 	}
-	for i, index := range []int{prev, next} {
-		t, tip := &r.steps[i], &r.stepTips[i]
-		a.AddWidget(t)
-		a.AddWidget(tip)
-		arrow, hint := "  ↑  ", "Previous marker  "+key+"Up"
-		if i == 1 {
-			arrow, hint = "  ↓  ", "Next marker  "+key+"Down"
-		}
-		clr := line
-		t.SetHotspotRanges(nil)
-		if index >= 0 && index < len(r.markers) {
-			clr = ink
-			t.SetHotspotRanges([]bw.TextRange{{EndInBytes: len(arrow)}})
-			t.OnHotspotDown(func(*guigui.Context, bw.TextRange) { r.seekMarker(index) })
-		}
-		label(t, arrow, clr, 1.15, true)
-		t.SetHorizontalAlign(bw.HorizontalAlignCenter)
-		tip.SetText(hint)
-	}
-	a.AddWidget(&r.markerCount)
-	count := fmt.Sprintf("%d markers", len(r.markers))
+	hints := [2]string{"Previous marker  " + key + "Up", "Next marker  " + key + "Down"}
+	r.markerNav.add(a, prev, next, len(r.markers), hints, r.seekMarker)
 	if !r.demo() {
-		atMarker := r.reviewIndex >= 0 && r.reviewIndex < len(r.markers)
-		if atMarker {
-			count = fmt.Sprintf("Marker %d / %d", r.reviewIndex+1, len(r.markers))
-		}
-		if r.compact || len(count) > 15 {
-			count = fmt.Sprintf("%d", len(r.markers))
-			if atMarker {
-				count = fmt.Sprintf("%d/%d", r.reviewIndex+1, len(r.markers))
-			}
-		}
-		label(&r.markerCount, count, subtle, 0.96, false)
-		r.markerCount.SetHorizontalAlign(bw.HorizontalAlignCenter)
+		r.markerNav.setCount("Marker", r.reviewIndex, len(r.markers))
+		r.segmentTools(a)
 		return
 	}
+	count := fmt.Sprintf("%d markers", len(r.markers))
 	glyph, title, tip := "play", "Preview", "Jump to a marker to preview it"
 	i := r.reviewIndex
 	r.cueMark.button.SetTintColor(amber)
@@ -400,7 +370,7 @@ func (r *studio) reviewTools(c *guigui.Context, a *guigui.ChildAdder, key string
 		glyph, tip = r.previewIcon(i, false)
 		tip += "  Enter"
 	}
-	label(&r.markerCount, count, subtle, 1, true)
+	label(&r.markerNav.count, count, subtle, 1, true)
 	r.cueMark.add(c, a, glyph, title, tip, i >= 0, func() { r.preview(i, false) })
 }
 
@@ -433,11 +403,6 @@ func (r *studio) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.Chi
 	if r.session == nil {
 		l.LayoutWidget(&r.title, rect(2*u, 0, 6*u, top))
 	}
-	placeStep := func(i, x int) {
-		box := rect(x, y, size, size)
-		l.LayoutWidget(&r.steps[i], box)
-		l.LayoutWidget(&r.stepTips[i], box)
-	}
 	transport := 37 * u / 4
 	switch {
 	case r.session != nil:
@@ -463,10 +428,10 @@ func (r *studio) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.Chi
 	case r.readOnly:
 		transport = 6 * u
 		x := (w - 10*u) / 2
-		l.LayoutWidget(&r.markerCount, rect(x, y, 4*u, size))
-		placeStep(0, x+4*u)
+		l.LayoutWidget(&r.markerNav.count, rect(x, y, 4*u, size))
+		r.markerNav.placeStep(l, 0, rect(x+4*u, y, size, size))
 		r.cueMark.place(l, rect(x+11*u/2, y, 6*u, size))
-		placeStep(1, x+47*u/4)
+		r.markerNav.placeStep(l, 1, rect(x+47*u/4, y, size, size))
 	default:
 		r.undo.place(l, rect(6*u, y, size, size))
 		r.redo.place(l, rect(15*u/2, y, size, size))
@@ -806,10 +771,9 @@ func (r *studio) Tick(c *guigui.Context, bounds *guigui.WidgetBounds) error {
 			r.now > r.displayedMarker(r.reviewIndex).End+3*playbackRate {
 			r.reviewIndex = -1
 		}
-		previous := r.currentRow
 		r.followPlayback(r.now)
-		if r.currentRow < r.page.rows.Len() && (!r.playing || r.currentRow != previous) && r.previewing == nil && r.from == r.to && !ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft) {
-			r.panel.EnsureRectangleVisible(r.page.rows.At(r.currentRow).bounds)
+		if !blocked && r.player.Playing() && r.previewing == nil && r.from == r.to && r.window.start == r.window.end {
+			r.page.followLine(c, &r.panel, !r.playing)
 		}
 	}
 	r.playing = r.player.Playing()

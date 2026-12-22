@@ -122,7 +122,7 @@ func (p *projectFile) load(path string) ([sha256.Size]byte, error) {
 	if err := json.Unmarshal(data, p); err != nil {
 		return [sha256.Size]byte{}, fmt.Errorf("%s: %w", path, err)
 	}
-	if p.Version < 1 || p.Version > 5 {
+	if p.Version < 1 || p.Version > 6 {
 		return [sha256.Size]byte{}, fmt.Errorf("unsupported project version %d", p.Version)
 	}
 	if (p.Version == 2 || p.Version == 3) && p.Music.IsZero() {

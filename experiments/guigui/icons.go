@@ -8,6 +8,7 @@ import (
 	bw "github.com/guigui-gui/guigui/basicwidget"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
+	"github.com/hajimehoshi/ebiten/v2/vector"
 )
 
 //go:embed icons/toolbar.otf
@@ -49,6 +50,17 @@ func icon(c *guigui.Context, name string) *ebiten.Image {
 	if img := iconImages[name]; img != nil && img.Bounds().Dx() == size {
 		return img
 	}
+	img := ebiten.NewImage(size, size)
+	if glyph := iconGlyphs[name]; glyph != "" {
+		drawGlyph(img, glyph)
+	} else {
+		drawSymbol(img, name)
+	}
+	iconImages[name] = img
+	return img
+}
+
+func drawGlyph(img *ebiten.Image, glyph string) {
 	if iconSource == nil {
 		src, err := text.NewGoTextFaceSource(bytes.NewReader(iconFont))
 		if err != nil {
@@ -57,12 +69,59 @@ func icon(c *guigui.Context, name string) *ebiten.Image {
 		iconSource = src
 	}
 
-	img := ebiten.NewImage(size, size)
+	size := img.Bounds().Dx()
 	face := &text.GoTextFace{Source: iconSource, Size: float64(size * 4 / 5)}
 	var op text.DrawOptions
 	op.PrimaryAlign, op.SecondaryAlign = text.AlignCenter, text.AlignCenter
 	op.GeoM.Translate(float64(size/2), float64(size/2))
-	text.Draw(img, iconGlyphs[name], face, &op)
-	iconImages[name] = img
-	return img
+	text.Draw(img, glyph, face, &op)
+}
+
+// Draw symbols missing from the toolbar font on a 20-unit grid.
+func drawSymbol(img *ebiten.Image, name string) {
+	s := float32(img.Bounds().Dx()) / 20
+	op := &vector.DrawPathOptions{AntiAlias: true}
+	stroke := &vector.StrokeOptions{Width: 2 * s, LineCap: vector.LineCapRound, LineJoin: vector.LineJoinRound}
+	var p vector.Path
+	switch name {
+	case "microphone":
+		var capsule vector.Path
+		capsule.MoveTo(10*s, 4*s)
+		capsule.LineTo(10*s, 8*s)
+		vector.StrokePath(img, &capsule, &vector.StrokeOptions{Width: 6 * s, LineCap: vector.LineCapRound}, op)
+		p.MoveTo(4*s, 8*s)
+		p.CubicTo(4*s, 16*s, 16*s, 16*s, 16*s, 8*s)
+		p.MoveTo(10*s, 14*s)
+		p.LineTo(10*s, 18*s)
+		p.MoveTo(7*s, 18*s)
+		p.LineTo(13*s, 18*s)
+	case "waveform":
+		for i, h := range []float32{2, 5, 8, 4, 2} {
+			x := float32(2+4*i) * s
+			p.MoveTo(x, (10-h)*s)
+			p.LineTo(x, (10+h)*s)
+		}
+	case "copy":
+		p.MoveTo(13*s, 3*s)
+		p.LineTo(3*s, 3*s)
+		p.LineTo(3*s, 13*s)
+		p.MoveTo(7*s, 7*s)
+		p.LineTo(17*s, 7*s)
+		p.LineTo(17*s, 17*s)
+		p.LineTo(7*s, 17*s)
+		p.Close()
+	case "save":
+		p.MoveTo(4*s, 2*s)
+		p.LineTo(12*s, 2*s)
+		p.LineTo(16*s, 6*s)
+		p.LineTo(16*s, 18*s)
+		p.LineTo(4*s, 18*s)
+		p.Close()
+		p.MoveTo(10*s, 7*s)
+		p.LineTo(10*s, 14*s)
+		p.MoveTo(7*s, 11*s)
+		p.LineTo(10*s, 14*s)
+		p.LineTo(13*s, 11*s)
+	}
+	vector.StrokePath(img, &p, stroke, op)
 }

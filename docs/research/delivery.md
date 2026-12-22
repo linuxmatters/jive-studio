@@ -54,6 +54,64 @@ postdates the exports. Do not treat them as a matched edit without checking.
 Use disposable copies and an empty separate destination. Never replace
 the originals or attach private material to an issue.
 
+### Linux production checks after f208b6a
+
+22 December 2026. **The reference and the saved edit are comparable.**
+Re-rendering a disposable copy reproduced the supplied mono FLAC, MP3,
+Markdown and PNG byte for byte. The H.264 and AAC packet hashes matched
+the supplied video. The original had no caption track. These checks used
+separate destinations and did not replace those files.
+
+- Both channel choices delivered 79,301,444 frames at 44.1 kHz.
+  WAV and FLAC agreed sample for sample. The old and new previews
+  matched. In the original mix two odd native cues rounded to the
+  22.05 kHz preview clock, a total difference of 0.045 ms at the end.
+  The final eight seconds of decoded MP3 and MP4 each correlated at
+  least 0.9982 per channel with FLAC. Stereo channels remained distinct.
+- Chapters started at 0, 607.473469 and 1,098.744150 s. The new MP4
+  contained 53,947 frames at 30 fps and ended 14.65 ms after the audio.
+  Its selectable track used 592 intervals for 572 WebVTT cues, including
+  simultaneous voices. Grouping by the source words rather than the
+  corrected length added one cue compared with the baseline render.
+  Inserting a word and restoring it kept all cue times unchanged.
+  Chapter names, tags, cover and 1280 × 720
+  thumbnail matched. See the [transition trials](episode-mix.md#linux-checks-for-ww-1091-ww-1095-and-ww-1096).
+- A stale save notice and an existing file no longer hid two blockers.
+  Repairing one left the other visible. A locked profile and two invalid
+  joins each had a separate link. Two invalid silent chapter markers
+  blocked Feed chapters but not FLAC alone. On the shared-advert trial,
+  Export listed the automatic intro and both stings. The desktop wrote
+  all seven selected formats and the thumbnail without acknowledgement.
+  All eight files matched a separate render byte for byte. The cause
+  of Martin's earlier blocked attempt remains unknown.
+- The website draft used the final MP3 size of 25,487,368 bytes and
+  duration of 00:29:58. Clipboard, Save as and the reopened draft agreed
+  on all 1,474 bytes, including manual lists and notes. Save as proposed
+  `98.md` and refused to overwrite it. Old values and custom profile
+  placeholders survived. The episode and profile forms no longer ask for IDs.
+- Video fields allowed selection and copying but rejected typing, pasting
+  and deletion. The template preserved a 1,335-character summary, Unicode,
+  links, literal placeholders and line breaks. With no chapter names,
+  timestamps disappeared. After a cut and a shared advert, the links at
+  10:09 and 18:19 matched bumper starts at 608.643 and 1099.914 s.
+  The first link rounded up past the advert. Copy excluded the warning.
+- A packaged offline import used the embedded FLAC and WAV date instead
+  of newer file times. A calendar correction survived a copy with
+  changed timestamps. Conflicts remained visible until resolved.
+  Untagged files with zero timestamps left the field empty. London
+  winter and summer offsets, cancellation, a skipped hour and both
+  occurrences of a repeated hour were checked. In New York the London
+  draft kept `2026-10-25T01:30:00+01:00`. A version 5 project kept
+  `2027-01-05T15:30:00+00:00` without acquiring a geographic zone.
+
+The Linux package ran under separate user configurations on one
+computer with network access blocked. An exported and imported profile
+matched byte for byte, including a 1.5 s intro and a 0.45 s entry.
+The old project required a local unlock. The missing-recording check
+named the absent file. The Apple silicon package definition evaluated,
+but we did not build or run it on a Mac. A second presenter and Martin
+have not assessed this version.
+
 ## Installed desktop checks
 
 ### Desktop review results

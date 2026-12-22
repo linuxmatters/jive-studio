@@ -46,6 +46,12 @@ func TestBreakNeedsAnAudibleAnchorAndAClearSplit(t *testing.T) {
 	if _, err := arrange(); err == nil {
 		t.Error("break split an untranscribed reply")
 	}
+	s.Music.Breaks[0].Join = true
+	levels[399], levels[400] = -55, -55
+	if _, err := arrange(); err == nil {
+		t.Error("new join split a quiet reply below the legacy threshold")
+	}
+	s.Music.Breaks[0].Join = false
 	levels[399], levels[400] = -90, -90
 	// Restore the word. Half a second of quiet leaves three seconds to add.
 	// An empty ad break in that gap must not reserve any of the quiet.
@@ -53,6 +59,34 @@ func TestBreakNeedsAnAudibleAnchorAndAClearSplit(t *testing.T) {
 	a, err := arrange()
 	if err != nil || a.Frames != 9*rate || len(a.Clips) != 1 || a.Clips[0].Output != 7*rate/2 {
 		t.Fatalf("restored break: %+v, %v", a, err)
+	}
+}
+
+func TestJoinUsesOnlyRetainedSpeech(t *testing.T) {
+	const rate = review.PlaybackRate
+	s := review.Session{Tracks: make([]review.Track, 2)}
+	for i := range s.Tracks {
+		s.Tracks[i].Sound.Levels = make([]float64, 500)
+		for j := range s.Tracks[i].Sound.Levels {
+			s.Tracks[i].Sound.Levels[j] = -100
+		}
+	}
+	s.Tracks[0].Words = []transcription.Word{{StartMS: new(int64(4000)), EndMS: new(int64(4500))}}
+	s.Tracks[1].Words = []transcription.Word{
+		{StartMS: new(int64(1000)), EndMS: new(int64(2500))},
+		{StartMS: new(int64(3500)), EndMS: new(int64(4100))},
+	}
+	clip := &review.Clip{Rate: rate, Frames: rate, Cue: -1}
+	s.Music.Breaks = []review.Break{
+		{Anchor: 4 * rate, Advert: true, Clip: clip},
+		{Anchor: 4 * rate, Track: 1, Join: true, Clip: clip},
+	}
+	// Muting the second microphone trims the last word and removes an
+	// interruption across the anchor. Neither should delay the advert.
+	parts, _ := render.Plan(5*rate, 2, rate, []render.Edit{{Start: 2 * rate, End: 5 * rate, Speaker: 1}})
+	a, err := render.Arrange(&s, parts, rate)
+	if err != nil || a.Clips[0].Output != 2*rate || a.Clips[1].Output != 3*rate {
+		t.Fatalf("join after mute: %+v, %v", a.Clips, err)
 	}
 }
 

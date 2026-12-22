@@ -127,14 +127,14 @@ func (p *websitePanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	label(&p.status, message, colour, 1, false)
 	p.status.SetMultiline(true)
 	p.status.SetWrapMode(bw.WrapModeNormal)
-	p.copy.add(c, a, "", "Copy", "Copy the complete Markdown draft", doc.Text != "", func() {
+	p.copy.add(c, a, "copy", "Copy", "Copy the complete Markdown draft", doc.Text != "", func() {
 		if copyText(p.editor.Value()) {
 			p.root.notice = "Website draft copied"
 		} else {
 			p.root.notice = "Cannot copy website draft"
 		}
 	})
-	p.save.add(c, a, "", "Save as…", "Save a new Markdown file", doc.Text != "", func() {
+	p.save.add(c, a, "save", "Save as…", "Save a new Markdown file", doc.Text != "", func() {
 		name := pub.Number
 		if n, err := strconv.Atoi(name); err != nil || n <= 0 {
 			name = "episode"
@@ -157,9 +157,9 @@ func (p *websitePanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 
 func (p *websitePanel) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.ChildLayouter) {
 	u, r := bw.UnitSize(c), b.Bounds()
-	y := r.Max.Y - 3*u/2
-	l.LayoutWidget(&p.editor, image.Rect(r.Min.X, r.Min.Y, r.Max.X, y-u/2))
-	l.LayoutWidget(&p.status, image.Rect(r.Min.X, y-u/4, r.Max.X-7*u, r.Max.Y))
-	p.copy.place(l, image.Rect(r.Max.X-13*u/2, y, r.Max.X-4*u, r.Max.Y))
-	p.save.place(l, image.Rect(r.Max.X-7*u/2, y, r.Max.X, r.Max.Y))
+	y := r.Min.Y + 3*u/2
+	l.LayoutWidget(&p.status, image.Rect(r.Min.X, r.Min.Y, r.Max.X-9*u, y))
+	p.copy.place(l, image.Rect(r.Max.X-17*u/2, r.Min.Y, r.Max.X-5*u, y))
+	p.save.place(l, image.Rect(r.Max.X-9*u/2, r.Min.Y, r.Max.X, y))
+	l.LayoutWidget(&p.editor, image.Rect(r.Min.X, y+u/2, r.Max.X, r.Max.Y))
 }

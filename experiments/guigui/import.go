@@ -44,6 +44,7 @@ type openingPanel struct {
 	popup                                bw.Popup
 	heading, detail                      bw.Text
 	project, retry, models, showProfiles bw.Button
+	focus                                *bw.Button
 	divider                              bw.Divider
 }
 
@@ -210,7 +211,7 @@ func (v *importer) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 			if v.child.session != nil {
 				c.SetFocused(&v.child.showPanel.pick.button, true)
 			} else {
-				c.SetFocused(&v.opening.showProfiles, true)
+				v.opening.focus = &v.opening.showProfiles
 			}
 		})
 	}
@@ -224,7 +225,7 @@ func (v *importer) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 			if v.child.session != nil {
 				c.SetFocused(&v.child.showPanel.models.button, true)
 			} else if v.pending == nil {
-				c.SetFocused(&v.opening.models, true)
+				v.opening.focus = &v.opening.models
 			}
 		})
 	}
@@ -245,12 +246,19 @@ func (p *openingPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		p.project.SetTintColor(voices[0])
 		p.project.OnDown(func(*guigui.Context) { v.chooseProject() })
 		a.AddWidget(&p.divider)
-		a.AddWidget(&p.models)
-		p.models.SetText("Models…")
-		p.models.OnDown(func(*guigui.Context) { v.showModels() })
 		a.AddWidget(&p.showProfiles)
-		p.showProfiles.SetText("Show profiles…")
+		p.showProfiles.SetText(profilesTitle + "…")
+		p.showProfiles.SetIcon(icon(c, "microphone"))
 		p.showProfiles.OnDown(func(*guigui.Context) { v.profiles.open(nil) })
+		a.AddWidget(&p.models)
+		p.models.SetText(modelsTitle + "…")
+		p.models.SetIcon(icon(c, "waveform"))
+		p.models.OnDown(func(*guigui.Context) { v.showModels() })
+		// OnClose runs while this popup is hidden. Only visible buttons can take focus.
+		if p.focus != nil {
+			c.SetFocused(p.focus, true)
+			p.focus = nil
+		}
 		if detail == "" {
 			detail = "Drop a .jive project or one FLAC or WAV per presenter."
 		} else {
@@ -316,8 +324,12 @@ func (p *openingPanel) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guig
 		}
 		l.LayoutWidget(&p.project, image.Rect(x, end+u/2, x+7*u, end+2*u).Add(mid))
 		l.LayoutWidget(&p.divider, image.Rect(-w/2+u, h-3*u, w/2-u, h-3*u+1).Add(mid))
-		l.LayoutWidget(&p.models, image.Rect(-5*u, h-9*u/4, -u, h-u).Add(mid))
-		l.LayoutWidget(&p.showProfiles, image.Rect(-u/2, h-9*u/4, 5*u, h-u).Add(mid))
+		profiles := p.showProfiles.Measure(c, guigui.Constraints{}).X
+		models := p.models.Measure(c, guigui.Constraints{}).X
+		x = -(profiles + u/2 + models) / 2
+		l.LayoutWidget(&p.showProfiles, image.Rect(x, h-9*u/4, x+profiles, h-u).Add(mid))
+		x += profiles + u/2
+		l.LayoutWidget(&p.models, image.Rect(x, h-9*u/4, x+models, h-u).Add(mid))
 	}
 	l.LayoutWidget(&p.detail, image.Rect(-w/2+u, 9*u/2, w/2-u, end).Add(mid))
 }

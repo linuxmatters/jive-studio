@@ -31,6 +31,19 @@ type frameEdits struct {
 
 // Use the earliest version that can preserve every editorial decision.
 func (e frameEdits) version() int {
+	if p := e.Publication; p != nil && (p.PublishZone != "" || len(p.RecordingDates) != 0) {
+		return 6
+	}
+	for _, b := range e.Music.Breaks {
+		if b.Join {
+			return 6
+		}
+	}
+	for _, c := range e.Music.Clips() {
+		if c != nil && c.Cue == -1 {
+			return 6
+		}
+	}
 	// Even an unbranded publication needs v5: v4 would select a
 	// profile from the show name alone.
 	if e.Publication != nil {
@@ -122,7 +135,7 @@ func OpenSession(ctx context.Context, root string, paths []string, progress func
 		if err := readJSON(filepath.Join(dir, "session.json"), &edits); err != nil {
 			return nil, err
 		}
-		if edits.Version >= 3 && edits.Version <= 5 {
+		if edits.Version >= 3 && edits.Version <= 6 {
 			edits.frameEdits = edits.Edits
 		} else if edits.Version != 0 {
 			return nil, fmt.Errorf("unsupported session version %d", edits.Version)
@@ -216,6 +229,7 @@ func OpenSession(ctx context.Context, root string, paths []string, progress func
 	}
 	// Only new imports start in mono. A zero in a saved mix follows the clips.
 	s.Music.Channels = 1
+	s.Publication = new(s.initialPublication(true))
 	if err := s.initialise(); err != nil {
 		return nil, err
 	}

@@ -77,7 +77,7 @@ func Resolve(ref Ref) (Settings, error) {
 	}
 	return Settings{
 		Music: masters,
-		Ref:   ref, Name: "Linux Matters", Hosts: LinuxMattersHosts,
+		Ref:   ref, Name: "Linux Matters",
 		Website: website, VideoTitle: "<nn>: <title>", VideoDescription: video,
 	}, nil
 }

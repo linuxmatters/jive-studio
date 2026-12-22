@@ -8,7 +8,6 @@ import (
 	"image/png"
 	"os"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -38,8 +37,6 @@ func Files(outputs []string) []string {
 	return files
 }
 
-var presenterName = regexp.MustCompile(`(?i)^LMP-([0-9]+)-.+\.(flac|wav)$`)
-
 // Details suggests an episode number only when every microphone agrees. A choice
 // saved with the episode always takes precedence, including an empty show.
 func Details(s *review.Session) review.Publication {
@@ -50,20 +47,7 @@ func Details(s *review.Session) review.Publication {
 		})
 		return p
 	}
-	p := review.Publication{
-		Title: s.Title, Date: time.Now().Format(time.DateOnly),
-		Outputs: []string{".flac", ".mp3", ".mp4", ".md"},
-	}
-	var number string
-	for _, t := range s.Tracks {
-		match := presenterName.FindStringSubmatch(filepath.Base(t.File))
-		if match == nil || number != "" && match[1] != number {
-			return p
-		}
-		number = match[1]
-	}
-	p.Number = number
-	return p
+	return s.InitialPublication()
 }
 
 func Destination(s *review.Session) string {

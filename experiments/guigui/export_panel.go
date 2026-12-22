@@ -42,6 +42,11 @@ type exportPanel struct {
 	embed         bool
 
 	heading, status bw.Text
+	reasons         bw.Text
+	reasonScroll    bw.Panel
+	reasonHeight    int
+	programmeIssues []exportReason
+	chapterIssues   []exportReason
 	statusTip       exportTip
 	export, browse  tool
 	channels        [2]tool
@@ -95,6 +100,7 @@ func (r *studio) initPublication() {
 func (p *exportPanel) open() {
 	p.embed = false
 	p.browser.open, p.browser.plan, p.browser.deleting = false, nil, nil
+	p.checkProgramme()
 	if p.root.exporting == nil {
 		p.refreshFiles()
 	}
@@ -195,12 +201,230 @@ func (p *exportPanel) advance() {
 	p.live.update(live)
 }
 
-func (p *exportPanel) start() {
+type exportReason struct {
+	message, action string
+	fix             func(*guigui.Context)
+}
+
+func (p *exportPanel) orderIssue(message string, row int) exportReason {
+	return exportReason{message, "Order", func(*guigui.Context) {
+		p.root.musicPanel.row = row
+		p.root.showMusic()
+	}}
+}
+
+func (p *exportPanel) exportWarnings(s *review.Session) []exportReason {
+	var warnings []exportReason
+	add := func(clip *review.Clip, row int, label string) {
+		if clip != nil && clip.Cue == -1 {
+			warnings = append(warnings, p.orderIssue(label+": speech starts automatically at clip end.", row))
+		}
+	}
+	m := s.Music
+	add(m.Intro, introRow, "Intro")
+	for _, i := range m.BreakOrder() {
+		b := m.Breaks[i]
+		if !b.Advert {
+			add(b.EffectiveClip(m), firstBreakRow+i, m.BreakLabel(i))
+		}
+	}
+	return warnings
+}
+
+func (p *exportPanel) breakIssues(err error) []exportReason {
+	m := p.root.session.Music
+	problems := []error{err}
+	if joined, ok := err.(interface{ Unwrap() []error }); ok {
+		problems = joined.Unwrap()
+	}
+	var issues []exportReason
+	for _, problem := range problems {
+		message, row := problem.Error(), introRow
+		for i := range m.Breaks {
+			if strings.HasPrefix(message, m.BreakLabel(i)+":") {
+				row = firstBreakRow + i
+				break
+			}
+		}
+		issues = append(issues, p.orderIssue(message, row))
+	}
+	return issues
+}
+
+// Check file contents and the retained programme on entering Export, not
+// on every rebuild while the producer types a destination.
+func (p *exportPanel) checkProgramme() {
 	r := p.root
-	if r.exporting != nil {
+	s := r.session
+	p.programmeIssues, p.chapterIssues = nil, nil
+	_, profileErr := profile.Resolve(p.details.Profile)
+	clips := s.Music.Clips()
+	for row, err := range s.Music.CheckClips(context.Background()) {
+		// Unlocking one profile repairs every clip it supplies.
+		if err != nil && (profileErr == nil || clips[row].Profile != p.details.Profile) {
+			p.programmeIssues = append(p.programmeIssues, p.orderIssue(err.Error(), row))
+		}
+	}
+	if !s.Synced() {
+		for i, cue := range s.CueFrames {
+			if cue == nil {
+				p.programmeIssues = append(p.programmeIssues, exportReason{
+					"Set a sync point on " + names[i], "Edit", func(*guigui.Context) {
+						r.switchWorkspace(editing)
+						r.jumpToCue(i)
+					},
+				})
+			}
+		}
 		return
 	}
+	start, end := r.programme()
+	edits := []render.Edit{{Start: 0, End: start, Speaker: -1}, {Start: end, End: r.length, Speaker: -1}}
+	for _, cut := range s.Cuts {
+		edits = append(edits, render.Edit{Start: s.OriginFrame + cut.StartFrame, End: s.OriginFrame + cut.EndFrame, Speaker: cut.MuteTrack - 1})
+	}
+	parts, frames := render.Plan(r.length, len(s.Tracks), playbackRate, edits)
+	if frames == 0 {
+		p.programmeIssues = append(p.programmeIssues, exportReason{"Restore some programme audio", "Edit", func(*guigui.Context) { r.switchWorkspace(editing) }})
+		return
+	}
+	mix, err := render.Arrange(s, parts, playbackRate)
+	if err != nil {
+		p.programmeIssues = append(p.programmeIssues, p.breakIssues(err)...)
+		return
+	}
+	if profileErr == nil && len(p.programmeIssues) == 0 && r.musicIssue != "" {
+		// Retry a file restored on disk since the last playback check.
+		r.remixInPlace(r.player.Position())
+		if r.musicIssue != "" {
+			p.programmeIssues = append(p.programmeIssues, p.orderIssue(r.musicIssue, introRow))
+		}
+	}
+	if _, _, err := render.Document(s, mix, playbackRate, ".chapters.json"); err != nil {
+		p.chapterIssues = p.breakIssues(err)
+	}
+}
+
+func (p *exportPanel) blockers(pub *review.Publication, profileErr error) ([]exportReason, bool) {
+	r := p.root
+	show := &r.showPanel
+	var issues []exportReason
+	if profileErr != nil {
+		issues = append(issues, exportReason{profileErr.Error(), "Podcast profiles", func(*guigui.Context) {
+			r.switchWorkspace(editingShow)
+			r.resumeInput = false
+			show.root = r
+			show.profiles.open(show)
+		}})
+	}
+	if err := pub.ValidateNumber(); err != nil {
+		issues = append(issues, exportReason{err.Error(), "Show", func(*guigui.Context) {
+			show.tab = showEpisode
+			r.workspaceInput[editingShow] = &show.number.input
+			r.switchWorkspace(editingShow)
+		}})
+	}
+	if err := pub.ValidateDate(); err != nil {
+		issues = append(issues, exportReason{err.Error(), "Show", func(*guigui.Context) {
+			show.tab = showEpisode
+			r.switchWorkspace(editingShow)
+			r.resumeInput = false
+			show.picker.open(p, true)
+		}})
+	}
+	issues = append(issues, p.programmeIssues...)
+	for _, file := range p.browser.missing {
+		issues = append(issues, exportReason{"Restore the original recording at " + file, "Check again", func(*guigui.Context) { p.refreshFiles() }})
+	}
+	canPlay := len(issues) == 0 && p.copying == nil
+	if slices.Contains(pub.Outputs, ".chapters.json") {
+		issues = append(issues, p.chapterIssues...)
+	}
+	folder := p.browser.issue
+	if !filepath.IsAbs(p.destination) {
+		folder = "Enter an absolute folder path or drop a folder here."
+	}
+	if folder != "" {
+		issues = append(issues, exportReason{folder, "Destination", func(c *guigui.Context) { c.SetFocused(&p.folder, true) }})
+	}
+	if len(pub.Outputs) == 0 {
+		issues = append(issues, exportReason{"Select at least one format.", "Choose FLAC", func(*guigui.Context) {
+			p.outputs.At(slices.Index(render.Formats, ".flac")).check.SetValue(true)
+		}})
+	}
+	for i, ext := range pub.Outputs {
+		if !slices.Contains(render.Formats, ext) || slices.Contains(pub.Outputs[:i], ext) {
+			issues = append(issues, exportReason{fmt.Sprintf("Invalid output selection %q", ext), "Remove", func(*guigui.Context) {
+				p.details.Outputs = slices.Delete(p.details.Outputs, i, i+1)
+				p.change()
+			}})
+		}
+	}
+	return issues, canPlay
+}
+
+func (p *exportPanel) explain(a *guigui.ChildAdder, blockers, warnings []exportReason) {
+	var text strings.Builder
+	var styles bw.TextStyles
+	var links []bw.TextRange
+	reasons := slices.Concat(blockers, warnings)
+	for i, reason := range reasons {
+		if i > 0 {
+			text.WriteByte('\n')
+		}
+		if i < len(blockers) {
+			text.WriteString("Required   ")
+		} else {
+			text.WriteString("Warning   ")
+		}
+		start := text.Len()
+		text.WriteString(reason.action)
+		styles.SetUnderlineInRange(start, text.Len(), true)
+		styles.SetColorInRange(start, text.Len(), voices[0])
+		text.WriteString("   ")
+		text.WriteString(reason.message)
+		links = append(links, bw.TextRange{StartInBytes: start, EndInBytes: text.Len()})
+	}
+	if p.copying != nil {
+		if text.Len() != 0 {
+			text.WriteByte('\n')
+		}
+		text.WriteString("Busy   Wait for Studio to finish copying timestamps.")
+	}
+	if p.reasons.Value() != text.String() {
+		p.reasonScroll.ForceSetScrollOffset(0, 0)
+	}
+	label(&p.reasons, text.String(), amber, 1, false)
+	if text.Len() == 0 {
+		return
+	}
+	a.AddWidget(&p.reasonScroll)
+	p.reasonScroll.SetContent(&p.reasons)
+	p.reasonScroll.SetContentConstraints(bw.PanelContentConstraintsFixedWidth)
+	p.reasons.SetVerticalAlign(bw.VerticalAlignTop)
+	p.reasons.SetMultiline(true)
+	p.reasons.SetWrapMode(bw.WrapModeNormal)
+	p.reasons.SetOverrideStyles(&styles, false)
+	p.reasons.SetHotspotRanges(links)
+	p.reasons.OnHotspotDown(func(c *guigui.Context, link bw.TextRange) {
+		if i := slices.Index(links, link); i >= 0 {
+			reasons[i].fix(c)
+		}
+	})
+}
+
+func (p *exportPanel) start() {
+	r := p.root
+	if r.exporting != nil || p.copying != nil {
+		return
+	}
+	p.refreshFiles()
+	p.checkProgramme()
 	s := p.snapshot()
+	_, profileErr := profile.Resolve(s.Publication.Profile)
+	if blockers, _ := p.blockers(s.Publication, profileErr); len(blockers) != 0 {
+		return
+	}
 	plan, err := render.Preflight(&s, p.destination)
 	if err != nil {
 		r.notice = err.Error()
@@ -262,6 +486,7 @@ func (p *exportPanel) WriteStateKey(_ *guigui.Context, k *guigui.StateKeyWriter)
 	k.WriteBool(p.preview.loading != nil)
 	k.WriteBool(p.preview.player != nil)
 	k.WriteString(p.destination)
+	k.WriteString(p.reasons.Value())
 	k.WriteBool(p.copying != nil)
 	k.WriteBool(p.root.exporting != nil)
 	k.WriteBool(p.browser.open)
@@ -311,28 +536,15 @@ func (p *exportPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 			p.refreshFiles()
 		}
 	})
-	issue := r.musicIssue
 	_, profileErr := profile.Resolve(s.Publication.Profile)
-	if profileErr != nil {
-		issue = profileErr.Error()
-	} else if !s.Synced() {
-		issue = "Sync all microphones before export"
-	} else if err := s.Publication.Validate(); issue == "" && err != nil {
-		issue = err.Error()
-	}
-	canPlay := issue == "" && p.copying == nil
-	if !filepath.IsAbs(p.destination) && issue == "" {
-		issue = "Enter an absolute destination path"
-	}
+	blockers, canPlay := p.blockers(s.Publication, profileErr)
+	p.explain(a, blockers, p.exportWarnings(&s))
 	n := len(p.details.Outputs)
-	if n == 0 && issue == "" {
-		issue = "Select the files to export"
-	}
 	text := fmt.Sprintf("Export %d formats", n)
 	if n == 1 {
 		text = "Export 1 format"
 	}
-	p.export.add(c, a, "", text, "Save these details and write the selected files", p.copying == nil && issue == "", p.start)
+	p.export.add(c, a, "", text, "Save these details and write the selected files", p.copying == nil && len(blockers) == 0, p.start)
 	p.export.button.SetTintColor(voices[0])
 
 	for i, name := range []string{"Format", "Filename", "Status"} {
@@ -341,19 +553,20 @@ func (p *exportPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		p.columns[i].SetHorizontalAlign(bw.HorizontalAlignStart)
 	}
 	message, clr := r.notice, subtle
-	if message == "" {
+	if len(blockers) > 0 {
+		message, clr = "Fix the items above Destination to export.", amber
+		if p.legacy != "" && n == 0 {
+			message = p.legacy
+		}
+	} else if message == "" {
 		switch {
-		case p.legacy != "" && (issue == "" || n == 0):
+		case p.legacy != "":
 			message, clr = p.legacy, amber
-		case issue != "" && profileErr == nil:
-			message, clr = issue, amber
-		case p.browser.issue != "":
-			message, clr = p.browser.issue, amber
 		case p.job != nil && p.job.folder == p.destination:
 			message, clr = p.job.failure, amber
 		}
 	}
-	p.files(c, a, *s.Publication, issue == "")
+	p.files(c, a, *s.Publication, blockers)
 	p.browse.add(c, a, "folder", "Exported files", "Inspect files in this destination", len(p.browser.files) > 0, func() {
 		p.preview.stop()
 		p.refreshFiles()
@@ -430,7 +643,7 @@ func (p *exportPanel) running(c *guigui.Context, a *guigui.ChildAdder) {
 	}
 }
 
-func (p *exportPanel) files(c *guigui.Context, a *guigui.ChildAdder, pub review.Publication, ready bool) {
+func (p *exportPanel) files(c *guigui.Context, a *guigui.ChildAdder, pub review.Publication, blockers []exportReason) {
 	base := pub.Base()
 	last := p.lastResults(base)
 	options := render.Formats
@@ -465,9 +678,7 @@ func (p *exportPanel) files(c *guigui.Context, a *guigui.ChildAdder, pub review.
 		if chosen {
 			label(&row.name, name, ink, 1, true)
 			text = "Ready"
-			if !ready {
-				text = "Not ready"
-			} else if ext == ".mp4" {
+			if ext == ".mp4" {
 				text = "With thumbnail"
 			}
 		} else {
@@ -478,6 +689,16 @@ func (p *exportPanel) files(c *guigui.Context, a *guigui.ChildAdder, pub review.
 		tip := ""
 		if chosen {
 			tip = filepath.Join(p.destination, file)
+			if len(blockers) != 0 {
+				text, clr = "Needs attention", amber
+				for _, reason := range blockers {
+					tip += "\n" + reason.message
+				}
+			} else if p.copying != nil {
+				text = "Waiting"
+			}
+		}
+		if chosen && len(blockers) == 0 && p.copying == nil {
 			present := p.browser.contains(ext)
 			if present {
 				text, clr = "On disk", voices[0]
@@ -601,13 +822,20 @@ func (p *exportPanel) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigu
 	mid := w - min(22*u, w/2+u)
 	right := mid + u/2
 	end := w - u
-	step := 5 * u / 4
+	bottom := h - 5*u/2
+	p.reasonHeight = 0
+	if p.reasons.Value() != "" {
+		p.reasonHeight = min(max(3*u, h-18*u), p.reasons.Measure(c, guigui.FixedWidthConstraints(w-2*u)).Y)
+		l.LayoutWidget(&p.reasonScroll, box(u, bottom-p.reasonHeight, w-2*u, p.reasonHeight))
+		bottom -= p.reasonHeight + u/4
+	}
 	y = top + u/3
-	p.preview.layout(c, l, box(u, y, mid-2*u, h-y-5*u/2))
+	p.preview.layout(c, l, box(u, y, mid-2*u, bottom-y))
 	l.LayoutWidget(&p.columns[0], box(right+u, y, 5*u, size))
 	l.LayoutWidget(&p.columns[1], box(right+6*u, y, end-right-21*u/2, size))
 	l.LayoutWidget(&p.columns[2], box(end-9*u/2, y, 9*u/2, size))
 	y += size
+	step := min(5*u/4, (bottom-y-size-u/3)/p.outputs.Len())
 	for i, row := range p.outputs.All() {
 		l.LayoutWidget(row, box(right, y+i*step, end-right, step))
 	}
@@ -627,10 +855,13 @@ func (p *exportPanel) Draw(c *guigui.Context, b *guigui.WidgetBounds, dst *ebite
 	u := bw.UnitSize(c)
 	r := b.Bounds()
 	x := float32(r.Max.X - min(22*u, r.Dx()/2+u))
+	end := r.Max.Y - 11*u/4
 	if p.root.exporting != nil {
 		x = float32(r.Max.X - max(11*u, r.Dx()*3/10))
+	} else {
+		end -= p.reasonHeight
 	}
-	vector.StrokeLine(dst, x, float32(r.Min.Y+11*u/4), x, float32(r.Max.Y-11*u/4), 1, line, false)
+	vector.StrokeLine(dst, x, float32(r.Min.Y+11*u/4), x, float32(end), 1, line, false)
 }
 
 type timestampResult struct {

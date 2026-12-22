@@ -35,9 +35,11 @@ the result without losing their place?
   replaces the project menu with **Show**, **Edit**, **Order** and
   **Export** on the left. Group playback and marker navigation near
   the centre. Keep the project name and put a compact Save beside Mute
-  and Cut audio. Offer separate segment navigation in programme order.
-- **Read ahead during playback.** Keep the spoken line near the centre
-  without fighting manual scrolling or a selection. Mark corrected words
+  and Cut audio. Count Segment 1 and subsequent segments in programme
+  order, including silent markers but not adverts. Jump without playing.
+- **Read ahead during playback.** Keep the spoken line between 40% and
+  60% of the visible page where space permits. Respect manual scrolling,
+  selection and correction. Mark corrected words
   until the producer restores the original wording.
 - **Navigate without playing.** A click places the caret and playhead.
   A timecode click moves both to the start of that turn. Highlight the
@@ -112,7 +114,7 @@ Start with [two Cohere models](decisions/002-curate-the-desktop-model-catalogue.
 Transcribe 2 2B and Transcribe 2 Nano. Recommend one download.
 Let producers select, download and remove models without a terminal.
 Fetch weights from their publishers. Identify who supplied any conversion.
-Open Models as a dialogue over the current window. Keep the project
+Open **Transcription models** over the current window. Keep the project
 visible behind it. As in [Handy](https://handy.computer/), group installed
 and available models. Make the recommendation, smaller download, speed
 and active choice easy to compare. Use labelled icons for actions.
@@ -185,6 +187,7 @@ Keep existing mixes unchanged unless the producer opts in.
 
 Start the next voice at the end of the intro, bumper or sting by default.
 Warn about automatic entries in Export without requiring confirmation.
+Choosing **Clip end** confirms the same timing and removes that warning.
 Let the producer align speech earlier against the music on two waveforms
 and hear both sides of the join. Play the full clip. Show the closing
 speech against the outro too. Explain every genuine export blocker beside
@@ -357,7 +360,13 @@ Martin reviewed the desktop at `b334f24` and requested these changes.
 He found the correction field useful. That is not acceptance of the
 surrounding menus, the revised designs or the whole workflow. See the
 [desktop review](research/guigui.md#producer-feedback-on-b334f24).
-Producer acceptance of the changes remains pending.
+The [production review](https://linear.app/wimpress/issue/WW-1089)
+after Martin finished episode 98 supersedes conflicting requirements
+from WW-1075. The local desktop now implements the fourteen changes.
+See the [editing](research/guigui.md#production-edit-after-f208b6a),
+[mix](research/episode-mix.md#production-review-of-the-joins) and
+[delivery](research/delivery.md#export-readiness-and-the-production-reference)
+checks. Producer acceptance of these changes remains pending.
 
 ## Open product questions
 
@@ -365,8 +374,8 @@ How should someone align a clap or a microphone with no timed words
 when initial sync uses words only? The previous waveform command also
 let a producer place Start and End in silence.
 
-Does the proposed adjustment sound natural at marked segments? See the
-[episode 98 joins](research/episode-mix.md#episode-98-segment-gaps).
+Do the new joins sound natural where Studio retains unlabelled audio?
+See the [episode 98 joins](research/episode-mix.md#production-review-of-the-joins).
 
 How much of a draft can a producer trust without a full listen? Can another
 presenter finish it on modest hardware? Should Studio integrate Jive Vocals

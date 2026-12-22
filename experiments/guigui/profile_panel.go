@@ -13,6 +13,8 @@ import (
 	"github.com/linuxmatters/jive-studio/internal/profile"
 )
 
+const profilesTitle = "Podcast profiles"
+
 type profileChoice struct {
 	profile.Ref
 	name     string
@@ -227,7 +229,7 @@ func (p *profilePanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 }
 
 func (p *profilePanel) buildChoices(c *guigui.Context, a *guigui.ChildAdder) {
-	label(&p.title, "Show profiles", ink, 1.35, true)
+	label(&p.title, profilesTitle, ink, 1.35, true)
 	p.create.add(c, a, "", "New profile…", "Create a profile without a PIN", true, func() { p.begin(profile.Ref{}) })
 	p.load.add(c, a, "", "Import…", "Install a portable show profile", true, p.importProfile)
 	p.close.add(c, a, "", "Close", "Return without choosing another profile", true, p.back)

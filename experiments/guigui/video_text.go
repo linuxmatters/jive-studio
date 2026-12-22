@@ -5,6 +5,7 @@ import (
 	"context"
 	_ "embed"
 	"image"
+	"strings"
 
 	"github.com/guigui-gui/guigui"
 	bw "github.com/guigui-gui/guigui/basicwidget"
@@ -39,8 +40,8 @@ type videoTextResult struct {
 type videoPanel struct {
 	guigui.DefaultWidget
 	root                       *studio
-	heading, preview, warning  bw.Text
-	scroll                     bw.Panel
+	heading, warning           bw.Text
+	title, description         episodeField
 	copyTitle, copyDescription tool
 	cancel                     context.CancelFunc
 	pending                    <-chan videoTextResult
@@ -86,8 +87,6 @@ func (p *videoPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		})
 	}
 	a.AddWidget(&p.heading)
-	a.AddWidget(&p.warning)
-	a.AddWidget(&p.scroll)
 	label(&p.heading, "YouTube and PeerTube", ink, 1.12, true)
 	var title, description, warning string
 	if p.result == nil {
@@ -98,18 +97,20 @@ func (p *videoPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 			warning = p.result.err.Error()
 		}
 	}
+	if warning != "" {
+		a.AddWidget(&p.warning)
+	}
 	label(&p.warning, warning, amber, 1, false)
 	p.warning.SetMultiline(true)
 	p.warning.SetWrapMode(bw.WrapModeNormal)
-	p.scroll.SetContent(&p.preview)
-	p.scroll.SetContentConstraints(bw.PanelContentConstraintsFixedWidth)
-	label(&p.preview, title+"\n\n"+description, ink, 1, false)
-	p.preview.SetMultiline(true)
-	p.preview.SetWrapMode(bw.WrapModeNormal)
-	p.preview.SetVerticalAlign(bw.VerticalAlignTop)
-	p.preview.SetSelectable(true)
-	copyButton := func(button *tool, name, value string) {
-		button.add(c, a, "", "Copy "+name, "Copy the video "+name, value != "", func() {
+	field := func(f *episodeField, button *tool, heading, value string) {
+		a.AddWidget(&f.name)
+		a.AddWidget(&f.input)
+		label(&f.name, heading, ink, 1, true)
+		f.input.SetEditable(false)
+		f.input.SetValue(value)
+		name := strings.ToLower(heading)
+		button.add(c, a, "copy", "Copy "+name, "Copy the video "+name, value != "", func() {
 			if copyText(value) {
 				p.root.notice = "Video " + name + " copied"
 			} else {
@@ -117,8 +118,11 @@ func (p *videoPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 			}
 		})
 	}
-	copyButton(&p.copyTitle, "title", title)
-	copyButton(&p.copyDescription, "description", description)
+	field(&p.title, &p.copyTitle, "Title", title)
+	p.title.input.SetVerticalAlign(bw.VerticalAlignMiddle)
+	p.description.input.SetMultiline(true)
+	p.description.input.SetWrapMode(bw.WrapModeNormal)
+	field(&p.description, &p.copyDescription, "Description", description)
 	return nil
 }
 
@@ -129,9 +133,19 @@ func (p *videoPanel) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui
 	box := func(left, top, right, bottom int) image.Rectangle {
 		return image.Rect(left, top, right, bottom).Add(b.Bounds().Min)
 	}
-	l.LayoutWidget(&p.heading, box(0, 0, w-10*u, size))
-	p.copyTitle.place(l, box(w-10*u, 0, w-25*u/4, size))
-	p.copyDescription.place(l, box(w-6*u, 0, w, size))
-	l.LayoutWidget(&p.scroll, box(0, size+u/2, w, h-3*u/2))
-	l.LayoutWidget(&p.warning, box(0, h-3*u/2, w, h))
+	l.LayoutWidget(&p.heading, box(0, 0, w, u))
+	y := u
+	l.LayoutWidget(&p.title.name, box(0, y, w-7*u, y+size))
+	p.copyTitle.place(l, box(w-7*u, y, w, y+size))
+	y += size + u/4
+	l.LayoutWidget(&p.title.input, box(0, y, w, y+size))
+	y += size + u/4
+	l.LayoutWidget(&p.description.name, box(0, y, w-7*u, y+size))
+	p.copyDescription.place(l, box(w-7*u, y, w, y+size))
+	y += size + u/4
+	if p.warning.Value() != "" {
+		l.LayoutWidget(&p.warning, box(0, h-3*u/2, w, h))
+		h -= 3 * u / 2
+	}
+	l.LayoutWidget(&p.description.input, box(0, y, w, h))
 }

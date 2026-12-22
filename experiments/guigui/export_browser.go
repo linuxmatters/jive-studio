@@ -3,6 +3,7 @@ package desktop
 import (
 	"fmt"
 	"image"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -18,6 +19,7 @@ import (
 type exportBrowser struct {
 	open                    bool
 	files                   []render.ExportedFile
+	missing                 []string
 	plan                    *render.ExportPlan
 	deleting                *render.ExportedFile
 	nextCheck               time.Time
@@ -78,10 +80,16 @@ func (p *exportPanel) refreshFiles() {
 			issue = err.Error()
 		}
 	}
-	if issue != b.issue || !slices.Equal(files, b.files) {
+	var missing []string
+	for _, track := range p.root.session.Tracks {
+		if info, err := os.Stat(track.File); err != nil || !info.Mode().IsRegular() {
+			missing = append(missing, track.File)
+		}
+	}
+	if issue != b.issue || !slices.Equal(files, b.files) || !slices.Equal(missing, b.missing) {
 		b.revision++
 	}
-	b.files, b.issue = files, issue
+	b.files, b.issue, b.missing = files, issue, missing
 	if len(files) == 0 {
 		b.open = false
 	}

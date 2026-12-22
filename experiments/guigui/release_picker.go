@@ -3,9 +3,13 @@ package desktop
 import (
 	"fmt"
 	"image"
+	"os"
+	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
+	_ "time/tzdata" // Resolve saved zones offline even without system zone files.
 
 	"github.com/guigui-gui/guigui"
 	bw "github.com/guigui-gui/guigui/basicwidget"
@@ -16,8 +20,14 @@ type releasePicker struct {
 	guigui.DefaultWidget
 	popup                                   bw.Popup
 	draft                                   *exportPanel
+	recording                               bool
 	month                                   time.Time
-	date, offset                            string
+	date, zoneName, offset                  string
+	locations                               []*time.Location
+	dateInput                               bw.TextInput
+	sources, occurrence                     bw.Select[string]
+	notice                                  bw.Text
+	repeated                                bool
 	heading, selected, timeLabel, zoneLabel bw.Text
 	weekday                                 [7]bw.Text
 	days                                    [31]bw.Button
@@ -26,23 +36,51 @@ type releasePicker struct {
 	prev, next, clear, cancel, set          tool
 }
 
-func (p *releasePicker) open(draft *exportPanel) {
-	p.draft = draft
+func (p *releasePicker) open(draft *exportPanel, recording bool) {
+	p.draft, p.recording = draft, recording
 	pub := &draft.details
-	p.date, p.offset = pub.PublishDate, pub.PublishOffset
-	p.clock.TextInput().ForceSetValue(pub.PublishTime)
-	day, err := time.Parse(time.DateOnly, p.date)
-	if err != nil {
-		day = time.Now() // Browse this month, without selecting any day.
+	if recording {
+		p.date = pub.Date
+		p.dateInput.ForceSetValue(p.date)
+	} else {
+		p.date, p.offset, p.zoneName = pub.PublishDate, pub.PublishOffset, pub.PublishZone
+		clock := pub.PublishTime
+		if p.date == "" && clock == "" && p.offset == "" && p.zoneName == "" {
+			p.date, clock, p.zoneName = time.Now().Format(time.DateOnly), "15:30", localZone()
+		}
+		p.clock.TextInput().ForceSetValue(clock)
+		p.locations = publicationZones(p.zoneName)
 	}
-	p.month = time.Date(day.Year(), day.Month(), 1, 0, 0, 0, 0, time.UTC)
+	p.month = time.Now()
+	if recording && p.date == "" && len(pub.RecordingDates) != 0 {
+		p.showMonth(pub.RecordingDates[0])
+	} else {
+		p.showMonth(p.date)
+	}
 	p.popup.SetOpen(true)
 }
 
-func (p *releasePicker) apply(date, clock, offset string) {
+func (p *releasePicker) showMonth(date string) {
+	day, err := time.Parse(time.DateOnly, date)
+	if err != nil {
+		day = p.month
+	}
+	p.month = time.Date(day.Year(), day.Month(), 1, 0, 0, 0, 0, time.UTC)
+}
+
+func (p *releasePicker) setRecording(date string) {
 	pub := &p.draft.details
-	if pub.PublishDate != date || pub.PublishTime != clock || pub.PublishOffset != offset {
-		pub.PublishDate, pub.PublishTime, pub.PublishOffset = date, clock, offset
+	if pub.Date != date || len(pub.RecordingDates) != 0 {
+		pub.Date, pub.RecordingDates = date, nil
+		p.draft.change()
+	}
+	p.popup.SetOpen(false)
+}
+
+func (p *releasePicker) apply(date, clock, offset, zone string) {
+	pub := &p.draft.details
+	if pub.PublishDate != date || pub.PublishTime != clock || pub.PublishOffset != offset || pub.PublishZone != zone {
+		pub.PublishDate, pub.PublishTime, pub.PublishOffset, pub.PublishZone = date, clock, offset, zone
 		p.draft.change()
 	}
 	p.popup.SetOpen(false)
@@ -56,18 +94,60 @@ var timeChoices = func() []string {
 	return choices
 }()
 
-var zoneChoices = func() []bw.SelectItem[string] {
-	items := []bw.SelectItem[string]{{Text: "Choose offset"}}
-	for _, value := range strings.Fields(`
-		-12:00 -11:00 -10:00 -09:30 -09:00 -08:00 -07:00 -06:00 -05:00 -04:00 -03:30 -03:00 -02:00 -01:00
-		+00:00 +01:00 +02:00 +03:00 +03:30 +04:00 +04:30 +05:00 +05:30 +05:45 +06:00 +06:30 +07:00
-		+08:00 +08:45 +09:00 +09:30 +10:00 +10:30 +11:00 +12:00 +12:45 +13:00 +13:45 +14:00`) {
-		items = append(items, bw.SelectItem[string]{Text: "UTC" + value, Value: value})
+func localZone() string {
+	name := time.Local.String()
+	if name == "Local" {
+		target, _ := os.Readlink("/etc/localtime")
+		if _, zone, ok := strings.Cut(target, "zoneinfo/"); ok {
+			name = zone
+		} else if data, err := os.ReadFile("/etc/timezone"); err == nil {
+			name = strings.TrimSpace(string(data))
+		}
 	}
-	return items
-}()
+	if _, err := time.LoadLocation(name); err != nil || name == "" {
+		return "Local"
+	}
+	return name
+}
+
+func place(zone string) string {
+	return strings.ReplaceAll(filepath.Base(zone), "_", " ")
+}
+
+func publicationZones(selected string) []*time.Location {
+	names := []string{"UTC", "Europe/London", "America/New_York", "Europe/Paris", "Asia/Tokyo", "Australia/Sydney"}
+	for _, file := range []string{"/usr/share/zoneinfo/zone.tab", "/etc/zoneinfo/zone.tab"} {
+		data, err := os.ReadFile(file)
+		if err != nil {
+			continue
+		}
+		for line := range strings.Lines(string(data)) {
+			if fields := strings.Fields(line); !strings.HasPrefix(line, "#") && len(fields) >= 3 {
+				names = append(names, fields[2])
+			}
+		}
+		break
+	}
+	if selected != "" && !slices.Contains(names, selected) {
+		names = append(names, selected)
+	}
+	slices.SortFunc(names, func(a, b string) int { return strings.Compare(place(a), place(b)) })
+	var zones []*time.Location
+	for _, name := range slices.Compact(names) {
+		if loc, err := time.LoadLocation(name); err == nil {
+			zones = append(zones, loc)
+		}
+	}
+	return zones
+}
 
 func (p *releasePicker) Build(c *guigui.Context, a *guigui.ChildAdder) error {
+	// Add the input first so its text selection cannot capture calendar clicks.
+	if p.recording {
+		a.AddWidget(&p.dateInput)
+	} else {
+		a.AddWidget(&p.clock)
+	}
 	a.AddWidget(&p.heading)
 	label(&p.heading, p.month.Format("January 2006"), ink, 1.12, true)
 	p.heading.SetHorizontalAlign(bw.HorizontalAlignCenter)
@@ -87,12 +167,50 @@ func (p *releasePicker) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		if date == p.date {
 			b.SetType(bw.ButtonTypePrimary)
 		}
-		b.OnDown(func(*guigui.Context) { p.date = date })
+		b.OnDown(func(*guigui.Context) {
+			if p.date != date {
+				p.offset = ""
+			}
+			p.date = date
+			if p.recording {
+				p.dateInput.ForceSetValue(date)
+			}
+		})
 	}
 
 	a.AddWidget(&p.selected)
+	p.cancel.add(c, a, "", "Cancel", "Keep the previous selection", true, func() { p.popup.SetOpen(false) })
+	p.set.button.SetType(bw.ButtonTypePrimary)
+	if p.recording {
+		label(&p.selected, "Recording date", ink, 1.12, true)
+		p.dateInput.SetPlaceholder("YYYY-MM-DD")
+		p.dateInput.SetVerticalAlign(bw.VerticalAlignMiddle)
+		p.dateInput.OnValueChanged(func(_ *guigui.Context, date string, _ bool) {
+			p.date = date
+			p.showMonth(date)
+		})
+		_, err := time.Parse(time.DateOnly, p.date)
+		p.dateInput.SetError(p.date != "" && err != nil)
+		pub := &p.draft.details
+		if dates := pub.RecordingDates; len(dates) != 0 {
+			a.AddWidget(&p.zoneLabel)
+			label(&p.zoneLabel, "Source dates differ", amber, 1, true)
+			a.AddWidget(&p.sources)
+			items := []bw.SelectItem[string]{{Text: strings.Join(dates, "  /  ")}}
+			for _, date := range dates {
+				items = append(items, bw.SelectItem[string]{Text: date, Value: date})
+			}
+			p.sources.SetItems(items)
+			p.sources.SelectItemByValue(p.date)
+			p.sources.OnItemSelected(func(_ *guigui.Context, index int) {
+				p.dateInput.ForceSetValue(items[index].Value)
+			})
+		}
+		p.clear.add(c, a, "", "Clear", "Leave the recording date unset", pub.Date != "" || len(pub.RecordingDates) != 0, func() { p.setRecording("") })
+		p.set.add(c, a, "", "Apply", "Use this recording date", err == nil, func() { p.setRecording(p.date) })
+		return nil
+	}
 	a.AddWidget(&p.timeLabel)
-	a.AddWidget(&p.clock)
 	a.AddWidget(&p.zoneLabel)
 	a.AddWidget(&p.zone)
 	date := p.date
@@ -106,18 +224,77 @@ func (p *releasePicker) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	p.clock.TextInput().SetPlaceholder("24-hour time")
 	p.clock.TextInput().SetVerticalAlign(bw.VerticalAlignMiddle)
 	clock := p.clock.Value()
-	t, err := time.Parse("15:04", clock)
-	p.clock.SetError(len(clock) >= 4 && (err != nil || t.Format("15:04") != clock))
+	p.clock.OnValueChanged(func(_ *guigui.Context, value string, _ bool) {
+		if value != clock {
+			p.offset = ""
+		}
+	})
+	wall, err := time.Parse("2006-01-02 15:04", p.date+" "+clock)
+	p.clock.SetError(len(clock) >= 4 && (err != nil || wall.Format("15:04") != clock))
 	label(&p.zoneLabel, "Time zone", ink, 1, true)
-	p.zone.SetItems(zoneChoices)
-	p.zone.SelectItemByValue(p.offset)
-	p.zone.OnItemSelected(func(_ *guigui.Context, index int) { p.offset = zoneChoices[index].Value })
-
-	choice := review.Publication{PublishDate: p.date, PublishTime: clock, PublishOffset: p.offset}
-	p.clear.add(c, a, "", "Clear", "Remove the publication date, time and zone", p.draft.details.PublishDate != "", func() { p.apply("", "", "") })
-	p.cancel.add(c, a, "", "Cancel", "Keep the previous selection", true, func() { p.popup.SetOpen(false) })
-	p.set.add(c, a, "", "Set", "Use this date, time and zone", choice.PublishedAt() != "", func() { p.apply(p.date, p.clock.Value(), p.offset) })
-	p.set.button.SetType(bw.ButtonTypePrimary)
+	pub := &p.draft.details
+	var items []bw.SelectItem[string]
+	var selected []time.Time
+	if pub.PublishZone == "" && pub.PublishOffset != "" {
+		items = append(items, bw.SelectItem[string]{Text: "Fixed UTC" + pub.PublishOffset})
+	}
+	for _, loc := range p.locations {
+		name := loc.String()
+		text := place(name)
+		if err == nil {
+			times := review.PublicationTimes(wall, loc)
+			if name == p.zoneName {
+				selected = times
+			}
+			switch len(times) {
+			case 0:
+				text += " (skipped)"
+			case 1:
+				text += times[0].Format("   MST   UTC-07:00")
+			default:
+				text += " (repeated)"
+			}
+		}
+		items = append(items, bw.SelectItem[string]{Value: name, Text: text})
+	}
+	p.zone.SetItems(items)
+	p.zone.SelectItemByValue(p.zoneName)
+	p.zone.OnItemSelected(func(_ *guigui.Context, index int) { p.zoneName, p.offset = items[index].Value, "" })
+	var offset, notice string
+	p.repeated = len(selected) > 1
+	switch {
+	case p.zoneName == "":
+		offset = pub.PublishOffset
+	case p.repeated:
+		notice = "This time occurs twice."
+		a.AddWidget(&p.occurrence)
+		choices := []bw.SelectItem[string]{{Text: "Choose an offset…"}}
+		for _, t := range selected {
+			value := t.Format("-07:00")
+			choices = append(choices, bw.SelectItem[string]{Text: t.Format("MST   UTC-07:00"), Value: value})
+			if p.offset == value {
+				offset = value
+			}
+		}
+		p.occurrence.SetItems(choices)
+		p.occurrence.SelectItemByValue(offset)
+		p.occurrence.OnItemSelected(func(_ *guigui.Context, index int) { p.offset = choices[index].Value })
+	case len(selected) == 1:
+		offset = selected[0].Format("-07:00")
+	case err == nil:
+		notice = "Clock jumps forward. Choose another time."
+	}
+	a.AddWidget(&p.notice)
+	label(&p.notice, notice, amber, 1, false)
+	choice := review.Publication{PublishDate: p.date, PublishTime: clock, PublishOffset: offset}
+	p.clear.add(c, a, "", "Clear", "Remove the publication date, time and zone", pub.PublishDate != "", func() { p.apply("", "", "", "") })
+	p.set.add(c, a, "", "Apply", "Use this date, time and zone", choice.PublishedAt() != "", func() {
+		zone := p.zoneName
+		if zone == "Local" {
+			zone = "" // Do not reinterpret an unnamed host zone on another computer.
+		}
+		p.apply(p.date, clock, offset, zone)
+	})
 	return nil
 }
 
@@ -142,10 +319,22 @@ func (p *releasePicker) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *gui
 	}
 	x := 8 * step
 	l.LayoutWidget(&p.selected, rect(x, 0, w-x))
-	l.LayoutWidget(&p.timeLabel, rect(x, 5*u/2, w-x))
-	l.LayoutWidget(&p.clock, rect(x, 15*u/4, w-x))
-	l.LayoutWidget(&p.zoneLabel, rect(x, 11*u/2, w-x))
-	l.LayoutWidget(&p.zone, rect(x, 27*u/4, w-x))
+	if p.recording {
+		l.LayoutWidget(&p.dateInput, rect(x, 3*u/2, w-x))
+		if len(p.draft.details.RecordingDates) != 0 {
+			l.LayoutWidget(&p.zoneLabel, rect(x, 4*u, w-x))
+			l.LayoutWidget(&p.sources, rect(x, 21*u/4, w-x))
+		}
+	} else {
+		l.LayoutWidget(&p.timeLabel, rect(x, 5*u/2, w-x))
+		l.LayoutWidget(&p.clock, rect(x, 15*u/4, w-x))
+		l.LayoutWidget(&p.zoneLabel, rect(x, 11*u/2, w-x))
+		l.LayoutWidget(&p.zone, rect(x, 27*u/4, w-x))
+		l.LayoutWidget(&p.notice, rect(x, 33*u/4, w-x))
+		if p.repeated {
+			l.LayoutWidget(&p.occurrence, rect(x, 19*u/2, w-x))
+		}
+	}
 	y := body.Dy() - size
 	p.clear.place(l, rect(0, y, 3*u))
 	p.cancel.place(l, rect(w-7*u, y, 7*u/2))
