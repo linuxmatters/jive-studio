@@ -14,8 +14,8 @@ snapshot:
 
 checksum:
   name_template: "{{ .ProjectName }}_{{ .Version }}_checksums.txt"
-  extra_files:
-    - glob: ./artifacts/*
+  extra_files: &packages
+    - glob: "./artifacts/jive-studio-{{ .Version }}-{linux-amd64.deb,linux-amd64.tar.gz,macos-arm64.zip}"
 
 changelog:
   disable: true
@@ -23,8 +23,7 @@ changelog:
 release:
   name_template: "Jive Studio {{ .Version }}"
   prerelease: auto
-  extra_files:
-    - glob: ./artifacts/*
+  extra_files: *packages
   header: |
     Edit a multi-presenter podcast through its transcript, arrange the programme and export audio, video and publication text.
 
