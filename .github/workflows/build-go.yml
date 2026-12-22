@@ -60,7 +60,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends libsoxr-dev libasound2-dev libgl1-mesa-dev xorg-dev xvfb xauth zenity nasm libmp3lame-dev libopus-dev libx264-dev zlib1g-dev
       - name: Install macOS dependencies
         if: runner.os == 'macOS'
-        run: brew install libsoxr pkgconf lame opus x264
+        run: brew install libsoxr pkgconf opus x264
       - name: Cache native FFmpeg tools
         id: ffmpeg
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6

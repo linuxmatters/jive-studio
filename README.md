@@ -40,6 +40,9 @@ drafts. Studio works locally and leaves the original recordings untouched.
 
 ## Install
 
+[Download Jive Studio for Linux x86-64 or Apple silicon](https://github.com/linuxmatters/jive-studio/releases/latest).
+See [Getting started](wiki/Getting-Started.md#install-studio) for installation and first launch.
+
 Choose your platform for installation instructions and updates from
 the [Wimpy's World package repositories](https://wimpys.world/).
 

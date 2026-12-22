@@ -9,7 +9,7 @@ import (
 	"github.com/linuxmatters/jive-studio/internal/cli"
 )
 
-// Just, GoReleaser and Nix set main.version at link time.
+// Just, the release workflow and Nix set main.version at link time.
 var version = "dev"
 
 func main() {

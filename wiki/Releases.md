@@ -1,20 +1,24 @@
 # Releases
 
-Studio has no standalone release. Use the [Nix package from a checkout](Getting-Started.md#install-studio). Do not push a desktop release tag with the current workflow.
+Download the Linux x86-64 or Apple silicon package from [GitHub Releases](https://github.com/linuxmatters/jive-studio/releases/latest). See [Getting started](Getting-Started.md#install-studio) for installation. Only people with access to the private repository can download the packages.
 
 ## What a version means
 
 - `go run ./cmd/jive-studio --version` reports `dev` in the development shell.
-- Just, GoReleaser and Nix set `main.version` at build time. A clean tag such as `v1.2.3` gives `Version: 1.2.3` with Just or GoReleaser.
+- Just, the release workflow and Nix set `main.version` at build time. A clean tag such as `v1.2.3` gives `Version: 1.2.3`. Untagged workflow builds report `0.0.0`.
 - On a clean checkout, `just release 1.2.3` creates a local annotated tag. It does not publish a release.
 - Pushing a version tag triggers [the release workflow](../.github/workflows/build-go.yml). For a stable release, the workflow writes the version to `nix/version` on a separate commit and moves `latest` there. It does not change `main`.
 
-## Before the first desktop release
+## Check and publish a build
 
-1. Check redistribution rights for the [show assets](../internal/profile/CREDITS.md), [cover](../internal/encoder/NOTICE.md), [video backgrounds and fonts](../internal/video/README.md), media libraries, recogniser and model downloads. Profile activation does not grant redistribution rights.
-2. Replace the pure Go cross-build in [GoReleaser](../.goreleaser.yaml) with tested native builds. The desktop needs CGO, FFmpeg Statigo, SoXR, Ebitengine libraries and the transcription runtime. Compare with the [Nix package](../nix/package.nix), including the external tools and notices it installs.
-3. Test a clean installation on each target. Download a model, import recordings, save, reopen offline, preview and export. Check the version, filenames and package metadata. Measure Linux library requirements on the release builds rather than copying another project's requirements.
-4. Check the release assets and their checksums before advertising a download. A bare executable is not a standalone installer if it lacks the helper and media tools.
+1. Push the intended commit to `main`. Check both native jobs in [Builder](https://github.com/linuxmatters/jive-studio/actions/workflows/build-go.yml). The jobs run tests with the bundled tools and check the extracted desktop packages. A push to `main` produces temporary workflow downloads, not a release.
+2. On a clean checkout of the checked commit, run `just release 1.2.3` and then `git push origin v1.2.3`, substituting the release version. Both runners rebuild with the version. Only the release job can write to the repository.
+3. Check the three downloads against the SHA-256 file from [GoReleaser](../.goreleaser.yaml). In the download folder, use `shasum -a 256 -c jive-studio_1.2.3_checksums.txt` with the matching filename and all three packages present.
+4. Test on each desktop. Download a model, import recordings, save, reopen offline, preview and export. A successful runner check does not verify sound output, Finder or desktop integration.
+
+The [packaging scripts](../packaging/) use the same Statigo and CrispASR archives as the [Nix package](../nix/package.nix). The standalone Statigo commands lack the raw video, cover and chapter inputs that Studio uses. Build FFmpeg and FFprobe separately with the required formats and with `fd:` for seekable preview.
+
+Before wider distribution, check redistribution rights for the [show assets](../internal/profile/CREDITS.md), [cover](../internal/encoder/NOTICE.md), [video backgrounds and fonts](../internal/video/README.md), media libraries, recogniser and model downloads. Profile activation does not grant redistribution rights.
 
 ## Package links
 
