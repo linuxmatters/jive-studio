@@ -41,8 +41,12 @@ type comparison struct {
 }
 
 func main() {
+	dir, err := transcription.ModelDir()
+	if err != nil {
+		log.Fatal(err)
+	}
 	if len(os.Args) == 2 && os.Args[1] == "fetch" {
-		if err := weights.Fetch(context.Background(), "models"); err != nil {
+		if err := weights.Fetch(context.Background(), dir); err != nil {
 			log.Fatal(err)
 		}
 		return
@@ -50,9 +54,10 @@ func main() {
 	if len(os.Args) != 1 {
 		log.Fatal("usage: alignstudy fetch | alignstudy <04.14.cohere.json")
 	}
-	if err := weights.Verify("models"); err != nil {
+	if err := weights.Verify(dir); err != nil {
 		log.Fatal(err)
 	}
+	alignerPath := filepath.Join(dir, weights.File)
 	var clips []clip
 	read("renders/episode-98-reference/manifest.json", &clips)
 	var alternate transcription.Window
@@ -111,7 +116,7 @@ func main() {
 					log.Fatal(err)
 				}
 				row.SHA256 = fmt.Sprintf("%x", hash)
-				compare(chunk, row, row.Original)
+				compare(alignerPath, chunk, row, row.Original)
 				if model != "cohere" || !slices.Contains(row.Clips, "04") {
 					continue
 				}
@@ -122,7 +127,7 @@ func main() {
 				row.Model = "cohere-homophone"
 				variant := slices.Clone(row.Original)
 				variant[i].Text = alternate.Words[j].Text
-				compare(chunk, row, variant)
+				compare(alignerPath, chunk, row, variant)
 			}
 		}
 	}
@@ -142,8 +147,8 @@ func read(path string, dst any) {
 	}
 }
 
-func compare(chunk transcription.Chunk, row comparison, words []transcription.Word) {
-	aligned, err := chunk.Align(filepath.Join("models", weights.File), words)
+func compare(alignerPath string, chunk transcription.Chunk, row comparison, words []transcription.Word) {
+	aligned, err := chunk.Align(alignerPath, words)
 	if err != nil {
 		row.Failure = err.Error()
 	}

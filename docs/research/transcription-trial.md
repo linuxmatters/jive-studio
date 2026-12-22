@@ -241,7 +241,21 @@ words omit part of the text, keep the complete text untimed.
 
 ## Reproduce the comparison
 
-From the project development shell on the trial workstation:
+For desktop use, [download models in Studio](../../wiki/Getting-Started.md#choose-a-transcription-model).
+This research comparison also needs Parakeet, which is not in the
+desktop catalogue. The research command below explicitly requests all
+three trial models. It skips verified files. Run it only for this study,
+from Bash in the project development shell:
+
+```sh
+(
+    export CGO_CFLAGS="-I$JIVE_STUDIO_CRISPASR/include ${CGO_CFLAGS-}"
+    export CGO_LDFLAGS="-L$JIVE_STUDIO_CRISPASR/lib $(<"$JIVE_STUDIO_CRISPASR/lib/ldflags") ${CGO_LDFLAGS-}"
+    go run -tags "$JIVE_STUDIO_TAGS" ./cmd/transcribe fetch
+)
+```
+
+Run the comparison with the installed weights:
 
 ```sh
 just transcription-trial
@@ -254,12 +268,13 @@ driver. It uses Go with CGO, Statigo, GitHub CLI, Bash, Python 3 to write
 the socket filter, and `setpriv` to apply it. It does not send audio or
 transcripts to a service.
 
-The script checks the release archives, builds the development command
-and fetches missing weights. The [Go catalogue](../../internal/transcription/catalogue.go)
+The script checks the runtime archives and builds the research command.
+It does not download models. The [Go catalogue](../../internal/transcription/catalogue.go)
 pins the download URLs, revisions, sizes and SHA-256 digests. It records
 the original publishers, licences and advertised languages. We tested
-English only. Keep the unpacked libraries in `bin/asr/`, weights in
-`models/` and results in the private directory printed under `renders/`.
+English only. The trial uses the [Studio model directory](../../wiki/Getting-Started.md#choose-a-transcription-model).
+It stores the unpacked libraries in `bin/asr/` and prints the private
+results directory under `renders/`.
 
 After setup, the following commands use the same entry point. The
 `review` command reads the saved transcripts without running inference.

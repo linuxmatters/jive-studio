@@ -1,4 +1,6 @@
 # Requires just 1.23.0 or later.
+# Override Tailor's all-commands build without editing its managed recipes.
+set allow-duplicate-recipes
 import 'just/loader.just'
 
 # List available recipes
@@ -17,16 +19,26 @@ prepare-review:
 review:
     go run ./experiments/guigui/demo -review renders/episode-98-review/episode.json
 
-# Open Studio, a saved project or presenter recordings in the development shell
+# Build the desktop with local transcription
+build:
+    bash just/project/build.sh
+
+# Remove only the local desktop build
+clean:
+    #!/usr/bin/env bash
+    set -eu
+    if [[ -L bin ]]; then
+        echo "Refusing to clean through a bin symlink" >&2
+        exit 1
+    fi
+    rm -f bin/jive-studio
+    rmdir bin 2>/dev/null || true
+
+# Build and open Studio, a saved project or presenter recordings
 [positional-arguments]
 run *paths:
     #!/usr/bin/env bash
-    set -eu
-    set -- bash just/project/build.sh run "$@"
-    if [[ ${JIVE_STUDIO_ROOT-} != "$PWD" || -z ${JIVE_STUDIO_TAGS-} ]]; then
-        exec nix develop -c "$@"
-    fi
-    exec "$@"
+    exec bash just/project/build.sh run "$@"
 
 alias studio := run
 

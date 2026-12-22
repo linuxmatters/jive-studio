@@ -35,7 +35,11 @@ type Engine struct {
 func RuntimeVersion() string { return "CrispASR " + C.GoString(C.whisper_version()) }
 
 // Open verifies cached weights before passing them to the native runtime.
-func Open(model Model, dir string, threads int) (*Engine, error) {
+func Open(model Model, threads int) (*Engine, error) {
+	dir, err := ModelDir()
+	if err != nil {
+		return nil, err
+	}
 	if err := model.Verify(dir); err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrModelRequired, err)
 	}

@@ -25,7 +25,7 @@ func windows(ctx context.Context, modelID, out string, clips []clip) error {
 	if err := os.MkdirAll(out, 0o700); err != nil {
 		return err
 	}
-	engine, err := transcription.Open(transcription.Models[index], "models", threads)
+	engine, err := transcription.Open(transcription.Models[index], threads)
 	if err != nil {
 		return err
 	}

@@ -2,6 +2,20 @@
 
 Jive Studio is a private Linux Matters project for editing multi-presenter podcasts through the transcript.
 
+## Build and test
+
+- From the repository root, run `just build` for the desktop binary only (`bin/jive-studio`).
+  The Nix development shell supplies speech recognition. Use `just run` to build and launch the same binary.
+  Use `just clean` to remove the local binary without touching release packages or user data.
+- Rehearse packaging in a disposable checkout. Reserve `build/` for intermediate files, `artifacts/` for packages and `dist/` for GoReleaser output.
+- Monitor host CPU, memory and free disk space during builds and checks.
+  Use a temporary directory outside the checkout for each task.
+  Afterwards, remove only the temporary files, packages, checkouts and virtual machines you created for those checks.
+- Do not download model weights during builds, in Just recipes or tests, or at startup.
+  Download only through Studio's **Download and use** action or an explicit, isolated CI model check.
+- Keep downloaded models outside the checkout. Studio stores them under `jive-studio/models/` in the user configuration directory.
+  Leave `JIVE_STUDIO_ROOT` unset unless a check needs isolation. For isolation, set it to the temporary directory's absolute path.
+
 ## Architecture notes
 
 - Start design work with `docs/BRIEF.md`. Follow the brief for agreed intent and the code for current behaviour.

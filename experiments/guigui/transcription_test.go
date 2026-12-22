@@ -16,7 +16,7 @@ func TestCountIn(t *testing.T) {
 	const path = "../../testdata/LMP-98-martin-LUFS-16-processed.flac"
 	for _, m := range transcription.Models {
 		t.Run(m.ID, func(t *testing.T) {
-			engine, err := transcription.Open(m, "../../models", 8)
+			engine, err := transcription.Open(m, 8)
 			if err != nil {
 				t.Fatal(err)
 			}

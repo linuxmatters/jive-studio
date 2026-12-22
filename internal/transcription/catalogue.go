@@ -73,6 +73,25 @@ var Models = []Model{
 
 var ErrModelRequired = errors.New("choose a transcription model for these recordings")
 
+func StudioRoot() (string, error) {
+	if root := os.Getenv("JIVE_STUDIO_ROOT"); filepath.IsAbs(root) {
+		return root, nil
+	}
+	dir, err := os.UserConfigDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(dir, "jive-studio"), nil
+}
+
+func ModelDir() (string, error) {
+	root, err := StudioRoot()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(root, "models"), nil
+}
+
 // Selected is local to this installation, never part of a saved episode.
 func Selected(dir string) Model {
 	data, _ := os.ReadFile(filepath.Join(dir, "active"))

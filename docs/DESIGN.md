@@ -794,10 +794,12 @@ Nix package links CrispASR into Studio. On x86-64
 the CPU path requires AVX2, FMA and F16C, not AVX-512. Use Radeon Vulkan
 acceleration when available and otherwise fall back to CPU. Verify download
 size and checksum before making weights selectable. Remove only
-Studio-managed weights, never a transcript or project. The installed
-application stores models and preparation caches under the user's
-configuration directory, in `jive-studio`. Developer launches use the
-repository's ignored directories.
+Studio-managed weights, never a transcript or project. Installed and
+development builds use the same `jive-studio` directory under the user's
+configuration directory. Research commands use the same
+[model directory](../wiki/Getting-Started.md#choose-a-transcription-model).
+For isolated checks, set `JIVE_STUDIO_ROOT` to an absolute temporary
+directory. This redirects models and preparation caches, not show profiles.
 
 Apply a new selection to fresh preparations. Record the model revision,
 language and runtime used. Do not silently prepare an existing session

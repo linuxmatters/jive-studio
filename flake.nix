@@ -36,7 +36,6 @@
           default = pkgs.mkShell {
             shellHook = import ./nix/hooks.nix { inherit pkgs; } + ''
               if [[ -f go.mod && ! -L third_party ]] && grep -Fxq 'module github.com/linuxmatters/jive-studio' go.mod; then
-                export JIVE_STUDIO_ROOT="$PWD"
                 mkdir -p third_party
                 statigo_link=third_party/ffmpeg-statigo
                 if [[ ! -e $statigo_link && ! -L $statigo_link ]] ||

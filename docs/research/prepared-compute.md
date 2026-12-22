@@ -41,8 +41,9 @@ selected the CPU libraries, which have no Vulkan backend.
 Use the development shell with Go 1.27.5, CGO, Python 3
 and `setpriv`. The research helper needs the
 [trial's cached CrispASR 0.8.61 runtime](transcription-trial.md#reproduce-the-comparison)
-under `bin/asr/avx512/` and Cohere Transcribe 2 2B Q8_0 weights under
-`models/`. It verifies those weights locally and uses eight threads.
+under `bin/asr/avx512/` and Cohere Transcribe 2 2B Q8_0 weights in the
+[Studio model directory](../../wiki/Getting-Started.md#choose-a-transcription-model).
+It verifies those weights locally and uses eight threads.
 It does not run the trial or download anything. The Vulkan path also
 needs `bin/asr/vulkan/` and the workstation's RADV driver. The development
 shell now supplies `vulkaninfo` and the loader path directly through

@@ -100,13 +100,14 @@ set -e
 file=ggml-small.en-q8_0.bin
 revision=5359861c739e955e79d9a303bcbc70fb988958b1
 digest=67a179f608ea6114bd3fdb9060e762b588a3fb3bd00c4387971be4d177958067
-mkdir -p models
-if [ ! -e "models/$file" ]; then
-    tmp=$(mktemp models/whisper-XXXXXXXX)
+models="${JIVE_STUDIO_ROOT:-${XDG_CONFIG_HOME:-$HOME/.config}/jive-studio}/models"
+mkdir -p "$models"
+if [ ! -e "$models/$file" ]; then
+    tmp=$(mktemp "$models/whisper-XXXXXXXX")
     curl -fLsS "https://huggingface.co/ggerganov/whisper.cpp/resolve/$revision/$file" \
         -o "$tmp"
     printf '%s  %s\n' "$digest" "$tmp" | sha256sum -c -
-    mv -n "$tmp" "models/$file"
+    mv -n "$tmp" "$models/$file"
 fi
 ```
 

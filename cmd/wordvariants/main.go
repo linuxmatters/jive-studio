@@ -47,6 +47,7 @@ func run(split, method string) error {
 	}
 	var out string
 	var engine *transcription.Engine
+	var alignerPath string
 	aligner := transcription.Model{
 		File: "wav2vec2-xlsr-en-q4_k.gguf", Bytes: 221901472,
 		SHA256: "e28e4131af7eb4cc2dc2c15464801f4a6437a5f7cd51f45e5b12883ef7e8bc8f",
@@ -63,7 +64,7 @@ func run(split, method string) error {
 			return fmt.Errorf("missing Cohere model")
 		}
 		var err error
-		engine, err = transcription.Open(transcription.Models[i], "models", 4)
+		engine, err = transcription.Open(transcription.Models[i], 4)
 		if err != nil {
 			return err
 		}
@@ -71,9 +72,14 @@ func run(split, method string) error {
 		fmt.Printf("backend=%s load=%s\n", engine.Backend, engine.LoadTime)
 	case "acoustic":
 		out = cache + "/cohere-acoustic"
-		if err := aligner.Verify("models"); err != nil {
+		dir, err := transcription.ModelDir()
+		if err != nil {
 			return err
 		}
+		if err := aligner.Verify(dir); err != nil {
+			return err
+		}
+		alignerPath = filepath.Join(dir, aligner.File)
 	}
 	if err := os.MkdirAll(out, 0o700); err != nil {
 		return err
@@ -133,7 +139,7 @@ func run(split, method string) error {
 			if method == "retry" {
 				n.retry(src, engine, base, words)
 			} else {
-				n.align(src, filepath.Join("models", aligner.File), base.Words, words)
+				n.align(src, alignerPath, base.Words, words)
 			}
 		}
 		if method == "bleed" {

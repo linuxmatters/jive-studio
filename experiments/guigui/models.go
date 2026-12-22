@@ -74,7 +74,7 @@ func languageName(code string) string {
 
 func (v *importer) showModels() {
 	p := &v.catalogue
-	root, err := studioRoot()
+	dir, err := transcription.ModelDir()
 	if err != nil {
 		if v.child.session != nil {
 			v.child.notice = err.Error()
@@ -83,7 +83,7 @@ func (v *importer) showModels() {
 		}
 		return
 	}
-	p.ctx, p.dir = v.ctx, filepath.Join(root, "models")
+	p.ctx, p.dir = v.ctx, dir
 	p.status, p.retry, p.confirm, p.prepared, p.details = "", "", "", "", ""
 	if v.child.session != nil {
 		v.child.player.Pause()

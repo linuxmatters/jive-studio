@@ -2,23 +2,12 @@ package desktop
 
 import (
 	"context"
-	"os"
 	"path/filepath"
 	"strings"
 
 	"github.com/linuxmatters/jive-studio/internal/review"
+	"github.com/linuxmatters/jive-studio/internal/transcription"
 )
-
-func studioRoot() (string, error) {
-	if root := os.Getenv("JIVE_STUDIO_ROOT"); filepath.IsAbs(root) {
-		return root, nil
-	}
-	dir, err := os.UserConfigDir()
-	if err != nil {
-		return "", err
-	}
-	return filepath.Join(dir, "jive-studio"), nil
-}
 
 func prepareEditor(ctx context.Context, paths []string, progress func(string)) (editor, error) {
 	var s *review.Session
@@ -28,7 +17,7 @@ func prepareEditor(ctx context.Context, paths []string, progress func(string)) (
 		s, err = review.OpenProject(ctx, paths[0])
 	} else {
 		var root string
-		root, err = studioRoot()
+		root, err = transcription.StudioRoot()
 		if err != nil {
 			return editor{}, err
 		}

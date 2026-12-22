@@ -39,6 +39,11 @@ The dialogue groups installed and available models. Expand **Details** to compar
 
 Studio shows download progress and verifies the model before use. Choose **Cancel** to stop a download, **Retry** after a failure or **Use** to select an installed model. **Remove** deletes the model weights after confirmation, not your recordings, transcripts or edits.
 
+Studio stores downloads in the same place whether you run it from source or install a package:
+
+- Linux: `~/.config/jive-studio/models/`, or `$XDG_CONFIG_HOME/jive-studio/models/` if you set `XDG_CONFIG_HOME`.
+- macOS: `~/Library/Application Support/jive-studio/models/`.
+
 Selecting a different model affects new preparation, not saved projects or previously prepared transcripts.
 
 ## Import your first episode

@@ -4,7 +4,7 @@ To try Studio with your own recordings, follow [Getting started](Getting-Started
 
 ## Run the desktop
 
-With Nix and Just installed, run `just run`. The launcher enters the development shell when needed. To work inside the shell and see the available commands:
+With Nix and Just installed, use `just build` to build only `bin/jive-studio`. Use `just run` to build and launch that same executable. Both commands enter the development shell when needed. Neither downloads transcription models. To work inside the shell and see the available commands:
 
 ```sh
 nix develop
@@ -24,6 +24,8 @@ just build
 just test
 just lint
 ```
+
+Run `just clean` to remove the desktop executable. It leaves models, projects and packages alone. For [packaging](Releases.md#check-a-local-snapshot), use a disposable checkout. The packaging scripts put intermediate files in `build/` and packages in `artifacts/`. GoReleaser writes to `dist/`.
 
 The version check tests the executable, not the installed runtime. To check the installed desktop and recognition process, build it from the same checkout:
 

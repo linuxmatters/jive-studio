@@ -34,8 +34,12 @@ func run(ctx context.Context, args []string, limit time.Duration) error {
 		return transcription.RunWorker(args)
 	}
 	if len(args) == 1 && args[0] == "fetch" {
+		dir, err := transcription.ModelDir()
+		if err != nil {
+			return err
+		}
 		for _, m := range transcription.Models {
-			if err := m.Fetch(ctx, "models"); err != nil {
+			if err := m.Fetch(ctx, dir); err != nil {
 				return err
 			}
 			fmt.Println(m.ID, "verified", m.SHA256)
@@ -72,7 +76,7 @@ func run(ctx context.Context, args []string, limit time.Duration) error {
 	}
 	for _, m := range transcription.Models {
 		if m.ID == id {
-			return transcription.Prepare(ctx, m, "models", dir, paths, limit, indexed)
+			return transcription.Prepare(ctx, m, dir, paths, limit, indexed)
 		}
 	}
 	return fmt.Errorf("unknown model %q", id)

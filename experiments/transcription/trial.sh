@@ -30,7 +30,6 @@ libs="$(dirname "$(g++ -print-file-name=libstdc++.so.6)"):${LD_LIBRARY_PATH:-}"
 export CGO_CFLAGS="-I$base/include ${CGO_CFLAGS-}" CGO_LDFLAGS="-L$base/lib ${CGO_LDFLAGS-}"
 export LD_LIBRARY_PATH="$base/lib:$libs" OMP_NUM_THREADS=8 OPENBLAS_NUM_THREADS=1
 go build -tags crispasr -o bin/transcribe ./cmd/transcribe
-bin/transcribe fetch
 
 # Linux x86-64 seccomp: deny socket(2), including in child processes.
 python3 - "$out/offline.bpf" <<'PY'
