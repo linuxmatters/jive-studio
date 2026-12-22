@@ -236,6 +236,8 @@ and 34 notices. The Debian link and desktop command matched the local
 snapshot. Both native package traces passed again with and without
 `glxinfo`. On NixOS the final worker repeated the Radeon, CPU retry,
 excluded driver and missing loader checks with the absolute model path.
+The downloaded tarball ran through the NixOS compatibility loader with
+EGL under Xvfb. Its import matched both Nix CPU transcripts byte for byte.
 These engineering results do not replace the producer's desktop checks.
 
 | Issue | Decision | Evidence or next check |
@@ -246,7 +248,7 @@ These engineering results do not replace the producer's desktop checks.
 | WW-1108 | Ship the system probe | APT and Nix supplied it. GLX and EGL both rendered the prepared project. |
 | WW-1109 | Ship without the filter | Local imports made no network requests. Reject any claim of enforced isolation. |
 | WW-1110 | Ship the direct probe | Radeon compute, driver overrides, missing loader and CPU retry passed. |
-| WW-1111 | Ship static recognition | The Linux x86-64 and Apple silicon builds both prepared the pair. Check the ARM Linux baseline separately. |
+| WW-1111 | Ship static recognition | Linux x86-64 and Apple silicon prepared the pair. The native ARM Linux build passed its CPU check. |
 | WW-1112 | Reject the old Linux library set, defer Mac selection | Repeat the [two-model comparison](prepared-compute.md#static-recognition-comparison-for-010) on CPU and Metal with measured device activity. |
 | WW-1113 | Ship the isolated worker | Linux interruption and recovery passed. Direct and Launch Services preparation on macOS matched the research command. |
 | WW-1114 | Ship the three private packages | The moved bundle passed signature and Launch Services checks. Check a Finder double-click and an interactive import separately. |
@@ -613,7 +615,17 @@ The runner passed the Go export tests. They allow software fallback and
 do not prove hardware encoding. Launch Services did not test a Finder
 double-click. Still check Finder, AppKit, Command shortcuts, the full
 process and loader trace, offline handover, playback and VideoToolbox on
-a desktop. The Nix derivations evaluated for both ARM targets.
+a desktop. The Apple silicon Nix derivation was evaluated, not built.
+
+[Nix on ARM Linux 51158084566](https://github.com/linuxmatters/jive-studio/actions/runs/51158084566)
+built the same application code at `5fa4626` on `ubuntu-24.04-arm`.
+The runner reported `asimddp`, `fphp` and `asimdhp`, the dot product and
+half-precision features required by the CPU backend. With an empty
+environment except for `PATH=/nonexistent`, Studio reported 0.1.0 and
+the worker reported CrispASR 0.8.61. The direct libraries matched the
+x86-64 Nix list apart from the ARM loader, `ld-linux-aarch64.so.1`.
+This checks the native build, startup and CPU guard, not ARM Linux
+inference or desktop behaviour.
 
 ## Repeat the inventory and validate changes
 
