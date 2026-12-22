@@ -4,33 +4,37 @@ project_name: jive-studio
 git:
   ignore_tags: [latest]
 
+# Native jobs build the desktop, helper and media tools together. Publish
+# only installable packages, never the individual Go executables.
 builds:
-  - main: ./cmd/jive-studio
-    binary: jive-studio
-    # The stub has no native dependencies, so one runner can cross-compile it.
-    env: [CGO_ENABLED=0]
-    goos: [linux, darwin, windows]
-    goarch: [amd64, arm64]
-    flags: [-trimpath]
-    ldflags:
-      - "-s -w -X main.version={{ .Version }}"
-
-archives:
-  - formats: [binary]
-    name_template: "{{ .Binary }}-{{ .Os }}-{{ .Arch }}"
-
-nfpms:
-  - id: packages
-    vendor: Martin Wimpress
-    maintainer: "Martin Wimpress <code@wimpress.io>"
-    description: Edit multi-presenter podcasts by editing the transcript.
-    homepage: https://github.com/linuxmatters/jive-studio
-    license: GPL-3.0
-    file_name_template: "{{ .ConventionalFileName }}"
-    formats: [deb, rpm, apk, archlinux]
+  - skip: true
 
 checksum:
   name_template: "{{ .ProjectName }}_{{ .Version }}_checksums.txt"
+  extra_files:
+    - glob: ./artifacts/*
+
+changelog:
+  disable: true
 
 release:
+  name_template: "Jive Studio {{ .Version }}"
   prerelease: auto
+  extra_files:
+    - glob: ./artifacts/*
+  header: |
+    Edit a multi-presenter podcast through its transcript, arrange the programme and export audio, video and publication text.
+
+    ## Install
+
+    - **Linux x86-64** (Ubuntu 24.04, Debian 13 or equivalent): install the downloaded `.deb` with `sudo apt install ./jive-studio-{{ .Version }}-linux-amd64.deb`. For other distributions with glibc 2.39 or later, install Zenity, extract the `.tar.gz` and run `./jive-studio/jive-studio`.
+    - **macOS on Apple silicon**: unzip the download and drag **Jive Studio** to Applications. The app is ad-hoc signed, not notarised. If macOS blocks the first launch, verify the download, then use **System Settings > Privacy & Security > Open Anyway**.
+
+    Open a saved project or use **Transcription models…** to download a model before importing recordings. On Linux, local transcription requires AVX2, FMA and F16C. Use a copy of your project and a separate export folder for testing.
+
+    [Getting started](https://github.com/linuxmatters/jive-studio/blob/{{ .Tag }}/wiki/Getting-Started.md)
+
+retry:
+  attempts: 5
+  delay: 10s
+  max_delay: 2m

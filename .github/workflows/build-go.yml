@@ -1,25 +1,147 @@
-name: Release Jive Studio
+name: Builder 👷
 
 on:
   push:
+    branches: [main]
     tags: ["v*.*.*"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
 
-permissions:
-  contents: write
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
 
 jobs:
+  lint-actions:
+    name: Lint Action ⚙️
+    runs-on: ubuntu-slim
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: freerangebytes/setup-actionlint@32c8a5082cfc12c6aa71aeb22496372ea6ea15df # v0.1.2
+      - run: actionlint -color
+
+  # Keep tests and packaging together so both exercise the shipped FFmpeg tools.
+  build:
+    name: Build ${{ matrix.os }} ${{ matrix.arch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: linux
+            arch: amd64
+            runner: ubuntu-24.04
+            package: linux
+          - os: darwin
+            arch: arm64
+            runner: macos-15
+            package: macos
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+    env:
+      CGO_ENABLED: "1"
+      GOFLAGS: -tags=embedded
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libsoxr-dev libasound2-dev libgl1-mesa-dev xorg-dev xvfb xauth zenity nasm libmp3lame-dev libopus-dev libx264-dev zlib1g-dev
+      - name: Install macOS dependencies
+        if: runner.os == 'macOS'
+        run: brew install libsoxr pkgconf lame opus x264
+      - name: Cache native FFmpeg tools
+        id: ffmpeg
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: |
+            build/bin/ffmpeg
+            build/bin/ffprobe
+            build/bin/COPYING.*
+          key: ffmpeg-${{ matrix.runner }}-${{ hashFiles('packaging/ffmpeg.sh') }}
+      - name: Build FFmpeg and FFprobe
+        if: steps.ffmpeg.outputs.cache-hit != 'true'
+        run: bash packaging/ffmpeg.sh
+      - name: Prepare Statigo, CrispASR and notices
+        run: |
+          bash packaging/runtime.sh
+          echo "$PWD/build/bin" >> "$GITHUB_PATH"
+      - name: Lint Code 🧹
+        if: runner.os == 'Linux'
+        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
+        with:
+          version: v2.16.0
+      - name: Test 🧪
+        run: |
+          go vet ./...
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            xvfb-run -a go test -cover -covermode=atomic ./...
+          else
+            go test ./...
+          fi
+      - name: Build and check the desktop package
+        run: |
+          version=0.0.0
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            version=${GITHUB_REF_NAME#v}
+            [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          fi
+          if [[ "$RUNNER_OS" == macOS ]]; then
+            export CGO_LDFLAGS="-Wl,-headerpad_max_install_names"
+          fi
+          go build -trimpath -ldflags "-s -w -X main.version=$version" -o build/bin/jive-studio ./cmd/jive-studio
+          export CGO_CFLAGS="-I$PWD/build/crisp/include"
+          export CGO_LDFLAGS="-L$PWD/build/crisp/lib ${CGO_LDFLAGS:-}"
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            export CGO_LDFLAGS="$CGO_LDFLAGS -Wl,-rpath-link,$PWD/build/crisp/lib"
+          fi
+          go build -tags=embedded,crispasr -trimpath -ldflags="-s -w" -o build/bin/transcribe ./cmd/transcribe
+          bash packaging/${{ matrix.package }}.sh "$version"
+      - name: Upload artifact
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: jive-studio-${{ matrix.os }}-${{ matrix.arch }}
+          path: dist/*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
+
   release:
+    name: Release 📦
+    needs: [lint-actions, build]
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          go-version-file: go.mod
-          cache: false
-      - run: go test ./...
-      - uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
+          path: artifacts
+          pattern: jive-studio-*
+          merge-multiple: true
+      - name: Check release files
+        run: |
+          prefix="artifacts/jive-studio-${GITHUB_REF_NAME#v}"
+          for suffix in linux-amd64.deb linux-amd64.tar.gz macos-arm64.zip; do
+            test -s "$prefix-$suffix"
+          done
+      - name: Run GoReleaser
+        uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
         with:
           version: v2.20.6
           args: release --clean

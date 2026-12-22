@@ -2,6 +2,8 @@
 result/
 /bin/
 /dist/
+/artifacts/
+/build/
 
 # Local research inputs and outputs
 /testdata/
