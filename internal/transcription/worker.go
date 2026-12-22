@@ -16,7 +16,7 @@ import (
 
 // RunWorker handles only the private desktop protocol.
 func RunWorker(args []string) error {
-	if err := checkCPU(); err != nil {
+	if err := CheckCPU(); err != nil {
 		return err
 	}
 	switch {
@@ -29,15 +29,15 @@ func RunWorker(args []string) error {
 	case len(args) >= 4 && args[0] == "prepare":
 		for _, model := range DesktopModels {
 			if model.ID == args[1] {
-				return Prepare(context.Background(), model, args[2], args[3:], 0, true)
+				return Prepare(context.Background(), model, args[2], args[3:])
 			}
 		}
 	}
 	return errors.New("invalid transcription request")
 }
 
-// Prepare writes indexed desktop transcripts or named research results.
-func Prepare(ctx context.Context, model Model, dir string, paths []string, limit time.Duration, indexed bool) error {
+// Prepare writes indexed transcripts for Studio's preparation protocol.
+func Prepare(ctx context.Context, model Model, dir string, paths []string) error {
 	const threads = 8
 	start := time.Now()
 	if err := os.MkdirAll(dir, 0o700); err != nil {
@@ -48,65 +48,51 @@ func Prepare(ctx context.Context, model Model, dir string, paths []string, limit
 		return err
 	}
 	defer engine.Close()
-	log := os.Stdout
-	if indexed {
-		log = os.Stderr
-	}
+	log := os.Stderr
 	fmt.Fprintf(log, "%s backend=%s threads=%d load=%s\n", model.ID, engine.Backend, threads, engine.LoadTime)
 	var input, inference time.Duration
 	var device string
 	for i, path := range paths {
-		t, elapsed, err := engine.Transcribe(ctx, path, limit)
+		t, elapsed, err := engine.Transcribe(ctx, path, 0)
 		if err != nil {
 			return err
 		}
-		if indexed {
-			device = "CPU"
-			if runtime.GOOS == "darwin" {
-				device = "Apple silicon (Metal compute unconfirmed)"
+		device = "CPU"
+		if runtime.GOOS == "darwin" {
+			device = "Apple silicon (Metal compute unconfirmed)"
+		}
+		if gpu := os.Getenv("JIVE_STUDIO_ASR_GPU"); gpu != "" {
+			device = gpu + " via Vulkan (GPU compute unconfirmed)"
+			if reportDevice(log) {
+				device = gpu + " via Vulkan (GPU compute confirmed)"
 			}
-			if gpu := os.Getenv("JIVE_STUDIO_ASR_GPU"); gpu != "" {
-				device = gpu + " via Vulkan (GPU compute unconfirmed)"
-				if ReportDevice(log) {
-					device = gpu + " via Vulkan (GPU compute confirmed)"
-				}
-			}
-			t.Preparation = Preparation{
-				Model: model.ID, Revision: model.Revision, Language: "en",
-				Runtime: RuntimeVersion(), Device: device,
-			}
+		}
+		t.Preparation = Preparation{
+			Model: model.ID, Revision: model.Revision, Language: "en",
+			Runtime: RuntimeVersion(), Device: device,
 		}
 		data, err := json.Marshal(t)
 		if err != nil {
 			return err
 		}
-		name := t.Track + "." + model.ID + ".json"
-		if indexed {
-			name = fmt.Sprintf("%d.json", i)
-		}
+		name := fmt.Sprintf("%d.json", i)
 		if err := os.WriteFile(filepath.Join(dir, name), data, 0o600); err != nil {
 			return err
 		}
-		if indexed {
-			fmt.Println(i)
-		}
+		fmt.Println(i)
 		input += time.Duration(t.DurationMS) * time.Millisecond
 		inference += elapsed
 		fmt.Fprintf(log, "%s words=%d inference=%s\n", t.Track, len(t.Words), elapsed)
 	}
 	fmt.Fprintf(log, "input=%s inference=%s total=%s\n", input, inference, time.Since(start))
-	if indexed {
-		fmt.Fprintf(log, "Transcription: %s, inference %s, total %s\n", device,
-			inference.Round(time.Millisecond), time.Since(start).Round(time.Millisecond))
-	} else {
-		ReportDevice(log)
-	}
+	fmt.Fprintf(log, "Transcription: %s, inference %s, total %s\n", device,
+		inference.Round(time.Millisecond), time.Since(start).Round(time.Millisecond))
 	return nil
 }
 
 // On Linux, report the process high-water mark and actual GPU work before
 // closing the device. A Vulkan loader alone is not evidence of acceleration.
-func ReportDevice(log *os.File) bool {
+func reportDevice(log *os.File) bool {
 	computed := false
 	files, _ := filepath.Glob("/proc/self/fdinfo/*")
 	for _, path := range append(files, "/proc/self/status") {

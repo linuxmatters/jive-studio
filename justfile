@@ -7,18 +7,6 @@ import 'just/loader.just'
 default:
     @just --list
 
-# Try transcript editing with three synthetic voices
-prototype:
-    go run -tags espeak ./experiments/guigui/demo
-
-# Prepare read-only markers from the saved episode 98 CPU transcripts
-prepare-review:
-    go run ./cmd/markers renders/trial/cpu/full
-
-# Open the saved episode 98 review without running inference
-review:
-    go run ./experiments/guigui/demo -review renders/episode-98-review/episode.json
-
 # Build the desktop with local transcription
 build:
     bash just/project/build.sh
@@ -41,11 +29,3 @@ run *paths:
     exec bash just/project/build.sh run "$@"
 
 alias studio := run
-
-# Open the prepared episode 98 session with editable sync and programme points
-episode:
-    just run testdata/LMP-98-*-LUFS-16-processed.flac
-
-# Compare the three local models on the processed episode 98 tracks
-transcription-trial:
-    bash experiments/transcription/trial.sh

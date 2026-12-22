@@ -19,20 +19,19 @@ records the alternatives we started with.
 ## Application and verification tools
 
 [Decision 005](decisions/005-separate-studio-from-research.md) separates
-the application from tools used to check it. At `34a7284`, Just, Nix and
-the package scripts already build only `cmd/jive-studio`. The remaining
-problem is what that command imports and which tools the project maintains.
+Studio from the tools used to check it. Just, Nix and the package
+scripts build only `cmd/jive-studio`.
 
-| Responsibility | Current source | Target |
-| --- | --- | --- |
-| Desktop, icons, fonts and editor tests | `experiments/guigui` | `internal/desktop` |
-| Safe pause suggestions | `experiments/firstcut` and the editor's `pauseCut` | Analysis in `internal/review`, actions in `internal/desktop` |
-| Synthetic presenter pair | `experiments/transcription/pair.go` | `tools/fixtures` |
-| Reference recognition and offline preparation | `cmd/transcribe` and `experiments/transcription/prepare.sh` | `tools/transcribe` |
-| Word timing and labelled samples | `cmd/wordbench` and `experiments/transcription/maptask` | `tools/wordbench` and its input preparation tools |
+| Responsibility | Source |
+| --- | --- |
+| Desktop, icons, fonts and editor tests | `internal/desktop` |
+| Safe pause suggestions | Analysis in `internal/review`, actions in `internal/desktop` |
+| Synthetic presenter pair | `tools/fixtures` |
+| Reference recognition and offline preparation | `tools/transcribe` |
+| Word timing and labelled samples | `tools/wordbench` |
 
-The editor needs the session reader, presenter names and transcript
-types even after the demo goes. The pause action uses only the quiet
+The editor owns the session reader, presenter names and transcript
+types. The pause action uses only the quiet
 middle of a gap that passes the context checks. Preserve the exact
 frame range, sync and programme bounds, evidence from every microphone,
 music and cut exclusions, and Restore. It must not run the automatic
@@ -60,7 +59,7 @@ the workspace navigation.
 
 ### Proposed workspace navigation
 
-The [workspace implementation](../experiments/guigui/workspaces.go)
+The [workspace implementation](../internal/desktop/workspaces.go)
 replaces the project menu with persistent destinations and a Save action.
 It stops the outgoing workspace's preview, but does not stop export jobs.
 The editor retains the current project and manual fold choices.
@@ -85,8 +84,8 @@ A running export uses a snapshot independent of the next draft.
 
 ### Transcript and waveform interaction
 
-The [desktop entry point](../cmd/jive-studio/main.go) and synthetic demo
-share [Guigui code](../experiments/guigui/). Prefer existing widgets and
+The [desktop entry point](../cmd/jive-studio/main.go) runs the
+[Guigui editor](../internal/desktop/). Prefer existing widgets and
 compose them before drawing custom Ebitengine content. Isolate general
 toolkit problems for upstream. Keep podcast behaviour in Studio.
 
@@ -210,7 +209,7 @@ in the preamble. Recheck eligibility after edits, changes to bounds,
 Undo and Redo. Restored speech must become visible. Expanding a fold
 alone must not change audio, consume an undo step or mark a project dirty.
 
-The [transcript view](../experiments/guigui/folds.go) replaces each closed
+The [transcript view](../internal/desktop/folds.go) replaces each closed
 range with one space in the text widget. It maps selections and corrections
 back to the original text. The project stores no fold state.
 Apply the default once when opening a saved project or resuming a
@@ -260,7 +259,7 @@ the sting. Bring in speech at the sting's voice entry. Do not reuse any
 of the advert as quiet time for the sting. Reject duplicate markers of
 the same kind there. Preview either clip to hear the whole transition.
 
-At `0ded105` the [running order](../experiments/guigui/running_order.go) sorts indices
+At `0ded105` the [running order](https://github.com/linuxmatters/jive-studio/blob/0ded105/experiments/guigui/running_order.go) sorts indices
 by source position, not the stored markers themselves. Later segments
 inherit the default sting unless they have their own clip or the producer
 chooses **Detach clip**. **Use default** restores inheritance. An ad break
@@ -570,7 +569,7 @@ Cover & tags lists the resolved metadata and programme chapter times,
 including format-specific omissions. See the
 [format comparison and preview rules](research/delivery.md#inspecting-outputs-after-0ded105)
 and [Linux output checks](research/delivery.md#linux-output-checks-after-0ded105).
-Use the [preview player](../experiments/guigui/export_player.go) to play
+Use the [preview player](../internal/desktop/export_player.go) to play
 the full current audio mix when MP4 is off. With MP4 selected, decode a
 verified current video export or label the temporary animation as a
 short sample. Use the audio clock to advance frames and chapter
@@ -740,7 +739,7 @@ Studio dispatches `--studio-worker` before parsing desktop options. It
 accepts only `check`, `gpu` and `prepare`. The child inherits the thread
 limits and device settings from `Cmd.Env`. It needs no display. Guigui's
 clipboard emulation prevents background polling of the system clipboard.
-Research commands stay in [cmd/transcribe](../cmd/transcribe).
+Research commands stay in [tools/transcribe](../tools/transcribe).
 
 The editor passes the absolute Studio root in `JIVE_STUDIO_ROOT`.
 On macOS, [GLFW changes directory before main](https://github.com/hajimehoshi/ebiten/blob/ab7a373dc140/internal/glfw/init_darwin.go).
@@ -818,7 +817,7 @@ smaller, faster alternative. Keep three concerns separate:
 The opening dialogue, file chooser, dropped projects and command line
 share one project reader. The pinned Guigui uses one application root.
 Use its `basicwidget.Popup` for the modal model dialogue as in the
-[correction popup](../experiments/guigui/point_menu.go). Do not launch
+[correction popup](../internal/desktop/point_menu.go). Do not launch
 another process or introduce a window toolkit. Restore focus and editing
 position on close. See [Getting started](../wiki/Getting-Started.md) for
 model selection and import.
@@ -861,9 +860,9 @@ word end from the next start. A pair of valid times can still span silence.
 
 ## A reversible first cut
 
-**Experimental, not the desktop default.** The [first-cut trial](research/first-cut.md)
-writes ordinary edits to a separate project. The private decision log
-includes rejected and uncertain candidates. They are not desktop markers.
+**Research, not a desktop feature.** The [first-cut trial](research/first-cut.md)
+wrote ordinary edits to a separate project. The private decision log
+included rejected and uncertain candidates. They are not desktop markers.
 Reopening a project must not rerun the rules and reverse a producer's choices.
 
 Verify sync before considering a cut. Moving one microphone by 90 ms in

@@ -213,7 +213,7 @@ for separate word and event measurements.
 ### Long pauses
 
 Do not ask a speech recogniser how long the conversation was silent.
-The [synthetic prototype](../../experiments/guigui/conversation.go)
+The [synthetic prototype](https://github.com/linuxmatters/jive-studio/blob/8e64718524b8cebf212d13fede6b9e473b3562db/experiments/guigui/conversation.go)
 checks for exact zero samples across all three tracks. The measurements
 below show how much that differs from a quiet microphone. See the [local check](#local-check).
 

@@ -46,7 +46,7 @@ loading and failure outside the editor and permits its socket restriction.
 The helper is shipped with Studio, not an external tool the producer installs.
 The Linux release replaces Nix's filter command with the bundled
 native executable. Build tools, release scripts and the research
-[preparation script](../../experiments/transcription/prepare.sh) are not
+[preparation script](https://github.com/linuxmatters/jive-studio/blob/b6b2f57ef744188dc7fe3094eea11b382ae87ae9/experiments/transcription/prepare.sh) are not
 desktop runtime requirements.
 
 ### Toolkit probes on Linux
@@ -81,7 +81,7 @@ Check the system probe separately from other command attempts.
 
 ### Native file dialogues
 
-The [Studio chooser](../../experiments/guigui/chooser.go) handles open,
+The [Studio chooser](https://github.com/linuxmatters/jive-studio/blob/d599f8092157e1d790f719c0063e5aabfd80637a/experiments/guigui/chooser.go) handles open,
 save and directory selection. It distinguishes cancellation (an empty path)
 from errors. Guigui's
 [text editor example](https://github.com/guigui-gui/guigui/blob/215086d5f85d/example/internal/texteditor/dialog.go)
@@ -270,7 +270,7 @@ new upstream API, it checks GTK loading, display initialisation and the
 rejects an empty accepted path on both platforms. On Linux, an explicit
 session socket address avoids GLib starting a bus when none is available.
 One GTK thread runs successive dialogues. AppKit uses a sheet on the main
-queue. [Tick](../../experiments/guigui/import.go) applies the result.
+queue. [Tick](https://github.com/linuxmatters/jive-studio/blob/d599f8092157e1d790f719c0063e5aabfd80637a/experiments/guigui/import.go) applies the result.
 Save As uses the same hard link as before to avoid replacing another file.
 
 Ubuntu 24.04 x86-64 under KVM ran Xvfb and Openbox. GTK 3.24.41, GLib and

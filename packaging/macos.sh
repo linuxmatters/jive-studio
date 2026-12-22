@@ -14,7 +14,7 @@ cp packaging/Info.plist "$app/Contents/"
 plutil -insert CFBundleShortVersionString -string "$version" "$app/Contents/Info.plist"
 plutil -insert CFBundleVersion -string "$version" "$app/Contents/Info.plist"
 
-cp experiments/guigui/icons/jive-studio.png "$icons/icon_128x128.png"
+cp internal/desktop/icons/jive-studio.png "$icons/icon_128x128.png"
 iconutil -c icns "$icons" -o "$resources/JiveStudio.icns"
 
 install -m755 build/bin/jive-studio "$bin/Jive Studio"

@@ -11,7 +11,7 @@ cue positions and the review markers both runs produced.
 
 ## What the timings cover
 
-On 20 December 2026 I ran the [preparation helper](../../experiments/transcription/prepare.sh)
+On 20 December 2026 I ran the [preparation helper](https://github.com/linuxmatters/jive-studio/blob/dbd16e058314efd0458c454eb0c64f148785645a/experiments/transcription/prepare.sh)
 first on Vulkan and then CPU, using the same
 [generated pair](prepared-pair.md#reproduce-the-recordings).
 The 61.25 and 62.10 second recordings contain 123.35 seconds of audio in
@@ -37,6 +37,8 @@ GPU use, not that the entire pipeline ran on the GPU. Hiding the driver
 selected the CPU libraries, which have no Vulkan backend.
 
 ## Reproduce the comparison
+
+Run this historical protocol from [revision 34a7284](https://github.com/linuxmatters/jive-studio/tree/34a7284) in a disposable checkout. The current [offline helper](../../wiki/Development.md#synthetic-recordings-and-offline-preparation) uses the pinned static runtime instead of the cached trial archives.
 
 Use the development shell with Go 1.27.5, CGO, Python 3
 and `setpriv`. The research helper needs the
@@ -129,7 +131,8 @@ For word scoring, convert the existing 168 synthesiser word labels from
 `renders/prepared/pair-study/labels/` into a disposable `wordbench` manifest.
 Retain each microphone's original source clock. Copy the indexed output
 files from every run into the matching `hypotheses/` directories, then
-use `cmd/wordbench score test` to compare reference errors, starts and
+use the [benchmark](../../wiki/Development.md#word-timing-benchmark)
+with `wordbench score DIRECTORY test MODEL [MODEL ...]` to compare reference errors, starts and
 both word edges within 100 ms. These are aggregate synthetic scores;
 they do not establish accuracy on natural speech. For each candidate,
 compare raw word text and both timestamps against the shared baseline

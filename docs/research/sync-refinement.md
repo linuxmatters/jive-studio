@@ -14,7 +14,8 @@ The [desktop detector](../../internal/review/sound.go) keeps the word
 and sound checks. In the same 200 ms of sound, take the first two
 consecutive 10 ms blocks within 12 dB of the loudest block. Use the
 start of the pair, not the peak. Without a pair, leave the cue unset.
-This changes neither the original `just review` trial nor manual points.
+At [revision dbd16e0](https://github.com/linuxmatters/jive-studio/tree/dbd16e0),
+this changed neither the original `just review` trial nor manual points.
 
 | Episode 98 | Original cue | Suggested cue | Delay added | Vowel check |
 | --- | ---: | ---: | ---: | ---: |

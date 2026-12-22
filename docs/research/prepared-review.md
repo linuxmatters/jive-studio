@@ -14,9 +14,9 @@ exercise or supply answers.
 
 ## Try the desktop
 
-The original trial opened episode 98 in the development shell with
-`just episode`. This command now opens the current editor, not a
-frozen copy of the trial. The following was the trial's check sequence.
+At [revision dbd16e0](https://github.com/linuxmatters/jive-studio/tree/dbd16e0),
+the trial opened episode 98 in the development shell with `just episode`.
+That recipe has been retired. The following was the trial's check sequence.
 
 1. Open paused on **Sync**. Press Enter to check the count-in. Click a
    word, timecode or waveform to seek without starting playback.
@@ -48,7 +48,7 @@ The later passage test exercised Delete, **Cut all voices**, explicit
 waveform cuts, join preview, Restore, Undo and Redo. See the
 [passage checks](#passage-checks) for results.
 
-To reproduce the trial with unrelated material on this workstation:
+To reproduce the trial with unrelated material on the historical checkout:
 
 ```sh
 just studio renders/prepared/pair/*.wav
@@ -62,9 +62,9 @@ both points are set, the shared clock shows both claps at 2.100 s.
 The mouse resolution depends on window size. Studio displays milliseconds
 but saves exact positions on the 22,050 Hz playback clock.
 
-The earlier `just review` opens the [read-only CPU trial](marker-placement.md)
-with the original sync detector. Neither it nor the separate synthetic
-demonstration (`just prototype`) is needed for normal preparation.
+The earlier `just review` opened the [read-only CPU trial](marker-placement.md)
+with the original sync detector. Both that trial and the separate
+synthetic demonstration (`just prototype`) have been retired.
 
 ## What Studio saves
 
@@ -122,9 +122,9 @@ Clicking in silence set End beyond the last word.
 
 ## Cost on the Linux workstation
 
-The first opening needs the [cached runtime and weights](prepared-compute.md#reproduce-the-comparison).
-The [helper](../../experiments/transcription/prepare.sh) runs Cohere
-Transcribe 2 2B locally. It uses the tested Radeon Vulkan driver here
+The first opening needed the [cached runtime and weights](prepared-compute.md#reproduce-the-comparison).
+The [helper](https://github.com/linuxmatters/jive-studio/blob/dbd16e058314efd0458c454eb0c64f148785645a/experiments/transcription/prepare.sh) ran Cohere
+Transcribe 2 2B locally. It used the tested Radeon Vulkan driver here
 and the AVX-512 CPU path when the driver check fails. It does not fetch
 models. The timings below used the original FFmpeg command. The
 [desktop export trial](episode-export.md) replaced that command and

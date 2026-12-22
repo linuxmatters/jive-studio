@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/linuxmatters/jive-studio/experiments/guigui"
 	"github.com/linuxmatters/jive-studio/internal/cli"
+	"github.com/linuxmatters/jive-studio/internal/desktop"
 	"github.com/linuxmatters/jive-studio/internal/transcription"
 )
 

@@ -8,8 +8,8 @@ remaining audio needs no work.
 
 The trial aimed to make the draft playable and
 measure its behaviour without deciding for the producer what sounds good.
-The [Go experiment](../../experiments/firstcut/README.md) writes a new
-project and a private record of every candidate. It does not change the
+The retired [Go experiment](https://github.com/linuxmatters/jive-studio/blob/85c09beb9ae3a241ba35d779b25984ffd61db083/experiments/firstcut/README.md) wrote a new
+project and a private record of every candidate. It did not change the
 manual editor, its warnings or any source recording.
 
 ## Listen to the comparison
@@ -63,7 +63,7 @@ producer already knows they want a whole passage removed, do that first.
 
 ## What the rules change
 
-The [frozen protocol](../../experiments/firstcut/README.md#protocol-fixed-before-the-historical-comparison)
+The [frozen protocol](https://github.com/linuxmatters/jive-studio/blob/85c09beb9ae3a241ba35d779b25984ffd61db083/experiments/firstcut/README.md#protocol-fixed-before-the-historical-comparison)
 gives the exact rules. We used the [prior-art comparison](prior-art.md#editing-methods-to-test)
 to separate three questions: where is there a gap, what is audible across
 the microphones, and how much time should remain? Both pause methods
@@ -105,7 +105,7 @@ policy on the same show, not accuracy on unseen podcasts. The
 [timed conversations](timing-corpus.md) test damage to known speech,
 not the producer's intended cuts. Count conversations, not microphones.
 
-The [frozen protocol](../../experiments/firstcut/README.md#protocol-fixed-before-the-historical-comparison)
+The [frozen protocol](https://github.com/linuxmatters/jive-studio/blob/85c09beb9ae3a241ba35d779b25984ffd61db083/experiments/firstcut/README.md#protocol-fixed-before-the-historical-comparison)
 required positive controls and rejected methods that damaged protected
 speech, laughter, breaths or replies. It kept uncertain speech intact.
 The draft was a separate project, not a queue of proposed cuts to approve.
@@ -355,7 +355,7 @@ controls in 70 and 71 also produced byte-identical files.
 ## What recognition can and cannot verify
 
 We transcribed each pair of FLAC files locally using the
-[same recogniser](prepared-compute.md). The [scorer](../../experiments/exportstudy/README.md)
+[same recogniser](prepared-compute.md). The [scorer](https://github.com/linuxmatters/jive-studio/blob/85c09beb9ae3a241ba35d779b25984ffd61db083/experiments/exportstudy/README.md)
 starts with retained presenter words. It excludes misses and ambiguous
 matches in the original mix, then ambiguous matches in the draft.
 Only words found in both mixes qualify for the final timing check.
@@ -386,8 +386,9 @@ on either side. **All 36 windows were sample-identical** after adjusting
 for the planned cuts. The nearest was over 21 seconds from a join.
 The recogniser changed its output, not the sound at those positions.
 
-To check the saved comparison for a different episode, change the
-episode number below. The command reads the existing transcripts.
+To check the saved comparison for a different episode in the
+[historical checkout](https://github.com/linuxmatters/jive-studio/tree/85c09be),
+change the episode number below. The command reads the existing transcripts.
 
 ```sh
 ep="$PWD/renders/first-cut-sXGvAQEb/episodes/77/comparison"
@@ -395,6 +396,8 @@ go run ./experiments/exportstudy "$ep/Draft.jive" "$ep/asr/0.json" "$ep/asr/1.js
 ```
 
 ## Cost and reproduction
+
+Run this historical protocol from [revision 85c09be](https://github.com/linuxmatters/jive-studio/tree/85c09be) in a disposable checkout. The automatic-draft and export comparison commands have been retired.
 
 We used Linux x86-64, Go 1.27.5, a Ryzen AI Max+ 395 with Radeon 8060S,
 Mesa RADV, Vulkan, CrispASR 0.8.61 and Cohere Transcribe 2 2B Q8_0 with
@@ -413,7 +416,7 @@ resident memory, not isolated benchmarks or measures of GPU memory.
   inputs and frozen rules. All matched.
 
 To make a fresh draft from an existing project, use the
-[experiment command](../../experiments/firstcut/README.md). To repeat
+[experiment command](https://github.com/linuxmatters/jive-studio/blob/85c09beb9ae3a241ba35d779b25984ffd61db083/experiments/firstcut/README.md). To repeat
 the checks locally, run these commands from the repository root in the
 development shell. The private scripts need the trial directory. The
 first two commands do not need the recordings.

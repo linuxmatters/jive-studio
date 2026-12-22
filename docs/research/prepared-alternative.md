@@ -56,7 +56,7 @@ prompt or speaker filter was added for Whisper.
 ## Episode 98 is diagnostic only
 
 I checked the [original pilot](transcription-accuracy-trial.md) separately.
-The [pilot scorer](../../cmd/transcribe/score.go) compares words placed
+The [pilot scorer](https://github.com/linuxmatters/jive-studio/blob/dbd16e058314efd0458c454eb0c64f148785645a/cmd/transcribe/score.go) compares words placed
 inside the six conversation clips. For 119 reference words it counted
 eight substitutions, 23 deletions and three insertions with Whisper,
 against two, four and one with Nano. This is not a pure recognition test.
@@ -79,7 +79,7 @@ rather than counting a failed result as silence.
 For this check I used the private pilot pack, not the unopened listening
 exercise. The local helper in `renders/prepared/altmodel/.scratch/pilot.go` uses
 `loadPack` and `scoreClip` from `cmd/transcribe`. It calls
-[`TranscribeWindow`](../../internal/transcription/window.go) with zero
+[`TranscribeWindow`](https://github.com/linuxmatters/jive-studio/blob/dbd16e0/internal/transcription/window.go) with zero
 length at each clip start and again at the next window boundary if needed.
 I checked all 13 saved window hashes against a separate 16 kHz float decode
 of the processed tracks. The 14 attempts covered 399.4 track seconds and
@@ -87,12 +87,14 @@ took 16.03 seconds of inference with four CPU threads.
 
 ## Reproduce the independent comparison
 
+Run this historical protocol from [revision dbd16e0](https://github.com/linuxmatters/jive-studio/tree/dbd16e0) in a disposable checkout. The extra model comparison and manual weight download below are historical, not current Studio setup.
+
 Use the [benchmark setup](prepared-benchmark.md#reproduce-locally) and a fresh output
 directory. The [Q8_0 conversion](https://huggingface.co/ggerganov/whisper.cpp/tree/5359861c739e955e79d9a303bcbc70fb988958b1)
 of [OpenAI Whisper small.en](https://huggingface.co/openai/whisper-small.en)
 is marked MIT. I verified the 264,477,561-byte file against the publisher's
 SHA-256 below.
-The [benchmark command](../../cmd/wordbench/main.go) checks both before
+The [benchmark command](https://github.com/linuxmatters/jive-studio/blob/dbd16e058314efd0458c454eb0c64f148785645a/cmd/wordbench/main.go) checks both before
 loading the model. To fetch only missing weights, from the repository root:
 
 ```sh

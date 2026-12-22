@@ -15,10 +15,10 @@ The [brief](../BRIEF.md#desktop-experience) records the intended experience.
 
 Use the earlier revision as a source reference. Its launch recipe
 predates [decision 004](../decisions/004-use-statigo-for-all-media.md).
-In the current checkout, [`just prototype`](#synthetic-conversation) runs the synthetic conversation
-with today's shared widgets. It is not a snapshot. `just review` opens the
-older read-only marker trial. `just episode` opens the current editor on
-private episode 98 recordings. Use `just studio` for another project.
+The demo and read-only trial were retired when the editor moved to
+`internal/desktop`. Use [the development launcher](../../wiki/Development.md#run-the-desktop)
+for a prepared project. To run the retired demo, use the revision in
+[synthetic conversation](#synthetic-conversation).
 
 ### Comparing an interaction
 
@@ -40,7 +40,7 @@ listening results or acceptance of an implementation.
 ### What moved or proved hard to find
 
 We opened a disposable copy of episode 98 with `just run` at 940 × 560,
-1150 × 760 and 1640 × 940. The [toolbar](../../experiments/guigui/workspaces.go)
+1150 × 760 and 1640 × 940. The [toolbar](https://github.com/linuxmatters/jive-studio/blob/0ded105f2dcb2416e91315580d18a8c14d825608/experiments/guigui/workspaces.go)
 had Save in all four workspaces. In Edit it followed Cut. Elsewhere it
 sat at the far right. The project label was not the publication title.
 Hovering over blank toolbar space repeated the label because its tooltip
@@ -459,7 +459,7 @@ can establish position, but not what played or when playback stopped.
 
 ### Running order and fold checks
 
-**WW-1088, Linux x86-64:** at `e5fe701`, [new folds](../../experiments/guigui/folds.go)
+**WW-1088, Linux x86-64:** at `e5fe701`, [new folds](https://github.com/linuxmatters/jive-studio/blob/e5fe701d91bd49a6089fd74cf7234402826931e1/experiments/guigui/folds.go)
 started expanded. At 1150 × 760 and 940 × 560 the revised editor
 collapsed the 1 min 53 s preamble, 7.50 s shared cut and 34 min 1 s
 excluded ending on open and reopen. Sync was inside the preamble.
@@ -503,11 +503,11 @@ directly over it and saved. Only `Corrections` changed in the project.
 This was the real Linux desktop editor at `8226cfa`, not the demo.
 
 Do not press Delete first. Even part of a selected word can target the
-whole word for an audio cut. [The input handler](../../experiments/guigui/transcript.go)
+whole word for an audio cut. [The input handler](https://github.com/linuxmatters/jive-studio/blob/96b0baa8e03c4d7651162c6d6aa4fe78fb4f7b2c/experiments/guigui/transcript.go)
 intercepts Delete on a selection and blocks paste.
 At that revision there was no correction command in the point menu.
 
-In the new [Correct text field](../../experiments/guigui/correction.go),
+In the new [Correct text field](https://github.com/linuxmatters/jive-studio/blob/b334f249bd14815e7d7877cf5dcaf0e32d46386c/experiments/guigui/correction.go),
 Delete, Backspace, Ctrl+K and Ctrl+L did not edit audio. At both sizes
 we folded the preamble, checked the context of two four-word matches and
 replaced both with one word each. Escape cancelled a draft. Undo and
@@ -521,9 +521,10 @@ corrections. Martin has not reviewed this interaction.
 
 ## Synthetic conversation
 
-Run `just prototype` from the development shell with the eSpeak NG 1.52
+At [revision 363f5ee](https://github.com/linuxmatters/jive-studio/tree/363f5ee),
+run the retired `just prototype` recipe from the development shell with the eSpeak NG 1.52
 library and headers available to `pkg-config` as `espeak-ng`. The
-[experiment](../../experiments/guigui/) generates three synthetic voices
+[experiment](https://github.com/linuxmatters/jive-studio/tree/df818f149b6934f548adad699fca5cb3d94b7d89/experiments/guigui/) generates three synthetic voices
 locally with eSpeak NG. The one-minute conversation opens as a simulated
 first cut. The example supplies word times and the initial edits.
 Edits stay in memory. Reopen the window to reset the example.
@@ -584,7 +585,7 @@ setting.
 
 A single editable Guigui text widget handles selection, typing and wrapping.
 Studio places timestamps, presenter names and editorial markers alongside
-the text. The toolbar uses [Font Awesome Free glyphs](../../experiments/guigui/icons/README.md).
+the text. The toolbar uses [Font Awesome Free glyphs](https://github.com/linuxmatters/jive-studio/blob/df818f149b6934f548adad699fca5cb3d94b7d89/experiments/guigui/icons/README.md).
 The source recordings remain intact. Each applied marker refers to a time
 range on the original recording. Restoring one rebuilds the mix from the
 others, without undoing intervening corrections.

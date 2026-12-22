@@ -94,15 +94,16 @@ jobs:
         run: |
           # Avoid downloading weights for unrelated changes. Check the whole push if available.
           if git cat-file -e "$BEFORE^{commit}" 2>/dev/null &&
-             git diff --quiet "$BEFORE" HEAD -- .github/workflows/build-go.yml packaging cmd/jive-studio internal/transcription internal/review/cache.go; then
+             git diff --quiet "$BEFORE" HEAD -- .github/workflows/build-go.yml packaging cmd/jive-studio \
+               internal/transcription internal/review/cache.go internal/studypcm tools/fixtures tools/transcribe; then
             exit 0
           fi
           brew install espeak-ng
           work=$(mktemp -d)
-          go run -tags espeak experiments/transcription/pair.go "$work/pair" > "$work/turns.tsv"
+          go run -tags espeak ./tools/fixtures "$work/pair" > "$work/turns.tsv"
           export CGO_CFLAGS="-I$PWD/build/crisp/include"
           CGO_LDFLAGS="$CGO_LDFLAGS -L$PWD/build/crisp/lib -lcrispasr $(<build/crisp/lib/ldflags)"
-          GOPROXY=off go build -tags crispasr -o "$work/transcribe" ./cmd/transcribe
+          GOPROXY=off go build -tags crispasr -o "$work/transcribe" ./tools/transcribe
           ditto -x -k artifacts/*-macos-arm64.zip "$work/Moved app"
           cd "$work"
           app="$PWD/Moved app/Jive Studio.app/Contents/MacOS/Jive Studio"

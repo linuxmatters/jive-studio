@@ -1,4 +1,4 @@
-// Package review prepares a read-only episode from saved presenter transcripts.
+// Package review prepares and stores aligned recordings, transcripts and edits.
 package review
 
 import "github.com/linuxmatters/jive-studio/internal/transcription"

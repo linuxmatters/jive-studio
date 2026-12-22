@@ -9,6 +9,8 @@ got the right marker type. We do not know which the producer would remove.
 
 ## Try it
 
+Run this historical protocol from [revision b89841a](https://github.com/linuxmatters/jive-studio/tree/b89841a) in a disposable checkout. This is the retired read-only marker trial, not the current editor.
+
 **For a blind check, listen before opening the editor.** Open the private
 `renders/marker-listening/index.html` locally. Listen to ten eight-second
 clips. Mark the first occurrence of anything worth checking, or choose
@@ -172,6 +174,8 @@ separately from human judgements. Check missed short contributions before
 trying automatic edits.
 
 ## Reproduce and verify
+
+Run this historical protocol from [revision 363f5ee](https://github.com/linuxmatters/jive-studio/tree/363f5ee) in a disposable checkout. This later revision uses the Statigo bindings with the original trial commands.
 
 - Keep the three `testdata/LMP-98-*-LUFS-16-processed.flac` files and
   [saved CPU passes](transcription-trial.md#reproduce-the-comparison)

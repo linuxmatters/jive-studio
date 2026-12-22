@@ -11,7 +11,7 @@ The fade cannot fix a misplaced word or protect a reply inside the cut.
 Baseline `dbd16e0` spliced the retained frames directly. We reserved
 all 18 other complete processed trios (68 to 85, excluding `LMP-81s-*`)
 before choosing parameters. Use only 98 to choose the method. Run the
-[comparison](../../experiments/guigui/joins_test.go) once on the reserved
+[comparison](https://github.com/linuxmatters/jive-studio/blob/1c1f65216fc3c416553fc671db673fecad11982b/experiments/guigui/joins_test.go) once on the reserved
 recordings. Count each episode once. Do not use a finished mix or guess
 which passage a producer intended to remove.
 
@@ -207,7 +207,7 @@ gap in those indices it applied the nearer ramp. It checked the following:
   cut, bounds inside cuts and reopening. A test driver pulled the
   Ebitengine player stream without starting a window or audio device.
 - A generated mute split a ramp and restored the other voice to full
-  gain too early. The [mixer](../../experiments/guigui/playback.go)
+  gain too early. The [mixer](https://github.com/linuxmatters/jive-studio/blob/1c1f65216fc3c416553fc671db673fecad11982b/experiments/guigui/playback.go)
   now follows consecutive source frames across mute changes. One- and
   seven-frame gaps between cuts passed with and without the mute.
   This fix did not change the isolated-cut method. We repeated the
@@ -270,6 +270,8 @@ and screen refresh. Memory excludes FFmpeg child processes. None of
 these measurements estimates a producer's active editing time.
 
 ## Reproduce
+
+Run this historical protocol from [revision 363f5ee](https://github.com/linuxmatters/jive-studio/tree/363f5ee) in a disposable checkout. The current tagged restart and join checks are in `internal/desktop`.
 
 Use the development shell with cached Go dependencies. The synthetic
 pair needs the eSpeak NG library and headers available to `pkg-config`

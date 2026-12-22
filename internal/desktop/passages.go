@@ -1,0 +1,275 @@
+package desktop
+
+import (
+	"cmp"
+	"slices"
+
+	"github.com/linuxmatters/jive-studio/internal/review"
+)
+
+// The transcript stays intact. Rebuild its visible suggestions and the
+// playback clock from the same saved cuts and mutes after opening or realigning.
+func (e *editor) attachSession(s *review.Session) {
+	e.session = s
+	e.suggestions = e.markers
+	if len(s.Corrections) > 0 {
+		e.document = newDocument(e.turns, s.Corrections...)
+	}
+	if len(s.Cuts) > 0 || !s.Music.IsZero() {
+		e.applyPassages(0)
+	}
+}
+
+func (e *editor) applyPassages(pos int) {
+	e.player.Pause()
+	e.endPreview()
+	e.reviewIndex = -1
+	e.markers = nil
+	if e.session.Synced() {
+		for _, c := range e.session.Cuts {
+			start := c.StartFrame + e.session.OriginFrame
+			end := c.EndFrame + e.session.OriginFrame
+			a := edit{Start: start, End: end, Speaker: c.MuteTrack - 1}
+			row, title := e.cutRow(a), "Cut"
+			if a.Speaker >= 0 {
+				title = "Mute"
+			}
+			e.markers = append(e.markers, marker{a, row, title, true})
+		}
+	}
+	e.remix(pos)
+	for _, m := range e.suggestions {
+		if e.duration(m.edit) == 0 || m.title == "Overlap" && !e.canMute(m.edit) {
+			continue
+		}
+		if m.title == "Pause" && e.duration(m.edit) < m.End-m.Start {
+			continue // The cut already has its own preview and Restore.
+		}
+		if m.title == "Restart" {
+			if repeat, ok := e.repeatMarker(m); !ok || e.duration(repeat.edit) == 0 {
+				continue // There is no longer a pair to compare.
+			}
+		}
+		e.markers = append(e.markers, m)
+	}
+	slices.SortStableFunc(e.markers, func(a, b marker) int { return cmp.Compare(a.Start, b.Start) })
+	e.selectTime(e.player.Position(), e.player.Position(), e.selectedTrack)
+}
+
+// Keep Restore next to the original action, even if another turn starts
+// at the same time. A manual edit may not match any suggestion.
+func (e *editor) cutRow(a edit) int {
+	if a.Speaker >= 0 {
+		if i := markerRow(e.turns, "Mute", a); i >= 0 {
+			return i
+		}
+		return e.rowAt(a.Start)
+	}
+	for _, m := range e.suggestions {
+		switch m.title {
+		case "Pause":
+			if a.Start >= m.Start && a.End <= m.End {
+				return m.row
+			}
+		case "Restart", "Hesitation", "Repetition":
+			if a.Start == m.Start && a.End == m.End {
+				return m.row
+			}
+			if repeat, ok := e.repeatMarker(m); ok && a.Start == repeat.Start && a.End == repeat.End {
+				return repeat.row
+			}
+		}
+	}
+	return e.rowAt(a.Start)
+}
+
+// The action belongs to the displayed words, not the latest preview.
+func (e *editor) markerAction(m marker) (action, risk string, target edit) {
+	if e.session == nil || !e.session.Synced() {
+		return
+	}
+	if m.applied {
+		return "Restore", "", m.edit
+	}
+	if m.title == "Pause" {
+		if a, ok := e.pauseCut(m); ok {
+			return "Shorten", e.cutRisk(a, true), a
+		}
+		return
+	}
+	if m.Speaker < 0 {
+		return
+	}
+	switch m.title {
+	case "Overlap":
+		return "Mute " + e.presenters[m.Speaker], "", m.edit
+	case "Restart", "Hesitation", "Repetition":
+		return "Cut", e.cutRisk(m.edit, true), edit{m.Start, m.End, -1}
+	}
+	return
+}
+
+func (e *editor) actOnMarker(m marker, confirmed bool) {
+	action, risk, target := e.markerAction(m)
+	if action == "" {
+		return
+	}
+	if risk != "" && !confirmed {
+		e.notice = "Other speech overlaps. Use Cut all voices to confirm."
+		return
+	}
+	playing := e.player.Playing()
+	if !e.changePassage(target, m.applied) {
+		return
+	}
+	if playing {
+		start, _ := e.reviewRange(m)
+		lo, hi := e.programme()
+		if start >= lo && e.player.OutputTime(start) < e.player.SpeechEnd(hi) {
+			e.player.Seek(start)
+			e.toggle() // Normal playback, including any remaining music.
+		}
+	}
+}
+
+// History stores source-relative decisions, not the row order or clock
+// that happened to be in use before a sync adjustment.
+type decisions struct {
+	cuts        []review.Cut
+	corrections []review.Correction
+	music       review.Music
+}
+
+func (e *editor) decisions() decisions {
+	return decisions{e.session.Cuts, e.session.Corrections, e.session.Music}
+}
+
+// Write first. A failed save must not change playback or consume an undo.
+func (e *editor) saveDecisions(d decisions, pos int) bool {
+	next := *e.session
+	next.Cuts, next.Corrections = d.cuts, d.corrections
+	next.Music = d.music
+	if err := next.CheckBounds(e.length); err != nil {
+		e.notice = err.Error()
+		return false
+	}
+	if err := next.Save(); err != nil {
+		e.notice = err.Error()
+		return false
+	}
+	old := e.session.Music
+	cutsChanged := !slices.Equal(e.session.Cuts, d.cuts)
+	correctionsChanged := !slices.Equal(e.session.Corrections, d.corrections)
+	musicChanged := old.Channels != d.music.Channels ||
+		old.Intro != d.music.Intro || old.Sting != d.music.Sting || old.Outro != d.music.Outro ||
+		!slices.EqualFunc(old.Breaks, d.music.Breaks, func(a, b review.Break) bool {
+			a.Title, b.Title = "", ""
+			return a == b
+		})
+	e.session, e.saveCountdown, e.typing = &next, 0, false
+	switch {
+	case cutsChanged:
+		e.applyPassages(pos)
+	case musicChanged:
+		e.remixInPlace(pos)
+	case correctionsChanged:
+		p, selected := e.selectedPhrase()
+		e.document = newDocument(e.turns, d.corrections...)
+		if selected {
+			e.from, e.to = e.spans[p.row][p.first].start, e.spans[p.row][p.last].end
+			e.resetText = true
+		} else {
+			e.selectTime(pos, pos, e.selectedTrack)
+		}
+	}
+	return true
+}
+
+// Programme and clip changes affect playback, not the selected words or microphone.
+func (e *editor) remixInPlace(pos int) {
+	out := e.player.OutputPosition()
+	inClip := e.player.MusicOnly(out)
+	row, track, word := e.currentRow, e.selectedTrack, e.wordEnd
+	from, to, attempt := e.from, e.to, e.secondAttempt
+	e.remix(pos)
+	if inClip && e.player.MusicOnly(out) && e.player.SourceTime(out) == pos {
+		// A source time alone cannot identify a position inside an advert.
+		e.player.SeekOutput(out)
+	}
+	e.currentRow, e.selectedTrack, e.wordEnd = row, track, word
+	e.from, e.to, e.secondAttempt, e.resetText = from, to, attempt, true
+}
+
+func (e *editor) changePassage(a edit, restore bool) bool {
+	s := e.session
+	if !s.Synced() {
+		e.notice = "Set sync on each microphone before editing audio"
+		return false
+	}
+	origin := s.OriginFrame
+	c := review.Cut{StartFrame: a.Start - origin, EndFrame: a.End - origin, MuteTrack: a.Speaker + 1}
+	cuts := slices.Clone(s.Cuts)
+	if restore {
+		cuts = slices.DeleteFunc(cuts, func(v review.Cut) bool { return v == c })
+	} else {
+		cuts = append(cuts, c)
+	}
+	prior := e.decisions()
+	if !e.saveDecisions(decisions{cuts, s.Corrections, s.Music}, a.Start) {
+		return false
+	}
+	e.editUndo = append(e.editUndo, prior)
+	e.editRedo = nil
+	if restore {
+		// A second speaker may be the most recent turn at this sample.
+		// Return to the original suggestion, including the chosen attempt.
+		for _, m := range e.inlineMarkers(nil) {
+			if m.applied || m.Start > a.Start || m.End < a.End {
+				continue
+			}
+			if action, _, target := e.markerAction(m.marker); action != "" && target == a {
+				e.seekInline(m)
+				break
+			}
+		}
+	} else {
+		for i, m := range e.markers {
+			if m.applied && m.edit == a {
+				e.seekMarker(i)
+				break
+			}
+		}
+	}
+	// Focus the edit for Review and Restore without navigating to it.
+	e.reveal = false
+	return true
+}
+
+func (e *editor) canRestore(stack []decisions) bool {
+	return len(stack) > 0 && (e.session.Synced() || slices.Equal(e.session.Cuts, stack[len(stack)-1].cuts))
+}
+
+func (e *editor) history(redo bool) {
+	src, dst := &e.editUndo, &e.editRedo
+	if redo {
+		src, dst = dst, src
+	}
+	if !e.canRestore(*src) {
+		return
+	}
+	prior := e.decisions()
+	n := len(*src) - 1
+	caret, row, track := e.from, e.currentRow, e.selectedTrack
+	keepCaret := e.from == e.to && !slices.Equal(prior.cuts, (*src)[n].cuts)
+	if e.saveDecisions((*src)[n], e.player.Position()) {
+		// A cut collapses source time and a mute hides words from caretAt.
+		// The transcript itself has not changed, so keep its original anchor.
+		if keepCaret {
+			e.from, e.to = caret, caret
+			e.currentRow, e.selectedTrack = row, track
+		}
+		e.reveal = false
+		*dst = append(*dst, prior)
+		*src = (*src)[:n]
+	}
+}

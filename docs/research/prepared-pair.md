@@ -11,8 +11,10 @@ synthetic pair, including the CPU and GPU comparison.
 ## Reproduce the recordings
 
 Use the development shell with the eSpeak NG 1.52.0.1 library and
-headers available to `pkg-config` as `espeak-ng`. Only the pair and the
-synthetic demo need this library. From the repository root:
+headers available to `pkg-config` as `espeak-ng`. At [revision 363f5ee](https://github.com/linuxmatters/jive-studio/tree/363f5ee),
+the command below generated the pair. For the retained generator and
+external output directory, see [verification tools](../../wiki/Development.md#synthetic-recordings-and-offline-preparation).
+From the historical checkout:
 
 ```sh
 umask 077
@@ -21,7 +23,7 @@ out=$(mktemp -d renders/prepared/check-XXXXXXXX)
 go run -tags espeak experiments/transcription/pair.go "$out/pair" >"$out/turns.tsv"
 ```
 
-The [generator](../../experiments/transcription/pair.go) writes two mono
+The [generator](https://github.com/linuxmatters/jive-studio/blob/363f5ee190fa8a836eeae868f63d6d0334f91cfa/experiments/transcription/pair.go) writes two mono
 WAVs to a new directory. It never plays them. The columns are filename,
 start sample, exclusive end sample and script line. The sample numbers are
 relative to the clap at the synthesiser's 22,050 Hz, before resampling.

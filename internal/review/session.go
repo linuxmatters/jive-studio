@@ -161,7 +161,7 @@ func (s *Session) rebuild() error {
 		cue := s.syncMarker(syncMS)
 		s.Markers = append(s.Markers, cue)
 		// A manual cue may fall anywhere, including after a useful passage.
-		for _, m := range sharedMarkers(s.Tracks, 0) {
+		for _, m := range sharedMarkers(s.Tracks) {
 			if m.StartMS < cue.EndMS && m.EndMS > syncMS && m.Kind == "Overlap" {
 				continue // Do not flag the shared count as an interruption.
 			}

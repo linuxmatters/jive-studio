@@ -45,7 +45,6 @@
                 unset statigo_link
               fi
             '';
-            JIVE_STUDIO_VULKAN_LIB = pkgs.lib.optionalString pkgs.stdenv.hostPlatform.isLinux "${pkgs.vulkan-loader}/lib";
             JIVE_STUDIO_TAGS = pkgs.lib.concatStringsSep "," studio.tags;
             JIVE_STUDIO_LDFLAGS = toString studio.desktopFlags;
             JIVE_STUDIO_CRISPASR = studio.crispasr;
@@ -64,8 +63,6 @@
               ++ (pkgs.lib.optionals pkgs.stdenv.hostPlatform.isLinux [
                 python3
                 util-linux
-                vulkan-loader
-                vulkan-tools
                 vulkan-headers
               ])
               ++ import ./nix/loader.nix { inherit pkgs; };

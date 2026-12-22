@@ -40,7 +40,8 @@ func Command(ctx context.Context, gpu string, args ...string) (*exec.Cmd, error)
 	return cmd, nil
 }
 
-func checkCPU() error {
+// CheckCPU checks the processor before invoking native recognition code.
+func CheckCPU() error {
 	if runtime.GOARCH == "amd64" && (!cpu.X86.HasAVX2 || !cpu.X86.HasFMA || !cpu.X86.HasF16C) {
 		return errors.New("local transcription needs AVX2, FMA and F16C on this processor. You can still open prepared projects")
 	}
@@ -52,7 +53,7 @@ func checkCPU() error {
 
 // CheckRuntime checks the CPU path before offering a model download.
 func CheckRuntime(ctx context.Context) error {
-	if err := checkCPU(); err != nil {
+	if err := CheckCPU(); err != nil {
 		return err
 	}
 	cmd, err := Command(ctx, "", "check")

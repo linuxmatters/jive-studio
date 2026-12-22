@@ -1,0 +1,743 @@
+package desktop
+
+import (
+	"context"
+	"errors"
+	"image"
+	"image/color"
+	"path/filepath"
+	"runtime"
+
+	"github.com/guigui-gui/guigui"
+	bw "github.com/guigui-gui/guigui/basicwidget"
+	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/hajimehoshi/ebiten/v2/inpututil"
+	"github.com/hajimehoshi/ebiten/v2/vector"
+)
+
+var (
+	paper  = rgb(0x16191f)
+	chrome = rgb(0x1d212a)
+	line   = rgb(0x333946)
+	ink    = rgb(0xf1f2f5)
+	subtle = rgb(0xa0aaba)
+	voices = []color.RGBA{rgb(0x6edcc7), rgb(0xf2b577), rgb(0xb8a0ff)}
+)
+
+func rgb(n uint32) color.RGBA {
+	return color.RGBA{byte(n >> 16 & 255), byte(n >> 8 & 255), byte(n & 255), 255}
+}
+
+func label(t *bw.Text, value string, clr color.Color, scale float64, bold bool) {
+	var style bw.TextStyle
+	style.SetBold(bold)
+	style.SetColor(clr)
+	style.SetTabular(true)
+	t.SetBaseStyle(&style)
+	t.SetScale(scale)
+	t.SetVerticalAlign(bw.VerticalAlignMiddle)
+	t.SetValue(value)
+}
+
+type tool struct {
+	button bw.Button
+	tip    bw.TooltipArea
+}
+
+func (t *tool) add(c *guigui.Context, a *guigui.ChildAdder, glyph, text, tip string, enabled bool, act func()) {
+	a.AddWidget(&t.button)
+	a.AddWidget(&t.tip)
+	if glyph != "" {
+		t.button.SetIcon(icon(c, glyph))
+	} else {
+		t.button.SetIcon(nil)
+	}
+	t.button.SetText(text)
+	t.button.OnDown(func(*guigui.Context) { act() })
+	c.SetEnabled(&t.button, enabled)
+	t.tip.SetText(tip)
+}
+
+func (t *tool) place(l *guigui.ChildLayouter, rect image.Rectangle) {
+	l.LayoutWidget(&t.button, rect)
+	l.LayoutWidget(&t.tip, rect)
+}
+
+type editorMode int
+
+const (
+	editing editorMode = iota
+	editingShow
+	arrangingMusic
+	exportingMix
+)
+
+type studio struct {
+	guigui.DefaultWidget
+	editor
+	chooser                     fileChooser
+	elapsed, hint               bw.Text
+	messageTip, elapsedTip      bw.TooltipArea
+	workspaces                  bw.SegmentedControl[editorMode]
+	exportViews                 [len(exportDestinations)]exportView
+	publicationDivider          bw.Background
+	restart, transition         tool
+	windowTitle                 string
+	save                        tool
+	points                      pointMenu
+	mode                        editorMode
+	workspaceInput              [exportingMix + 1]*bw.TextInput
+	resumeInput                 bool
+	lastSize                    image.Point
+	compact                     bool
+	legend                      guigui.WidgetSlice[*bw.Text]
+	showModels                  func()
+	showPanel                   showPanel
+	musicPanel                  musicPanel
+	exportPanel                 exportPanel
+	out                         int
+	exporting                   <-chan string
+	undo, redo, play, cut, mute tool
+	beginning, previous, next   tool
+	markerNav, segmentNav       navigator
+	panel                       bw.Panel
+	page                        transcript
+	overview                    waveform
+	now                         int
+	playing                     bool
+	dragging                    bool
+	waveDrag                    bool
+	anchor                      int
+	cueGrip                     image.Point
+}
+
+func Run(paths []string) (err error) {
+	if err := setStudioIcon(); err != nil {
+		return err
+	}
+	for i, p := range paths {
+		abs, err := filepath.Abs(p)
+		if err != nil {
+			return err
+		}
+		paths[i] = abs
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	loader := newImport(ctx, paths)
+	defer func() {
+		cancel()
+		loader.wait()
+		if loader.child.session != nil {
+			err = errors.Join(err, loader.child.flushCorrections())
+		}
+	}()
+	ebiten.SetPreferredColorMode(ebiten.ColorModeDark)
+	return guigui.Run(loader, &guigui.RunOptions{
+		Title:          "Jive Studio",
+		RunGameOptions: &ebiten.RunGameOptions{X11ClassName: "jive-studio", X11InstanceName: "jive-studio"},
+		WindowSize:     image.Pt(1150, 760), WindowMinSize: image.Pt(940, 560), AppScale: 1.125,
+	})
+}
+
+func (r *studio) Build(c *guigui.Context, a *guigui.ChildAdder) error {
+	if runtime.GOOS == "linux" {
+		c.SetPreferredKeyBindingMode(guigui.KeyBindingModeControlDefault)
+	}
+	mod, jumpKey := "Ctrl+", "Alt+"
+	if runtime.GOOS == "darwin" {
+		mod, jumpKey = "Command+", "Command+Option+"
+	}
+
+	if r.mode == arrangingMusic {
+		r.musicPanel.configure(r)
+	}
+	r.buildToolbar(c, a, mod)
+	if r.mode == exportingMix {
+		a.AddWidget(&r.exportPanel)
+		return nil
+	}
+	a.AddWidget(&r.hint)
+	r.hint.SetHorizontalAlign(bw.HorizontalAlignEnd)
+	if r.mode != editing {
+		if r.mode == editingShow {
+			r.showPanel.root = r
+			a.AddWidget(&r.showPanel)
+		} else {
+			a.AddWidget(&r.musicPanel)
+		}
+		label(&r.hint, r.notice, amber, 1, false)
+		if r.notice != "" {
+			a.AddWidget(&r.messageTip)
+			r.messageTip.SetText(r.notice)
+		}
+		return nil
+	}
+	a.AddWidget(&r.elapsed)
+	glyph, action := "play", "Play"
+	if r.playing {
+		glyph, action = "pause", "Pause"
+	}
+	r.play.add(c, a, glyph, "", action+"  "+mod+"Enter", true, r.toggle)
+	r.play.button.SetTintColor(voices[0])
+	r.beginning.add(c, a, "beginning", "", "Beginning  "+jumpKey+"Home", true, func() { r.navigate(0) })
+	r.previous.add(c, a, "previous", "", "Previous turn  "+jumpKey+"Left", true, func() { r.navigate(-1) })
+	r.next.add(c, a, "next", "", "Next turn  "+jumpKey+"Right", true, func() { r.navigate(1) })
+
+	if r.player == nil {
+		label(&r.elapsed, "Source 00:00.0", subtle, 1, true)
+		r.manualTools(c, a, mod, edit{}, false, false)
+		r.reviewTools(a, jumpKey)
+		return nil
+	}
+	a.AddWidget(&r.panel)
+	r.page.editor = &r.editor
+	r.page.now = r.now
+	r.page.out = r.out
+	r.page.selectBreak = func(i int) { r.musicPanel.selectBreak(i); r.jumpMusic(i) }
+	r.panel.SetContent(&r.page)
+	r.panel.SetContentConstraints(bw.PanelContentConstraintsFixedWidth)
+	a.AddWidget(&r.overview)
+	r.overview.editor = &r.editor
+	r.overview.now = r.now
+	r.overview.out = r.out
+	if !r.waveDrag {
+		r.overview.framePlayhead()
+	}
+	r.legend.SetLen(r.overview.lanes())
+	for i, t := range r.legend.All() {
+		a.AddWidget(t)
+		if i == len(r.player.tracks) {
+			t.SetHotspotRanges(nil)
+			label(t, "Clips", musicColour, 1, true)
+			continue
+		}
+		label(t, r.presenters[i], voices[i], 1, true)
+		t.SetEllipsisString("…")
+		t.SetHotspotRanges([]bw.TextRange{{EndInBytes: len(r.presenters[i])}})
+		t.OnHotspotDown(func(*guigui.Context, bw.TextRange) { r.jumpToCue(i) })
+	}
+
+	s, _, canCut, canMute := r.selectedAudio()
+	r.sessionTools(a)
+	r.manualTools(c, a, mod, s, canCut, canMute)
+	r.reviewTools(a, jumpKey)
+	r.points.build(c, a, r)
+	return nil
+}
+
+func (r *studio) manualTools(c *guigui.Context, a *guigui.ChildAdder, mod string, s edit, canCut, canMute bool) {
+	if r.session != nil && !r.session.Synced() {
+		canCut, canMute = false, false
+	}
+	cut, tip := "Cut audio", "Remove time from all tracks  "+mod+"K"
+	var tint color.Color
+	if risk := r.atRisk(s); canCut && risk != "" {
+		cut, tip = "Cut all voices", "Confirm removing speech from "+risk
+		tint = amber
+	}
+	r.cut.add(c, a, "cut", cut, tip, canCut, func() { r.cutAudio(true) })
+	r.cut.button.SetTintColor(tint)
+	name, tip := "Mute", "Silence one presenter without removing time"
+	tint = nil
+	if canMute {
+		tip = "Mute " + r.presenters[s.Speaker] + " without removing time"
+		if len([]rune(r.presenters[s.Speaker])) <= 7 {
+			name += " " + r.presenters[s.Speaker]
+		}
+		tint = voices[s.Speaker]
+	}
+	r.mute.add(c, a, "mute", name, tip+"  "+mod+"L", canMute, r.muteAudio)
+	r.mute.button.SetTintColor(tint)
+	if r.compact {
+		r.cut.button.SetIcon(nil)
+		r.mute.button.SetIcon(nil)
+	}
+}
+
+func (r *studio) history(redo bool) {
+	history := r.editUndo
+	if redo {
+		history = r.editRedo
+	}
+	if len(history) != 0 && r.replacingClip(history[len(history)-1].music) {
+		return
+	}
+	r.stopMusicPreview()
+	r.editor.history(redo)
+}
+
+func (r *studio) reviewTools(a *guigui.ChildAdder, key string) {
+	prev, next := -1, -1
+	if r.player != nil {
+		prev, next = r.adjacentMarker(-1), r.adjacentMarker(1)
+	}
+	hints := [2]string{"Previous marker  " + key + "Up", "Next marker  " + key + "Down"}
+	r.markerNav.add(a, prev, next, len(r.markers), hints, r.seekMarker)
+	r.markerNav.setCount("Marker", r.reviewIndex, len(r.markers))
+	r.segmentTools(a)
+}
+
+func (r *studio) bottom(u, h int) int {
+	if r.mode == exportingMix || r.mode != editing && r.notice == "" {
+		return h
+	}
+	y := h - 3*u/2
+	if r.mode != editing {
+		return y
+	}
+	y -= max(4*u, min(h/3, r.legend.Len()*u))
+	return y
+}
+
+func (r *studio) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.ChildLayouter) {
+	u := bw.UnitSize(c)
+	w, h := b.Bounds().Dx(), b.Bounds().Dy()
+	top, bottom := 9*u/4, r.bottom(u, h)
+	rect := func(x, y, width, height int) image.Rectangle {
+		return image.Rect(x, y, x+width, y+height).Add(b.Bounds().Min)
+	}
+	size := bw.LineHeight(c) + 2*bw.RoundedCornerRadius(c)
+	y := (top - size) / 2
+	r.layoutToolbar(c, l, rect(0, y, w, size))
+	if r.player == nil {
+		l.LayoutWidget(&r.elapsed, rect(u, bottom, 6*u, 3*u/2))
+		return
+	}
+	if r.mode == exportingMix {
+		l.LayoutWidget(&r.exportPanel, rect(0, top, w, h-top))
+		return
+	}
+	if r.mode != editing {
+		if r.mode == editingShow {
+			l.LayoutWidget(&r.showPanel, rect(0, top, w, bottom-top))
+		} else {
+			l.LayoutWidget(&r.musicPanel, rect(0, top, w, bottom-top))
+		}
+		if r.notice != "" {
+			message := rect(u, bottom, w-2*u, 3*u/2)
+			l.LayoutWidget(&r.hint, message)
+			l.LayoutWidget(&r.messageTip, message)
+		}
+		return
+	}
+	l.LayoutWidget(&r.points, b.Bounds())
+	l.LayoutWidget(&r.panel, rect(0, top, w, bottom-top))
+	clockRect := rect(u, bottom, 6*u, 3*u/2)
+	l.LayoutWidget(&r.elapsed, clockRect)
+	l.LayoutWidget(&r.elapsedTip, clockRect)
+	message := rect(7*u, bottom, w-8*u, 3*u/2)
+	l.LayoutWidget(&r.hint, message)
+	if r.notice != "" || r.musicIssue != "" || !r.session.Synced() {
+		l.LayoutWidget(&r.messageTip, message)
+	}
+	y = bottom + 3*u/2
+	height := h - y - u/3
+	left := 13 * u / 4
+	l.LayoutWidget(&r.overview, rect(left, y, w-left-u, height))
+	n := r.legend.Len()
+	for i, t := range r.legend.All() {
+		l.LayoutWidget(t, rect(u, y+i*height/n, left-5*u/4, height/n))
+	}
+}
+
+func (r *studio) Draw(c *guigui.Context, b *guigui.WidgetBounds, dst *ebiten.Image) {
+	u := bw.UnitSize(c)
+	rect := b.Bounds()
+	dst.Fill(paper)
+	block := func(x, y, w, h int, clr color.Color) {
+		vector.FillRect(dst, float32(rect.Min.X+x), float32(rect.Min.Y+y), float32(w), float32(h), clr, false)
+	}
+	top, bottom := 9*u/4, r.bottom(u, rect.Dy())
+	block(0, 0, rect.Dx(), top, chrome)
+	block(0, top-1, rect.Dx(), 1, line)
+	block(0, bottom, rect.Dx(), rect.Dy()-bottom, chrome)
+	block(0, bottom, rect.Dx(), 1, line)
+	if r.player == nil {
+		block(13*u/4, bottom+3*u/2, rect.Dx()-17*u/4, rect.Dy()-bottom-3*u/2-u/3, paper)
+	}
+	if r.compact {
+		return
+	}
+	drawStudioIcon(dst, rect.Min.Add(image.Pt(u, top/2)), 5*u/4)
+}
+
+func (r *studio) WriteStateKey(_ *guigui.Context, k *guigui.StateKeyWriter) {
+	k.WriteBool(r.player != nil)
+	k.WriteBool(r.compact)
+	k.WriteInt(r.now)
+	k.WriteInt(r.out)
+	k.WriteInt(int(r.mode))
+	k.WriteString(r.musicIssue)
+	k.WriteBool(r.playing)
+	k.WriteInt(r.currentRow)
+	k.WriteInt(r.reviewIndex)
+	k.WriteInt(r.secondAttempt.start)
+	k.WriteInt(r.selectedTrack)
+	k.WriteString(r.notice)
+	k.WriteBool(r.exporting != nil)
+	k.WriteInt(r.from)
+	k.WriteInt(r.to)
+	k.WriteInt(r.window.start)
+	k.WriteInt(r.window.end)
+	k.WriteBool(r.resetText)
+	k.WriteInt(r.generation)
+}
+
+func commandKey() bool {
+	if runtime.GOOS == "darwin" {
+		return ebiten.IsKeyPressed(ebiten.KeyMeta)
+	}
+	return ebiten.IsKeyPressed(ebiten.KeyControl)
+}
+
+func (r *studio) navigate(direction int) {
+	if direction == 0 && len(r.player.placements) > 0 {
+		start, _ := r.mixBounds()
+		r.seekMix(start)
+		return
+	}
+	if !r.jump(direction) {
+		return
+	}
+	r.centreRow(r.currentRow)
+}
+
+func (r *studio) centreRow(row int) {
+	if r.mode == arrangingMusic || row >= r.page.rows.Len() {
+		return
+	}
+	if r.page.folded(row) {
+		r.reveal = true
+		return
+	}
+	// The panel clamps this content offset at the beginning and end.
+	box := r.page.rows.At(row).bounds
+	// Centre the timecode and actions, even when the turn wraps.
+	box.Max.Y = box.Min.Y + r.page.lineHeight(r.page.unit)
+	r.panel.ForceSetScrollOffset(0, float64(r.page.visible.Dy()-box.Min.Y-box.Max.Y)/2)
+}
+
+func (r *studio) shortcuts(c *guigui.Context) {
+	if r.mode == arrangingMusic && r.musicPanel.menu.IsOpen() {
+		return
+	}
+	if r.mode == exportingMix && r.showPanel.picker.popup.IsOpen() {
+		if inpututil.IsKeyJustPressed(ebiten.KeyEscape) {
+			r.showPanel.picker.popup.SetOpen(false)
+		}
+		return
+	}
+	if r.session != nil && commandKey() && !transportModifier() {
+		switch {
+		case inpututil.IsKeyJustPressed(ebiten.KeyS):
+			r.saveProject()
+			return
+		case inpututil.IsKeyJustPressed(ebiten.KeyE):
+			r.switchWorkspace(exportingMix)
+			return
+		}
+	}
+	if r.mode != editing && inpututil.IsKeyJustPressed(ebiten.KeyEscape) {
+		if r.mode == exportingMix && r.exportPanel.back() {
+			return
+		}
+		r.closePanel()
+		return
+	}
+	if r.mode == editingShow || r.mode == exportingMix || r.mode == arrangingMusic && c.IsFocusedOrHasFocusedDescendant(&r.musicPanel.chapter) {
+		return
+	}
+	audioKey := r.mode == editing && !transportModifier() && !ebiten.IsKeyPressed(ebiten.KeyShift)
+	enter := inpututil.IsKeyJustPressed(ebiten.KeyEnter) || inpututil.IsKeyJustPressed(ebiten.KeyNumpadEnter)
+	switch {
+	case commandKey():
+		switch {
+		case inpututil.IsKeyJustPressed(ebiten.KeyZ):
+			r.history(ebiten.IsKeyPressed(ebiten.KeyShift))
+		case inpututil.IsKeyJustPressed(ebiten.KeyY):
+			r.history(true)
+		case r.mode == arrangingMusic:
+			if enter {
+				r.musicPanel.togglePreview()
+			}
+		case audioKey && inpututil.IsKeyJustPressed(ebiten.KeyK):
+			r.cutAudio(false)
+		case audioKey && inpututil.IsKeyJustPressed(ebiten.KeyL):
+			r.muteAudio()
+		case enter:
+			r.toggle()
+		}
+	case r.mode == arrangingMusic:
+		if enter {
+			r.musicPanel.togglePreview()
+		}
+		return
+	case audioKey && inpututil.IsKeyJustPressed(ebiten.KeyPageUp):
+		r.page.pageBy(c, &r.panel, -1)
+	case audioKey && inpututil.IsKeyJustPressed(ebiten.KeyPageDown):
+		r.page.pageBy(c, &r.panel, 1)
+	case r.mode == editing && r.session != nil && inpututil.IsKeyJustPressed(ebiten.KeyDelete):
+		r.cutAudio(false)
+	case enter && r.reviewIndex >= 0:
+		second := r.secondAttempt.end > 0 || ebiten.IsKeyPressed(ebiten.KeyShift) && r.hasSecondAttempt()
+		r.preview(r.reviewIndex, second)
+	}
+	if r.mode == editing && transportModifier() {
+		switch {
+		case inpututil.IsKeyJustPressed(ebiten.KeyHome):
+			r.navigate(0)
+		case inpututil.IsKeyJustPressed(ebiten.KeyArrowLeft):
+			r.navigate(-1)
+		case inpututil.IsKeyJustPressed(ebiten.KeyArrowRight):
+			r.navigate(1)
+		case inpututil.IsKeyJustPressed(ebiten.KeyArrowUp):
+			r.seekMarker(r.adjacentMarker(-1))
+		case inpututil.IsKeyJustPressed(ebiten.KeyArrowDown):
+			r.seekMarker(r.adjacentMarker(1))
+		}
+	}
+}
+
+func (r *studio) Tick(c *guigui.Context, bounds *guigui.WidgetBounds) error {
+	if r.player == nil {
+		r.compact = bounds.Bounds().Dx() < 42*bw.UnitSize(c)
+		return nil
+	}
+	if size := bounds.Bounds().Size(); r.lastSize != size {
+		r.lastSize = size
+		r.compact = size.X < 42*bw.UnitSize(c)
+		r.reveal = !r.page.folded(r.currentRow)
+	}
+	select {
+	case r.notice = <-r.exporting:
+		r.exporting = nil
+		r.exportPanel.rememberMP3()
+	default:
+		if r.exporting != nil {
+			r.exportPanel.advance()
+			r.exportPanel.rememberMP3()
+		}
+	}
+	if r.saveCountdown > 1 {
+		r.saveCountdown--
+	} else if r.saveCountdown == 1 {
+		if err := r.flushCorrections(); err != nil {
+			r.notice = "Correction not saved: " + err.Error()
+		}
+	}
+	// Models keeps the editor visible. Its raw keyboard and mouse reads
+	// in Tick must respect the same input boundary as Guigui's handlers.
+	if c.Passthrough(r) {
+		r.resumeInput = true
+		return nil
+	}
+	r.rememberInput(c)
+	// Do not cut the previous frame's selection while a drag is still in progress.
+	blocked := r.points.blocked()
+	if r.page.focusSpeech && !blocked && r.mode == editing {
+		// Text delegates focus to a child that does not exist until after Build.
+		c.SetFocused(&r.page.speech, true)
+		r.page.focusSpeech = false
+	}
+	if !blocked && !r.dragging && !r.waveDrag && !ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft) {
+		before := r.mode
+		r.shortcuts(c)
+		if r.mode != before {
+			return nil
+		}
+	}
+	if r.mode == editingShow || r.mode == exportingMix {
+		return nil
+	}
+	if r.mode == arrangingMusic {
+		if files := ebiten.DroppedFiles(); files != nil {
+			paths, err := droppedPaths(files)
+			switch {
+			case err != nil:
+				r.notice = err.Error()
+			case len(paths) != 1:
+				r.notice = "Drop one clip or project at a time"
+			default:
+				r.musicPanel.drop(r, paths[0])
+			}
+		}
+	} else if !blocked {
+		r.scrollSelection(c)
+		r.waveformSelection(image.Pt(ebiten.CursorPosition()),
+			inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft), ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft))
+	}
+	a, b := r.page.sourceSelection(r.page.speech.Selection())
+	if !blocked && r.mode != arrangingMusic && !r.reveal && !r.resetText && (r.from != a || r.to != b || (r.dragging && inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft))) {
+		r.notice = ""
+		r.typing = false
+		r.window = span{}
+		r.from, r.to = a, b
+		r.player.Pause()
+		r.endPreview()
+		r.reviewIndex = -1
+		word := r.caretWord()
+		pos := word.Start
+		r.wordEnd = word.End
+		r.currentRow = r.textRow()
+		r.selectedTrack = r.turns[r.currentRow].Speaker
+		if s, _, ok, _ := r.selectedAudio(); ok {
+			pos = s.Start
+			r.selectedTrack = s.Speaker
+		}
+		r.player.Seek(pos)
+		if a == b && r.page.folded(r.currentRow) {
+			// A caret entering a placeholder is navigation. Extending a
+			// selection through it must leave the passage closed.
+			r.reveal = true
+		} else if !ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft) {
+			r.page.revealCaret(c, &r.panel)
+		}
+	}
+	r.out = r.player.OutputPosition()
+	r.now = r.player.SourceTime(r.out)
+	if r.reveal && r.mode != arrangingMusic && r.currentRow < r.page.rows.Len() {
+		r.reveal = false
+		if f := r.page.foldAt(r.currentRow); f != nil && f.closed {
+			// Centre a hidden destination only after Layout measures it.
+			r.page.toggleFold(f)
+			r.resetText, r.reveal, r.page.view.centre = true, true, true
+		} else if r.page.view.centre || r.reviewIndex >= 0 {
+			r.centreRow(r.currentRow)
+			r.page.view.centre = false
+		} else {
+			r.panel.EnsureRectangleVisible(r.page.rows.At(r.currentRow).bounds)
+		}
+	}
+	if r.mode == arrangingMusic {
+		if r.mixEnd > 0 && r.out >= r.mixEnd {
+			r.stopMusicPreview()
+		}
+		r.playing = r.player.Playing()
+		return nil
+	}
+	if r.mixEnd > 0 && r.out >= r.mixEnd {
+		r.player.Pause()
+		r.out = r.mixEnd
+		r.player.SeekOutput(r.out)
+		r.now = r.player.SourceTime(r.out)
+		r.mixEnd = 0
+	}
+	if r.previewEnd != 0 && r.out >= r.player.SpeechEnd(r.previewEnd) {
+		r.player.Pause()
+		r.out = r.player.SpeechEnd(r.previewEnd)
+		r.player.SeekOutput(r.out)
+		r.now = r.player.Position()
+		r.followPlayback(r.now)
+		r.previewing = nil
+		r.previewEnd = 0
+	}
+	if r.player.Playing() || r.playing && r.now == r.length {
+		// Do not dismiss Cut all voices while the producer reads the warning.
+		if r.reviewIndex >= 0 && r.previewing == nil && r.notice == "" &&
+			r.now > r.displayedMarker(r.reviewIndex).End+3*playbackRate {
+			r.reviewIndex = -1
+		}
+		r.followPlayback(r.now)
+		if !blocked && r.player.Playing() && r.previewing == nil && r.from == r.to && r.window.start == r.window.end {
+			r.page.followLine(c, &r.panel, !r.playing)
+		}
+	}
+	r.playing = r.player.Playing()
+	return nil
+}
+
+func transportModifier() bool {
+	return ebiten.IsKeyPressed(ebiten.KeyAlt) && (runtime.GOOS != "darwin" || commandKey())
+}
+
+func (r *studio) waveformSelection(cursor image.Point, pressed, down bool) {
+	if !pressed && !r.waveDrag {
+		return
+	}
+	if r.cueDrag {
+		cursor = cursor.Add(r.cueGrip)
+	}
+	w := &r.overview
+	if pressed && !cursor.In(w.rect) {
+		return
+	}
+	if !pressed && down && !r.cueDrag {
+		// Move the output window before mapping the pointer to source
+		// time. Never remap the anchor when a cut or clip scrolls by.
+		step := max(1, (w.end-w.start)/60)
+		switch {
+		case cursor.X <= w.rect.Min.X:
+			step = -min(step, w.start)
+		case cursor.X >= w.rect.Max.X-1:
+			step = min(step, w.player.OutputTime(r.length)-w.end)
+		default:
+			step = 0
+		}
+		w.start += step
+		w.end += step
+	}
+	sample, track := w.sample(cursor)
+	if pressed && track < 0 {
+		r.seekMix(w.outputAt(cursor))
+		return
+	}
+	if pressed {
+		if centre, hit := w.hitCue(cursor, track); hit {
+			r.cueDrag = true
+			r.cueGrip = centre.Sub(cursor)
+			sample, _ = w.sample(centre)
+		}
+		r.anchor = sample
+	} else {
+		track = r.selectedTrack
+	}
+	r.waveDrag = down
+	if r.cueDrag {
+		// A click or a drag back to the original pixel must not round
+		// a saved time to the waveform's current resolution.
+		at := r.cueSample(track)
+		if sample == r.anchor {
+			sample = at
+		}
+		// Padding belongs to the shared clock, not this recording.
+		pad := r.session.Tracks[track].PaddingFrames
+		sample = max(pad, min(sample, pad+r.sourceLengths[track]-1))
+		if pressed || sample != r.now {
+			r.selectTime(sample, sample, track)
+		}
+		if !r.waveDrag {
+			r.cueDrag = false
+			if sample != at {
+				r.setCueAt(track, false, sample)
+			} else {
+				r.jumpToCue(track)
+			}
+		}
+		return
+	}
+	start, end := min(sample, r.anchor), max(sample, r.anchor)
+	if pressed || r.window != (span{start, end}) {
+		r.selectTime(start, end, track)
+	}
+}
+
+// The document lives inside a Panel. Scroll that viewport when a drag
+// crosses its edge, without seeking or starting playback.
+func (r *studio) scrollSelection(c *guigui.Context) {
+	if !ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft) {
+		r.dragging = false
+		return
+	}
+	cursor := image.Pt(ebiten.CursorPosition())
+	visible := r.page.visible
+	if inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft) {
+		r.dragging = cursor.In(visible.Intersect(r.page.textBounds))
+	}
+	if r.dragging {
+		dy := cursor.Y - min(max(cursor.Y, visible.Min.Y), visible.Max.Y)
+		if dy != 0 {
+			speed := float64(bw.UnitSize(c)) / 2
+			r.panel.ForceSetScrollOffsetByDelta(0, max(-speed, min(speed, -float64(dy)/4)))
+		}
+	}
+}

@@ -98,7 +98,9 @@ including neighbouring speech and unflagged controls.
 
 ## Reproduce locally
 
-The [command](../../cmd/alignstudy/main.go) pins
+Run this historical protocol from [revision b89841a](https://github.com/linuxmatters/jive-studio/tree/b89841a) in a disposable checkout. The alignment command has been retired.
+
+The [command](https://github.com/linuxmatters/jive-studio/blob/b89841aa45246c6d3998eb020904aa229db2426c/cmd/alignstudy/main.go) pins
 [cstr's Q4_K conversion](https://huggingface.co/cstr/wav2vec2-large-xlsr-53-english-GGUF/tree/3de5f69700e163286eaae85952fba9bf4ab761f6)
 of `jonatasgrosman/wav2vec2-large-xlsr-53-english`. The publisher lists
 Apache-2.0. The downloaded `wav2vec2-xlsr-en-q4_k.gguf` matched the
@@ -131,7 +133,7 @@ setpriv --no-new-privs --seccomp-filter renders/transcription-IzGeUb8O/offline.b
 
 The offline run took 68 seconds with eight threads. Each JSON line gives
 the track, model, pilot IDs, chunk bounds, sample digest and paired words.
-The [binding](../../internal/transcription/align.go) requests zero native
+The [binding](https://github.com/linuxmatters/jive-studio/blob/b89841a/internal/transcription/align.go) requests zero native
 offset and adds the source offset once when converting centiseconds to
 milliseconds. We independently decoded all three processed tracks to
 mono 16 kHz float samples. All chunk digests matched the indicated

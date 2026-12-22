@@ -7,7 +7,7 @@ or reviews an automatic first cut.
 
 This brief records the intended experience. The [Studio manual](../wiki/Home.md)
 describes what producers can do today. The [technical design](DESIGN.md)
-explains how Studio works. The automatic first cut remains experimental.
+explains how Studio works. An automatic first cut remains a research proposal.
 
 ## Desktop experience
 

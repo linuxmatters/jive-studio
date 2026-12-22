@@ -2,21 +2,8 @@ package review
 
 import "slices"
 
-func conversation(tracks []Track) []Marker {
-	if len(tracks) < 2 {
-		return nil
-	}
-	// Skip the shared count-in and stop where the shortest recording ends.
-	cue := tracks[0].Sound.SyncMS + tracks[0].OffsetMS
-	for _, track := range tracks {
-		if track.Sound.SyncMS == 0 || track.Sound.SyncMS+track.OffsetMS != cue {
-			return nil
-		}
-	}
-	return sharedMarkers(tracks, cue+1000)
-}
-
-func sharedMarkers(tracks []Track, start int64) []Marker {
+func sharedMarkers(tracks []Track) []Marker {
+	var start int64
 	end := tracks[0].OffsetMS + int64(len(tracks[0].Sound.Levels))*10
 	for _, track := range tracks {
 		start = max(start, track.OffsetMS)

@@ -42,7 +42,7 @@ hand-segmented. We took:
   together, plus `laugh` and `cough`. We do not know that these labels
   cover every audible sound.
 
-The [scorer](../../cmd/eventstudy/main.go) compares the same Cohere 2B
+The [scorer](https://github.com/linuxmatters/jive-studio/blob/dbd16e058314efd0458c454eb0c64f148785645a/cmd/eventstudy/main.go) compares the same Cohere 2B
 CPU transcript and 10 ms levels in each run. Match once in order on the
 same microphone, separately by type. Require overlapping ranges and
 starts within 250 ms, as in the [marker comparison](marker-placement.md#counts-and-omissions).
@@ -100,7 +100,7 @@ track attempt, loading and decoding.
 
 ## Sound without text
 
-The [original diagnostic](../../cmd/markers/main.go) looks outside timed
+The [original diagnostic](https://github.com/linuxmatters/jive-studio/blob/dbd16e058314efd0458c454eb0c64f148785645a/cmd/markers/main.go) looks outside timed
 words for runs of at least 200 ms above or at -45 dBFS. The alternative
 sets that threshold 6 dB above the microphone's 20th percentile, limited
 to -60 through -40 dBFS. We matched against the three types together
@@ -146,6 +146,8 @@ and 1602.52 to 1605.61 s. Check both by ear. We did not use the
 unopened listening exercise.
 
 ## Reproduce on Linux
+
+Run this historical protocol from [revision 363f5ee](https://github.com/linuxmatters/jive-studio/tree/363f5ee) in a disposable checkout. The event study command and its full-dialogue extractor have been retired.
 
 Use both the [Map Task downloads](timing-corpus.md#reproduce-locally)
 and the [replication set](prepared-benchmark.md), plus

@@ -8,7 +8,7 @@ the editor on this evidence.
 
 ## Three independent timing checks
 
-The [experiment](../../cmd/wordvariants/main.go) read audio and saved
+The [experiment](https://github.com/linuxmatters/jive-studio/blob/dbd16e058314efd0458c454eb0c64f148785645a/cmd/wordvariants/main.go) read audio and saved
 hypotheses, not reference words. We ran each method separately on the
 [development dialogues](timing-corpus.md). None improved the number of
 correct ranges, so we did not combine them. We fixed all four methods,
@@ -133,6 +133,8 @@ on the Linux workstation varied, so these are costs, not speed rankings.
 A second run reproduced all 32 candidate transcripts byte for byte.
 
 ## Reproduce locally
+
+Run this historical protocol from [revision dbd16e0](https://github.com/linuxmatters/jive-studio/tree/dbd16e0) in a disposable checkout. The timing variant command and its extra inputs have been retired.
 
 Run the [benchmark](prepared-benchmark.md#reproduce-locally) first.
 Keep its build and library environment. Cache the

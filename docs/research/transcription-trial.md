@@ -41,7 +41,7 @@ than importing dictation grades from [Handy](https://handy.computer/).
 
 ### What the model picker should explain
 
-At `b334f24` the [Models view](../../experiments/guigui/models.go)
+At `b334f24` the [Models view](https://github.com/linuxmatters/jive-studio/blob/b334f249bd14815e7d7877cf5dcaf0e32d46386c/experiments/guigui/models.go)
 contains fixed trial results. A first-time user sees the same figures
 as someone who has edited several episodes. They are not measurements
 of the local computer, a forecast or a score for the open project.
@@ -94,8 +94,8 @@ the saved edit. This checks the workflow, not recognition accuracy.
 ### Packaged imports
 
 21 December 2026. The [Nix package](../../nix/package.nix) supplies
-CrispASR 0.8.61 and the [preparation command](../../cmd/transcribe/main.go).
-The desktop no longer builds the [trial helper](../../experiments/transcription/prepare.sh)
+CrispASR 0.8.61 and the [preparation command](https://github.com/linuxmatters/jive-studio/blob/b334f249bd14815e7d7877cf5dcaf0e32d46386c/cmd/transcribe/main.go).
+The desktop no longer builds the [trial helper](https://github.com/linuxmatters/jive-studio/blob/b334f249bd14815e7d7877cf5dcaf0e32d46386c/experiments/transcription/prepare.sh)
 at import. The [cache](../../internal/review/cache.go) identifies recordings,
 not the currently selected model.
 
@@ -241,6 +241,8 @@ words omit part of the text, keep the complete text untimed.
 
 ## Reproduce the comparison
 
+Run this historical protocol from [revision 34a7284](https://github.com/linuxmatters/jive-studio/tree/34a7284) in a disposable checkout. The three-model trial, including the explicit model fetch command, has been retired. For current checks, see [verification tools](../../wiki/Development.md#verification-tools).
+
 For desktop use, [download models in Studio](../../wiki/Getting-Started.md#choose-a-transcription-model).
 This research comparison also needs Parakeet, which is not in the
 desktop catalogue. The research command below explicitly requests all
@@ -261,7 +263,7 @@ Run the comparison with the installed weights:
 just transcription-trial
 ```
 
-The [trial script](../../experiments/transcription/trial.sh) needs the
+The [trial script](https://github.com/linuxmatters/jive-studio/blob/ba9a87748ec7aceffa1f070ea20e126f8cbc5582/experiments/transcription/trial.sh) needs the
 three processed episode 98 FLACs in `testdata/`. It uses the Linux x86-64
 AVX-512 build and repeats the runs with Vulkan on this machine's Radeon
 driver. It uses Go with CGO, Statigo, GitHub CLI, Bash, Python 3 to write
@@ -292,7 +294,7 @@ bin/transcribe review "$out" testdata/LMP-98-*-LUFS-16-processed.flac
 go -C experiments/guigui test -tags crispasr -run TestCountIn -count=1 .
 ```
 
-The [editor check](../../experiments/guigui/transcription_test.go) loads
+The [editor check](https://github.com/linuxmatters/jive-studio/blob/ba9a87748ec7aceffa1f070ea20e126f8cbc5582/experiments/guigui/transcription_test.go) loads
 one track through the same Go package and checks where the existing caret
 lands at 64.95 seconds. It does not run the synthetic example's automatic
 cuts on a real recording. The prototype still opens its original example.

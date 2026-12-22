@@ -194,7 +194,7 @@ contracts. The proposals below are not installed desktop results.
 
 ### What the files actually contain
 
-The [cover panel](../../experiments/guigui/export_preview.go) already
+The [cover panel](https://github.com/linuxmatters/jive-studio/blob/cd1ce8b32f1a9671243dcded8a8bb9abb6b3a7cf/experiments/guigui/export_preview.go) already
 shows the six non-empty episode tags that [Studio](../../internal/encoder/encoder.go)
 and Jive Encoder write: title, artist, album, date, comment and track.
 We compared `../jive-encoder/internal/encoder/metadata.go` and `output.go`
@@ -241,7 +241,7 @@ contained `00:29:58` and `25487368`. The copied file measured
 of date** and cleared the generated measurements. These warnings have
 different causes. A missing local record does not prove an edit changed.
 
-At `0ded105` the [panel](../../experiments/guigui/website_panel.go)
+At `0ded105` the [panel](https://github.com/linuxmatters/jive-studio/blob/0ded105f2dcb2416e91315580d18a8c14d825608/experiments/guigui/website_panel.go)
 checks the recorded local file and the [draft](../../internal/review/website.go)
 checks the saved measurement against the episode. Neither measures an
 arbitrary existing MP3 on reopen. Skipping an existing output is not a
@@ -295,14 +295,14 @@ separate engineering verification from the static layout.
 
 ### Linux output checks after 0ded105
 
-22 December 2026. We checked the [native Export workspace](../../experiments/guigui/export_panel.go)
+22 December 2026. We checked the [native Export workspace](https://github.com/linuxmatters/jive-studio/blob/1f17ed21c91f5e207a31d3ee51aeda082ab84225/experiments/guigui/export_panel.go)
 with private copies of episode 98 and new output folders. We inspected
 the supplied exports without changing them. The references were Jive
 Encoder `31ef06c`, Jive Visualiser `69d8c1a`, the website `2f1453c` and
 the approved assets. Studio did not need those checkouts to run.
 
 **Files and repairs.** All three chapter links opened their rows in
-Order. The [inspection view](../../experiments/guigui/export_cover.go)
+Order. The [inspection view](https://github.com/linuxmatters/jive-studio/blob/1f17ed21c91f5e207a31d3ee51aeda082ab84225/experiments/guigui/export_cover.go)
 agreed with the six formats in the table above, including absent tags
 and artwork. We changed the destination by typing, dropping a folder and
 using the Linux folder picker. Five simultaneous blockers stayed
@@ -350,7 +350,7 @@ intervals, including overlaps. None covered the advert.
 **Playback.** Each video contained 53,947 frames at 30 fps and ended
 14.648 ms after the audio. The decoded bars matched the FLAC spectrum
 with no frame lag at the intro, both bumpers, outro and ending. The
-[desktop player](../../experiments/guigui/export_player.go) showed
+[desktop player](https://github.com/linuxmatters/jive-studio/blob/1f17ed21c91f5e207a31d3ee51aeda082ab84225/experiments/guigui/export_player.go) showed
 the decoded chapter frame at 607.467 s. Paused outro captures matched.
 Over four seconds near the end, channel correlation against decoded
 stereo MP4 audio was at least 0.973 for movie playback and 0.997 for the
@@ -822,7 +822,7 @@ We captured the installed Linux desktop at 1150 × 760 and 940 × 560
 on copies of the same prepared edit. We recorded progress at 210 ms
 intervals, reopened the panel, repeated the export and restarted Studio.
 
-- **Setup:** the [layout](../../experiments/guigui/export_panel.go)
+- **Setup:** the [layout](https://github.com/linuxmatters/jive-studio/blob/e0d65cbc0d6f8faf6cfbbce5819a4d74a9b34049/experiments/guigui/export_panel.go)
   divides spare height among all rows and puts Status at the far edge.
   At the larger size the row spacing grew from 50 to 56 pixels when
   MP4 was unticked. The MP4 checkbox moved down 15 pixels. The thumbnail,
@@ -834,7 +834,7 @@ intervals, reopened the panel, repeated the export and restarted Studio.
 - **Files:** the previous job listed ten outputs as saved or needing
   review while the form called them ready. A repeat export mixed the
   programme before reporting ten separate conflicts. On restart all
-  ten files remained but Results disappeared. The [preview](../../experiments/guigui/export_preview.go)
+  ten files remained but Results disappeared. The [preview](https://github.com/linuxmatters/jive-studio/blob/e0d65cbc0d6f8faf6cfbbce5819a4d74a9b34049/experiments/guigui/export_preview.go)
   also drops its play icon when Results appears. A proposed **Exported
   files** view would use the full width for name, size, modified date
   and time, warnings and a delete action. Give it a folder icon and
@@ -932,7 +932,7 @@ spectrum and picture change. Use that sequence to judge the result.
 **Timed Linux checks:** we played the animated reference and ran both
 reference tools on disposable material. We compared successive captures
 of the old and revised desktops at both window sizes. The revised
-[display](../../experiments/guigui/export_live.go) replaced the form
+[display](https://github.com/linuxmatters/jive-studio/blob/e5fe701d91bd49a6089fd74cf7234402826931e1/experiments/guigui/export_live.go) replaced the form
 during master preparation. The audio shimmer continued between reports.
 Closing the panel and reopening it returned to the active encoder with
 the file states intact.
@@ -1154,14 +1154,14 @@ channel signals and picture bytes, not just the same writer's return code.
   captions. They reuse Encoder's ordered tags and packet writes.
 - `internal/media/progress.go` reports sample positions, encoded packets
   and staged bytes to the existing job display instead of parsing stdout.
-- `experiments/guigui/export_player.go` and `internal/media/movie.go`
+- `internal/desktop/export_player.go` and `internal/media/movie.go`
   adapt the drain order from Visualiser's `internal/audio/reader.go`
   and reverse its `SwsConverter` for RGBA display. The verified `fd:`
   inputs, seeking and streaming SoXR conversion are specific to Studio.
 - The join study and Map Task extraction use the same reader's conversion
-  approach in `experiments/internal/studypcm`. All 2,440 join rows and
+  approach in `internal/studypcm`. All 2,440 join rows and
   16 WAV clips matched the archived trials byte for byte. The reference
-  pack, synthetic pair and demo use Go fixtures or the eSpeak NG library.
+  pack, synthetic pair and retired demo used Go fixtures or the eSpeak NG library.
   The codec tests generate signals and read packets through Statigo.
 
 ## Before retiring either tool

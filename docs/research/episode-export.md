@@ -166,7 +166,7 @@ samples. A second run produced six byte-identical files.
 Use the [same local model and settings](prepared-compute.md) on both FLACs.
 The recogniser returned 5,454 words before and 5,175 after. Of the source
 words, 169 were outside the bounds and three crossed an edge. The
-[scorer](../../experiments/exportstudy/README.md) requires a unique match
+[scorer](https://github.com/linuxmatters/jive-studio/blob/62933a088ec43ba0057b007c052fae5db675cbae/experiments/exportstudy/README.md) requires a unique match
 within 750 ms. It excludes baseline misses and ambiguous matches before
 counting losses or unexpected survivors. Neighbours and partners are
 subsets of retained words. The scorer requires sync and explicit Start
@@ -197,6 +197,8 @@ how natural a join sounds. No listening results or editing times came
 from this trial. The blind exercise and warning policy did not change.
 
 ## Cost and reproduction
+
+Run this historical protocol from [revision 62933a0](https://github.com/linuxmatters/jive-studio/tree/62933a0) in a disposable checkout. The export comparison tool has been retired.
 
 Linux x86-64, Ryzen AI Max+ 395, Radeon 8060S with RADV Vulkan,
 CrispASR 0.8.61, Cohere Transcribe 2 2B Q8_0, eight threads. Fresh

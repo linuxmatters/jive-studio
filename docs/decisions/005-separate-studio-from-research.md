@@ -1,7 +1,6 @@
 # Separate Studio from research tools
 
-Agreed 22 December 2026. This describes the target layout, not the
-current location of every package.
+Agreed 22 December 2026.
 
 Keep one application command, `cmd/jive-studio`. Put the editor in
 `internal/desktop` and the pause analysis it uses in `internal/review`.

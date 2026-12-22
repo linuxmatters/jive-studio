@@ -20,7 +20,7 @@ whether a transition sounds natural.
 **Clips** for reusable assets. A silent segment, an advert and a chapter
 title are part of the programme even without a music assignment.
 
-In the [current panel](../../experiments/guigui/music_panel.go), Segment 2
+In the [current panel](https://github.com/linuxmatters/jive-studio/blob/cd1ce8b32f1a9671243dcded8a8bb9abb6b3a7cf/experiments/guigui/music_panel.go), Segment 2
 showed three unrelated clocks at once. The recording marker was
 `15:23.640`. The voice entered `00:02.120` into Bumper 1. The disabled
 **Move to 01:04.600** referred to the current Edit position. None was
@@ -78,11 +78,11 @@ the first transition. No layout change should retime a saved mix.
 
 ### Linux transition checks after 0ded105
 
-The [Order panel](../../experiments/guigui/music_panel.go) now separates
+The [Order panel](https://github.com/linuxmatters/jive-studio/blob/1f17ed21c91f5e207a31d3ee51aeda082ab84225/experiments/guigui/music_panel.go) now separates
 the outgoing gap, the incoming voice and navigation to the recording.
-The [programme list](../../experiments/guigui/running_order.go) used the
+The [programme list](https://github.com/linuxmatters/jive-studio/blob/1f17ed21c91f5e207a31d3ee51aeda082ab84225/experiments/guigui/running_order.go) used the
 finished chapter times, 00:00, 10:07 and 18:18, on the prepared copy.
-The [clip and marker menus](../../experiments/guigui/order_menu.go)
+The [clip and marker menus](https://github.com/linuxmatters/jive-studio/blob/1f17ed21c91f5e207a31d3ee51aeda082ab84225/experiments/guigui/order_menu.go)
 kept the inherited assignment distinct from an override. Removing a
 marker and undoing restored its assignment. Moving a marker across
 speech produced a warning. The source recordings did not change.

@@ -178,7 +178,7 @@ including fades. A crossfade cannot replace missing speech.
 can preserve a proportion of the excess duration. [Auto-editor][aedit]
 combines activity across streams. [WavePod][wclean] estimates a noise
 threshold from 10 ms levels and removes the middle of a pause, preserving
-both ends. Compare that with the [prototype's handover heuristic](../../experiments/guigui/conversation.go).
+both ends. Compare that with the [prototype's handover heuristic](https://github.com/linuxmatters/jive-studio/blob/8e64718524b8cebf212d13fede6b9e473b3562db/experiments/guigui/conversation.go).
 Detection and how much to retain are separate questions. Keep breaths,
 timing before a punchline and music. Leave ambiguous gaps alone.
 

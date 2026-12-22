@@ -47,15 +47,19 @@ microphone still picked up intelligible speech. We kept that signal intact.
 
 ## Reproduce locally
 
-From the repository root on Linux, with the development shell, curl and GNU coreutils:
+The preparation command below uses [revision 363f5ee](https://github.com/linuxmatters/jive-studio/tree/363f5ee).
+For current labelled input preparation with an external output directory,
+see [word timing benchmark](../../wiki/Development.md#word-timing-benchmark).
+From the historical checkout on Linux, with the development shell, curl
+and GNU coreutils:
 
 ```sh
 bash experiments/transcription/maptask/prepare.sh
 ```
 
-The [script](../../experiments/transcription/maptask/prepare.sh) checks
+The [script](https://github.com/linuxmatters/jive-studio/blob/dbd16e058314efd0458c454eb0c64f148785645a/experiments/transcription/maptask/prepare.sh) checks
 SHA-256 for the annotation archive, four stereo recordings and resulting
-[word manifest](../../experiments/transcription/maptask/main.go). It
+[word manifest](https://github.com/linuxmatters/jive-studio/blob/dbd16e058314efd0458c454eb0c64f148785645a/experiments/transcription/maptask/main.go). It
 regenerates eight mono WAVs and `manifest.json` in
 `renders/prepared/worddata/`. It leaves the original 20 kHz files intact.
 On Linux x86-64 the Statigo extraction matched the original FFmpeg 9.0.2

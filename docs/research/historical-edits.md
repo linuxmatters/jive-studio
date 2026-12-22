@@ -25,10 +25,12 @@ including handovers and music, before changing Studio's defaults.
 Completed on 20 December 2026. The [frozen protocol](#frozen-protocol)
 fixed the episode groups and acceptance tests. The experiment used the
 [prepared recordings](#corpus-preparation-and-provenance) and the
-[frozen draft](../../experiments/firstcut/README.md) at `7c21ebe`.
+[frozen draft](https://github.com/linuxmatters/jive-studio/blob/7c21ebeaf44cb925bf44ad2f92d5e4722b052f03/experiments/firstcut/README.md) at `7c21ebe`.
 It changed neither Studio nor the recordings.
 
 ## Listen to the same passages
+
+Run this historical protocol from [revision 7c21ebe](https://github.com/linuxmatters/jive-studio/tree/7c21ebe) in a disposable checkout. The automatic-draft command has been retired. The rest of this study describes the original checkout and private trial outputs.
 
 From the repository root on the trial machine:
 
@@ -269,7 +271,7 @@ that speaker or handover. In the reserved set, the checks rejected
 diagnoses of what made a sound.
 
 **36 of 37 gaps without a candidate spanned at most a second between
-matched sounds.** The [pause rule](../../experiments/firstcut/pause.go)
+matched sounds.** The [pause rule](https://github.com/linuxmatters/jive-studio/blob/7c21ebeaf44cb925bf44ad2f92d5e4722b052f03/experiments/firstcut/pause.go)
 only considers gaps over one second between timed words. Acoustic and
 word boundaries are not interchangeable. A missing candidate does not
 by itself indicate a transcription error.

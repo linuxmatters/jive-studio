@@ -76,7 +76,7 @@ Each comparison uses exactly the same two channels per dialogue. Development
 uses q1ec1 and q2ec1. We reserved q3ec1 and q4ec1 for the final comparison.
 Neither the episode 98 pilot nor constructed examples contribute any words.
 
-The [scorer](../../cmd/wordbench/score.go) matches occurrences in order on
+The [scorer](https://github.com/linuxmatters/jive-studio/blob/dbd16e058314efd0458c454eb0c64f148785645a/cmd/wordbench/score.go) matches occurrences in order on
 each speaker's own channel. It minimises word edits, then prefers more exact
 matches. Ties favour pairing the earliest words, then a deletion before an
 insertion. It never uses the times under test to break a tie. One detected
@@ -148,9 +148,9 @@ The filtered copy scored 35/55 ranges for short speech (50.4% to 75.1%),
 overlapping words (75.3% to 90.7%). For 410.82 track seconds, 2B inference
 took 21.36 seconds, Nano 7.23 seconds and filtering another 0.43 seconds.
 
-Run the [benchmark](#reproduce-locally) and build
+In the checkout for the [historical benchmark](#reproduce-locally), build
 [wordvariants](prepared-variants.md#reproduce-locally) first. The
-[extractor](../../experiments/transcription/maptask/main.go) stops at
+[extractor](https://github.com/linuxmatters/jive-studio/blob/dbd16e058314efd0458c454eb0c64f148785645a/experiments/transcription/maptask/main.go) stops at
 10,305, 15,340, 89,984 and 89,781 ms for q5ec1 through q8ec1.
 Use a fresh output directory for inference. To check saved results,
 run only the assignments, directory change and final score command.
@@ -167,6 +167,8 @@ setpriv --no-new-privs --seccomp-filter "$filter" "$binaries/variants/wordvarian
 ```
 
 ## Reproduce locally
+
+Run this historical protocol from [revision dbd16e0](https://github.com/linuxmatters/jive-studio/tree/dbd16e0) in a disposable checkout. For the retained benchmark, see [current development commands](../../wiki/Development.md#word-timing-benchmark).
 
 Prepare the [timing corpus](timing-corpus.md), the [original CPU models,
 CrispASR 0.8.61 and socket filter](transcription-trial.md#reproduce-the-comparison)

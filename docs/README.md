@@ -71,9 +71,11 @@ controls and proposals have since changed.
 
 ## Experiment protocols
 
-These protocols describe the revisions used for the studies. Some need
-private inputs that are not in Git. See the [package boundaries](DESIGN.md#application-and-verification-tools)
-for the checks that the desktop still needs.
+These protocols describe the revisions used for the studies. Use the
+linked revisions in a disposable checkout to run retired commands.
+Git contains the source, not private recordings, labels or generated data.
+For current commands, see [development and testing](../wiki/Development.md#verification-tools)
+and the [package boundaries](DESIGN.md#application-and-verification-tools).
 
 - [Generate a synthetic pair](research/prepared-pair.md#reproduce-the-recordings)
   and [prepare it with the research helper](research/prepared-compute.md#reproduce-the-comparison).
@@ -81,8 +83,8 @@ for the checks that the desktop still needs.
   and [reproduce the Whisper comparison](research/prepared-alternative.md#reproduce-the-independent-comparison).
 - [Compare editor interactions](research/guigui.md#comparing-an-interaction)
   and [reproduce the passage joins](research/passage-joins.md#reproduce).
-- [Run the first-cut experiment](../experiments/firstcut/README.md)
-  and [score recognition across edits](../experiments/exportstudy/README.md).
+- [Run the first-cut experiment](https://github.com/linuxmatters/jive-studio/blob/7c21ebe/experiments/firstcut/README.md)
+  and [score recognition across edits](https://github.com/linuxmatters/jive-studio/blob/62933a0/experiments/exportstudy/README.md).
 
 Keep recordings, generated media, transcripts, listening answers and
 episode screenshots outside Git and Linear.

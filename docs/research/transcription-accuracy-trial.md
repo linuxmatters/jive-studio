@@ -209,7 +209,7 @@ responses. The cue is outside the 119 words.
   words to score. The three clipped endings and two uncertain fragments
   are not evidence of false starts.
 
-The [Go scorer](../../cmd/transcribe/score.go) reproduced all three
+The [Go scorer](https://github.com/linuxmatters/jive-studio/blob/fac820bd347c2d92baf571c16d66f8a03795b0f5/cmd/transcribe/score.go) reproduced all three
 original CPU word counts and edit totals. It uses the listener's word
 positions to exclude two ambiguous sounds. It ignores the unclear
 opening and the stretch between the two known anchors in the other
@@ -247,6 +247,8 @@ Peak resident memory is the process high-water mark, excluding FFmpeg.
 | 2B | 0.97 | 1.28 | 14.57 | 14.85 | 33.80 | 4,467 |
 
 ### Run the Go comparison
+
+Run this historical protocol from [revision fac820b](https://github.com/linuxmatters/jive-studio/tree/fac820b) in a disposable checkout. The listening-pilot scorer and window comparison have been retired.
 
 From the repository root in the development shell, use the private
 pilot pack above and a saved `cpu/full` directory from the

@@ -30,9 +30,10 @@ Jive Studio is a private Linux Matters project for editing multi-presenter podca
   Put only agreed decisions in `docs/decisions/`.
   Link to the relevant evidence and decisions from the brief or design rather than repeating them.
 - Track work and producer acceptance in the Linear project `Jive Studio`, not in per-task proposal or goal files.
-- Check consumers before removing experiments. Studio imports `experiments/guigui`.
+- Keep the production editor in `internal/desktop` and shared review analysis in `internal/review`.
+  Check consumers before removing code. Studio must not import development tools.
   To isolate desktop transcription, launch the same Studio executable as a child process with the private `--studio-worker` flag.
-  Keep `experiments/transcription/prepare.sh` for transcription research.
+  Keep `tools/transcribe/prepare.sh` for offline transcription research.
 - Treat separate presenter tracks and stings as one conversation. Preserve the source recordings when applying edits.
 - Prefer a clear default over another switch.
 - Leave recording, the user interface toolkit, speech recognition and Vocals integration open until the project records a decision.

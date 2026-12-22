@@ -30,7 +30,7 @@ present. Use the editor's text spans, not suspected overlaps, reference
 words, old edits or mix decisions. Count each selection once. Include
 both same-speaker and mixed pairs. Use unedited, synchronised sessions.
 
-Compare the current [Delete check](../../experiments/guigui/selection.go),
+Compare the current [Delete check](https://github.com/linuxmatters/jive-studio/blob/b34959c47109ff7b4cba06293c7ed501d5c8bee2/experiments/guigui/selection.go),
 two additions and confirming every transcript cut. Never suppress an
 existing warning. For a selection of one speaker only:
 
@@ -296,12 +296,14 @@ recovered all 68,357 original frames.
 
 ## Reproduce offline
 
+Run this historical protocol from [revision b34959c](https://github.com/linuxmatters/jive-studio/tree/b34959c) in a disposable checkout. The retained tagged checks in `internal/desktop` use external paths, as described in [development and testing](../../wiki/Development.md#tagged-editor-checks).
+
 Use the cached [complete dialogues and hypotheses](prepared-events.md#reproduce-on-linux),
 `renders/prepared/worddata/map.zip`, processed episode 98 FLACs in
 `testdata/` and its three cached transcripts. Run from the repository
 root in the development shell with cached Go dependencies. The
-[study](../../experiments/guigui/cutsafety_test.go) rebuilds levels and
-uses in-memory sessions. The [two sound checks](../../experiments/guigui/cutrisk_test.go)
+[study](https://github.com/linuxmatters/jive-studio/blob/b34959c47109ff7b4cba06293c7ed501d5c8bee2/experiments/guigui/cutsafety_test.go) rebuilds levels and
+uses in-memory sessions. The [two sound checks](https://github.com/linuxmatters/jive-studio/blob/b34959c47109ff7b4cba06293c7ed501d5c8bee2/experiments/guigui/cutrisk_test.go)
 exist only in the tagged study. No model, display or playback device
 is needed. The clipboard library can report that it cannot open X11.
 

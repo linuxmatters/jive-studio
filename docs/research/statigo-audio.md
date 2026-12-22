@@ -22,7 +22,7 @@ rate, keep that rate for the master and avoid conversion altogether.
 
 The original prototype ran `ffmpeg` separately for [transcription](../../internal/transcription/track.go)
 (16 kHz), [sound measurements](../../internal/review/sound.go) (44.1 kHz)
-and [playback](../../experiments/guigui/review.go) (22.05 kHz). These are
+and [playback](https://github.com/linuxmatters/jive-studio/blob/149cc0fb3e862f1a543420c999b80211579dbc5a/experiments/guigui/review.go) (22.05 kHz). These are
 working copies. None should determine the quality of the master.
 
 Keep the edit decisions in Go. Map each absolute boundary to a sample
