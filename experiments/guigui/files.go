@@ -40,7 +40,7 @@ func (r *studio) saveProject() {
 	if p.dirty {
 		draft := p.snapshot()
 		if err := draft.Publication.Validate(); err != nil {
-			r.notice = "Check Show: " + err.Error()
+			r.notice = "Check Export: " + err.Error()
 			return
 		}
 		s = &draft

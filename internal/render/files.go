@@ -3,6 +3,7 @@ package render
 import (
 	"context"
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -21,6 +22,7 @@ import (
 type exportHistory struct {
 	Project, Directory, MP3 string
 	Files                   map[string]receipt
+	Selection               *mp3Selection `json:",omitempty"`
 	path                    string
 }
 
@@ -51,6 +53,57 @@ type receipt struct {
 	Identity                 string
 	Changed, Modified, Bytes int64
 	Duration                 time.Duration
+	Key                      string `json:",omitempty"`
+}
+
+// The video uses the same mix and chapters as MP3 but does not embed the
+// recording date. Only a captioned movie depends on the transcript.
+func movieKey(s review.Session, captions bool) string {
+	p := Details(&s)
+	p.Date = ""
+	s.Publication = &p
+	key := s.MP3Key()
+	if !captions {
+		return key
+	}
+	h := sha256.New()
+	enc := json.NewEncoder(h)
+	_ = enc.Encode(s.Corrections)
+	for _, track := range s.Tracks {
+		_ = enc.Encode(track.Name)
+		_ = enc.Encode(track.Words)
+	}
+	return fmt.Sprintf("%s:cc:%x", key, h.Sum(nil))
+}
+
+// PreviewMovie distinguishes an absent MP4 from an unverified or earlier
+// file. Resetting caption approval on reopen does not invalidate a movie.
+func PreviewMovie(s *review.Session, dir string, captions bool) (ExportedFile, bool) {
+	files, err := inspect(s, dir, []string{".mp4"})
+	if err != nil || !files[0].exists {
+		return ExportedFile{}, false
+	}
+	f := files[0]
+	cc := strings.Contains(f.Key, ":cc:")
+	return f, f.Protected == "" && f.Key != "" && (!captions || cc) && f.Key == movieKey(*s, cc)
+}
+
+// Recheck the open descriptor so a replacement between inspection and
+// playback cannot be decoded as the current export.
+func (f ExportedFile) OpenMovie() (*os.File, error) {
+	if f.Suffix != ".mp4" || f.Protected != "" || !f.exists {
+		return nil, errors.New("not a verified MP4")
+	}
+	fd, err := unix.Open(f.Path, unix.O_RDONLY|unix.O_NOFOLLOW|unix.O_NONBLOCK|unix.O_CLOEXEC, 0)
+	if err != nil {
+		return nil, err
+	}
+	var st unix.Stat_t
+	if unix.Fstat(fd, &st) != nil || fileStamp(&st) != f.stamp {
+		_ = unix.Close(fd)
+		return nil, errors.New("MP4 changed since inspection")
+	}
+	return os.NewFile(uintptr(fd), f.Path), nil
 }
 
 func projectLocation(s *review.Session) string {
@@ -139,6 +192,7 @@ func openFolder(dir string, create bool) (int, string, error) {
 
 type ExportedFile struct {
 	Path, Suffix, Protected string
+	Key                     string
 	Bytes                   int64
 	Modified                time.Time
 	Duration                time.Duration
@@ -164,6 +218,7 @@ func inspectFile(s *review.Session, fd int, path, suffix string, saved receipt) 
 			f.stamp = fileStamp(&st)
 			f.Bytes, f.Modified = st.Size, time.Unix(0, f.stamp.Modified)
 			f.Duration, saved.Duration = saved.Duration, 0
+			f.Key, saved.Key = saved.Key, ""
 			switch {
 			case st.Mode&unix.S_IFMT != unix.S_IFREG || st.Nlink != 1:
 				f.Protected = "Link or non-regular file"
@@ -345,6 +400,7 @@ func (f ExportedFile) commit(ctx context.Context, s *review.Session, source stri
 	r.Bytes = final.Size
 	saved := fileStamp(&final)
 	saved.Duration = r.Duration
+	saved.Key = r.key
 	h.Files[f.Path] = saved
 	if !h.localTo(s) {
 		h.MP3 = ""

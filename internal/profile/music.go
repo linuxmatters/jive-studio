@@ -1,19 +1,74 @@
 package profile
 
 import (
+	"cmp"
 	"context"
 	_ "embed"
 	"os"
+	"slices"
+	"strconv"
+	"strings"
 
 	"github.com/linuxmatters/jive-studio/internal/media"
 )
 
 type Track struct {
 	Audio []byte
-	Cue   *int `json:",omitempty"` // Native voice entry frame. Nil asks the producer.
+	Cue   *int   `json:",omitempty"` // Native voice entry frame. Nil asks the producer.
+	Name  string `json:",omitempty"`
 }
 
-var Roles = [...]string{"intro", "bumper-1", "bumper-2", "outro"}
+// BumperNumber returns zero for anything other than a canonical bumper role.
+func BumperNumber(role string) int {
+	suffix, ok := strings.CutPrefix(role, "bumper-")
+	if !ok || suffix == "" || suffix[0] < '1' || suffix[0] > '9' {
+		return 0
+	}
+	n, err := strconv.Atoi(suffix)
+	if err != nil {
+		return 0
+	}
+	return n
+}
+
+func (s Settings) Bumpers() []string {
+	var roles []string
+	for role := range s.Music {
+		if BumperNumber(role) != 0 {
+			roles = append(roles, role)
+		}
+	}
+	slices.SortFunc(roles, func(a, b string) int {
+		return cmp.Compare(BumperNumber(a), BumperNumber(b))
+	})
+	return roles
+}
+
+func (s Settings) NewBumper() string {
+	var last int
+	for role := range s.Music {
+		last = max(last, BumperNumber(role))
+	}
+	for n := max(1, last+1); ; n++ {
+		role := "bumper-" + strconv.Itoa(n)
+		if _, ok := s.Music[role]; !ok {
+			return role
+		}
+	}
+}
+
+func (s Settings) ClipName(role string) string {
+	switch role {
+	case "intro":
+		return "Intro"
+	case "outro":
+		return "Outro"
+	}
+	if name := s.Music[role].Name; name != "" {
+		return name
+	}
+	return "Bumper " + strings.TrimPrefix(role, "bumper-")
+}
 
 //go:embed intro.flac
 var intro []byte

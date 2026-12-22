@@ -14,7 +14,8 @@ Where intent and implementation differ, keep the distinction visible.
 The [workspace review after 0ded105](research/guigui.md#workspace-review-after-0ded105)
 sets the next direction. It revises the earlier toolbar, publishing and
 preview requirements, not the transcript editor or the sound of saved mixes.
-Martin endorsed the proposal. He has not accepted a running implementation.
+Martin endorsed the proposal. The local desktop implements the refinement,
+but Martin has not reviewed that implementation.
 
 | Workspace | Producer's task |
 | --- | --- |
@@ -306,6 +307,10 @@ values together. Opening the picker does not schedule publication.
 Keep Linux Matters host, guest, sponsor, YouTube and PeerTube IDs in the
 editable Show Notes front matter, not the episode or profile forms.
 Fill in the website draft from episode fields and final MP3 measurements.
+Identify the file and source of its measurements. Preserve matching saved
+values on handover. Let the producer locate an existing MP3 without
+granting permission to replace or delete it. Explain stale or missing
+files and offer a route to a fresh MP3 export.
 Use one free-form Markdown
 editor, not one field per segment. Let the producer copy the whole
 document. Offer **Save as** with the filename `<nn>.md` for a local copy.
@@ -389,7 +394,9 @@ surrounding menus, the revised designs or the whole workflow. See the
 [desktop review](research/guigui.md#producer-feedback-on-b334f24).
 The [production review](https://linear.app/wimpress/issue/WW-1089)
 after Martin finished episode 98 supersedes conflicting requirements
-from WW-1075. The local desktop now implements the fourteen changes.
+from WW-1075, except where the [later workspace refinement](research/guigui.md#workspace-review-after-0ded105)
+revises them. The desktop implemented the fourteen production changes
+before the refinement.
 See the [editing](research/guigui.md#production-edit-after-f208b6a),
 [mix](research/episode-mix.md#production-review-of-the-joins) and
 [delivery](research/delivery.md#export-readiness-and-the-production-reference)

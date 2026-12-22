@@ -5,7 +5,6 @@ import (
 	"context"
 	_ "embed"
 	"image"
-	"strings"
 
 	"github.com/guigui-gui/guigui"
 	bw "github.com/guigui-gui/guigui/basicwidget"
@@ -40,7 +39,7 @@ type videoTextResult struct {
 type videoPanel struct {
 	guigui.DefaultWidget
 	root                       *studio
-	heading, warning           bw.Text
+	warning                    bw.Text
 	title, description         episodeField
 	copyTitle, copyDescription tool
 	cancel                     context.CancelFunc
@@ -86,8 +85,6 @@ func (p *videoPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 			ready <- videoTextResult{value, err}
 		})
 	}
-	a.AddWidget(&p.heading)
-	label(&p.heading, "YouTube and PeerTube", ink, 1.12, true)
 	var title, description, warning string
 	if p.result == nil {
 		warning = "Calculating chapter times…"
@@ -97,19 +94,25 @@ func (p *videoPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 			warning = p.result.err.Error()
 		}
 	}
+	if notice := p.root.notice; notice != "" {
+		if warning != "" {
+			warning += "   ·   "
+		}
+		warning += notice
+	}
 	if warning != "" {
 		a.AddWidget(&p.warning)
 	}
 	label(&p.warning, warning, amber, 1, false)
 	p.warning.SetMultiline(true)
 	p.warning.SetWrapMode(bw.WrapModeNormal)
-	field := func(f *episodeField, button *tool, heading, value string) {
+	field := func(f *episodeField, button *tool, heading, name, value string, scale float64) {
 		a.AddWidget(&f.name)
 		a.AddWidget(&f.input)
-		label(&f.name, heading, ink, 1, true)
+		label(&f.name, heading, ink, scale, true)
+		monospace(&f.input)
 		f.input.SetEditable(false)
 		f.input.SetValue(value)
-		name := strings.ToLower(heading)
 		button.add(c, a, "copy", "Copy "+name, "Copy the video "+name, value != "", func() {
 			if copyText(value) {
 				p.root.notice = "Video " + name + " copied"
@@ -118,31 +121,30 @@ func (p *videoPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 			}
 		})
 	}
-	field(&p.title, &p.copyTitle, "Title", title)
+	field(&p.title, &p.copyTitle, "Video title", "title", title, 1.3)
 	p.title.input.SetVerticalAlign(bw.VerticalAlignMiddle)
 	p.description.input.SetMultiline(true)
 	p.description.input.SetWrapMode(bw.WrapModeNormal)
-	field(&p.description, &p.copyDescription, "Description", description)
+	field(&p.description, &p.copyDescription, "Video Description", "description", description, 1.1)
 	return nil
 }
 
 func (p *videoPanel) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.ChildLayouter) {
 	u := bw.UnitSize(c)
 	size := bw.LineHeight(c) + 2*bw.RoundedCornerRadius(c)
-	w, h := b.Bounds().Dx(), b.Bounds().Dy()
+	r := publicationBounds(c, b.Bounds())
+	w, h := r.Dx(), r.Dy()
 	box := func(left, top, right, bottom int) image.Rectangle {
-		return image.Rect(left, top, right, bottom).Add(b.Bounds().Min)
+		return image.Rect(left, top, right, bottom).Add(r.Min)
 	}
-	l.LayoutWidget(&p.heading, box(0, 0, w, u))
-	y := u
-	l.LayoutWidget(&p.title.name, box(0, y, w-7*u, y+size))
-	p.copyTitle.place(l, box(w-7*u, y, w, y+size))
-	y += size + u/4
+	l.LayoutWidget(&p.title.name, box(0, 0, w-5*u, size))
+	p.copyTitle.place(l, box(w-4*u, 0, w, size))
+	y := size + u/3
 	l.LayoutWidget(&p.title.input, box(0, y, w, y+size))
-	y += size + u/4
+	y += size + u/3
 	l.LayoutWidget(&p.description.name, box(0, y, w-7*u, y+size))
-	p.copyDescription.place(l, box(w-7*u, y, w, y+size))
-	y += size + u/4
+	p.copyDescription.place(l, box(w-6*u, y, w, y+size))
+	y += size + u/2
 	if p.warning.Value() != "" {
 		l.LayoutWidget(&p.warning, box(0, h-3*u/2, w, h))
 		h -= 3 * u / 2

@@ -33,18 +33,17 @@ func (c *Clip) VoiceEntry() int {
 }
 
 func (c *Clip) Name() string {
-	switch c.Role {
-	case "intro", "outro":
-		if settings, err := profile.Resolve(c.Profile); err == nil {
-			return settings.Name
-		}
-		return c.Profile.ID
-	case "bumper-1":
-		return "Bumper 1"
-	case "bumper-2":
-		return "Bumper 2"
+	if c.Role == "" {
+		return filepath.Base(c.File)
 	}
-	return filepath.Base(c.File)
+	settings, err := profile.Resolve(c.Profile)
+	if profile.BumperNumber(c.Role) != 0 {
+		return settings.ClipName(c.Role)
+	}
+	if err != nil {
+		return c.Profile.ID
+	}
+	return settings.Name
 }
 
 type Break struct {
@@ -266,7 +265,7 @@ func (m Music) validate() error {
 			continue
 		}
 		if c.Role != "" || c.Profile != (profile.Ref{}) {
-			validRole := c.Role == "bumper-1" || c.Role == "bumper-2"
+			validRole := profile.BumperNumber(c.Role) != 0
 			switch {
 			case i == 0:
 				validRole = c.Role == "intro"

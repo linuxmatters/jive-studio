@@ -164,6 +164,13 @@ func TestMediaRetainsNamedChaptersAndOverlappingCaptions(t *testing.T) {
 		!strings.Contains(string(data), "00:00:00,500 --> 00:00:00,900\nSam: A & B") {
 		t.Fatalf("overlap lost a speaker or cut a caption short: %q %v", data, err)
 	}
+	if _, current := render.PreviewMovie(s, dir, false); !current {
+		t.Fatal("resetting caption approval hid the current movie")
+	}
+	s.Corrections[0].Text = "Updated caption"
+	if _, current := render.PreviewMovie(s, dir, false); current {
+		t.Fatal("preview offered a movie with obsolete captions as the current edit")
+	}
 }
 
 func TestUnnamedOpeningDoesNotMoveLaterChaptersToZero(t *testing.T) {

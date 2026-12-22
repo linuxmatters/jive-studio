@@ -79,7 +79,10 @@ type studio struct {
 	title, elapsed, episode, hint bw.Text
 	messageTip, elapsedTip        bw.TooltipArea
 	workspaces                    bw.SegmentedControl[editorMode]
-	projectTip                    bw.TooltipArea
+	exportViews                   [len(exportDestinations)]exportView
+	publicationDivider            bw.Background
+	restart, transition           tool
+	windowTitle                   string
 	save                          tool
 	points                        pointMenu
 	mode                          editorMode
@@ -185,6 +188,9 @@ func (r *studio) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		a.AddWidget(&r.title)
 		label(&r.title, "Jive Studio", ink, 1.12, true)
 	} else {
+		if r.mode == arrangingMusic {
+			r.musicPanel.configure(r)
+		}
 		r.buildToolbar(c, a, mod)
 		if r.mode == exportingMix {
 			a.AddWidget(&r.exportPanel)
@@ -198,9 +204,6 @@ func (r *studio) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 			r.showPanel.root = r
 			a.AddWidget(&r.showPanel)
 		} else {
-			a.AddWidget(&r.title)
-			label(&r.title, "Running order", ink, 1.12, true)
-			r.musicPanel.configure(r)
 			a.AddWidget(&r.musicPanel)
 		}
 		label(&r.hint, r.notice, amber, 1, false)
@@ -375,8 +378,8 @@ func (r *studio) reviewTools(c *guigui.Context, a *guigui.ChildAdder, key string
 }
 
 func (r *studio) bottom(u, h int) int {
-	if r.mode == exportingMix {
-		return h - 9*u/4
+	if r.mode == exportingMix || r.mode != editing && r.notice == "" {
+		return h
 	}
 	y := h - 3*u/2
 	if r.mode != editing {
@@ -417,9 +420,9 @@ func (r *studio) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.Chi
 			} else {
 				l.LayoutWidget(&r.musicPanel, rect(0, top, w, bottom-top))
 			}
-			message := rect(u, bottom, w-2*u, 3*u/2)
-			l.LayoutWidget(&r.hint, message)
 			if r.notice != "" {
+				message := rect(u, bottom, w-2*u, 3*u/2)
+				l.LayoutWidget(&r.hint, message)
 				l.LayoutWidget(&r.messageTip, message)
 			}
 			return
@@ -555,7 +558,10 @@ func (r *studio) centreRow(row int) {
 }
 
 func (r *studio) shortcuts(c *guigui.Context) {
-	if r.mode == editingShow && r.showPanel.picker.popup.IsOpen() {
+	if r.mode == arrangingMusic && r.musicPanel.menu.IsOpen() {
+		return
+	}
+	if r.mode == exportingMix && r.showPanel.picker.popup.IsOpen() {
 		if inpututil.IsKeyJustPressed(ebiten.KeyEscape) {
 			r.showPanel.picker.popup.SetOpen(false)
 		}

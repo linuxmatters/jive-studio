@@ -34,6 +34,7 @@ type exportPanel struct {
 	browser       exportBrowser
 	legacy        string
 	live          liveExport
+	progress      bool
 	copyTimes     tool
 	copying       <-chan timestampResult
 	cancelCopy    context.CancelFunc
@@ -41,20 +42,24 @@ type exportPanel struct {
 	captionLabel  bw.Text
 	embed         bool
 
-	heading, status bw.Text
-	reasons         bw.Text
-	reasonScroll    bw.Panel
-	reasonHeight    int
-	programmeIssues []exportReason
-	chapterIssues   []exportReason
-	statusTip       exportTip
-	export, browse  tool
-	channels        [2]tool
-	folderLabel     bw.Text
-	folder          bw.TextInput
-	columns         [3]bw.Text
-	outputs         guigui.WidgetSlice[*outputRow]
-	preview         exportPreview
+	heading, status        bw.Text
+	reasons                bw.Text
+	reasonScroll           bw.Panel
+	programmeIssues        []exportReason
+	chapterIssues          []exportReason
+	export, browse, choose tool
+	channels               bw.SegmentedControl[int]
+	channelLabel           bw.Text
+	folderLabel            bw.Text
+	folder                 bw.TextInput
+	pathTip                exportTip
+	columns                [3]bw.Text
+	outputs                guigui.WidgetSlice[*outputRow]
+	list                   exportList
+	listScroll             bw.Panel
+	divider                bw.Divider
+	preview                exportPreview
+	cover                  coverPanel
 }
 
 type outputRow struct {
@@ -68,7 +73,7 @@ type outputRow struct {
 var outputNames = map[string]string{
 	".flac": "FLAC", ".wav": "WAV", ".mp3": "MP3", ".m4a": "AAC in M4A", ".opus": "Ogg Opus",
 	".mp4": "MP4 video", ".png": "Video thumbnail",
-	".md": "Markdown", ".vtt": "WebVTT upload", ".chapters.json": "Feed chapters",
+	".md": "Transcript", ".vtt": "WebVTT", ".chapters.json": "Feed chapters",
 }
 
 func legacyNotice(saved *review.Publication) string {
@@ -80,7 +85,7 @@ func legacyNotice(saved *review.Publication) string {
 		notes = append(notes, "PNG now requires MP4.")
 	}
 	if slices.Contains(saved.Outputs, ".txt") {
-		notes = append(notes, "For text, choose Markdown.")
+		notes = append(notes, "For Markdown, choose Transcript.")
 	}
 	if slices.Contains(saved.Outputs, ".chapters.txt") {
 		notes = append(notes, "Use Copy timestamps instead of a file.")
@@ -93,12 +98,12 @@ func (r *studio) initPublication() {
 	p.root, p.details = r, render.Details(r.session)
 	p.legacy = legacyNotice(r.session.Publication)
 	p.destination = render.Destination(r.session)
-	r.showPanel.website.mp3Path = render.RecordedMP3(r.session)
-	p.preview.tab = thumbnailTab
+	p.preview.tab = episodeTab
 }
 
 func (p *exportPanel) open() {
 	p.embed = false
+	p.progress = p.root.exporting != nil
 	p.browser.open, p.browser.plan, p.browser.deleting = false, nil, nil
 	p.checkProgramme()
 	if p.root.exporting == nil {
@@ -257,6 +262,8 @@ func (p *exportPanel) checkProgramme() {
 	r := p.root
 	s := r.session
 	p.programmeIssues, p.chapterIssues = nil, nil
+	p.cover.chapters = nil
+	p.preview.arrangement = render.Arrangement{}
 	_, profileErr := profile.Resolve(p.details.Profile)
 	clips := s.Music.Clips()
 	for row, err := range s.Music.CheckClips(context.Background()) {
@@ -300,8 +307,12 @@ func (p *exportPanel) checkProgramme() {
 			p.programmeIssues = append(p.programmeIssues, p.orderIssue(r.musicIssue, introRow))
 		}
 	}
-	if _, _, err := render.Document(s, mix, playbackRate, ".chapters.json"); err != nil {
+	p.preview.arrangement = mix
+	p.cover.chapters, err = render.Chapters(s, mix, playbackRate)
+	if err != nil {
 		p.chapterIssues = p.breakIssues(err)
+	} else if len(p.cover.chapters) == 0 {
+		p.chapterIssues = []exportReason{p.orderIssue("Name a chapter in Order first", introRow)}
 	}
 }
 
@@ -317,17 +328,16 @@ func (p *exportPanel) blockers(pub *review.Publication, profileErr error) ([]exp
 			show.profiles.open(show)
 		}})
 	}
-	if err := pub.ValidateNumber(); err != nil {
-		issues = append(issues, exportReason{err.Error(), "Show", func(*guigui.Context) {
-			show.tab = showEpisode
-			r.workspaceInput[editingShow] = &show.number.input
-			r.switchWorkspace(editingShow)
+	if pub.ValidateNumber() != nil {
+		issues = append(issues, exportReason{"", "Enter a positive episode number", func(*guigui.Context) {
+			r.openEpisode()
+			r.workspaceInput[exportingMix] = &show.episode.number.input
+			r.resumeInput = true
 		}})
 	}
-	if err := pub.ValidateDate(); err != nil {
-		issues = append(issues, exportReason{err.Error(), "Show", func(*guigui.Context) {
-			show.tab = showEpisode
-			r.switchWorkspace(editingShow)
+	if pub.ValidateDate() != nil {
+		issues = append(issues, exportReason{"", "Set recording date (YYYY-MM-DD)", func(*guigui.Context) {
+			r.openEpisode()
 			r.resumeInput = false
 			show.picker.open(p, true)
 		}})
@@ -348,7 +358,7 @@ func (p *exportPanel) blockers(pub *review.Publication, profileErr error) ([]exp
 		issues = append(issues, exportReason{folder, "Destination", func(c *guigui.Context) { c.SetFocused(&p.folder, true) }})
 	}
 	if len(pub.Outputs) == 0 {
-		issues = append(issues, exportReason{"Select at least one format.", "Choose FLAC", func(*guigui.Context) {
+		issues = append(issues, exportReason{"or select another format.", "Choose FLAC", func(*guigui.Context) {
 			p.outputs.At(slices.Index(render.Formats, ".flac")).check.SetValue(true)
 		}})
 	}
@@ -372,24 +382,39 @@ func (p *exportPanel) explain(a *guigui.ChildAdder, blockers, warnings []exportR
 		if i > 0 {
 			text.WriteByte('\n')
 		}
+		lineStart := text.Len()
 		if i < len(blockers) {
 			text.WriteString("Required   ")
+			styles.SetColorInRange(lineStart, text.Len(), rgb(0xff998b))
 		} else {
 			text.WriteString("Warning   ")
 		}
 		start := text.Len()
 		text.WriteString(reason.action)
 		styles.SetUnderlineInRange(start, text.Len(), true)
-		styles.SetColorInRange(start, text.Len(), voices[0])
-		text.WriteString("   ")
-		text.WriteString(reason.message)
+		styles.SetColorInRange(start, text.Len(), rgb(0x83c5ff))
+		if reason.message != "" {
+			text.WriteString("   ")
+			text.WriteString(reason.message)
+		}
 		links = append(links, bw.TextRange{StartInBytes: start, EndInBytes: text.Len()})
 	}
-	if p.copying != nil {
+	notice := p.root.notice
+	switch {
+	case p.copying != nil:
+		notice = "Busy   Wait for Studio to finish copying timestamps."
+	case p.legacy != "":
+		notice = p.legacy
+	case notice == "" && p.job != nil && p.job.folder == p.destination && p.job.pub.Base() == p.details.Base():
+		notice = p.job.failure
+	}
+	if notice != "" {
 		if text.Len() != 0 {
 			text.WriteByte('\n')
 		}
-		text.WriteString("Busy   Wait for Studio to finish copying timestamps.")
+		start := text.Len()
+		text.WriteString(notice)
+		styles.SetColorInRange(start, text.Len(), ink)
 	}
 	if p.reasons.Value() != text.String() {
 		p.reasonScroll.ForceSetScrollOffset(0, 0)
@@ -401,6 +426,7 @@ func (p *exportPanel) explain(a *guigui.ChildAdder, blockers, warnings []exportR
 	a.AddWidget(&p.reasonScroll)
 	p.reasonScroll.SetContent(&p.reasons)
 	p.reasonScroll.SetContentConstraints(bw.PanelContentConstraintsFixedWidth)
+	p.reasonScroll.SetAutoBorder(true)
 	p.reasons.SetVerticalAlign(bw.VerticalAlignTop)
 	p.reasons.SetMultiline(true)
 	p.reasons.SetWrapMode(bw.WrapModeNormal)
@@ -462,7 +488,7 @@ func (p *exportPanel) run(plan *render.ExportPlan, action render.CollisionAction
 		job.replacing = plan.Collisions
 	}
 	done := make(chan string, 1)
-	p.job, r.exporting = job, done
+	p.job, r.exporting, p.progress = job, done, true
 	p.browser.nextCheck = time.Time{}
 	p.advance()
 	captions := p.embed
@@ -472,7 +498,7 @@ func (p *exportPanel) run(plan *render.ExportPlan, action render.CollisionAction
 		job.mu.Lock()
 		defer job.mu.Unlock()
 		job.revision++
-		done <- job.summary(err)
+		done <- job.pub.Base() + ": " + job.summary(err)
 	}()
 }
 
@@ -489,6 +515,7 @@ func (p *exportPanel) WriteStateKey(_ *guigui.Context, k *guigui.StateKeyWriter)
 	k.WriteString(p.reasons.Value())
 	k.WriteBool(p.copying != nil)
 	k.WriteBool(p.root.exporting != nil)
+	k.WriteBool(p.progress)
 	k.WriteBool(p.browser.open)
 	k.WriteBool(p.browser.deleting != nil)
 	k.WriteBool(p.browser.plan != nil)
@@ -506,38 +533,92 @@ func (p *exportPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		p.buildBrowser(c, a)
 		return nil
 	}
-	a.AddWidget(&p.heading)
-	label(&p.heading, "Export episode", ink, 1.12, true)
+	if r.exporting != nil && p.progress {
+		a.AddWidget(&p.live)
+		p.running(c, a)
+		return nil
+	}
+	switch p.preview.tab {
+	case notesTab:
+		a.AddWidget(&r.showPanel.website)
+		r.showPanel.website.root = r
+		return nil
+	case descriptionTab:
+		a.AddWidget(&r.showPanel.video)
+		r.showPanel.video.root = r
+		return nil
+	case episodeTab:
+		a.AddWidget(&r.showPanel.episode)
+		r.showPanel.episode.root = r
+	}
 	if r.exporting != nil {
+		// The producer can edit the next draft while the job keeps its own files.
 		p.running(c, a)
 		return nil
 	}
 	s := p.snapshot()
-	for i, name := range []string{"Mono", "Stereo"} {
-		t := &p.channels[i]
-		t.add(c, a, "", name, "Use "+name+" for playback and export", true, func() {
-			p.channelChoice = i + 1
-			p.preview.stop()
-			p.change()
-		})
-		t.button.SetToggleable(true)
-		t.button.SetPressed(s.Music.OutputChannels() == i+1)
+	base := s.Publication.Base()
+	if base != p.browser.base {
+		p.refreshFiles()
 	}
-	a.AddWidget(&p.folderLabel)
-	a.AddWidget(&p.folder)
-	label(&p.folderLabel, "Destination", ink, 1, true)
-	p.folder.SetPlaceholder("Type a folder path or drop a folder here")
-	p.folder.SetValue(p.destination)
-	p.folder.SetVerticalAlign(bw.VerticalAlignMiddle)
-	p.folder.OnValueChanged(func(_ *guigui.Context, value string, _ bool) {
-		if value != p.destination {
-			p.destination = value
-			p.change()
-			p.refreshFiles()
-		}
-	})
 	_, profileErr := profile.Resolve(s.Publication.Profile)
 	blockers, canPlay := p.blockers(s.Publication, profileErr)
+	video := slices.Contains(s.Publication.Outputs, ".mp4")
+	switch p.preview.tab {
+	case coverTab:
+		a.AddWidget(&p.cover)
+		p.cover.root, p.cover.canPlay, p.cover.profileErr = r, canPlay, profileErr
+	case thumbnailTab, videoTab:
+		p.preview.root = r
+		p.preview.configure(c, a, s, canPlay, video, profileErr)
+	}
+
+	a.AddWidget(&p.heading)
+	label(&p.heading, "Files to export", ink, 1.2, true)
+	p.browse.add(c, a, "folder", "Exported files", "Inspect files in this destination", len(p.browser.files) > 0, func() {
+		p.preview.stop()
+		p.refreshFiles()
+		p.browser.open = len(p.browser.files) > 0
+	})
+	a.AddWidget(&p.channelLabel)
+	label(&p.channelLabel, "Audio channels", subtle, 1, false)
+	a.AddWidget(&p.channels)
+	p.channels.SetItems([]bw.SegmentedControlItem[int]{{Text: "Mono", Value: 1}, {Text: "Stereo", Value: 2}})
+	p.channels.SelectItemByValue(s.Music.OutputChannels())
+	p.channels.OnItemSelected(func(_ *guigui.Context, i int) {
+		p.channelChoice = i + 1
+		p.preview.stop()
+		p.change()
+	})
+	a.AddWidget(&p.listScroll)
+	p.list.panel, p.list.video = p, video
+	p.listScroll.SetContent(&p.list)
+	p.listScroll.SetContentConstraints(bw.PanelContentConstraintsFixedWidth)
+	p.listScroll.SetAutoBorder(true)
+	p.files(c, base, blockers)
+	a.AddWidget(&p.divider)
+	a.AddWidget(&p.folderLabel)
+	a.AddWidget(&p.folder)
+	a.AddWidget(&p.pathTip.area)
+	p.pathTip.set(c, p.destination)
+	label(&p.folderLabel, "Destination", ink, 1, true)
+	p.folder.SetPlaceholder("Type a path or drop a folder")
+	if p.folder.Value() != p.destination {
+		p.folder.SetValue(p.destination)
+		p.folder.SetSelection(len(p.destination), len(p.destination))
+	}
+	p.folder.SetVerticalAlign(bw.VerticalAlignMiddle)
+	p.folder.OnValueChanged(func(_ *guigui.Context, value string, _ bool) {
+		p.setDestination(value)
+	})
+	p.choose.add(c, a, "folder", "Choose…", "Choose export destination", true, func() {
+		path, err := chooseFolder()
+		if err != nil {
+			r.notice = err.Error()
+		} else if path != "" {
+			p.pickDestination(path)
+		}
+	})
 	p.explain(a, blockers, p.exportWarnings(&s))
 	n := len(p.details.Outputs)
 	text := fmt.Sprintf("Export %d formats", n)
@@ -546,66 +627,32 @@ func (p *exportPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	}
 	p.export.add(c, a, "", text, "Save these details and write the selected files", p.copying == nil && len(blockers) == 0, p.start)
 	p.export.button.SetTintColor(voices[0])
-
-	for i, name := range []string{"Format", "Filename", "Status"} {
-		a.AddWidget(&p.columns[i])
-		label(&p.columns[i], name, subtle, 1, true)
-		p.columns[i].SetHorizontalAlign(bw.HorizontalAlignStart)
-	}
-	message, clr := r.notice, subtle
-	if len(blockers) > 0 {
-		message, clr = "Fix the items above Destination to export.", amber
-		if p.legacy != "" && n == 0 {
-			message = p.legacy
-		}
-	} else if message == "" {
-		switch {
-		case p.legacy != "":
-			message, clr = p.legacy, amber
-		case p.job != nil && p.job.folder == p.destination:
-			message, clr = p.job.failure, amber
-		}
-	}
-	p.files(c, a, *s.Publication, blockers)
-	p.browse.add(c, a, "folder", "Exported files", "Inspect files in this destination", len(p.browser.files) > 0, func() {
-		p.preview.stop()
-		p.refreshFiles()
-		p.browser.open = len(p.browser.files) > 0
-	})
-	p.copyTimes.add(c, a, "", "Copy timestamps", "Copy named chapters for a video description, with YouTube timing checks", canPlay, func() { p.copyTimestamps(s) })
-	video := slices.Contains(p.details.Outputs, ".mp4")
-	if video {
-		a.AddWidget(&p.captions)
-		a.AddWidget(&p.captionLabel)
-	}
-	p.captions.SetValue(p.embed)
-	p.captions.OnValueChanged(func(_ *guigui.Context, on bool) {
-		p.embed = on
-		p.change()
-	})
-	const caption = "Embed reviewed captions in MP4"
-	label(&p.captionLabel, caption, ink, 1, false)
-	p.captionLabel.SetHotspotRanges([]bw.TextRange{{EndInBytes: len(caption)}})
-	p.captionLabel.OnHotspotDown(func(*guigui.Context, bw.TextRange) { p.captions.SetValue(!p.embed) })
-	a.AddWidget(&p.status)
-	a.AddWidget(&p.statusTip.area)
-	label(&p.status, message, clr, 1, false)
-	p.status.SetMultiline(true)
-	p.status.SetWrapMode(bw.WrapModeNormal)
-	p.status.SetEllipsisString("…")
-	p.statusTip.set(c, message)
-	p.preview.configure(c, a, s, canPlay, video, profileErr)
+	p.export.button.SetTextBold(true)
 	return nil
+}
+
+func (p *exportPanel) setDestination(path string) {
+	if p.destination == path {
+		return
+	}
+	p.preview.stop()
+	p.destination = path
+	p.change()
+	p.refreshFiles()
+}
+
+func (p *exportPanel) pickDestination(path string) {
+	p.setDestination(path)
+	p.folder.ForceSetValue(path)
+	p.folder.SetSelection(len(path), len(path))
 }
 
 func (p *exportPanel) running(c *guigui.Context, a *guigui.ChildAdder) {
 	j := p.job
-	a.AddWidget(&p.live)
+	a.AddWidget(&p.heading)
+	label(&p.heading, "Exporting", ink, 1.2, true)
 	j.mu.Lock()
 	active := j.active
-	if active == ".png" {
-		active = ".mp4"
-	}
 	files := maps.Clone(j.files)
 	j.mu.Unlock()
 	base := j.pub.Base()
@@ -615,7 +662,9 @@ func (p *exportPanel) running(c *guigui.Context, a *guigui.ChildAdder) {
 	}
 	a.AddWidget(&p.status)
 	label(&p.status, j.layout+"   ·   "+title, subtle, 1, false)
-	p.status.SetMultiline(false)
+	p.status.SetEllipsisString("…")
+	a.AddWidget(&p.pathTip.area)
+	p.pathTip.set(c, j.folder)
 	for i, text := range []string{"Files", "Status", j.folder} {
 		a.AddWidget(&p.columns[i])
 		label(&p.columns[i], text, subtle, 1, i < 2)
@@ -623,7 +672,7 @@ func (p *exportPanel) running(c *guigui.Context, a *guigui.ChildAdder) {
 		p.columns[i].SetHorizontalAlign(bw.HorizontalAlignStart)
 	}
 	p.columns[1].SetHorizontalAlign(bw.HorizontalAlignEnd)
-	extensions := j.pub.Outputs
+	extensions := render.Files(j.pub.Outputs)
 	p.outputs.SetLen(len(extensions))
 	for i, row := range p.outputs.All() {
 		a.AddWidget(row)
@@ -632,27 +681,25 @@ func (p *exportPanel) running(c *guigui.Context, a *guigui.ChildAdder) {
 		file := base + ext
 		result, started := files[ext]
 		state, tint := fileStatus(result, started, true)
-		if ext == ".mp4" && files[".png"].Err != nil {
-			state, tint = "PNG failed", amber
+		if ext == ".png" {
+			file = "↳  " + file
 		}
 		label(&row.file, file, ink, 1, ext == active)
 		row.file.SetEllipsisString("…")
-		row.tip.set(c, filepath.Join(j.folder, file))
+		row.tip.set(c, filepath.Join(j.folder, base+ext))
 		label(&row.status, state, tint, 1, false)
 		row.status.SetHorizontalAlign(bw.HorizontalAlignEnd)
 	}
 }
 
-func (p *exportPanel) files(c *guigui.Context, a *guigui.ChildAdder, pub review.Publication, blockers []exportReason) {
-	base := pub.Base()
+func (p *exportPanel) files(c *guigui.Context, base string, blockers []exportReason) {
 	last := p.lastResults(base)
 	options := render.Formats
 	p.outputs.SetLen(len(options))
 	for i, row := range p.outputs.All() {
-		a.AddWidget(row)
 		ext := options[i]
 		row.running = false
-		chosen := slices.Contains(pub.Outputs, ext)
+		chosen := slices.Contains(p.details.Outputs, ext)
 		name := outputNames[ext]
 		file := ""
 		if chosen {
@@ -661,14 +708,18 @@ func (p *exportPanel) files(c *guigui.Context, a *guigui.ChildAdder, pub review.
 		row.check.SetValue(chosen)
 		row.check.OnValueChanged(func(_ *guigui.Context, on bool) {
 			p.change()
+			if ext == ".mp4" {
+				p.preview.stop()
+			}
 			if on {
 				p.details.Outputs = append(p.details.Outputs, ext)
 			} else {
 				p.details.Outputs = slices.DeleteFunc(p.details.Outputs, func(s string) bool { return s == ext })
 				if ext == ".mp4" {
 					p.embed = false
-					p.preview.stop()
-					p.preview.tab = coverTab
+					if p.preview.tab == thumbnailTab {
+						p.selectView(coverTab)
+					}
 				}
 			}
 		})
@@ -677,9 +728,9 @@ func (p *exportPanel) files(c *guigui.Context, a *guigui.ChildAdder, pub review.
 		text, clr := "", subtle
 		if chosen {
 			label(&row.name, name, ink, 1, true)
-			text = "Ready"
+			text, clr = "Ready", voices[0]
 			if ext == ".mp4" {
-				text = "With thumbnail"
+				text = "+ PNG"
 			}
 		} else {
 			label(&row.name, name, subtle, 1, false)
@@ -689,13 +740,16 @@ func (p *exportPanel) files(c *guigui.Context, a *guigui.ChildAdder, pub review.
 		tip := ""
 		if chosen {
 			tip = filepath.Join(p.destination, file)
+			if ext == ".mp4" {
+				tip += "\nIncludes " + base + ".png"
+			}
 			if len(blockers) != 0 {
-				text, clr = "Needs attention", amber
+				text, clr = "Blocked", amber
 				for _, reason := range blockers {
-					tip += "\n" + reason.message
+					tip += "\n" + strings.TrimSpace(reason.action+"  "+reason.message)
 				}
 			} else if p.copying != nil {
-				text = "Waiting"
+				text, clr = "Waiting", subtle
 			}
 		}
 		if chosen && len(blockers) == 0 && p.copying == nil {
@@ -714,21 +768,21 @@ func (p *exportPanel) files(c *guigui.Context, a *guigui.ChildAdder, pub review.
 				thumb := last[".png"]
 				switch {
 				case thumb.Err != nil:
-					text, clr = "Thumbnail failed", amber
+					text, clr = "PNG failed", amber
 					tip += "\n" + thumb.Err.Error()
 				case thumb.Skipped && thumb.Warning != "":
-					text, clr = "Thumbnail kept", amber
+					text, clr = "PNG kept", amber
 					tip += "\n" + thumb.Warning
 				case present && !p.browser.contains(".png"):
 					text, clr = "Video only", amber
 				case !present && p.browser.contains(".png") && result.Err == nil:
-					text, clr = "Thumbnail only", amber
+					text, clr = "PNG only", amber
 				}
 			}
 		}
 		row.tip.set(c, tip)
 		label(&row.status, text, clr, 1, false)
-		row.status.SetHorizontalAlign(bw.HorizontalAlignStart)
+		row.status.SetHorizontalAlign(bw.HorizontalAlignEnd)
 	}
 }
 
@@ -771,8 +825,8 @@ func (o *outputRow) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.
 	file := image.Rect(r.Min.X, r.Min.Y, r.Max.X-3*u, r.Max.Y)
 	if !o.running {
 		l.LayoutWidget(&o.check, image.Rect(r.Min.X, y, r.Min.X+u, y+bw.LineHeight(c)))
-		file.Min.X += 6 * u
-		file.Max.X = r.Max.X - 9*u/2
+		file.Min.X += max(21*u/4, r.Dx()*2/5)
+		file.Max.X = r.Max.X - o.status.Measure(c, guigui.Constraints{}).X - u/4
 		l.LayoutWidget(&o.name, image.Rect(r.Min.X+u, r.Min.Y, file.Min.X, r.Max.Y))
 	}
 	l.LayoutWidget(&o.file, file)
@@ -780,88 +834,75 @@ func (o *outputRow) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.
 	l.LayoutWidget(&o.status, image.Rect(file.Max.X, r.Min.Y, r.Max.X, r.Max.Y))
 }
 
-func (p *exportPanel) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.ChildLayouter) {
-	if p.browser.open {
-		p.layoutBrowser(c, b.Bounds(), l)
-		return
-	}
+func (p *exportPanel) sidebar(c *guigui.Context, area image.Rectangle) image.Rectangle {
 	u := bw.UnitSize(c)
-	w, h := b.Bounds().Dx(), b.Bounds().Dy()
-	box := func(x, y, width, height int) image.Rectangle {
-		return image.Rect(x, y, x+width, y+height).Add(b.Bounds().Min)
+	width := max(55*u/4, min(area.Dx()*36/100, 67*u/4))
+	if p.root.exporting != nil && p.progress {
+		// Leave room for the gauges when the sidebar only shows job status.
+		width = max(11*u, area.Dx()*3/10)
 	}
-	top, size := 7*u/4, bw.LineHeight(c)+2*bw.RoundedCornerRadius(c)
-	y := (top - size) / 2
-	l.LayoutWidget(&p.heading, box(u, 0, 6*u, top))
-	if p.root.exporting != nil {
-		mid := w - max(11*u, w*3/10)
-		l.LayoutWidget(&p.status, box(7*u, 0, w-8*u, top))
-		l.LayoutWidget(&p.live, box(u/2, top+u/4, mid-u, h-top-5*u/2))
-		x := mid + u/2
-		width := w - x - u
-		l.LayoutWidget(&p.columns[0], box(x, top+u/2, width-3*u, u))
-		l.LayoutWidget(&p.columns[1], box(x+width-3*u, top+u/2, 3*u, u))
-		l.LayoutWidget(&p.columns[2], box(u, h-top, w-2*u, top))
-		step := min(3*u/2, (h-2*top-2*u)/p.outputs.Len())
-		for i, row := range p.outputs.All() {
-			l.LayoutWidget(row, box(x, top+3*u/2+i*step, width, step))
-		}
+	area.Min.X = area.Max.X - width
+	return area
+}
+
+func (p *exportPanel) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.ChildLayouter) {
+	area := b.Bounds()
+	if p.browser.open {
+		p.layoutBrowser(c, area, l)
 		return
 	}
-	for i := range p.channels {
-		p.channels[i].place(l, box(7*u+i*3*u, y, 11*u/4, size))
+	r := p.root
+	side := p.sidebar(c, area)
+	left := area
+	left.Max.X = side.Min.X
+	if r.exporting != nil && p.progress {
+		l.LayoutWidget(&p.live, left.Inset(bw.UnitSize(c)/2))
+	} else {
+		switch p.preview.tab {
+		case notesTab:
+			l.LayoutWidget(&r.showPanel.website, area)
+			return
+		case descriptionTab:
+			l.LayoutWidget(&r.showPanel.video, area)
+			return
+		case episodeTab:
+			l.LayoutWidget(&r.showPanel.episode, left)
+		case coverTab:
+			l.LayoutWidget(&p.cover, left)
+		case thumbnailTab, videoTab:
+			p.preview.layout(c, l, left)
+		}
 	}
-	status := box(27*u/2, 0, w-21*u, top)
-	p.browse.place(l, box(w-7*u, y, 6*u, size))
-	l.LayoutWidget(&p.status, status)
-	l.LayoutWidget(&p.statusTip.area, status)
-	foot := h - 9*u/4 + (9*u/4-size)/2
-	l.LayoutWidget(&p.folderLabel, box(u, foot, 4*u, size))
-	l.LayoutWidget(&p.folder, box(5*u, foot, w-12*u, size))
-	p.export.place(l, box(w-13*u/2, foot, 11*u/2, size))
-	mid := w - min(22*u, w/2+u)
-	right := mid + u/2
-	end := w - u
-	bottom := h - 5*u/2
-	p.reasonHeight = 0
-	if p.reasons.Value() != "" {
-		p.reasonHeight = min(max(3*u, h-18*u), p.reasons.Measure(c, guigui.FixedWidthConstraints(w-2*u)).Y)
-		l.LayoutWidget(&p.reasonScroll, box(u, bottom-p.reasonHeight, w-2*u, p.reasonHeight))
-		bottom -= p.reasonHeight + u/4
+	if r.exporting != nil {
+		u := bw.UnitSize(c)
+		side = side.Inset(2 * u / 3)
+		x, end, y := side.Min.X, side.Max.X, side.Min.Y
+		l.LayoutWidget(&p.heading, image.Rect(x, y, end, y+u))
+		l.LayoutWidget(&p.status, image.Rect(x, y+u, end, y+2*u))
+		y += 5 * u / 2
+		l.LayoutWidget(&p.columns[0], image.Rect(x, y, end-3*u, y+u))
+		l.LayoutWidget(&p.columns[1], image.Rect(end-3*u, y, end, y+u))
+		y += u
+		step := min(5*u/4, (side.Max.Y-u-y)/p.outputs.Len())
+		for i, row := range p.outputs.All() {
+			l.LayoutWidget(row, image.Rect(x, y+i*step, end, y+(i+1)*step))
+		}
+		path := image.Rect(x, side.Max.Y-u, end, side.Max.Y)
+		l.LayoutWidget(&p.columns[2], path)
+		l.LayoutWidget(&p.pathTip.area, path)
+		return
 	}
-	y = top + u/3
-	p.preview.layout(c, l, box(u, y, mid-2*u, bottom-y))
-	l.LayoutWidget(&p.columns[0], box(right+u, y, 5*u, size))
-	l.LayoutWidget(&p.columns[1], box(right+6*u, y, end-right-21*u/2, size))
-	l.LayoutWidget(&p.columns[2], box(end-9*u/2, y, 9*u/2, size))
-	y += size
-	step := min(5*u/4, (bottom-y-size-u/3)/p.outputs.Len())
-	for i, row := range p.outputs.All() {
-		l.LayoutWidget(row, box(right, y+i*step, end-right, step))
-	}
-	actions := y + p.outputs.Len()*step + u/3
-	if slices.Contains(p.details.Outputs, ".mp4") {
-		centre := actions + (size-bw.LineHeight(c))/2
-		l.LayoutWidget(&p.captions, box(right, centre, u, bw.LineHeight(c)))
-		l.LayoutWidget(&p.captionLabel, box(right+u, actions, end-right-7*u, size))
-	}
-	p.copyTimes.place(l, box(end-6*u, actions, 6*u, size))
+	p.layoutSidebar(c, l, side)
 }
 
 func (p *exportPanel) Draw(c *guigui.Context, b *guigui.WidgetBounds, dst *ebiten.Image) {
-	if p.browser.open {
+	if p.browser.open || !p.progress && (p.preview.tab == notesTab || p.preview.tab == descriptionTab) {
 		return
 	}
-	u := bw.UnitSize(c)
-	r := b.Bounds()
-	x := float32(r.Max.X - min(22*u, r.Dx()/2+u))
-	end := r.Max.Y - 11*u/4
-	if p.root.exporting != nil {
-		x = float32(r.Max.X - max(11*u, r.Dx()*3/10))
-	} else {
-		end -= p.reasonHeight
-	}
-	vector.StrokeLine(dst, x, float32(r.Min.Y+11*u/4), x, float32(end), 1, line, false)
+	side := p.sidebar(c, b.Bounds())
+	x, y := float32(side.Min.X), float32(side.Min.Y)
+	vector.FillRect(dst, x, y, float32(side.Dx()), float32(side.Dy()), chrome, false)
+	vector.StrokeLine(dst, x, y, x, float32(side.Max.Y), 1, line, false)
 }
 
 type timestampResult struct {
@@ -896,6 +937,12 @@ func (p *exportPanel) Tick(_ *guigui.Context, _ *guigui.WidgetBounds) error {
 	if r.mode != exportingMix {
 		return nil
 	}
+	if r.exporting == nil && p.progress {
+		p.progress = false
+		if p.preview.tab == notesTab || p.preview.tab == descriptionTab {
+			p.preview.tab = episodeTab
+		}
+	}
 	if r.exporting == nil && p.browser.plan == nil && p.browser.deleting == nil && time.Now().After(p.browser.nextCheck) {
 		p.refreshFiles()
 	}
@@ -903,10 +950,7 @@ func (p *exportPanel) Tick(_ *guigui.Context, _ *guigui.WidgetBounds) error {
 		entries, err := fs.ReadDir(dropped, ".")
 		if err == nil && len(entries) == 1 && entries[0].IsDir() {
 			if file, ok := entries[0].(ebiten.AbsPather); ok {
-				p.change()
-				p.destination = file.AbsPath()
-				p.folder.ForceSetValue(p.destination)
-				p.refreshFiles()
+				p.pickDestination(file.AbsPath())
 			}
 		} else {
 			r.notice = "Drop one destination folder"

@@ -12,8 +12,9 @@ supersedes conflicting instructions from that review. The later
 [production review](https://linear.app/wimpress/issue/WW-1089)
 takes precedence over both. The implemented changes await producer acceptance.
 The [workspace review after 0ded105](research/guigui.md#workspace-review-after-0ded105)
-revises the proposed interaction where it differs from WW-1089.
-It describes the next desktop, not the current implementation.
+supersedes conflicting interaction requirements from WW-1089.
+Martin endorsed the proposals. The local desktop implements the
+refinement, which still awaits his review.
 We [chose to build in Go](decisions/001-build-jive-studio.md).
 The current toolkit, recogniser and media libraries are implementations,
 not permanent commitments. The [original assessment](#original-assessment)
@@ -33,8 +34,9 @@ The [workspace implementation](../experiments/guigui/workspaces.go)
 replaces the project menu with persistent destinations and a Save action.
 It stops the outgoing workspace's preview, but does not stop export jobs.
 The editor retains the current project and manual fold choices.
-The [desktop checks](research/delivery.md#desktop-review-results) cover
-all thirteen interactions and separate Linux results from producer review.
+The [earlier desktop checks](research/delivery.md#desktop-review-results)
+cover the original thirteen interactions. The [workspace checks](research/guigui.md#linux-workspace-checks-after-0ded105)
+compare the revised controls and separate Linux results from producer review.
 
 Put **Show**, **Edit**, **Order** and **Export** together on the left
 instead of the project menu. Martin preferred this placement after
@@ -268,7 +270,7 @@ inherit the default sting unless they have their own clip or the producer
 chooses **Detach clip**. **Use default** restores inheritance. An ad break
 never inherits music.
 
-**Proposed controls:** replace the Running order heading with Undo, Redo,
+**Refined controls:** replace the Running order heading with Undo, Redo,
 return to the start of the transition and **Play transition**. Toggle
 Pause and Resume in place. Keep Enter and preview both sides of the join.
 Show chapter starts in the finished mix beside the programme list.
@@ -306,8 +308,9 @@ sound where available, not at a known word edge. **Check join** points
 to retained sound for preview. If the split crosses speech or an
 unlabelled reply, move the marker. The advert and sting move together.
 Changing the incoming cue changes the overlap, not the outgoing end.
-**Join ends** opts an old mix in. **Restore gap** clears the join and
-returns to the previous setting, including legacy shortening.
+**After previous segment** opts an old mix in. The gap menu offers
+**Restore: Shortened gap** or **Restore: Original gap** to clear the join
+and return to the previous setting, including legacy shortening.
 
 **Gap handling at f208b6a:** use the [marked segment](research/episode-mix.md#episode-98-segment-gaps)
 to find the preceding gap after edits. Preview from the outgoing speech,
@@ -491,7 +494,7 @@ identity. Separate three kinds of state:
   Let other producers create and edit their own profiles. A portable
   profile should contain its reusable settings, templates and assets,
   not episode data, local paths, model weights or unlock state.
-- **Computer:** offer Show profiles in the opening dialogue. Remember
+- **Computer:** offer Podcast profiles in the opening dialogue. Remember
   activation across restarts and upgrades in the local user's settings,
   not the project. The temporary six-digit PIN is `000000` for testing only.
   A PIN can prevent accidental use. It cannot restrict access to assets shipped
@@ -522,7 +525,7 @@ For offline handover, import every revision referenced by the project,
 including those used by its music clips. Built-in media and templates ship
 with the application and require only local activation.
 
-**Proposed profile editor:** use **Details**, **Artwork**, **Clips**,
+**Refined profile editor:** use **Details**, **Artwork**, **Clips**,
 **Show Notes** and **Video Description**. On Artwork, pair each text
 and bar colour field with a swatch and picker. Synchronise both directions
 with `#RRGGBB` and preview the title and bars over the chosen background.
@@ -538,11 +541,11 @@ playback, a waveform and the same draggable voice entry point as Order,
 without a speech lane. Show the precise offset. Omit the cue for outros.
 Use profile defaults for new assignments only. Allow episode overrides.
 
-The two-bumper limit extends beyond the dialogue. Update the profile
-roles, bundle validation, project references and Order chooser together.
-Keep clip identity stable across renaming and list changes. Read old
-`bumper-1` and `bumper-2` references unchanged. Check portable bundles
-with zero, one and more than two bumpers. Never alternate automatically.
+The [profile roles](../internal/profile/music.go), bundle validation,
+project references and Order chooser use the same numbered bumper keys.
+The display name is separate. Renaming a bumper or removing its neighbour
+does not renumber it. Old `bumper-1` and `bumper-2` references still
+resolve against their saved revisions. Never alternate automatically.
 Resolve built-in music by stable role, revision and content hash, not a machine-specific
 path. Keep producer-supplied clips relative to the project. If the
 required profile is locked or unavailable, explain how to restore it
@@ -570,9 +573,12 @@ to the editable front matter. Keep them out of general forms.
 Preserve saved values and substitutions for imported profiles.
 Keep this separate from saving the project or exporting the transcript.
 Use named substitutions in the supplied video template. Keep the MP3
-measurements with the export they describe. Flag missing or stale values
-after a relevant edit. Adding video IDs or editing notes does not change
-the encoded audio. Copy each read-only video field separately, without
+measurements with the export they describe. The [MP3 resolver](../internal/render/mp3.go)
+prefers a verified current output, retains matching measurements saved
+with a moved project, and can measure a producer-selected local MP3.
+Measuring a file does not confer ownership. Flag missing, changed or stale
+files and explain the measurement source. Adding video IDs or editing
+notes does not change the encoded audio. Copy each read-only video field separately, without
 including warnings or publishing. Use monospace for both template editors,
 the Markdown draft and selectable video title and description. Keep the
 ordinary interface and transcript typography unchanged.
@@ -603,7 +609,7 @@ Keep the legacy automatic layout for older projects until the producer
 chooses Mono or Stereo. Remove obsolete standalone PNG, plain text and
 timestamp file choices from the panel, without adding replacement outputs.
 
-**Proposed Export layout:** centre **Episode**, **Cover & tags**,
+**Refined Export layout:** centre **Episode**, **Cover & tags**,
 **Thumbnail**, **Preview**, **Show Notes** and **Video Description**
 in the toolbar after Save. Separate the two text views visually. Use the
 full width for them. Keep Copy and Save as above the Markdown, and each
@@ -624,8 +630,16 @@ In Cover & tags, align artwork and dimensions with a table of resolved
 tags. Link **Edit episode** to the form. Below, pair chapter names with
 mix times, links to Order and a copy glyph on **Copy timestamps**.
 Describe what each selected format actually embeds and explain omissions.
-Use the [format comparison, MP3 checks and preview rules](research/delivery.md#inspecting-outputs-after-0ded105).
+See the [format comparison and preview rules](research/delivery.md#inspecting-outputs-after-0ded105)
+and [Linux output checks](research/delivery.md#linux-output-checks-after-0ded105).
 When MP4 is off, hide Thumbnail and embedded captions, not Preview.
+Use the [preview player](../experiments/guigui/export_player.go) to play
+the full current audio mix when MP4 is off. With MP4 selected, decode a
+verified current video export or label the temporary animation as a
+short sample. Use the audio clock to advance frames and chapter
+navigation. Stop the previous source when switching modes. Seek the
+video and audio streams to the same frame boundary.
+Keep this playback separate from running export jobs.
 
 **Files:** distinguish the last attempt from current files on disk.
 Refresh the destination on open, restart and after each file operation.

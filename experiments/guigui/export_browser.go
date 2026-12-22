@@ -24,7 +24,7 @@ type exportBrowser struct {
 	deleting                *render.ExportedFile
 	nextCheck               time.Time
 	revision                int
-	issue                   string
+	base, issue             string
 	heading, folder, detail bw.Text
 	path, tip               bw.TooltipArea
 	columns                 [4]bw.Text
@@ -69,11 +69,12 @@ func (b *exportBrowser) contains(ext string) bool {
 
 func (p *exportPanel) refreshFiles() {
 	b := &p.browser
+	s := p.snapshot()
+	b.base = s.Publication.Base()
 	b.nextCheck = time.Now().Add(time.Second)
 	var files []render.ExportedFile
 	issue := ""
 	if filepath.IsAbs(p.destination) {
-		s := p.snapshot()
 		var err error
 		files, err = render.ExportedFiles(&s, p.destination)
 		if err != nil {
@@ -106,7 +107,7 @@ func (p *exportPanel) deleteFile() {
 	} else {
 		p.root.notice = "Deleted " + filepath.Base(f.Path)
 		if f.Suffix == ".mp3" {
-			p.forgetMP3(f.Path)
+			p.forgetMP3(f)
 		}
 	}
 	p.refreshFiles()

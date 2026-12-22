@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"image/png"
 	"regexp"
-	"slices"
 	"strings"
 	"unicode"
 
@@ -26,6 +25,18 @@ func nameKey(name string) string {
 		}
 		return -1
 	}, name)
+}
+
+func ValidatePNG(name string, data []byte) error {
+	config, err := png.DecodeConfig(bytes.NewReader(data))
+	if len(data) > maxAsset || err != nil || config.Width > 4096 || config.Height > 4096 {
+		return fmt.Errorf("%s: choose a PNG up to 4096 × 4096 and 16 MiB", name)
+	}
+	reader := bytes.NewReader(data)
+	if _, err := png.Decode(reader); err != nil || reader.Len() != 0 {
+		return fmt.Errorf("%s: invalid PNG", name)
+	}
+	return nil
 }
 
 func (s Settings) validate(ctx context.Context) error {
@@ -58,13 +69,8 @@ func (s Settings) validate(ctx context.Context) error {
 		if data == nil {
 			continue
 		}
-		config, err := png.DecodeConfig(bytes.NewReader(data))
-		if len(data) > maxAsset || err != nil || config.Width > 4096 || config.Height > 4096 {
-			return fmt.Errorf("%s: choose a PNG up to 4096 × 4096 and 16 MiB", name)
-		}
-		reader := bytes.NewReader(data)
-		if _, err := png.Decode(reader); err != nil || reader.Len() != 0 {
-			return fmt.Errorf("%s: invalid PNG", name)
+		if err := ValidatePNG(name, data); err != nil {
+			return err
 		}
 	}
 	for name, data := range map[string][]byte{"regular": s.Regular, "bold": s.Bold} {
@@ -79,8 +85,13 @@ func (s Settings) validate(ctx context.Context) error {
 		}
 	}
 	for role, track := range s.Music {
-		if !slices.Contains(Roles[:], role) || len(track.Audio) == 0 || len(track.Audio) > maxAsset {
+		bumper := BumperNumber(role) != 0
+		if !bumper && role != "intro" && role != "outro" || len(track.Audio) == 0 || len(track.Audio) > maxAsset {
 			return errors.New("choose an intro, bumper or outro up to 16 MiB")
+		}
+		if name := track.Name; name != "" && (!bumper || len(name) > 128 || strings.TrimSpace(name) != name ||
+			strings.IndexFunc(name, func(r rune) bool { return !unicode.IsPrint(r) }) >= 0) {
+			return errors.New("use a single line of up to 128 bytes for each bumper name")
 		}
 		samples, _, err := track.Decode(ctx)
 		if err != nil {

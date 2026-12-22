@@ -74,6 +74,42 @@ reopening. Confirm that automatic entries warn in Export but never block
 preview or export. Compare the outro, chapters and captions, not just
 the first transition. No layout change should retime a saved mix.
 
+### Linux transition checks after 0ded105
+
+The [Order panel](../../experiments/guigui/music_panel.go) now separates
+the outgoing gap, the incoming voice and navigation to the recording.
+The [programme list](../../experiments/guigui/running_order.go) used the
+finished chapter times, 00:00, 10:07 and 18:18, on the prepared copy.
+The [clip and marker menus](../../experiments/guigui/order_menu.go)
+kept the inherited assignment distinct from an override. Removing a
+marker and undoing restored its assignment. Moving a marker across
+speech produced a warning. The source recordings did not change.
+
+- At all three review sizes the playhead moved across the join. Two
+  paused frames matched at each size. Resume and restart worked.
+  Dragging changed the voice offset from 2.120 s to 3.709 s. Undo
+  restored the first value. Picking Bumper 2 and then **Use default**
+  restored Bumper 1 and its entry, including at a shared advert.
+- The older shortened gap retained 0.12 s. **After previous segment**
+  retained 0.29 s. The two restore actions returned to the shortened
+  and original gaps in turn. Confirming automatic clip ends cleared
+  three warnings without changing preview audio, masters, chapters
+  or captions. The confirmed state offered no repeat action.
+- In the separate shared-advert comparison at 44.1 kHz, the advert
+  started at frame 1,670,298. All 132,300 frames preceded the first
+  bumper at 1,802,598. The second bumper started at 3,034,298.
+  Both matched the original samples. An override left 65,619 frames
+  of overlap. A one-second earlier cut advanced the remaining mix by
+  exactly 44,100 frames. Restoring the original gap reproduced the
+  unshortened control.
+- Eight desktop preview streams matched the baseline byte for byte.
+  Seven offline handovers reproduced the decoded FLAC. A missing
+  override blocked rendering. **Use default** recovered the inherited
+  clip. See the [delivery measurements](delivery.md#linux-output-checks-after-0ded105)
+  for the full programme, including the outro.
+
+These are Linux engineering checks, not listening acceptance.
+
 ### Production review of the joins
 
 22 December 2026. Martin reported a gap before the bumper for segment

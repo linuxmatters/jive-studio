@@ -4,9 +4,11 @@ import (
 	"bytes"
 	"image"
 	"image/png"
+	"maps"
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"testing"
 
 	"github.com/linuxmatters/jive-studio/internal/media"
@@ -50,6 +52,9 @@ func TestPortableRevisions(t *testing.T) {
 	}
 	next := first
 	next.Website = "New template"
+	next.Music = maps.Clone(first.Music)
+	next.Music[next.NewBumper()] = profile.Track{Audio: audio, Name: "News"}
+	next.Music["bumper-10"] = profile.Track{Audio: audio, Name: "Questions", Cue: &cue}
 	second, err := profile.Save(ctx, next)
 	if err != nil || first.ID != second.ID || first.Revision == second.Revision {
 		t.Fatalf("edit did not create a revision: %v", err)
@@ -99,12 +104,6 @@ func TestPortableRevisions(t *testing.T) {
 			}
 		}
 		revisions := []profile.Settings{first, second}
-		for _, want := range revisions {
-			got, err := profile.Resolve(want.Ref)
-			if err != nil || !reflect.DeepEqual(got, want) {
-				t.Fatalf("lost profile settings or assets on handover: %v", err)
-			}
-		}
 		current, err := profile.List()
 		if err != nil || len(current) != 1 || current[0].Ref != revisions[order[1]].Ref {
 			t.Fatalf("picker lost the last new revision: %v", err)
@@ -112,6 +111,30 @@ func TestPortableRevisions(t *testing.T) {
 		earlier, err := profile.Earlier()
 		if err != nil || len(earlier) != 1 || earlier[0].Ref != revisions[order[0]].Ref {
 			t.Fatalf("picker lost the previously installed revision: %v", err)
+		}
+		if err := profile.Delete(earlier[0].Ref); err == nil {
+			t.Fatal("stale deletion hid the current revision")
+		}
+		if err := profile.Delete(current[0].Ref); err != nil {
+			t.Fatal(err)
+		}
+		for _, list := range []func() ([]profile.Settings, error){profile.List, profile.Earlier} {
+			if choices, err := list(); err != nil || len(choices) != 0 {
+				t.Fatalf("deleted profile remained in the picker: %v", err)
+			}
+		}
+		for _, want := range revisions {
+			if got, err := profile.Resolve(want.Ref); err != nil || !reflect.DeepEqual(got, want) {
+				t.Fatalf("handover or deletion lost the episode's settings or assets: %v", err)
+			}
+		}
+		restored, err := profile.Import(ctx, paths[1])
+		if err != nil || !slices.Equal(restored.Bumpers(), []string{"bumper-1", "bumper-2", "bumper-10"}) ||
+			restored.ClipName("bumper-10") != "Questions" {
+			t.Fatalf("lost named bumpers on reimport: %v", err)
+		}
+		if saved, err := profile.Save(ctx, restored); err != nil || saved.Ref != second.Ref {
+			t.Fatalf("could not reuse the restored revision: %v", err)
 		}
 	}
 }
@@ -166,6 +189,9 @@ func TestImportCannotReplaceOrActivateProfiles(t *testing.T) {
 	if _, err := profile.Export(profile.LinuxMatters); err == nil {
 		t.Fatal("exported the built-in profile")
 	}
+	if err := profile.Delete(profile.LinuxMatters); err == nil {
+		t.Fatal("deleted the built-in profile")
+	}
 }
 
 func TestRejectUnusableAssetsAndUnsafeSettings(t *testing.T) {
@@ -188,6 +214,8 @@ func TestRejectUnusableAssetsAndUnsafeSettings(t *testing.T) {
 		{Name: "Image", Cover: []byte("invalid")},
 		{Name: "Font", Regular: []byte("invalid")},
 		{Name: "Role", Music: map[string]profile.Track{"advert": {Audio: audio}}},
+		{Name: "Alias", Music: map[string]profile.Track{"bumper-01": {Audio: audio}}},
+		{Name: "Label", Music: map[string]profile.Track{"bumper-3": {Audio: audio, Name: "a\nb"}}},
 		{Name: "Audio", Music: map[string]profile.Track{"intro": {Audio: []byte("invalid")}}},
 		{Name: "Cue", Music: map[string]profile.Track{"intro": {Audio: audio, Cue: &late}}},
 	} {

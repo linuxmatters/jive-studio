@@ -133,6 +133,56 @@ independent work while a dependent interaction awaits review.
    well as `just run`. Report Linux, Apple silicon and producer review
    separately.
 
+### Linux workspace checks after 0ded105
+
+22 December 2026. The application sources on local main at `cd1ce8b`
+matched `0ded105`. We took a fresh X11 baseline before changing them.
+We compared all eight views in the gallery with the native desktop
+at 940 × 560, 1150 × 760 and 1640 × 940. The comparisons used separate
+copies of the same project and recordings, preserving relative paths and
+timestamps. We also ran the opening screen and prepared project with
+`just run`. Screenshots, recordings and rendered files remain private.
+
+- **Toolbar and Edit.** Save had identical pixels across nine states
+  at each size. The window title retained the full long filename.
+  Show shortened it to fit. Blank toolbar space had no tooltip.
+  Pointer Save after muting an overlap and Ctrl+S after correcting text
+  produced identical project bytes across builds and sizes. Reopening,
+  Undo, Redo, focus, folds, counts and segment jumps retained their
+  behaviour. Jumping stopped playback.
+- **Tracking.** After ten seconds the spoken line was 50.3%, 42.4%
+  and 32.0% down the three viewports, matching the baseline. Manual
+  scrolling held for four seconds. Resume followed the spoken line
+  again. Text and waveform selections survived playback.
+- **Show and Episode.** Switching to Show and back restored an unsaved
+  episode title and its caret at each size. Both calendars fitted the
+  small window. A fresh two-recording import used the local Nano model
+  and the embedded recording date. Two sync repairs enabled export.
+  A clean configuration reopened the unbranded handover without the
+  model or transcription helper. Neither recording changed.
+- **Order.** At minimum size the two waveforms now share 238 pixels
+  instead of 183. The gap control stays above the common ruler.
+  The incoming cue and overlap stay below the lanes. See the
+  [timing and audio checks](episode-mix.md#linux-transition-checks-after-0ded105).
+- **Profiles.** Both colour pickers updated the hexadecimal fields and
+  the preview against the chosen background. Clip playback produced
+  non-silent audio. Dragging, precise frame entry, pause and restart
+  worked. Removing the middle bumper retained `bumper-3`. Bundles with
+  zero, one and four bumpers round-tripped. An older bundle retained its
+  revision. Import preserved a cue at frame 90,179. Cancelling deletion
+  retained the choice. After confirmation, reopening the saved episode
+  still resolved the deleted profile's revision and clips.
+- **Export.** Compact navigation dropped the icons, not the labels.
+  The text views used the available width without the file sidebar.
+  A long destination scrolled within its field. The file list and repair
+  notices scrolled without moving the export action. See the
+  [package, publication and playback checks](delivery.md#linux-output-checks-after-0ded105).
+
+The native widgets retain Guigui's focus outlines, button colours and
+list selection. The clip editor shows a frame field as well as the
+waveform. These are engineering results on Linux x86-64. Apple silicon
+and Martin's acceptance of the interactions and sound remain unverified.
+
 ## Earlier production reviews
 
 ### Production edit after f208b6a

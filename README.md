@@ -6,9 +6,8 @@ between sections. Prepare recordings locally, correct the transcript and
 export publication files without changing the original recordings.
 
 Studio is in development. We have tested the desktop on Linux x86-64.
-The workspace, profile and export changes following Martin's reviews of
-`e5fe701` and `f208b6a` await producer acceptance. The latest interactions
-remain unreviewed by Martin.
+Martin endorsed the [workspace refinement after 0ded105](docs/research/guigui.md#workspace-review-after-0ded105).
+The implementation still awaits his review.
 See the [brief](docs/BRIEF.md) for the intended experience and the
 [design](docs/DESIGN.md) for the implementation and trial results.
 
@@ -72,7 +71,8 @@ not need a model or network connection.
 
 The toolbar has four workspaces: **Show**, **Edit**, **Order** and
 **Export**. Switch freely between them. The transcript stays in Edit,
-and **Save** is available throughout. In Edit, Save sits beside Mute and Cut audio.
+and **Save** stays immediately after Export in every workspace. The window
+title and Show identify the project by filename.
 
 1. Check the alignment in the transcript. **Sync needed** lists microphones
    without a cue. Right-click the same spoken cue on each microphone and
@@ -125,37 +125,39 @@ and **Save** is available throughout. In Edit, Save sits beside Mute and Cut aud
    reopening the project collapses the passages again. Jumping to Sync
    reveals a hidden count-in. Folding changes only the view. Use
    **Restore** to undo a cut.
-6. Open **Order**. Select a row and drop a
-   FLAC or WAV to assign or replace a clip. Choose **Default sting** for
-   all later segments, or drop a previous `.jive` to reuse its intro,
-   default sting, outro and voice entries. This does not copy adverts.
-   With a show profile selected, choose Intro, Bumper 1, Bumper 2 or
-   Outro where offered. Choose either bumper explicitly as the default
-   or for a single segment. Studio does not alternate them.
-   The music and adjacent speech waveforms use the same time scale. For
-   an intro or sting, drag the cue to overlap speech with music. Without
-   a cue, speech starts automatically at clip end. Choose **Clip end** to
-   confirm that timing. For an outro, the speech waveform shows the closing
-   words.
+6. Open **Order**. The **In mix** column shows programme time, not recording
+   time. Select a row and use the clip lane menu to select a profile clip,
+   choose or replace a FLAC or WAV, or detach it. You can also drop audio
+   files or reuse music from a previous project, without copying adverts.
+   Existing shared bumpers retain their inheritance. Studio never
+   alternates bumpers.
+   The clip and adjacent speech waveforms share a time scale. Drag the
+   **Voice entry point** to overlap speech with an intro or bumper.
+   Choose **Start voice at clip end** to remove overlap, or
+   **Confirm clip end** to confirm an automatic entry without changing
+   timing. An outro shows the closing words instead of an entry point.
    Name Segment 1 and each later segment in the **Chapter title** field.
    When you create a segment with a sting or assign its first sting, Studio
    removes quiet between the outgoing speech and the join without cutting the
    transcript. At a shared point, the full advert plays before the sting.
    Studio retains unidentified sounds and protects previous music tails.
-   **Preview** plays both sides of the join, including the full advert and sting.
+   **Play transition** plays both sides of the join, including the full advert and sting.
    Check any retained sound flagged for review. For an existing segment,
-   choose **Join ends** to opt in. Choose **Restore gap** to return to the
-   previous timing. Replacing the sting keeps your gap choice.
-   - **Detach clip** keeps the marker. **Use default** restores the shared sting.
-   - To move a marker, first click the destination in the editor. Select
-     the marker in **Running order** and choose **Move to**. **Remove marker**
-     removes its clip too, without cutting speech.
+   open the gap menu and choose **After previous segment** to opt in.
+   Choose **Restore: Original gap** or **Restore: Shortened gap** to return
+   to the previous timing. Replacing the sting keeps your gap choice.
+   - **Detach clip** keeps the marker. **Use default** restores the shared
+     bumper where available. **Edit shared bumper** changes the inherited clip.
+   - **Show in Edit** locates the marker in the transcript. To move it,
+     click a destination in Edit, return to Order and choose **Move to**
+     in **Marker**. **Remove marker** removes its clip too, without cutting speech.
 
 On macOS, use <kbd>Command</kbd> instead of <kbd>Ctrl</kbd> for these shortcuts.
 
-### Set up the show
+### Enter episode details
 
-Open **Show** to enter the episode number, title, recording date and summary.
+Open **Export**, then **Episode** (or **Episode details** in Show) to enter
+the episode number, title, recording date and summary.
 Use plain text for the summary. Studio shows its length against the
 240-character recommendation.
 On first import, Studio prefers recording metadata to file modification dates.
@@ -169,6 +171,9 @@ time. **Apply** confirms the choice. **Cancel** leaves the previous value unchan
 Studio preserves legacy fixed offsets and saved publication choices on another computer.
 Choose **Save** to keep the episode details and publication drafts.
 
+### Set up the show
+
+In **Show**, check the project, active profile, recordings and local model settings.
 For Linux Matters, choose **Podcast profiles…**, enter the temporary test PIN
 `000000` and choose **Unlock**, then select Linux Matters and choose
 **Use profile** in Show.
@@ -176,17 +181,22 @@ Unlocking is required once per local user on each computer. It prevents
 accidental activation, not access to the built-in assets. The profile
 provides fixed artwork, music, tags and publication templates. Matching
 recording names suggest the profile, but do not select or unlock it.
-Typing a show name does not select a profile. Choose **No profile** for
-an unbranded episode. Changing the profile does not change assigned clips.
+Choose **No profile** for an unbranded episode. Changing the profile does
+not change assigned clips.
 
 To create your own show profile, open Podcast profiles and choose
 **New profile…**. The Details tab needs a show name. Add naming and tag
-defaults, then optional Artwork, Music, Website and Video text settings.
-Choose PNG artwork, TrueType fonts and FLAC or WAV clips. Enter voice
-entry times in seconds or set the cues later in Order. Use the template
-fields listed in the editor. Choose **Save profile**, then **Use profile**
+defaults, then optional Artwork, Clips, Show Notes and Video Description
+settings. Choose PNG artwork, TrueType fonts and FLAC or WAV clips. Set
+colours with a hexadecimal value or picker. In Clips, choose Intro,
+Outro or **Add bumper**. Name bumpers and drag the voice entry point or
+enter its precise frame number. Listen with **Play clip**. Set episode
+overrides later in Order. Use the template fields listed in the editor.
+Choose **Save profile**, then **Use profile**
 to apply it to this episode. Edit the latest revision using **Edit…**.
 Existing projects retain the revision they use until you choose another.
+**Delete profile…** removes a personal or imported profile from the list
+after confirmation, while retaining revisions and assets for saved projects.
 
 ### Hand over an edit offline
 
@@ -203,7 +213,7 @@ silently substituting another mix.
 For a user profile, select the revision in Podcast profiles and choose
 **Export…** to save a `.jive-profile` bundle. Copy it with the project,
 then use **Import…** on the other computer. Export each earlier revision
-marked **Music** too if the episode still uses its clips. The bundle contains the profile's own
+used by the episode's clips too. The bundle contains the profile's own
 settings and assets, not episodes, recordings or model settings.
 
 > [!IMPORTANT]
@@ -219,8 +229,9 @@ settings and assets, not episodes, recordings or model settings.
 ### Export publication files
 
 Choose **Export** or press <kbd>Ctrl</kbd>+<kbd>E</kbd>. Opening the workspace
-writes nothing. Check the details in Show and name chapters in Order before
-export. Drop a folder onto Export or enter its absolute path in **Destination**.
+writes nothing. Check the details in Episode and name chapters in Order before
+export. Drop a folder onto Export, enter its absolute path in **Destination**,
+or select **Choose…** to pick a folder.
 If export is unavailable, check the **Required** reasons above Destination.
 Follow their links to repair each problem, then return to Export. **Warning**
 lists transitions where speech starts automatically at clip end. These warnings
@@ -229,11 +240,18 @@ each voice entry.
 
 New projects default to Mono. Studio remembers explicit channel and
 format choices in saved projects. Older projects with automatic channel
-selection retain that behaviour until you choose a layout. FLAC, MP3, MP4 and Markdown are the four
-default choices, producing five files because MP4 includes a PNG thumbnail.
-Check the formats, filenames and status. Open **Cover art** to inspect
-artwork and tags, **Video thumbnail** for the PNG and **Preview** for an
-animated sample. Untick MP4 to hide its video controls and thumbnail job.
+selection retain that behaviour until you choose a layout. FLAC, MP3,
+MP4 and Transcript (Markdown) are the four default choices. MP4 includes
+a PNG thumbnail, so these choices produce five files. Transcript contains
+the corrected conversation, not the Show Notes draft.
+Check the formats, filenames and status. Open **Cover & tags** to inspect
+artwork, tags, chapter positions and which metadata each selected format
+embeds. Choose **Thumbnail** for the PNG. **Preview** plays the current
+exported MP4 when Studio can verify it. Otherwise, Preview identifies
+an earlier or unverified file and offers up to eight seconds of the
+current edit. Untick MP4 to hide Thumbnail and embedded captions.
+Preview then plays the full current audio mix. In both full previews,
+drag the playhead to seek, or use **Next chapter**, Pause and Restart.
 
 Choose **Export N formats** to save the choices and start export. When a
 requested path already exists, including the thumbnail, Studio lists the
@@ -247,6 +265,9 @@ size and estimated time remaining. Video adds the current rendered frame
 and spectrum. Studio tries hardware H.264 encoding automatically and uses
 software encoding if no hardware path works. Move to Show, Edit or Order
 while the job runs, then return to Export to check progress and file results.
+You can also edit Episode or Show Notes, or copy the Video Description.
+Select **Progress** to return to the running job. Changes to the next
+draft do not change the job already in progress.
 
 **Exported files** lists verified outputs, including sizes and modification
 dates and times, even after reopening Studio. Choose **Delete…** beside
@@ -261,16 +282,16 @@ Studio uses the same finished mix to produce:
 - 24-bit FLAC and WAV, MP3, AAC in M4A and Ogg Opus.
 - MP4 video and a PNG thumbnail.
 - Corrected speaker-labelled Markdown.
-- **WebVTT upload** for a separate caption file and **Feed chapters** for
+- **WebVTT** for a separate caption file and **Feed chapters** for
   Podcasting 2.0 chapter JSON, when selected.
 
-Name chapters in Running order. Studio embeds them in FLAC, MP3, AAC in
+Name chapters in Order. Studio embeds them in FLAC, MP3, AAC in
 M4A, Ogg Opus and MP4. For the widest player support, name Segment 1
 as well as the later segments. Choose **Copy timestamps** to copy named
 chapters for a video description, with YouTube timing checks.
 Chapters and captions use programme time, including music and adverts.
-To include a caption track in the video, select **Embed reviewed captions
-in MP4**. This choice resets each time you open Export.
+To include a caption track in the video, select **Embed reviewed captions**
+beneath MP4. This choice resets each time you open Export.
 Review split or untimed words that Studio omitted. Supplied adverts have
 no captions. Older export selections for standalone PNG, plain text or
 timestamp files no longer apply. Studio explains these changes when
@@ -283,22 +304,27 @@ The destination must support hard links for the first save and export.
 
 ### Finish the publication drafts
 
-Return to **Show**, then **Website**. With a profile that supplies a
+In **Export**, choose **Show Notes**. With a profile that supplies a
 website template, edit the whole Markdown draft, including its front matter.
 For Linux Matters, edit host, guest and sponsor IDs in this draft, rather than
 in Episode or the profile. Studio supplies the template defaults.
-Studio records successful MP3 measurements and updates generated fields
-without replacing edited prose. Review missing or stale measurement warnings.
+Studio shows the MP3 filename, duration, exact byte count and source of
+the measurements above the draft. A verified current export supplies the
+values automatically. Review the status if only project measurements are
+available, or the MP3 is missing or stale. Choose **Locate MP3…** to
+measure a local MP3 without granting permission to replace or delete it,
+or **Export MP3…** to prepare a fresh export. Generated fields update
+without replacing edited prose.
 Above the draft, choose **Copy** for the complete document or **Save as…**
 to save a new Markdown file, with the episode number as its suggested filename.
 
-In **Video**, review the title and description for YouTube and PeerTube.
+In **Video Description**, review the title and description for YouTube and PeerTube.
 Named chapters use the finished programme times. Review any chapter warnings,
 then choose **Copy title** and **Copy description** beside their respective
 headings to copy each complete field. You can also select text within either
 read-only field. Use
-**Copy timestamps** in Export to copy just the chapter lines.
-Adding video IDs to Show later does not require another media export.
+**Copy timestamps** in Cover & tags to copy just the chapter lines.
+Adding video IDs to Show Notes later does not require another media export.
 Choose **Save** to keep any publication changes with the project.
 Studio creates files and drafts locally. It does not publish the episode
 or update the website or feed.

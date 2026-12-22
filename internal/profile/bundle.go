@@ -134,6 +134,7 @@ func resolveUser(dir string, ref Ref) (Settings, error) {
 type profileIndex struct {
 	Settings
 	Earlier []Settings `json:",omitempty"`
+	Deleted bool       `json:",omitzero"`
 }
 
 func indices() ([]profileIndex, error) {
@@ -178,7 +179,9 @@ func List() ([]Settings, error) {
 	profiles, err := indices()
 	var current []Settings
 	for _, p := range profiles {
-		current = append(current, p.Settings)
+		if !p.Deleted {
+			current = append(current, p.Settings)
+		}
 	}
 	return current, err
 }
@@ -188,7 +191,9 @@ func Earlier() ([]Settings, error) {
 	profiles, err := indices()
 	var earlier []Settings
 	for _, p := range profiles {
-		earlier = append(earlier, p.Earlier...)
+		if !p.Deleted {
+			earlier = append(earlier, p.Earlier...)
+		}
 	}
 	return earlier, err
 }
@@ -235,6 +240,26 @@ func Import(ctx context.Context, path string) (Settings, error) {
 
 var installing sync.Mutex
 
+// Delete hides the whole profile. Closed episodes can still need any revision.
+func Delete(ref Ref) error {
+	if !ref.user() {
+		return errors.New("only user profiles can be deleted")
+	}
+	installing.Lock()
+	defer installing.Unlock()
+	profiles, err := indices()
+	if err != nil {
+		return err
+	}
+	for _, p := range profiles {
+		if p.Ref == ref && !p.Deleted {
+			p.Deleted = true
+			return p.write(true)
+		}
+	}
+	return errors.New("profile changed, reopen it before deleting")
+}
+
 func install(ctx context.Context, s Settings, base Ref) (Settings, error) {
 	installing.Lock()
 	defer installing.Unlock()
@@ -250,11 +275,11 @@ func install(ctx context.Context, s Settings, base Ref) (Settings, error) {
 	for _, other := range profiles {
 		if other.ID == s.ID {
 			current = other
-		} else if nameKey(other.Name) == nameKey(s.Name) {
+		} else if !other.Deleted && nameKey(other.Name) == nameKey(s.Name) {
 			return Settings{}, fmt.Errorf("a profile named %q already exists", other.Name)
 		}
 	}
-	if base != (Ref{}) && base != current.Ref {
+	if base != (Ref{}) && (base != current.Ref || current.Deleted) {
 		return Settings{}, errors.New("profile changed, reopen it before editing")
 	}
 	data, err := json.Marshal(bundle{1, s}, json.Deterministic(true))
@@ -280,7 +305,11 @@ func install(ctx context.Context, s Settings, base Ref) (Settings, error) {
 		return Settings{}, err
 	}
 	known := slices.IndexFunc(current.Earlier, func(old Settings) bool { return old.Ref == s.Ref })
-	if current.Ref == s.Ref || (known >= 0 && base == (Ref{})) {
+	if current.Ref == s.Ref && current.Deleted {
+		current.Deleted = false
+		return s, current.write(true)
+	}
+	if current.Ref == s.Ref || (known >= 0 && base == (Ref{}) && !current.Deleted) {
 		return s, nil
 	}
 	replace := current.ID != ""
@@ -290,23 +319,29 @@ func install(ctx context.Context, s Settings, base Ref) (Settings, error) {
 	// Reimporting an installed revision repairs a handover, not the
 	// producer's defaults. A deliberate edit can still revert to it.
 	entry := Settings{Ref: s.Ref, Name: s.Name}
-	if !replace || !exists || base != (Ref{}) {
+	if !replace || !exists || base != (Ref{}) || current.Deleted {
 		current.Settings, entry = entry, current.Settings
 	}
 	if replace {
 		current.Earlier = append(current.Earlier, entry)
 	}
-	head, err := json.Marshal(current)
+	current.Deleted = false
+	return s, current.write(replace)
+}
+
+func (p profileIndex) write(replace bool) error {
+	dir, err := directory()
 	if err != nil {
-		return Settings{}, err
+		return err
+	}
+	head, err := json.Marshal(p)
+	if err != nil {
+		return err
 	}
 	if len(head) > maxIndex {
-		return Settings{}, errors.New("profile index is full")
+		return errors.New("profile index is full")
 	}
-	if err := publish(dir, s.ID+".current", head, replace); err != nil {
-		return Settings{}, err
-	}
-	return s, nil
+	return publish(dir, p.ID+".current", head, replace)
 }
 
 // Revisions are immutable. Only the small picker entry can be replaced.

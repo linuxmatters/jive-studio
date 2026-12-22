@@ -213,6 +213,20 @@ type picture struct {
 	bars              []heights
 }
 
+// ArtworkPreview uses fixed levels so profile colours can be compared
+// against the actual title and background without a recording.
+func (e Episode) ArtworkPreview() (*image.RGBA, error) {
+	bars := heights{
+		182, 141, 224, 109, 161, 193, 131, 102, 90, 121, 96, 145, 73, 86, 58, 75,
+		84, 63, 109, 75, 48, 64, 80, 42, 36, 55, 41, 61, 33, 26, 38, 20,
+	}
+	p, err := e.picture([]heights{bars})
+	if err != nil {
+		return nil, err
+	}
+	return p.draw(0), nil
+}
+
 func (e Episode) picture(bars []heights) (*picture, error) {
 	bg, err := e.backdrop()
 	if err != nil {

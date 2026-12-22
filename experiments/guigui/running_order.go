@@ -1,29 +1,31 @@
 package desktop
 
 import (
+	"fmt"
 	"image"
 
 	"github.com/guigui-gui/guigui"
 	bw "github.com/guigui-gui/guigui/basicwidget"
-	"github.com/linuxmatters/jive-studio/internal/review"
 )
 
-// The time belongs to the incoming speech, not the start of its clip.
 type orderRow struct {
 	guigui.DefaultWidget
-	name, stamp, clip bw.Text
+	name, stamp, title bw.Text
 }
 
 func (r *orderRow) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	c.SetPassthrough(r, true)
-	for _, t := range []*bw.Text{&r.name, &r.stamp, &r.clip} {
+	for _, t := range []*bw.Text{&r.name, &r.stamp, &r.title} {
 		a.AddWidget(t)
 		t.SetVerticalAlign(bw.VerticalAlignMiddle)
 		t.SetEllipsisString("…")
 	}
 	r.stamp.SetHorizontalAlign(bw.HorizontalAlignEnd)
 	r.stamp.SetScale(0.94)
-	r.clip.SetScale(0.96)
+	r.title.SetScale(0.96)
+	r.title.SetMultiline(true)
+	r.title.SetWrapMode(bw.WrapModeNormal)
+	r.title.SetVerticalAlign(bw.VerticalAlignTop)
 	return nil
 }
 
@@ -40,77 +42,73 @@ func (r *orderRow) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.C
 	if state != bw.ListItemColorTypeHighlighted {
 		style.SetColor(subtle)
 	}
-	r.clip.SetBaseStyle(&style)
+	r.title.SetBaseStyle(&style)
 
 	rect := b.Bounds()
 	pad := bw.ListItemTextPadding(c)
 	rect.Min.X += pad.Start
 	rect.Max.X -= pad.End
-	mid := rect.Min.Y + rect.Dy()/2
 	line := bw.LineHeight(c)
-	l.LayoutWidget(&r.name, image.Rect(rect.Min.X, mid-line, rect.Max.X-4*bw.UnitSize(c), mid))
-	l.LayoutWidget(&r.stamp, image.Rect(rect.Min.X, mid-line, rect.Max.X, mid))
-	l.LayoutWidget(&r.clip, image.Rect(rect.Min.X, mid, rect.Max.X, mid+line))
-}
-
-func stingRole(b review.Break) string {
-	switch {
-	case b.Silent:
-		return "No sting"
-	case b.Clip != nil:
-		return "Custom sting"
-	default:
-		return "Default sting"
-	}
+	top := rect.Min.Y + (rect.Dy()-3*line)/2
+	l.LayoutWidget(&r.name, image.Rect(rect.Min.X, top, rect.Max.X-5*bw.UnitSize(c)/2, top+line))
+	l.LayoutWidget(&r.stamp, image.Rect(rect.Min.X, top, rect.Max.X, top+line))
+	l.LayoutWidget(&r.title, image.Rect(rect.Min.X, top+line, rect.Max.X, top+3*line))
 }
 
 func (p *musicPanel) list(c *guigui.Context) {
-	s := p.root.session
+	r := p.root
+	s := r.session
 	m := s.Music
-	lo, hi := p.root.programme()
+	lo, _ := r.mixBounds()
 	p.rows.SetLen(len(m.Breaks) + 2)
 	items := make([]bw.ListItem[int], 0, p.rows.Len())
-	add := func(id int, name, title string, at int, role string, clip *review.Clip) {
+	add := func(id int, name, title string, out int) {
 		row := p.rows.At(len(items))
 		row.name.SetValue(name)
-		row.stamp.SetValue(exactClock(sampleMS(at)))
-		switch {
-		case clip != nil && clip.Role != "" && id >= firstBreakRow:
-			role = clip.Name()
-			if m.Breaks[id-firstBreakRow].Clip == nil {
-				role += " (default)"
-			}
-		case clip != nil:
-			role += "   ·   " + clip.Name()
-		case id < firstBreakRow || !m.Breaks[id-firstBreakRow].Silent:
-			role += "   ·   Not set"
-		}
-		if title != "" {
-			role = title + "   ·   " + role
-		}
-		if id >= firstBreakRow && m.Breaks[id-firstBreakRow].Join {
-			for _, placement := range p.root.player.placements {
-				if placement.Break == id-firstBreakRow && placement.Review {
-					role = "Check join   ·   " + role
-					break
-				}
+		row.title.SetValue(title)
+		stamp := ""
+		if id != outroRow {
+			stamp = "-"
+			if s.Synced() && r.musicIssue == "" && out >= lo {
+				sec := (out - lo) / playbackRate
+				stamp = fmt.Sprintf("%02d:%02d", sec/60, sec%60)
 			}
 		}
-		row.clip.SetValue(role)
+		row.stamp.SetValue(stamp)
 		items = append(items, bw.ListItem[int]{Value: id, Content: row})
 	}
-	add(introRow, "Segment 1", m.OpeningTitle, lo, "Intro", m.Intro)
+	title := m.OpeningTitle
+	if title == "" {
+		title = "Intro"
+	}
+	add(introRow, "Segment 1", title, lo)
 	for _, i := range m.BreakOrder() {
 		b := m.Breaks[i]
-		role := stingRole(b)
-		if b.Advert {
-			role = "Advert"
+		title := b.Title
+		if title == "" {
+			switch clip := b.EffectiveClip(m); {
+			case clip != nil:
+				title = clip.Name()
+			case b.Advert:
+				title = "No advert"
+			default:
+				title = "No bumper"
+			}
 		}
-		add(firstBreakRow+i, m.BreakLabel(i), b.Title, s.OriginFrame+b.Anchor, role, b.EffectiveClip(m))
+		// The player includes the preamble. Subtract it from the placed
+		// clip start, or from the incoming speech at an unassigned marker.
+		out := r.player.OutputTime(s.OriginFrame + b.Anchor)
+		for _, placement := range r.player.placements {
+			if placement.Break == i {
+				out = placement.Output
+				break
+			}
+		}
+		add(firstBreakRow+i, m.BreakLabel(i), title, out)
 	}
-	add(outroRow, "End", "", hi, "Outro", m.Outro)
+	add(outroRow, "End", "Outro", 0)
 	p.roles.SetStyle(bw.ListStyleSidebar)
-	p.roles.SetItemHeight(2 * bw.UnitSize(c))
+	p.roles.SetItemHeight(3 * bw.UnitSize(c))
 	p.roles.SetItems(items)
 	// The reusable sting is a setting, not another item in listening order.
 	selected := p.roles.IndexByValue(p.row)
@@ -122,6 +120,7 @@ func (p *musicPanel) list(c *guigui.Context) {
 	}
 	p.roles.OnItemSelected(func(_ *guigui.Context, index int) {
 		if item, ok := p.roles.ItemByIndex(index); ok && item.Value != p.row {
+			p.chapter.CommitWithCurrentInputValue()
 			p.root.stopMusicPreview()
 			p.row = item.Value
 		}

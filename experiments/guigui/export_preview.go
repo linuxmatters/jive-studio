@@ -1,23 +1,18 @@
 package desktop
 
 import (
-	"bytes"
-	"context"
-	"fmt"
 	"image"
-	"image/png"
+	"path/filepath"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/guigui-gui/guigui"
 	bw "github.com/guigui-gui/guigui/basicwidget"
 	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/audio"
+	"github.com/linuxmatters/jive-studio/internal/media"
 	"github.com/linuxmatters/jive-studio/internal/profile"
 	"github.com/linuxmatters/jive-studio/internal/render"
 	"github.com/linuxmatters/jive-studio/internal/review"
-	"github.com/linuxmatters/jive-studio/internal/video"
 )
 
 const (
@@ -27,88 +22,51 @@ const (
 )
 
 type exportPreview struct {
+	previewPlayer
+	root                                           *studio
 	tab                                            int
-	tabs                                           [3]tool
-	video                                          bool
-	scroll                                         bw.Panel
-	text                                           bw.Text
+	video, bound                                   bool
+	revision                                       int
+	arrangement                                    render.Arrangement
 	image                                          bw.Image
-	cover, thumbnail, frame                        *ebiten.Image
+	cover, thumbnail                               *ebiten.Image
 	thumbnailTitle, thumbnailShow, thumbnailNumber string
 	profile                                        profile.Ref
-
-	loading   <-chan previewResult
-	cancel    context.CancelFunc
-	workers   sync.WaitGroup
-	clip      *video.Preview
-	player    *audio.Player
-	lastFrame int
-	issue     string
+	heading, source, show, title, chapter, message bw.Text
+	restart, play, next                            tool
+	timeline                                       previewTimeline
+	origin                                         string
 }
 
-type previewResult struct {
-	clip *video.Preview
-	err  error
-}
-
-func (v *exportPreview) stop() {
-	if v.cancel != nil {
-		v.cancel()
-		v.cancel, v.loading = nil, nil
+func (v *exportPreview) bind(s review.Session, video bool) {
+	p := &v.root.exportPanel
+	v.video, v.bound, v.revision = video, true, p.browser.revision
+	v.timeline.preview, v.timeline.chapters = v, p.cover.chapters
+	v.timeline.bars = [80]float64{}
+	v.duration = media.ProgrammeTime(v.arrangement.Frames, playbackRate)
+	if !video {
+		// Share the decoded sources, not Edit's player or its unbounded
+		// timeline. The export arrangement starts at the intro, not sync.
+		v.mix = v.root.player.mix
+		v.mix.parts, v.mix.placements = v.arrangement.Parts, v.arrangement.Clips
+		v.mix.channels = s.Music.OutputChannels()
+		v.origin = "Current mix · " + []string{"", "Mono", "Stereo"}[v.mix.channels]
+		return
 	}
-	if v.player != nil {
-		v.player.PauseAndStopReading()
-		v.player = nil
+	f, current := render.PreviewMovie(&s, p.destination, p.embed)
+	if current {
+		v.movie, v.origin = f, "Current MP4 · "+filepath.Base(f.Path)
+		v.openMovie(0, false)
+		return
 	}
-	v.clip = nil
-	v.issue = ""
-	if v.tab == videoTab {
-		v.tab = thumbnailTab
-	}
-}
-
-func (v *exportPreview) play(s review.Session) {
-	ctx, cancel := context.WithCancel(context.Background())
-	ready := make(chan previewResult, 1)
-	v.loading, v.cancel = ready, cancel
-	v.workers.Go(func() {
-		clip, err := render.Preview(ctx, &s)
-		ready <- previewResult{clip, err}
-	})
-}
-
-// The audio clock, not the number of UI ticks, determines the frame.
-// Update the existing image rather than rebuilding the tree at video rate.
-func (v *exportPreview) tick() {
-	select {
-	case r := <-v.loading:
-		v.cancel()
-		v.loading, v.cancel = nil, nil
-		if r.err != nil {
-			v.issue = "Could not play video: " + r.err.Error()
-			return
-		}
-		v.clip, v.lastFrame = r.clip, -1
-		v.player = audio.CurrentContext().NewPlayerFromBytes(r.clip.Audio)
-		v.player.Play()
+	v.duration, v.timeline.chapters = 0, nil
+	switch {
+	case f.Path == "":
+		v.origin = "Current edit · Up to 8 seconds"
+	case f.Protected != "" || f.Key == "":
+		v.origin = "Unverified MP4 · Sample of current edit"
 	default:
-	}
-	if v.player == nil {
-		return
-	}
-	if !v.player.IsPlaying() {
-		v.stop()
-		return
-	}
-	n := min(v.clip.Frames-1, int(v.player.Position()*video.FPS/time.Second))
-	if n != v.lastFrame {
-		v.lastFrame = n
-		img := v.clip.Frame(n)
-		if v.frame == nil {
-			v.frame = ebiten.NewImage(img.Bounds().Dx(), img.Bounds().Dy())
-		}
-		v.frame.WritePixels(img.Pix)
-		guigui.RequestRedraw(&v.image)
+		v.origin = "Earlier MP4 · Sample of current edit"
 	}
 }
 
@@ -117,136 +75,149 @@ func (v *exportPreview) configure(c *guigui.Context, a *guigui.ChildAdder, s rev
 	if pub.Profile != v.profile {
 		v.profile, v.cover, v.thumbnail = pub.Profile, nil, nil
 	}
-	v.video = video
-	if !video && v.tab == thumbnailTab {
-		v.tab = coverTab
+	a.AddWidget(&v.heading)
+	a.AddWidget(&v.source)
+	a.AddWidget(&v.message)
+	v.source.SetHorizontalAlign(bw.HorizontalAlignEnd)
+	v.message.SetHorizontalAlign(bw.HorizontalAlignCenter)
+	if v.tab == videoTab && (!v.bound || v.video != video || video && v.revision != v.root.exportPanel.browser.revision) {
+		v.stop()
+		v.bind(s, video)
 	}
-	playing := v.loading != nil || v.player != nil
-	for i, name := range []string{"Cover art", "Video thumbnail", "Preview"} {
-		if i != coverTab && !video {
-			continue
-		}
-		t := &v.tabs[i]
-		glyph := [...]string{"cover", "thumbnail", "play"}[i]
-		if i == videoTab {
-			switch {
-			case v.loading != nil:
-				name, glyph = "Cancel", "cancel"
-			case v.player != nil:
-				name, glyph = "Stop", "stop"
-			}
-		}
-		t.add(c, a, glyph, name, name, profileErr == nil && (i != videoTab || canPlay), func() {
-			v.stop()
-			v.scroll.ForceSetScrollOffset(0, 0)
-			if i == videoTab {
-				if playing {
-					return
-				}
-				v.play(s)
-			}
-			v.tab = i
-		})
-		t.button.SetToggleable(true)
-		t.button.SetPressed(v.tab == i)
-	}
-
-	var content string
-	switch {
-	case profileErr != nil:
-		v.image.SetImage(nil)
-		v.issue = profileErr.Error()
-	case v.tab == coverTab:
-		metadata := render.Metadata(pub)
-		if pic := metadata.Cover(); len(pic) != 0 {
-			if v.cover == nil {
-				img, err := png.Decode(bytes.NewReader(pic))
-				if err != nil {
-					v.issue = err.Error()
-				} else {
-					v.cover = ebiten.NewImageFromImage(img)
-				}
-			}
-			v.image.SetImage(v.cover)
-		} else {
-			v.image.SetImage(nil)
-		}
-		var tags strings.Builder
-		for _, tag := range metadata.Tags() {
-			fmt.Fprintf(&tags, "%s   %s\n", tag.Key, tag.Value)
-		}
-		if v.image.HasImage() {
-			tags.WriteString("\nMP3 and M4A include the cover. Opus uses text tags only.")
-		} else {
-			tags.WriteString("\nNo cover for this show.")
-		}
-		content = tags.String()
-	case v.tab == thumbnailTab:
-		if v.thumbnail == nil || v.thumbnailShow != pub.Show || v.thumbnailTitle != pub.Title || v.thumbnailNumber != pub.Number {
+	heading := "Thumbnail"
+	sample := video && v.tab == videoTab && v.movie.Path == "" && v.clip == nil
+	if v.tab == thumbnailTab || sample {
+		if profileErr != nil {
+			v.issue = profileErr.Error()
+		} else if v.thumbnail == nil || v.thumbnailShow != pub.Show || v.thumbnailTitle != pub.Title || v.thumbnailNumber != pub.Number {
 			img, err := render.Thumbnail(pub)
 			if err != nil {
 				v.issue = err.Error()
 			} else {
-				if v.thumbnail == nil {
-					v.thumbnail = ebiten.NewImage(img.Bounds().Dx(), img.Bounds().Dy())
-				}
-				v.thumbnail.WritePixels(img.Pix)
-				guigui.RequestRedraw(&v.image)
+				v.thumbnail = ebiten.NewImageFromImage(img)
 				v.thumbnailTitle, v.thumbnailShow, v.thumbnailNumber = pub.Title, pub.Show, pub.Number
 			}
 		}
 		v.image.SetImage(v.thumbnail)
-	case v.tab == videoTab:
-		v.image.SetImage(v.frame)
-		if v.loading != nil {
-			content = "Preparing the video preview…"
+	}
+	if v.tab == thumbnailTab {
+		v.origin = ""
+	} else {
+		heading = "Audio preview"
+		if video {
+			heading = "Short sample"
+			if v.movie.Path != "" {
+				heading = "Video preview"
+			}
+			if !sample {
+				v.image.SetImage(v.frame)
+			}
+		} else {
+			v.cover, _ = v.root.exportPanel.cover.coverImage(pub)
+			v.image.SetImage(v.cover)
+			show := pub.Show
+			if pub.Number != "" {
+				show = strings.TrimSpace(show + " · Episode " + pub.Number)
+				show = strings.TrimPrefix(show, "· ")
+			}
+			a.AddWidget(&v.show)
+			a.AddWidget(&v.title)
+			label(&v.show, show, subtle, 1, false)
+			label(&v.title, pub.Title, ink, 1.25, true)
+			canPlay = v.duration > 0 && len(v.mix.music) == len(v.mix.placements) && len(v.root.exportPanel.programmeIssues) == 0
 		}
+		a.AddWidget(&v.timeline)
+		a.AddWidget(&v.chapter)
+		i := v.timeline.chapter()
+		chapter := ""
+		if i >= 0 && v.issue == "" {
+			chapter = v.timeline.chapters[i].Title
+		}
+		label(&v.chapter, chapter, syncColour, 1, false)
+		glyph, action := "play", "Play"
+		if v.loading != nil {
+			glyph, action = "cancel", "Cancel"
+		} else if v.playing {
+			glyph, action = "pause", "Pause"
+		}
+		v.play.add(c, a, glyph, action, action, canPlay || v.playing || v.loading != nil, func() { v.toggle(s) })
+		v.play.button.SetTintColor(voices[0])
+		v.restart.add(c, a, "beginning", "", "Restart", v.duration > 0, func() { v.seek(0) })
+		v.next.add(c, a, "next", "Next chapter", "Next chapter", i+1 < len(v.timeline.chapters), func() {
+			v.seek(time.Duration(v.timeline.chapters[i+1].Start * float64(time.Second)))
+		})
+	}
+	label(&v.heading, heading, ink, 1.3, true)
+	label(&v.source, v.origin, subtle, 1, false)
+	message, colour := v.issue, amber
+	if v.loading != nil {
+		message, colour = "Preparing a short sample of the current edit…", subtle
+	} else if sample && message == "" {
+		message, colour = "Play up to 8 seconds of the current edit.", subtle
 	}
 	if v.issue != "" {
-		content = v.issue
+		v.image.SetImage(nil)
 	}
-	if v.image.HasImage() && v.issue == "" && v.loading == nil {
+	label(&v.message, message, colour, 1, false)
+	if v.image.HasImage() {
 		a.AddWidget(&v.image)
-	}
-	if content != "" {
-		a.AddWidget(&v.scroll)
-		v.scroll.SetContent(&v.text)
-		v.scroll.SetContentConstraints(bw.PanelContentConstraintsFixedWidth)
-		clr := ink
-		if v.issue != "" {
-			clr = amber
-		}
-		label(&v.text, content, clr, 1, false)
-		v.text.SetMultiline(true)
-		v.text.SetWrapMode(bw.WrapModeNormal)
-		v.text.SetSelectable(true)
-		v.text.SetVerticalAlign(bw.VerticalAlignTop)
 	}
 }
 
 func (v *exportPreview) layout(c *guigui.Context, l *guigui.ChildLayouter, r image.Rectangle) {
 	u := bw.UnitSize(c)
-	size := bw.LineHeight(c) + 2*bw.RoundedCornerRadius(c)
-	gap := u / 5
-	x := r.Min.X
-	for i, width := range []int{17 * u / 4, 6 * u, 15 * u / 4} {
-		v.tabs[i].place(l, image.Rect(x, r.Min.Y, x+width, r.Min.Y+size))
-		x += width + gap
-		if !v.video {
-			break
+	r = r.Inset(min(10*u/9, r.Dx()/26))
+	if extra := (r.Dx() - 35*u) / 2; extra > 0 {
+		r.Min.X += extra
+		r.Max.X -= extra
+	}
+	x, y, w := r.Min.X, r.Min.Y, r.Dx()
+	box := func(x, y, w, h int) image.Rectangle { return image.Rect(x, y, x+w, y+h) }
+	l.LayoutWidget(&v.heading, box(x, y, 7*u, u))
+	l.LayoutWidget(&v.source, box(x+7*u, y, w-7*u, u))
+	y += 3 * u / 2
+	if v.tab == thumbnailTab {
+		h := min(r.Max.Y-y, w*9/16)
+		l.LayoutWidget(&v.message, box(x, y, w, h))
+		if v.image.HasImage() {
+			l.LayoutWidget(&v.image, box(x, y, w, h))
 		}
+		return
 	}
-	r.Min.Y += size + u/2
-	switch {
-	case v.tab == coverTab && v.image.HasImage():
-		w := min(r.Dy(), r.Dx()*3/8)
-		l.LayoutWidget(&v.image, image.Rect(r.Min.X, r.Min.Y, r.Min.X+w, r.Min.Y+w))
-		r.Min.X += w + u/2
-		l.LayoutWidget(&v.scroll, r)
-	case v.issue != "" || v.loading != nil || v.tab == coverTab:
-		l.LayoutWidget(&v.scroll, r)
-	default:
-		r.Max.Y = min(r.Max.Y, r.Min.Y+r.Dx()*9/16)
-		l.LayoutWidget(&v.image, r)
+	size := bw.LineHeight(c) + 2*bw.RoundedCornerRadius(c)
+	available := r.Max.Y - y - size - 2*u
+	if v.video {
+		height := min(available-u, w*9/16)
+		if v.image.HasImage() {
+			l.LayoutWidget(&v.image, box(x, y, w, height))
+		}
+		y += height
+		l.LayoutWidget(&v.message, box(x, y, w, u))
+		l.LayoutWidget(&v.chapter, box(x, y, w, u))
+		y += u
+	} else {
+		h := min(7*u, w/5, available/2)
+		y += min(u, max(0, available/6-2*u))
+		left := x
+		if v.image.HasImage() {
+			l.LayoutWidget(&v.image, box(x, y, h, h))
+			left += h + 3*u/4
+		}
+		mid := y + h/2
+		l.LayoutWidget(&v.show, box(left, mid-7*u/4, r.Max.X-left, u))
+		l.LayoutWidget(&v.title, box(left, mid-3*u/4, r.Max.X-left, 3*u/2))
+		l.LayoutWidget(&v.chapter, box(left, mid+3*u/4, r.Max.X-left, u))
+		y += h + u/2
+		l.LayoutWidget(&v.message, box(x, y, w, u))
 	}
+	h := 2 * u
+	if !v.video {
+		h += min(7*u, available/2, r.Max.Y-y-size-2*u)
+	}
+	l.LayoutWidget(&v.timeline, box(x, y, w, h))
+	y += h
+	x += (w - 11*u) / 2
+	v.restart.place(l, box(x, y, 3*u/2, size))
+	v.play.place(l, box(x+2*u, y, 7*u/2, size))
+	v.next.place(l, box(x+6*u, y, 5*u, size))
 }

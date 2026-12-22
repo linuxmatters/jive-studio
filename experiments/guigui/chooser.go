@@ -13,6 +13,18 @@ import (
 
 // An empty suggestion opens an existing file. Cancelling returns an empty path.
 func chooseFile(title, suggested string) (string, error) {
+	return choosePath(title, suggested, false)
+}
+
+func chooseMP3() (string, error) {
+	return chooseFile("Locate MP3", "")
+}
+
+func chooseFolder() (string, error) {
+	return choosePath("Choose export destination", "", true)
+}
+
+func choosePath(title, suggested string, folder bool) (string, error) {
 	if suggested != "" {
 		suggested = filepath.Base(suggested)
 	}
@@ -21,7 +33,9 @@ func chooseFile(title, suggested string) (string, error) {
 	switch runtime.GOOS {
 	case "linux":
 		args := []string{"--file-selection", "--title=" + title}
-		if suggested != "" {
+		if folder {
+			args = append(args, "--directory")
+		} else if suggested != "" {
 			args = append(args, "--save", "--filename="+suggested)
 		}
 		cmd = exec.CommandContext(ctx, "zenity", args...)
@@ -30,7 +44,9 @@ func chooseFile(title, suggested string) (string, error) {
 	case "darwin":
 		const script = `on run argv
 			try
-				if item 2 of argv is "" then
+				if item 3 of argv is "true" then
+					return POSIX path of (choose folder with prompt (item 1 of argv))
+				else if item 2 of argv is "" then
 					return POSIX path of (choose file with prompt (item 1 of argv))
 				end if
 				return POSIX path of (choose file name with prompt (item 1 of argv) default name (item 2 of argv))
@@ -38,7 +54,7 @@ func chooseFile(title, suggested string) (string, error) {
 				return ""
 			end try
 		end run`
-		cmd = exec.CommandContext(ctx, "/usr/bin/osascript", "-e", script, title, suggested)
+		cmd = exec.CommandContext(ctx, "/usr/bin/osascript", "-e", script, title, suggested, fmt.Sprint(folder))
 	default:
 		return "", fmt.Errorf("file selection is not available on %s", runtime.GOOS)
 	}

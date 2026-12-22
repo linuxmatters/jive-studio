@@ -121,6 +121,7 @@ type Result struct {
 	Bytes             int64
 	Duration          time.Duration
 	Live              media.Progress
+	key               string
 }
 
 func (r Result) progress(report func(Result)) func(media.Progress) {
@@ -283,8 +284,14 @@ func (m *programmeMaster) write(ctx context.Context, s *review.Session, p review
 			return err
 		}
 		if ext == ".mp4" {
+			result.key = movieKey(*s, captions)
 			err = picture(p, settings).Encode(ctx, wav, path, m.channels, inputs, maps, progress)
 		} else {
+			if ext == ".mp3" {
+				snapshot := *s
+				snapshot.Publication = &p
+				result.key = snapshot.MP3Key()
+			}
 			result.Duration, err = encoder.Encode(ctx, wav, path, m.channels, m.rate, m.arrangement.Frames, metadata(p, settings), inputs, maps, progress)
 		}
 		if err == nil && (ext == ".mp4" || ext == ".m4a") && strings.TrimSpace(s.Music.OpeningTitle) == "" {

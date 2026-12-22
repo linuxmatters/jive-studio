@@ -15,7 +15,6 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/hajimehoshi/ebiten/v2/vector"
 	"github.com/linuxmatters/jive-studio/internal/media"
-	"github.com/linuxmatters/jive-studio/internal/profile"
 	"github.com/linuxmatters/jive-studio/internal/review"
 )
 
@@ -31,18 +30,20 @@ type musicPanel struct {
 	root *studio
 	row  int
 
-	roles                                    bw.List[int]
-	rows                                     guigui.WidgetSlice[*orderRow]
-	chapterLabel                             bw.Text
-	chapter                                  bw.TextInput
-	title, source, file, detail, prompt, cue bw.Text
-	stingFile, hint                          bw.Text
-	profileName                              bw.Text
-	choices                                  [2]tool
-	choiceCount                              int
-	issue                                    bw.TooltipArea
-	preview, detach, sting, useDefault, wait tool
-	jump, move, remove, gap, restore         tool
+	roles                                      bw.List[int]
+	rows                                       guigui.WidgetSlice[*orderRow]
+	title, inMix, heading, chapterLabel        bw.Text
+	chapter                                    bw.TextInput
+	before, detail, prompt, voice, cue, speech bw.Text
+	issue                                      bw.TooltipArea
+	marker, jump, lane, gap, wait              tool
+	menu                                       bw.PopupMenu[int]
+	menuFor                                    *tool
+	pending                                    func()
+	ruler                                      cueRuler
+	showDetail                                 bool
+	divider                                    int
+	separator                                  image.Rectangle
 
 	previewIndex      int
 	returnTo, breakAt int
@@ -51,7 +52,6 @@ type musicPanel struct {
 	clip              *review.Clip
 	checked           int
 	ready             bool
-	music, speech     bw.Text
 	wave, bed         image.Rectangle
 	from, to, clipAt  int // Output frames in the preview.
 	unplaced          []float32
@@ -72,29 +72,40 @@ func (p *musicPanel) configure(r *studio) {
 		p.row = introRow
 	}
 	var clip *review.Clip
+	p.previewIndex = p.row - firstBreakRow
 	p.advert = false
 	switch p.row {
 	case introRow:
-		clip = m.Intro
+		clip, p.previewIndex = m.Intro, -1
 	case stingRow:
 		clip = m.Sting
+		for _, i := range m.BreakOrder() {
+			b := m.Breaks[i]
+			if !b.Advert && !b.Silent && b.Clip == nil {
+				p.previewIndex = i
+				break
+			}
+		}
 	case outroRow:
-		clip = m.Outro
+		clip, p.previewIndex = m.Outro, -2
 	default:
 		b := m.Breaks[p.row-firstBreakRow]
 		clip, p.advert = b.EffectiveClip(m), b.Advert
 	}
-	if clip != nil && p.clip == clip && p.checked == r.generation {
-		return
+	if clip == nil || p.clip != clip || p.checked != r.generation {
+		old := p.clip
+		p.clip, p.checked, p.dragging = clip, r.generation, false
+		// Keep the assignment for repair. Never draw a replacement file's
+		// waveform against the timing and cue saved for the original.
+		p.ready = clip != nil && clip.Check(context.Background()) == nil
+		if !p.ready || old == nil || old.SHA256 != clip.SHA256 {
+			p.unplaced = nil
+		}
 	}
-	old := p.clip
-	p.clip, p.checked, p.dragging = clip, r.generation, false
-	// Keep the assignment for repair. Never draw a replacement file's
-	// waveform against the timing and cue saved for the original.
-	ctx := context.Background()
-	p.ready = clip != nil && clip.Check(ctx) == nil
-	if !p.ready || old == nil || old.SHA256 != clip.SHA256 {
-		p.unplaced = nil
+	p.canPreview = r.session.Synced() && r.musicIssue == "" && p.ready && (p.row != stingRow || p.previewIndex >= 0)
+	if p.canPreview {
+		p.from, p.to, p.clipAt = r.musicWindow(p.previewIndex)
+		p.canPreview = p.from < p.to
 	}
 }
 
@@ -238,145 +249,39 @@ func (p *musicPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	m := r.session.Music
 	a.AddWidget(&p.roles)
 	p.list(c)
-	for _, t := range []*bw.Text{&p.title, &p.source, &p.file, &p.detail, &p.cue, &p.stingFile} {
+	for _, t := range []*bw.Text{&p.title, &p.inMix, &p.heading} {
 		a.AddWidget(t)
 		t.SetEllipsisString("…")
 	}
-	label(&p.title, "Programme", ink, 1.14, true)
-	label(&p.source, "Source time", subtle, 0.96, false)
-	p.source.SetHorizontalAlign(bw.HorizontalAlignEnd)
-	p.sting.add(c, a, "", "Default sting", "Set the shared sting and voice entry for later segments", true, func() {
-		r.stopMusicPreview()
-		p.row = stingRow
-	})
-	p.sting.button.SetToggleable(true)
-	p.sting.button.SetPressed(p.row == stingRow)
-	sting := "Not set"
-	if m.Sting != nil {
-		sting = m.Sting.Name()
-	}
-	label(&p.stingFile, sting, subtle, 1, false)
+	label(&p.title, "Programme", ink, 1.1, true)
+	label(&p.inMix, "In mix", subtle, .96, false)
+	p.inMix.SetHorizontalAlign(bw.HorizontalAlignEnd)
 
 	index := p.row - firstBreakRow
-	preview := index
-	var name string
-	hint := "Right-click a timecode in the transcript to start a segment or mark an ad break."
+	var heading string
 	switch p.row {
 	case introRow:
-		name, preview = "Segment 1   ·   Intro", -1
+		heading = "Segment 1"
 	case outroRow:
-		name, preview = "End   ·   Outro", -2
+		heading = "End"
 	case stingRow:
-		name, preview = "Default sting", -1
-		hint = "Mark a new segment in the transcript to hear this sting."
-		for _, i := range m.BreakOrder() {
-			b := m.Breaks[i]
-			if b.Advert {
-				continue
-			}
-			if b.Silent || b.Clip != nil {
-				hint = "Choose Use default on a later segment to hear this sting."
-				continue
-			}
-			preview = i
-			hint = "Preview plays " + m.BreakLabel(i) + ". Changes apply to all segments that use the default sting."
-			break
-		}
+		heading = "Shared bumper"
 	default:
-		name = m.BreakLabel(index)
-		if !p.advert {
-			name += "   ·   " + stingRole(m.Breaks[index])
-		}
+		heading = m.BreakLabel(index)
+		p.dropdown(c, a, &p.marker, "Marker", "Move or remove this marker")
 	}
-	p.previewIndex = preview
-	synced := r.session.Synced()
-	p.canPreview = synced && r.musicIssue == "" && p.ready && (p.row != stingRow || preview >= 0)
-	if p.canPreview {
-		p.from, p.to, p.clipAt = r.musicWindow(preview)
-		p.canPreview = p.from < p.to
+	label(&p.heading, heading, ink, 1.25, true)
+	if p.row != stingRow {
+		p.jump.add(c, a, "document", "Show in Edit", "Show this marker in the transcript", r.session.Synced(), func() {
+			r.closePanel()
+			r.jumpMusic(p.previewIndex)
+		})
 	}
-	if p.canPreview {
-		a.AddWidget(&p.music)
-		a.AddWidget(&p.speech)
-		lane := "Music"
-		if p.advert {
-			lane = "Advert"
-		}
-		label(&p.music, lane, musicColour, 0.96, true)
-		label(&p.speech, "Speech", syncColour, 0.96, true)
-	} else if p.ready && len(p.unplaced) == 0 {
-		// Placed clips already have peaks in the played mix. Only decode
-		// a standalone waveform when there is no preview yet.
-		samples, _, err := p.clip.Decode(context.Background())
-		if err != nil {
-			r.notice = err.Error()
-		}
-		p.unplaced = clipPeaks(samples)
-		p.ready = len(p.unplaced) > 0
-	}
-	glyph, action := "play", "Preview"
-	if r.playing {
-		glyph, action = "pause", "Pause"
-	} else if r.mixEnd > r.out {
-		action = "Resume"
-	}
-	p.preview.add(c, a, glyph, action, "Hear this transition with speech  Enter", p.canPreview, p.togglePreview)
-	p.preview.button.SetTintColor(musicColour)
-	detach := "Keep the marker without its clip"
-	if p.row == stingRow {
-		detach = "Remove the sting from all segments that use the default"
-	}
-	p.detach.add(c, a, "", "Detach clip", detach, p.clip != nil, func() { p.assign(nil) })
-	p.clipDetails(c, a, name)
-	p.choiceCount = 0
-	if !p.advert {
-		settings, err := profile.Resolve(r.exportPanel.details.Profile)
-		if err != nil {
-			if r.musicIssue == "" {
-				label(&p.detail, err.Error(), amber, 1, true)
-			}
-		} else if len(settings.Music) > 0 {
-			add := func(role, name string) {
-				if _, ok := settings.Music[role]; !ok {
-					return
-				}
-				choice := &p.choices[p.choiceCount]
-				p.choiceCount++
-				selected := p.ready && p.clip.Profile == settings.Ref && p.clip.Role == role
-				choice.add(c, a, "", name, "Use "+name+" from "+settings.Name, true, func() {
-					if selected {
-						return
-					}
-					clip, err := review.OpenProfileClip(context.Background(), settings.Ref, role)
-					if err != nil {
-						r.notice = err.Error()
-						return
-					}
-					p.assign(clip)
-				})
-				choice.button.SetToggleable(true)
-				choice.button.SetPressed(selected)
-			}
-			switch p.row {
-			case introRow:
-				add("intro", "Intro")
-			case outroRow:
-				add("outro", "Outro")
-			default:
-				add("bumper-1", "Bumper 1")
-				add("bumper-2", "Bumper 2")
-			}
-			if p.choiceCount > 0 {
-				a.AddWidget(&p.profileName)
-				label(&p.profileName, settings.Name, ink, 1, true)
-				p.profileName.SetEllipsisString("…")
-			}
-		}
-	}
-	if p.row == introRow || index >= 0 && !p.advert {
+	if p.hasChapter() {
 		a.AddWidget(&p.chapterLabel)
 		a.AddWidget(&p.chapter)
 		label(&p.chapterLabel, "Chapter title", ink, 1, true)
+		p.chapter.SetVerticalAlign(bw.VerticalAlignMiddle)
 		title := m.OpeningTitle
 		if index >= 0 {
 			title = m.Breaks[index].Title
@@ -397,139 +302,213 @@ func (p *musicPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 			r.changeMusic(next)
 		})
 	}
-	if index < 0 {
-		a.AddWidget(&p.hint)
-		label(&p.hint, hint, subtle, 1, false)
-		p.hint.SetEllipsisString("…")
-		return nil
-	}
-
-	b := m.Breaks[index]
-	at := r.markSample()
-	if r.mixEnd > 0 {
-		at = p.breakAt
-	}
-	p.jump.add(c, a, "", "Go to", "Show the marker in the transcript", synced, func() { r.closePanel(); r.jumpMusic(index) })
-	moved := b.Anchor != at-r.session.OriginFrame || !b.MatchesWord(r.session)
-	lo, hi := r.programme()
-	p.move.add(c, a, "", "Move to "+exactClock(sampleMS(at)), "First choose a word or waveform point between Start and End", synced && moved && at >= lo && at < hi, func() {
-		p.placeBreak(r, r.markerTarget(), index)
-	})
-	if !b.Advert {
-		p.useDefault.add(c, a, "", "Use default", "Follow the shared sting and cue again", b.Silent || b.Clip != nil, p.inheritSting)
-		if p.hasCue() {
-			for _, placement := range r.player.placements {
-				if placement.Break != index {
-					continue
-				}
-				detail := "Original gap"
-				if b.Join {
-					detail = "Joined at outgoing end"
-				} else if b.Shorten {
-					detail = "Shortened gap"
-				}
-				colour := subtle
-				if placement.Review {
-					detail += fmt.Sprintf("   ·   %.2f s kept. Preview to check unlabelled sound.", float64(placement.Retained)/playbackRate)
-					colour = amber
-				} else if b.Join || b.Shorten {
-					detail += fmt.Sprintf("   ·   %.2f s of quiet removed", float64(placement.Quiet)/playbackRate)
-				}
-				label(&p.detail, detail, colour, 1, false)
-			}
-			change := func(join, shorten bool) {
-				m := r.session.Music
-				m.Breaks = slices.Clone(m.Breaks)
-				m.Breaks[index].Join, m.Breaks[index].Shorten = join, shorten
-				r.changeMusic(m)
-			}
-			if b.Join {
-				p.gap.add(c, a, "", "Restore gap", "Restore the previous timing before this transition", true, func() { change(false, b.Shorten) })
-			} else {
-				p.gap.add(c, a, "", "Join ends", "Start after the outgoing speech and any advert. Keep unidentified sounds.", r.musicIssue == "", func() { change(true, b.Shorten) })
-				if b.Shorten {
-					p.restore.add(c, a, "", "Restore gap", "Restore the original gap instead of shortening it", true, func() { change(false, false) })
-				}
-			}
+	if p.ready && !p.canPreview && len(p.unplaced) == 0 {
+		// A broken assignment elsewhere can prevent preview. Draw the
+		// selected clip on its own until the mix is available again.
+		samples, _, err := p.clip.Decode(context.Background())
+		if err != nil {
+			r.notice = err.Error()
 		}
+		p.unplaced = clipPeaks(samples)
+		p.ready = len(p.unplaced) > 0
 	}
-	p.remove.add(c, a, "", "Remove marker", "Remove this marker and its assignment without cutting speech", true, func() {
-		m.Breaks = slices.Delete(slices.Clone(m.Breaks), index, index+1)
-		if r.changeMusic(m) {
-			p.row = introRow
-		}
-	})
+	p.beforeClip(c, a)
+	p.lanes(c, a)
+	if p.menu.IsOpen() {
+		p.buildMenu(c, a)
+	}
 	return nil
 }
 
-func (p *musicPanel) clipDetails(c *guigui.Context, a *guigui.ChildAdder, name string) {
-	clip := p.clip
-	if clip != nil {
-		name += "   ·   " + clip.Name()
+func (p *musicPanel) hasChapter() bool {
+	return p.row == introRow || p.row >= firstBreakRow && !p.advert
+}
+
+func (p *musicPanel) hasGap() bool {
+	return p.row >= firstBreakRow && p.hasCue()
+}
+
+func gapName(b review.Break) string {
+	switch {
+	case b.Join:
+		return "After previous segment"
+	case b.Shorten:
+		return "Shortened gap"
+	default:
+		return "Original gap"
 	}
-	label(&p.file, name, ink, 1.14, true)
-	stamp := func(frame int) string { return exactClock(int64(media.Frames(frame, clip.Rate, 1000))) }
-	detail := "Drop a .jive project to reuse its intro, default sting, outro and voice cues."
+}
+
+func (p *musicPanel) beforeClip(c *guigui.Context, a *guigui.ChildAdder) {
+	r := p.root
+	m := r.session.Music
+	title, message, colour := "", "", subtle
+	if p.hasGap() {
+		b := m.Breaks[p.previewIndex]
+		p.dropdown(c, a, &p.gap, gapName(b), "Choose when the bumper starts")
+		title = "Before the bumper"
+		boundary := "clip"
+		for _, other := range m.Breaks {
+			if other.Anchor == b.Anchor && other.Advert && other.Clip != nil {
+				title += "  ·  The advert plays in full"
+				boundary = "advert"
+			}
+		}
+		for _, place := range r.player.placements {
+			if place.Break != p.previewIndex {
+				continue
+			}
+			switch {
+			case place.Review:
+				message = fmt.Sprintf("Check the %.2f s of sound kept before the %s.", float64(place.Retained)/playbackRate, boundary)
+				colour = amber
+			case b.Join || b.Shorten:
+				message = fmt.Sprintf("%.2f s of quiet removed.", float64(place.Quiet)/playbackRate)
+			default:
+				message = "The original gap is unchanged."
+			}
+			break
+		}
+	} else if p.row == stingRow {
+		title, message = "Shared assignment", "Changes apply to all segments that use this bumper."
+	}
+	if r.musicIssue != "" {
+		message, colour = r.musicIssue, amber
+		a.AddWidget(&p.issue)
+		p.issue.SetText(message)
+	} else if !r.session.Synced() {
+		message, colour = "Sync the microphones in Edit to hear the transition.", amber
+	}
+	p.showDetail = message != ""
+	if p.showDetail {
+		a.AddWidget(&p.before)
+		a.AddWidget(&p.detail)
+		label(&p.before, title, ink, 1, true)
+		label(&p.detail, message, colour, 1, false)
+		p.detail.SetEllipsisString("…")
+	}
+}
+
+func (p *musicPanel) lanes(c *guigui.Context, a *guigui.ChildAdder) {
+	kind := "bumper"
+	switch {
+	case p.row == introRow:
+		kind = "intro"
+	case p.row == outroRow:
+		kind = "outro"
+	case p.advert:
+		kind = "advert"
+	}
+	name, tip := "Choose "+kind, "Choose a clip or drop a FLAC or WAV"
+	if p.clip != nil {
+		name = p.clip.Name()
+		tip = name
+		switch kind {
+		case "intro":
+			name = "Intro"
+		case "outro":
+			name = "Outro"
+		case "advert":
+			name = "Advert"
+		}
+		if p.row >= firstBreakRow && !p.advert && p.root.session.Music.Breaks[p.previewIndex].Clip == nil {
+			tip += " (default)"
+		}
+		tip += "   ·   Replace or detach this clip"
+	}
+	p.dropdown(c, a, &p.lane, name, tip)
+	p.lane.button.SetTintColor(musicColour)
 	if !p.ready {
 		a.AddWidget(&p.prompt)
 		p.prompt.SetHorizontalAlign(bw.HorizontalAlignCenter)
 		switch {
-		case clip == nil:
-			label(&p.prompt, "Drop a FLAC or WAV to assign a clip", subtle, 1.1, true)
-		case clip.Role != "":
-			label(&p.prompt, "Restore the profile in Show or replace this clip.", amber, 1.1, true)
+		case p.clip == nil:
+			label(&p.prompt, "Choose a file or drop a FLAC or WAV here.", subtle, 1, false)
+		case p.clip.Role != "":
+			label(&p.prompt, "Restore the profile in Show or replace this clip.", amber, 1, true)
 		default:
-			label(&p.prompt, "Clip unavailable. Drop a FLAC or WAV to replace it.", amber, 1.1, true)
+			label(&p.prompt, "Clip unavailable. Drop a FLAC or WAV to replace it.", amber, 1, true)
 		}
-	} else {
-		channels := "Mono"
-		if clip.Channels == 2 {
-			channels = "Stereo"
-		}
-		detail = channels + "   ·   " + stamp(clip.Frames) + "   ·   Drop a FLAC or WAV to replace, or a .jive to reuse music."
-	}
-	if p.root.musicIssue != "" {
-		a.AddWidget(&p.issue)
-		p.issue.SetText(p.root.musicIssue)
-		label(&p.detail, p.root.musicIssue, amber, 1, true)
-	} else {
-		label(&p.detail, detail, subtle, 1, false)
-	}
-	if !p.hasCue() {
-		cue := ""
-		switch {
-		case p.advert:
-			cue = "An advert plays in full before the next sting or speech."
-		case p.row == outroRow:
-			cue = "The outro starts at End and plays in full."
-		case p.row >= firstBreakRow:
-			cue = "Drop a clip here for this segment only."
-			if p.root.session.Music.Sting == nil {
-				cue = "Choose Default sting below to share a clip across segments."
-			}
-		case p.row == introRow:
-			cue = "The voice entry marks where the opening voice comes in."
-		}
-		label(&p.cue, cue, subtle, 1, false)
 		return
 	}
-	at := clip.VoiceEntry()
-	if p.dragging {
-		at = p.entry
+	if p.canPreview {
+		p.ruler.build(a, p.from-p.clipAt, p.to-p.clipAt, playbackRate)
+		a.AddWidget(&p.speech)
+		label(&p.speech, "Speech", syncColour, .96, true)
+	} else {
+		p.ruler.build(a, 0, p.clip.Frames, p.clip.Rate)
 	}
-	cue := "Voice at " + stamp(at) + " · Overlap"
+	a.AddWidget(&p.cue)
+	if !p.hasCue() {
+		message := "The outro plays in full after the closing speech."
+		if p.advert {
+			message = "The advert plays in full before the next bumper or speech."
+		}
+		label(&p.cue, message, subtle, 1, false)
+		return
+	}
+	a.AddWidget(&p.voice)
+	label(&p.voice, "Voice entry point", syncColour, 1, true)
+	clip := p.clip
+	at := p.voiceEntry()
+	when := fmt.Sprintf("%.3f s into the %s", float64(at)/float64(clip.Rate), kind)
+	state := fmt.Sprintf("%.3f s overlap", float64(clip.Frames-at)/float64(clip.Rate))
+	glyph, action := "undo", "Start voice at clip end"
 	if at == clip.Frames {
-		cue = "Confirmed end " + stamp(at)
-		if clip.Cue == -1 && !p.dragging {
-			cue = "Automatic end " + stamp(at)
+		state = "Confirmed clip end"
+		if clip.Cue < 0 && !p.dragging {
+			state, glyph, action = "Automatic clip end", "check", "Confirm clip end"
 		}
 	}
-	label(&p.cue, cue+" · Drag cue", syncColour, 1, true)
-	p.wait.add(c, a, "", "Clip end", "Confirm that speech starts at clip end", clip.Cue != clip.Frames, func() { p.setEntry(clip.Frames) })
+	label(&p.cue, when+"  ·  "+state, ink, 1, false)
+	var styles bw.TextStyles
+	styles.SetColorInRange(len(when), len(p.cue.Value()), subtle)
+	p.cue.SetOverrideStyles(&styles, false)
+	if clip.Cue != clip.Frames {
+		p.wait.add(c, a, glyph, action, "Play the whole clip before speech starts", true, func() { p.setEntry(clip.Frames) })
+	}
+}
+
+func (p *musicPanel) voiceEntry() int {
+	if !p.hasCue() {
+		return -1
+	}
+	if p.dragging {
+		return p.entry
+	}
+	return p.clip.VoiceEntry()
+}
+
+func (p *musicPanel) previewAvailable() bool {
+	return p.canPreview && !p.dragging
+}
+
+func (p *musicPanel) previewLabel() string {
+	switch {
+	case p.root.playing:
+		return "Pause"
+	case p.root.mixEnd > p.root.out:
+		return "Resume"
+	default:
+		return "Play transition"
+	}
+}
+
+func (p *musicPanel) restartPreview() {
+	if !p.previewAvailable() {
+		return
+	}
+	r := p.root
+	r.stopMusicPreview()
+	if err := r.session.Music.Check(context.Background()); err != nil {
+		r.remixInPlace(r.player.Position())
+		return
+	}
+	r.previewMusic(p.previewIndex)
 }
 
 func (p *musicPanel) togglePreview() {
-	if !p.canPreview {
+	if !p.previewAvailable() {
 		return
 	}
 	r := p.root
@@ -539,86 +518,107 @@ func (p *musicPanel) togglePreview() {
 	case r.mixEnd > 0:
 		r.player.PlayUntilOutput(r.mixEnd)
 	default:
-		if err := r.session.Music.Check(context.Background()); err != nil {
-			r.remixInPlace(r.player.Position())
-			return
-		}
-		r.previewMusic(p.previewIndex)
+		p.restartPreview()
 	}
 }
 
 func (p *musicPanel) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.ChildLayouter) {
-	u := bw.UnitSize(c)
-	size := bw.LineHeight(c) + 2*bw.RoundedCornerRadius(c)
+	u, line := bw.UnitSize(c), bw.LineHeight(c)
+	size := line + 2*bw.RoundedCornerRadius(c)
 	rect := b.Bounds()
 	box := func(x, y, w, h int) image.Rectangle {
 		return image.Rect(x, y, x+w, y+h).Add(rect.Min)
 	}
-	left, right := 11*u, rect.Dx()-u
-	top, foot := u/2, rect.Dy()-size-u/2
-	l.LayoutWidget(&p.title, box(u, top, 5*u, size))
-	l.LayoutWidget(&p.source, box(6*u, top, 7*u/2, size))
-	l.LayoutWidget(&p.roles, box(3*u/4, top+size+u/4, 37*u/4, foot-size-3*u/2))
-	l.LayoutWidget(&p.file, box(left, top, right-left-9*u, size))
-	p.preview.place(l, box(right-35*u/4, top, 4*u, size))
-	p.detach.place(l, box(right-9*u/2, top, 9*u/2, size))
-	detail := box(left, top+size, right-left, u)
-	l.LayoutWidget(&p.detail, detail)
-	if p.root.musicIssue != "" {
-		l.LayoutWidget(&p.issue, detail)
+	padding := min(5*u/6, rect.Dx()/50)
+	gap := min(2*u/3, rect.Dy()/40)
+	sidebar := min(23*u/2, 23*rect.Dx()/100)
+	left, right := sidebar+padding, rect.Dx()-padding
+	row := func(y, h int) image.Rectangle {
+		return box(left, y, right-left, h)
 	}
-	y := foot - size - 3*u/4
-	p.wave = box(left, top+size+5*u/4, right-left, y-top-size-3*u/2)
-	if p.row == introRow || p.row >= firstBreakRow && !p.advert {
-		l.LayoutWidget(&p.chapterLabel, box(left, top+size+5*u/4, 4*u, size))
-		l.LayoutWidget(&p.chapter, box(left+4*u, top+size+5*u/4, right-left-4*u, size))
-		p.wave.Min.Y += size + u/2
-	}
-	if p.choiceCount > 0 {
-		y := p.wave.Min.Y - rect.Min.Y
-		l.LayoutWidget(&p.profileName, box(left, y, right-left-5*u*p.choiceCount, size))
-		for i := range p.choiceCount {
-			p.choices[i].place(l, box(right-5*u*(p.choiceCount-i)+u/4, y, 19*u/4, size))
+	y := gap + u/6
+	p.divider = sidebar + rect.Min.X
+	l.LayoutWidget(&p.title, box(padding, y, sidebar-2*padding-2*u, size))
+	l.LayoutWidget(&p.inMix, box(sidebar-padding-2*u, y, 2*u, size))
+	l.LayoutWidget(&p.roles, box(u/3, y+size+gap, sidebar-2*u/3, rect.Dy()-y-size-gap))
+	var menuAt image.Point
+	place := func(t *tool, bounds image.Rectangle) {
+		t.place(l, bounds)
+		if p.menuFor == t {
+			menuAt = image.Pt(bounds.Min.X, bounds.Max.Y+u/8)
 		}
-		p.wave.Min.Y += size + u/2
 	}
+	x := right
+	if p.row >= firstBreakRow {
+		x -= 7 * u / 2
+		place(&p.marker, box(x, y, 7*u/2, size))
+		x -= u / 3
+	}
+	if p.row != stingRow {
+		x -= 5 * u
+		p.jump.place(l, box(x, y, 5*u, size))
+	}
+	l.LayoutWidget(&p.heading, box(left, y, x-left-u/2, size))
+	y += size + gap
+	if p.hasChapter() {
+		l.LayoutWidget(&p.chapterLabel, box(left, y, 4*u, size))
+		l.LayoutWidget(&p.chapter, box(left+4*u, y, right-left-4*u, size))
+		y += size + gap
+	}
+	p.separator = row(y, 1)
+	y += gap
+	if p.showDetail {
+		x = right
+		if p.hasGap() {
+			width := max(11*u/2, p.gap.button.Measure(c, guigui.Constraints{}).X)
+			place(&p.gap, box(x-width, y+line-size/2, width, size))
+			x -= width + u/3
+		}
+		if p.before.Value() != "" {
+			l.LayoutWidget(&p.before, box(left, y, x-left, line))
+			y += line
+		}
+		detail := box(left, y, x-left, line)
+		l.LayoutWidget(&p.detail, detail)
+		if p.root.musicIssue != "" {
+			l.LayoutWidget(&p.issue, detail)
+		}
+		y += line + gap/2
+	}
+	end := rect.Dy() - gap
+	if p.ready {
+		l.LayoutWidget(&p.ruler, row(y, line+u/3))
+		y += line + u/3
+		x = right
+		if p.hasCue() {
+			if p.clip.Cue != p.clip.Frames {
+				width := max(7*u, p.wait.button.Measure(c, guigui.Constraints{}).X)
+				p.wait.place(l, box(x-width, end-line-size/2, width, size))
+				x -= width + u/3
+			}
+			l.LayoutWidget(&p.voice, box(left, end-2*line, x-left, line))
+		}
+		l.LayoutWidget(&p.cue, box(left, end-line, x-left, line))
+		end -= line + gap
+		if p.hasCue() {
+			end -= line
+		}
+	}
+	p.wave = row(y, end-y)
+	p.bed = p.wave
 	if !p.ready {
 		l.LayoutWidget(&p.prompt, p.wave)
-	}
-	p.bed = p.wave
-	if p.canPreview {
-		p.wave.Min.X += 5 * u / 2
-		mid := p.wave.Min.Y + p.wave.Dy()/2
-		l.LayoutWidget(&p.music, image.Rect(p.bed.Min.X, p.wave.Min.Y, p.wave.Min.X, mid))
-		l.LayoutWidget(&p.speech, image.Rect(p.bed.Min.X, mid, p.wave.Min.X, p.wave.Max.Y))
+	} else if p.canPreview {
+		mid := y + p.wave.Dy()/2
+		l.LayoutWidget(&p.speech, box(left+u/2, mid+u/4, 4*u, line))
 		p.bed.Min.X = p.position(p.clipAt)
 		p.bed.Max.X = p.position(p.clipAt+media.Frames(p.clip.Frames, p.clip.Rate, playbackRate)) + 1
 	}
-	cueRight := right
-	if p.hasCue() {
-		cueRight -= 7 * u / 2
-		p.wait.place(l, box(cueRight, y, 7*u/2, size))
-		if p.row >= firstBreakRow {
-			cueRight -= 17 * u / 4
-			p.gap.place(l, box(cueRight, y, 4*u, size))
-			if br := p.root.session.Music.Breaks[p.row-firstBreakRow]; br.Shorten && !br.Join {
-				cueRight -= 17 * u / 4
-				p.restore.place(l, box(cueRight, y, 4*u, size))
-			}
-		}
-	}
-	l.LayoutWidget(&p.cue, box(left, y, cueRight-left-u/4, size))
-	p.sting.place(l, box(u, foot, 5*u, size))
-	l.LayoutWidget(&p.stingFile, box(25*u/4, foot, 15*u/4, size))
-	if p.row >= firstBreakRow {
-		p.jump.place(l, box(left, foot, 3*u, size))
-		p.move.place(l, box(left+13*u/4, foot, 7*u, size))
-		if !p.advert {
-			p.useDefault.place(l, box(right-43*u/4, foot, 9*u/2, size))
-		}
-		p.remove.place(l, box(right-11*u/2, foot, 11*u/2, size))
-	} else {
-		l.LayoutWidget(&p.hint, box(left, foot, right-left, size))
+	width := min((right-left)/2, p.lane.button.Measure(c, guigui.Constraints{}).X)
+	place(&p.lane, box(left+u/4, y+u/6, width, size))
+	if p.menu.IsOpen() {
+		measured := p.menu.Measure(c, guigui.Constraints{})
+		l.LayoutWidget(&p.menu, image.Rectangle{Min: menuAt, Max: menuAt.Add(measured)})
 	}
 }
 
@@ -629,6 +629,10 @@ func (p *musicPanel) WriteStateKey(_ *guigui.Context, k *guigui.StateKeyWriter) 
 	k.WriteInt(p.checked)
 	k.WriteBool(p.ready)
 	k.WriteBool(p.canPreview)
+	k.WriteBool(p.showDetail)
+	k.WriteInt(p.from)
+	k.WriteInt(p.to)
+	k.WriteInt(p.clipAt)
 	k.WriteInt(p.root.mixEnd)
 	k.WriteInt(p.root.out)
 	if p.clip != nil {
@@ -644,7 +648,7 @@ func (p *musicPanel) position(out int) int {
 func (p *musicPanel) overWave(c *guigui.Context, b *guigui.WidgetBounds) bool {
 	// The grip straddles the clip boundary at automatic or confirmed end.
 	cursor := image.Pt(ebiten.CursorPosition())
-	return p.hasCue() && b.IsHitAtCursor() && cursor.In(p.wave) && cursor.In(p.bed.Inset(-bw.UnitSize(c)/4))
+	return !p.menu.IsOpen() && p.hasCue() && b.IsHitAtCursor() && cursor.In(p.bed.Inset(-bw.UnitSize(c)/4))
 }
 
 func (p *musicPanel) CursorShape(c *guigui.Context, b *guigui.WidgetBounds) (ebiten.CursorShapeType, bool) {
@@ -662,12 +666,7 @@ func (p *musicPanel) HandlePointingInput(c *guigui.Context, b *guigui.WidgetBoun
 	released := inpututil.IsMouseButtonJustReleased(ebiten.MouseButtonLeft)
 	if !p.dragging || !released {
 		x, _ := ebiten.CursorPosition()
-		width := max(1, p.bed.Dx()-1)
-		x = min(width, max(0, x-p.bed.Min.X))
-		p.entry = media.Frames(x, width, p.clip.Frames)
-		if p.clip.Cue >= 0 && x == media.Frames(p.clip.Cue, p.clip.Frames, width) {
-			p.entry = p.clip.Cue // A click on the cue must not round the saved frame.
-		}
+		p.entry = cueFrame(p.bed, x, p.clip.Frames, p.clip.Cue)
 	}
 	if released {
 		p.dragging = false
@@ -678,71 +677,62 @@ func (p *musicPanel) HandlePointingInput(c *guigui.Context, b *guigui.WidgetBoun
 	return guigui.HandleInputByWidget(p)
 }
 
-// Take the larger channel peak. Averaging the channels can hide a fade
-// in a stereo clip whose channels have opposite polarity.
-func clipPeaks(samples [][]float32) []float32 {
-	if len(samples) == 0 {
-		return nil
-	}
-	peaks := make([]float32, (len(samples[0])+peakBlock-1)/peakBlock)
-	for _, channel := range samples {
-		for i, v := range channel {
-			peaks[i/peakBlock] = max(peaks[i/peakBlock], v, -v)
-		}
-	}
-	return peaks
-}
-
 func (p *musicPanel) Draw(c *guigui.Context, b *guigui.WidgetBounds, dst *ebiten.Image) {
 	u := bw.UnitSize(c)
 	rect, w := b.Bounds(), p.wave
 	fill := func(x, y, width, height int, clr color.Color) {
 		vector.FillRect(dst, float32(x), float32(y), float32(width), float32(height), clr, false)
 	}
-	y := rect.Max.Y - bw.LineHeight(c) - 2*bw.RoundedCornerRadius(c) - u
-	fill(rect.Min.X+u, y, rect.Dx()-2*u, 1, line)
-	fill(rect.Min.X+11*u-u/2, rect.Min.Y+u/2, 1, y-rect.Min.Y-u, line)
+	fill(rect.Min.X, rect.Min.Y, p.divider-rect.Min.X, rect.Dy(), rgb(0x1a1f27))
+	fill(p.divider, rect.Min.Y, 1, rect.Dy(), line)
+	fill(p.separator.Min.X, p.separator.Min.Y, p.separator.Dx(), 1, line)
 	fill(w.Min.X, w.Min.Y, w.Dx(), w.Dy(), chrome)
-	if !p.ready || w.Empty() {
+	// A dropped file or closing menu can replace the mix during Tick,
+	// after Layout. Do not index new peaks with the previous time range.
+	if !p.ready || w.Empty() || p.checked != p.root.generation {
 		return
 	}
-	step, height := max(2, u/10), w.Dy()
-	if p.canPreview {
-		height /= 2
-		fill(w.Min.X, w.Min.Y+height, w.Dx(), 1, line)
-		fill(w.Min.X, w.Min.Y+height+height/2, w.Dx(), 1, line)
+	step := max(2, u/10)
+	if !p.canPreview {
+		drawClipWave(dst, w, p.unplaced, step)
+	} else {
+		height := w.Dy() / 2
 		fill(p.bed.Min.X, w.Min.Y, p.bed.Dx(), height, color.NRGBA{musicColour.R, musicColour.G, musicColour.B, 24})
-		fill(p.bed.Min.X, w.Min.Y, step, height, musicColour)
-	}
-	mid := w.Min.Y + height/2
-	fill(w.Min.X, mid, w.Dx(), 1, line)
-	bar := func(x, y int, peak float32, colour color.Color) {
-		h := min(height/2-1, int(peak*float32(height)/2))
-		if h > 0 {
-			fill(w.Min.X+x, y-h, min(step-1, w.Dx()-x), 2*h, colour)
+		for _, y := range []int{w.Min.Y, w.Min.Y + height, w.Max.Y - 1} {
+			fill(w.Min.X, y, w.Dx(), 1, line)
 		}
+		p.drawTransition(dst, step, u)
 	}
-	entry := p.clip.VoiceEntry()
-	if p.dragging {
-		entry = p.entry
+	drawCue(dst, p.bed, p.voiceEntry(), p.clip.Frames, u)
+	if p.canPreview && p.root.mixEnd > 0 && p.root.out >= p.from && p.root.out <= p.to {
+		x := min(p.position(p.root.out), w.Max.X-step)
+		fill(x, w.Min.Y, step, w.Dy(), ink)
 	}
+}
+
+func (p *musicPanel) drawTransition(dst *ebiten.Image, step, u int) {
 	// Read the same post-edit peaks as Edit. While dragging, keep the
 	// music and outgoing context fixed and slide only the incoming audio.
 	played := waveform{editor: &p.root.editor}
-	incoming := p.clipAt + media.Frames(entry, p.clip.Rate, playbackRate)
-	offset := p.clipAt + media.Frames(p.clip.VoiceEntry(), p.clip.Rate, playbackRate) - incoming
+	incoming, offset := 0, 0
+	if p.dragging {
+		incoming = p.clipAt + media.Frames(p.entry, p.clip.Rate, playbackRate)
+		offset = p.clipAt + media.Frames(p.clip.VoiceEntry(), p.clip.Rate, playbackRate) - incoming
+	}
 	_, end := p.root.programme()
 	limit := p.root.player.SpeechEnd(end)
+	w := p.wave
+	laneHeight := w.Dy() / 2
+	height := laneHeight - u
+	mid := w.Min.Y + u + height/2
+	for _, y := range []int{mid, mid + laneHeight} {
+		vector.FillRect(dst, float32(w.Min.X), float32(y), float32(w.Dx()), 1, line, false)
+	}
 	for x := 0; x < w.Dx(); x += step {
-		if !p.canPreview {
-			from := x * len(p.unplaced) / w.Dx()
-			to := min(x+step, w.Dx()) * len(p.unplaced) / w.Dx()
-			bar(x, mid, slices.Max(p.unplaced[from:max(from+1, to)]), musicColour)
-			continue
-		}
 		from := p.from + x*(p.to-p.from)/w.Dx()
 		to := p.from + min(x+step, w.Dx())*(p.to-p.from)/w.Dx()
-		bar(x, mid, played.peak(len(played.player.tracks), from, to), musicColour)
+		width := min(step-1, w.Dx()-x)
+		drawPeak(dst, w.Min.X+x, mid, width, height, played.peak(len(played.player.tracks), from, to), musicColour)
 		if offset != 0 && from >= p.clipAt {
 			from, to = max(from, incoming)+offset, to+offset
 		}
@@ -750,16 +740,6 @@ func (p *musicPanel) Draw(c *guigui.Context, b *guigui.WidgetBounds, dst *ebiten
 		for track := range played.player.tracks {
 			speech = max(speech, played.peak(track, from, min(to, limit)))
 		}
-		bar(x, mid+height, speech, syncColour)
-	}
-	if p.hasCue() {
-		x := p.bed.Min.X + media.Frames(entry, p.clip.Frames, p.bed.Dx()-1)
-		fill(x, w.Min.Y, p.bed.Max.X-x, w.Dy(), color.NRGBA{syncColour.R, syncColour.G, syncColour.B, 30})
-		fill(min(x, w.Max.X-step), w.Min.Y, step, w.Dy(), syncColour)
-		fill(min(max(x-u/4, w.Min.X), w.Max.X-u/2), w.Min.Y, u/2, u/4, syncColour)
-	}
-	if p.canPreview && p.root.mixEnd > 0 && p.root.out >= p.from && p.root.out <= p.to {
-		x := min(p.position(p.root.out), w.Max.X-step)
-		fill(x, w.Min.Y, step, w.Dy(), ink)
+		drawPeak(dst, w.Min.X+x, mid+laneHeight, width, height, speech, syncColour)
 	}
 }

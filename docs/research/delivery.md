@@ -118,6 +118,85 @@ Use timed captures and compare the player with decoded media, including
 stereo and selectable captions where present. Real playback needs
 separate engineering verification from the static layout.
 
+### Linux output checks after 0ded105
+
+22 December 2026. We checked the [native Export workspace](../../experiments/guigui/export_panel.go)
+with private copies of episode 98 and new output folders. We inspected
+the supplied exports without changing them. The references were Jive
+Encoder `31ef06c`, Jive Visualiser `69d8c1a`, the website `2f1453c` and
+the approved assets. Studio did not need those checkouts to run.
+
+**Files and repairs.** All three chapter links opened their rows in
+Order. The [inspection view](../../experiments/guigui/export_cover.go)
+agreed with the six formats in the table above, including absent tags
+and artwork. We changed the destination by typing, dropping a folder and
+using the Linux folder picker. Five simultaneous blockers stayed
+individually actionable. Repairing a profile, number or date left the
+other reasons visible. An existing export and a save notice did not hide
+two missing recordings. Automatic entries warned but allowed export.
+Changing the draft number during export did not rename the running job.
+Returning to Progress showed the active job.
+
+Cancel and Skip existing preserved file identities, times and bytes.
+A partial skip wrote only the missing file. Replace changed only
+verified outputs. An unrelated WebVTT remained intact. The browser
+excluded unrelated files after restart. Cancelling deletion kept the
+files. Confirmation removed only the named file and refused a file
+swapped during confirmation.
+
+**Publication.** The [resolver](../../internal/render/mp3.go) distinguished
+verified, saved, selected, changed, missing and stale MP3s. A same-name
+file in another destination did not confer ownership. Restoring the
+destination restored verification. An offline handover retained the
+saved values. Changing the mix, channels, title or chapter invalidated
+the measurement. Confirming an unchanged cue or changing a video ID did
+not. A background MP3 export retained the notes selection, edited
+front matter, body and legacy identifiers.
+
+The copied Show Notes, video title, description and timestamps matched
+the complete templates and programme times. The saved Markdown and
+reopened draft matched the edited notes. Confirming replacement in the
+native Save as dialogue did not overwrite an existing file. The video
+fields allowed selection but not edits. The episode MP3 measured
+1,798.218685 s. Show Notes displayed 00:29:58 and 25,487,368 bytes for
+mono or 43,470,323 for stereo.
+
+**Decoded programme.** The mono FLAC, MP3, Markdown and PNG matched
+the supplied bytes. Both audio and video packet hashes matched the
+supplied MP4. The cover measured 3000 × 3000 and the thumbnail
+1280 × 720. For each channel choice, FLAC and WAV agreed across
+79,301,444 frames at 44.1 kHz. The desktop mix ended two native frames
+later (0.045 ms). Resampling Opus added one frame. Each MP3 and MP4
+channel correlated with FLAC at 0.998237 or better over the final eight
+seconds. Stereo remained distinct. The chapters began at 0, 607.473469
+and 1,098.744150 s. All 572 WebVTT cues matched the 592 selectable MP4
+intervals, including overlaps. None covered the advert.
+
+**Playback.** Each video contained 53,947 frames at 30 fps and ended
+14.648 ms after the audio. The decoded bars matched the FLAC spectrum
+with no frame lag at the intro, both bumpers, outro and ending. The
+[desktop player](../../experiments/guigui/export_player.go) showed
+the decoded chapter frame at 607.467 s. Paused outro captures matched.
+Over four seconds near the end, channel correlation against decoded
+stereo MP4 audio was at least 0.973 for movie playback and 0.997 for the
+current mix. Switching sources stopped the old playback. Both decoder
+processes exited on close. We checked selectable captions in the output
+file, not through an in-app subtitle selector.
+
+**Package.** The Linux x86-64 Nix package ran with Internet sockets
+blocked and no user tools on its search path. It reopened the full
+episode, verified the MP3 and played both sources through 29:58 after
+seeking. We decoded the full exports and sampled desktop playback, not
+an uninterrupted half-hour listening session. On a separate unbranded
+project the package wrote ten files for nine selected formats, including
+feed JSON, WebVTT and an MP4 with a selectable caption track. We played
+that whole programme in both modes. Changing channels identified the
+earlier MP4 and played an eight-second sample. Reverting restored the
+verified video.
+
+We evaluated the Apple silicon package definition only. We did not build
+or run it. These results do not establish producer acceptance.
+
 ## Episode details and publishing controls
 
 22 December 2026. The production review after `f208b6a` changes the

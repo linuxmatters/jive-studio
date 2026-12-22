@@ -20,7 +20,7 @@ import (
 func Document(s *review.Session, mix Arrangement, rate int, suffix string) ([]byte, string, error) {
 	switch suffix {
 	case ".chapters.json":
-		list, err := chapters(s, mix, rate)
+		list, err := Chapters(s, mix, rate)
 		if err != nil {
 			return nil, "", err
 		}
@@ -188,18 +188,21 @@ func webVTT(cues []caption, rate int, mp4 bool) []byte {
 	return []byte(out.String())
 }
 
-type chapter struct {
+// Chapter links a named mix position in seconds to its marker in Order.
+type Chapter struct {
 	Start       float64 `json:"startTime"`
 	Title       string  `json:"title"`
+	Break       int     `json:"-"` // -1 for the opening segment.
 	afterAdvert bool
 }
 
-func chapters(s *review.Session, mix Arrangement, rate int) ([]chapter, error) {
+// Chapters uses the same finished timeline for inspection, embeds and feed JSON.
+func Chapters(s *review.Session, mix Arrangement, rate int) ([]Chapter, error) {
 	m := s.Music
-	var list []chapter
+	var list []Chapter
 	var issues []error
 	if title := strings.Join(strings.Fields(m.OpeningTitle), " "); title != "" {
-		list = append(list, chapter{Title: title})
+		list = append(list, Chapter{Title: title, Break: -1})
 	}
 	for _, i := range m.BreakOrder() {
 		b := m.Breaks[i]
@@ -229,7 +232,7 @@ func chapters(s *review.Session, mix Arrangement, rate int) ([]chapter, error) {
 			issues = append(issues, fmt.Errorf("%s: move the chapter after the previous start", m.BreakLabel(i)))
 			continue
 		}
-		list = append(list, chapter{seconds, title, shared})
+		list = append(list, Chapter{seconds, title, i, shared})
 	}
 	if len(issues) > 0 {
 		return nil, errors.Join(issues...)
@@ -243,7 +246,7 @@ func Timestamps(ctx context.Context, s *review.Session) ([]byte, string, error) 
 	if err != nil {
 		return nil, "", err
 	}
-	list, err := chapters(s, m.arrangement, m.rate)
+	list, err := Chapters(s, m.arrangement, m.rate)
 	if err != nil {
 		return nil, "", err
 	}

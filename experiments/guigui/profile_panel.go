@@ -17,8 +17,9 @@ const profilesTitle = "Podcast profiles"
 
 type profileChoice struct {
 	profile.Ref
-	name     string
-	previous bool
+	name        string
+	previous    bool
+	episodeOnly bool
 }
 
 type profilePanel struct {
@@ -30,6 +31,8 @@ type profilePanel struct {
 	pin                                        bw.TextInput
 	unlock, use, clear, close                  tool
 	create, edit, load, export                 tool
+	remove, cancel, confirm                    tool
+	deleting                                   profileChoice
 	current                                    profile.Ref
 	message, success                           string
 	locked, focus                              bool
@@ -55,13 +58,14 @@ func (p *profilePanel) reload(selected profile.Ref) {
 	var items []bw.ListItem[profileChoice]
 	index := 0
 	episode := "No profile"
+	assigned := make(map[profile.Ref]bool)
 	if p.current.ID != "" {
 		episode = fmt.Sprintf("Missing revision %.8s", p.current.Revision)
+		assigned[p.current] = true
 	}
-	assigned := make(map[profile.Ref]bool)
 	if p.show != nil {
 		for _, clip := range p.show.root.session.Music.Clips() {
-			if clip != nil {
+			if clip != nil && clip.Profile.ID != "" {
 				assigned[clip.Profile] = true
 			}
 		}
@@ -72,9 +76,12 @@ func (p *profilePanel) reload(selected profile.Ref) {
 			episode = fmt.Sprintf("%s  ·  %.8s", name, choice.Revision)
 			name += "   ·   In use"
 		} else if assigned[choice.Ref] {
-			name += "   ·   Music"
+			name += "   ·   Clips"
 		}
-		if choice.previous {
+		delete(assigned, choice.Ref)
+		if choice.episodeOnly {
+			name = "Episode only   ·   " + choice.name
+		} else if choice.previous {
 			name = fmt.Sprintf("%.8s   ·   %s", choice.Revision, name)
 		}
 		if choice.Ref == selected {
@@ -92,6 +99,13 @@ func (p *profilePanel) reload(selected profile.Ref) {
 		previous, err = profile.Earlier()
 		for _, user := range previous {
 			add(profileChoice{Ref: user.Ref, name: user.Name, previous: true})
+		}
+	}
+	// Deleting removes a profile from the available choices, but a
+	// producer handing over this project must still be able to export it.
+	for ref := range assigned {
+		if s, resolveErr := profile.Resolve(ref); resolveErr == nil {
+			add(profileChoice{Ref: ref, name: s.Name, previous: true, episodeOnly: true})
 		}
 	}
 	p.list.SetItems(items)
@@ -175,7 +189,12 @@ func (p *profilePanel) exportProfile(choice profileChoice) {
 }
 
 func (p *profilePanel) back() {
+	if p.deleting.ID != "" {
+		p.deleting, p.focus = profileChoice{}, true
+		return
+	}
 	if p.draft != nil {
+		p.draft.clips.pause()
 		p.draft, p.message, p.focus = nil, "", true
 		return
 	}
@@ -187,6 +206,8 @@ func (p *profilePanel) Tick(c *guigui.Context, _ *guigui.WidgetBounds) error {
 	case p.focus:
 		item, _ := p.list.SelectedItem()
 		switch {
+		case p.deleting.ID != "":
+			c.SetFocused(&p.cancel.button, true)
 		case p.draft != nil:
 			c.SetFocused(&p.draft.name.input, true)
 		case item.Value.Ref == profile.LinuxMatters && p.locked:
@@ -213,9 +234,27 @@ func (p *profilePanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	a.AddWidget(&p.title)
 	a.AddWidget(&p.status)
 	p.title.SetEllipsisString("…")
-	if p.draft != nil {
+	switch {
+	case p.deleting.ID != "":
+		label(&p.title, "Delete profile?", ink, 1.35, true)
+		a.AddWidget(&p.name)
+		label(&p.name, p.deleting.name, ink, 1.15, true)
+		label(&p.status, "Remove this profile from the list on this computer.\nSaved episodes keep their settings, artwork and clips.", subtle, 1, false)
+		p.cancel.add(c, a, "", "Cancel", "Keep this profile", true, p.back)
+		p.confirm.add(c, a, "remove", "Delete profile", "Remove this profile from the list", true, func() {
+			err := profile.Delete(p.deleting.Ref)
+			p.back()
+			if err != nil {
+				p.message = err.Error()
+				return
+			}
+			p.reload(p.current)
+			p.success = "Profile deleted. Saved episodes keep their settings."
+		})
+		p.confirm.button.SetTintColor(amber)
+	case p.draft != nil:
 		p.draft.build(p, c, a)
-	} else {
+	default:
 		p.buildChoices(c, a)
 	}
 	if p.message != "" {
@@ -255,10 +294,17 @@ func (p *profilePanel) buildChoices(c *guigui.Context, a *guigui.ChildAdder) {
 			p.unlock.add(c, a, "", "Unlock", "Enable Linux Matters on this computer", true, p.activate)
 		}
 	} else {
-		if choice.previous {
+		if choice.episodeOnly {
+			kind, note = "Episode only", "Export this revision for handover."
+		} else if choice.previous {
 			kind, note = "Earlier version", "Select the latest revision to edit."
 		}
-		p.edit.add(c, a, "", "Edit…", "Edit the latest revision", !choice.previous, func() { p.begin(choice.Ref) })
+		if !choice.previous {
+			p.edit.add(c, a, "", "Edit…", "Edit the latest revision", true, func() { p.begin(choice.Ref) })
+			p.remove.add(c, a, "remove", "Delete profile…", "Remove this profile from the list", true, func() {
+				p.deleting, p.message, p.success, p.focus = choice, "", "", true
+			})
+		}
 		p.export.add(c, a, "", "Export…", "Save this revision without episode data", true, func() { p.exportProfile(choice) })
 	}
 	label(&p.detail, fmt.Sprintf("%s   ·   Revision %.8s", kind, choice.Revision), voices[0], 1, false)
@@ -267,7 +313,7 @@ func (p *profilePanel) buildChoices(c *guigui.Context, a *guigui.ChildAdder) {
 	if p.show != nil {
 		a.AddWidget(&p.episode)
 		p.clear.add(c, a, "", "No profile", "Remove branding but keep all assigned clips", p.current.ID != "", func() { p.useProfile(profile.Ref{}) })
-		canUse := choice.Ref != p.current && (!builtin || !p.locked)
+		canUse := choice.Ref != p.current && !choice.episodeOnly && (!builtin || !p.locked)
 		p.use.add(c, a, "", "Use profile", "Apply this revision without changing assigned clips", canUse, func() { p.useProfile(choice.Ref) })
 		p.use.button.SetTintColor(voices[0])
 	}
@@ -275,13 +321,16 @@ func (p *profilePanel) buildChoices(c *guigui.Context, a *guigui.ChildAdder) {
 
 func (p *profilePanel) Measure(c *guigui.Context, _ guigui.Constraints) image.Point {
 	u := bw.UnitSize(c)
-	h := 10 * u
-	if p.draft != nil {
-		h = 18 * u
-	} else if p.show != nil {
-		h = 12 * u
+	switch {
+	case p.deleting.ID != "":
+		return image.Pt(19*u, 9*u)
+	case p.draft != nil:
+		return image.Pt(33*u, 18*u)
+	case p.show != nil:
+		return image.Pt(29*u, 12*u)
+	default:
+		return image.Pt(29*u, 10*u)
 	}
-	return image.Pt(26*u, h)
 }
 
 func (p *profilePanel) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.ChildLayouter) {
@@ -293,6 +342,14 @@ func (p *profilePanel) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guig
 	}
 	w := body.Dx()
 	row := func(x, y, width int) image.Rectangle { return image.Rect(x, y, x+width, y+5*u/4).Add(body.Min) }
+	if p.deleting.ID != "" {
+		l.LayoutWidget(&p.title, row(0, 0, w))
+		l.LayoutWidget(&p.name, row(0, 3*u/2, w))
+		l.LayoutWidget(&p.status, image.Rect(0, 3*u, w, 5*u).Add(body.Min))
+		p.cancel.place(l, row(w-11*u, 23*u/4, 4*u))
+		p.confirm.place(l, row(w-13*u/2, 23*u/4, 13*u/2))
+		return
+	}
 	l.LayoutWidget(&p.title, row(0, 0, w-14*u))
 	p.create.place(l, row(w-27*u/2, 0, 5*u))
 	p.load.place(l, row(w-8*u, 0, 4*u))
@@ -309,8 +366,12 @@ func (p *profilePanel) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guig
 			p.unlock.place(l, row(x+13*u/2, 11*u/2, 4*u))
 		}
 	} else {
-		p.edit.place(l, row(x, 11*u/2, 4*u))
-		p.export.place(l, row(x+9*u/2, 11*u/2, 4*u))
+		if !item.Value.previous {
+			p.edit.place(l, row(x, 11*u/2, 3*u))
+			p.remove.place(l, row(x+8*u, 11*u/2, 13*u/2))
+			x += 7 * u / 2
+		}
+		p.export.place(l, row(x, 11*u/2, 4*u))
 	}
 	l.LayoutWidget(&p.status, image.Rect(0, 7*u, w, 35*u/4).Add(body.Min))
 	if p.show != nil {

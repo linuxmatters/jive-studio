@@ -84,6 +84,19 @@ func drawSymbol(img *ebiten.Image, name string) {
 	stroke := &vector.StrokeOptions{Width: 2 * s, LineCap: vector.LineCapRound, LineJoin: vector.LineJoinRound}
 	var p vector.Path
 	switch name {
+	case "edit":
+		p.MoveTo(3*s, 17*s)
+		p.LineTo(4*s, 13*s)
+		p.LineTo(14*s, 3*s)
+		p.LineTo(17*s, 6*s)
+		p.LineTo(7*s, 16*s)
+		p.Close()
+		p.MoveTo(12*s, 5*s)
+		p.LineTo(15*s, 8*s)
+	case "down":
+		p.MoveTo(5*s, 8*s)
+		p.LineTo(10*s, 13*s)
+		p.LineTo(15*s, 8*s)
 	case "microphone":
 		var capsule vector.Path
 		capsule.MoveTo(10*s, 4*s)

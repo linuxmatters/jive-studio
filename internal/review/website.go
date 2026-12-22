@@ -22,6 +22,12 @@ type MP3Measurement struct {
 	Bytes    int64
 	Duration time.Duration
 	Modified int64
+	Selected string `json:",omitempty"` // Filename only. The path stays on this computer.
+}
+
+func (m MP3Measurement) Clock() string {
+	seconds := int64(m.Duration / time.Second)
+	return fmt.Sprintf("%02d:%02d:%02d", seconds/3600, seconds/60%60, seconds%60)
 }
 
 // MP3Key identifies the audio, chapters and tags, not the local paths or
@@ -97,8 +103,7 @@ func (p Publication) websiteTemplate(template string, measured bool) string {
 	}
 	var duration, size string
 	if measured {
-		seconds := int64(p.MP3.Duration / time.Second)
-		duration = fmt.Sprintf("%02d:%02d:%02d", seconds/3600, seconds/60%60, seconds%60)
+		duration = p.MP3.Clock()
 		size = strconv.FormatInt(p.MP3.Bytes, 10)
 	}
 	tokens := strings.NewReplacer(
