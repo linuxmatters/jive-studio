@@ -4,7 +4,8 @@ set -euo pipefail
 out=${1:?usage: bash packaging/crispasr.sh PREFIX [SOURCE_ARCHIVES]}
 mkdir -p "$out"/{lib,include,share/doc/crispasr} build
 out=$(cd "$out" && pwd)
-work=$PWD/build/crispasr
+# Keep upstream Go tools out of Studio's ./... package selection.
+work=$PWD/build/.crispasr
 mkdir "$work" "$work/src"
 while read -r name rev hash dest; do
     archive=${2:-$work}/$name.tar.gz
