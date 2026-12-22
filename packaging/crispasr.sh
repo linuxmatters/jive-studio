@@ -55,7 +55,7 @@ install -m644 src/third_party/c2pa-audio/LICENSE "$doc/LICENSE.c2pa"
 install -m644 src/third_party/c2pa-audio/third_party/uecc/LICENSE.txt "$doc/LICENSE.uecc"
 
 cd obj
-awk '{for (i=1; i<=NF; i++) if ($i ~ /^[^/].*\.a$/) print $i}' CMakeFiles/studio-link.dir/link.txt > archives
+awk '{for (i=1; i<=NF; i++) if (substr($i, 1, 1) != "/" && $i ~ /\.a$/) print $i}' CMakeFiles/studio-link.dir/link.txt > archives
 if [[ $(uname -s) == Darwin ]]; then
     libtool -static -o libcrispasr.a -filelist archives
     echo '-lc++ -framework Accelerate -framework Foundation -framework Metal -framework MetalKit -framework AudioToolbox -framework CoreAudio -framework CoreFoundation' > "$out/lib/ldflags"

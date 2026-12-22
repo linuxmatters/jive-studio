@@ -53,6 +53,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 2
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
@@ -85,6 +86,38 @@ jobs:
         run: |
           [[ $BUILD_TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
           bash packaging/build.sh "${BUILD_TAG#v}"
+      - name: Check the relocated Mac worker with the synthetic pair and Nano
+        if: runner.os == 'macOS' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          # Avoid downloading weights for unrelated changes. Check the whole push if available.
+          if git cat-file -e "$BEFORE^{commit}" 2>/dev/null &&
+             git diff --quiet "$BEFORE" HEAD -- .github/workflows/build-go.yml packaging cmd/jive-studio internal/transcription; then
+            exit 0
+          fi
+          brew install espeak-ng
+          work=$(mktemp -d)
+          go run -tags espeak experiments/transcription/pair.go "$work/pair" > "$work/turns.tsv"
+          export CGO_CFLAGS="-I$PWD/build/crisp/include"
+          CGO_LDFLAGS="$CGO_LDFLAGS -L$PWD/build/crisp/lib -lcrispasr $(<build/crisp/lib/ldflags)"
+          GOPROXY=off go build -tags crispasr -o "$work/transcribe" ./cmd/transcribe
+          ditto -x -k artifacts/*-macos-arm64.zip "$work/Moved app"
+          cd "$work"
+          app="$PWD/Moved app/Jive Studio.app/Contents/MacOS/Jive Studio"
+          mkdir models empty
+          export GUIGUI_DEBUG=emulateclipboard OMP_NUM_THREADS=8 OPENBLAS_NUM_THREADS=1
+          unset DISPLAY WAYLAND_DISPLAY
+          if PATH="$PWD/empty" "$app" --studio-worker prepare nano missing pair/*.wav; then exit 1; else test "$?" = 3; fi
+          curl -fsSL --retry 3 -o models/cohere-transcribe-2-nano-q8_0.gguf \
+            https://huggingface.co/cstr/cohere-transcribe-2.0-nano-GGUF/resolve/e6ea048e799a67d0d41085ccb48d72f34a6aaecb/cohere-transcribe-2-nano-q8_0.gguf
+          # Both entry points verify the catalogue digest before opening the weights.
+          ./transcribe check
+          ./transcribe prepare nano reference pair/*.wav
+          PATH="$PWD/empty" "$app" --studio-worker prepare nano installed pair/*.wav
+          for track in 0 1; do
+            cmp "reference/$track.json" "installed/$track.json"
+          done
       - name: Upload artifact
         if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
