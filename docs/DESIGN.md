@@ -11,6 +11,9 @@ The [workspace, profile and export review](https://linear.app/wimpress/issue/WW-
 supersedes conflicting instructions from that review. The later
 [production review](https://linear.app/wimpress/issue/WW-1089)
 takes precedence over both. The implemented changes await producer acceptance.
+The [workspace review after 0ded105](research/guigui.md#workspace-review-after-0ded105)
+revises the proposed interaction where it differs from WW-1089.
+It describes the next desktop, not the current implementation.
 We [chose to build in Go](decisions/001-build-jive-studio.md).
 The current toolkit, recogniser and media libraries are implementations,
 not permanent commitments. The [original assessment](#original-assessment)
@@ -37,14 +40,17 @@ Put **Show**, **Edit**, **Order** and **Export** together on the left
 instead of the project menu. Martin preferred this placement after
 seeing the [right-hand layout](research/guigui.md#workspace-selector-placement).
 Keep the active destination visible in every workspace. These are
-destinations, not required steps. A producer can switch straight from
-Export to Show to finish the notes with MP3 measurements and video IDs.
+destinations, not required steps. Keep one fixed-height toolbar. Anchor
+the document icon and **Save** immediately after Export in all four views.
+Move the project filename to the native window title and Show. Remove the
+title's hover area, not the shortcut hints on controls. Centre the active
+workspace's transport or view selectors in the available space.
 
 In Edit, keep playback and the two navigators together. Segment navigation
 uses the same ordered markers as Order, including Start but skipping adverts.
 Go to pauses at the source anchor and reveals the corresponding passage.
-Keep Save beside Mute and Cut, not after the project name. At narrow widths, shorten
-the marker count and omit icons before removing labels from the four
+At narrow widths, shorten the marker count and omit icons before
+removing labels from the four
 destinations. Reserve room for **Mute Martin** and **Cut all voices**
 so selecting an overlap does not move the controls under the pointer.
 Keep Undo and Redo accessible. Keep Ctrl+S and Ctrl+E (Command on macOS).
@@ -53,13 +59,17 @@ and keyboard focus.
 Switching views must not trigger transcription, export or a reset of the
 producer's draft. A running export continues in the background.
 
-Use Show for the current episode's details and notes. Keep changes to the
-reusable profile separate from episode edits. Offer **Podcast profiles**
-and **Transcription models** on opening and in Show. Models belong to
-the local computer, not the shared profile.
-Edit opens the transcript. Order opens Running order. Export handles
-file creation and the files on disk. Do not require Done to switch
-workspaces. Keep modal input separate from workspace navigation.
+Show identifies the project, active profile and revision, artwork,
+available clips, templates and source recordings. **Episode details**
+opens the single form in Export. Keep **Podcast profiles** and
+**Transcription models** on opening and in Show. Group the latter under
+**On this computer**. Models do not travel with a profile.
+Keep modal input separate from navigation. Do not require Done to switch.
+
+Use one episode draft for the form, generated text, previews, names,
+repairs and export. Clicking a repair must open the relevant field or
+transition, not the workspace that used to contain it. Preserve the
+running job's snapshot if the producer edits the next draft.
 
 ### Transcript and waveform interaction
 
@@ -232,7 +242,7 @@ appears or disappears. Never identify an assignment by its display number.
 
 ### Attach and hear clips
 
-**Running order** replaces Episode music. Present the intro at Segment 1,
+**Order** manages the running order. Present the intro at Segment 1,
 later segments with their stings, ad breaks and the outro at End in
 listening order. Support assigning, replacing, previewing and detaching
 clips without deleting markers. Retain reusable music, voice entry cues
@@ -252,11 +262,21 @@ the sting. Bring in speech at the sting's voice entry. Do not reuse any
 of the advert as quiet time for the sting. Reject duplicate markers of
 the same kind there. Preview either clip to hear the whole transition.
 
-The [running order](../experiments/guigui/running_order.go) sorts indices
+At `0ded105` the [running order](../experiments/guigui/running_order.go) sorts indices
 by source position, not the stored markers themselves. Later segments
 inherit the default sting unless they have their own clip or the producer
 chooses **Detach clip**. **Use default** restores inheritance. An ad break
 never inherits music.
+
+**Proposed controls:** replace the Running order heading with Undo, Redo,
+return to the start of the transition and **Play transition**. Toggle
+Pause and Resume in place. Keep Enter and preview both sides of the join.
+Show chapter starts in the finished mix beside the programme list.
+Keep source time for locating or moving a marker in Edit. Put **Show in
+Edit** and a marker menu beside the selected segment, above its chapter
+title. Keep marker movement and removal separate from clip replacement
+and detachment. The [transition study](research/episode-mix.md#explaining-a-transition-in-order)
+maps the old actions to the new controls, including legacy gap states.
 
 **Production review after f208b6a:** distinguish the end of the outgoing
 programme from the incoming voice anchor. For a new join, place the
@@ -477,7 +497,7 @@ identity. Separate three kinds of state:
   A PIN can prevent accidental use. It cannot restrict access to assets shipped
   in the application. A presenter-only distribution would need a
   separate trust boundary if confidentiality matters.
-- **Project:** offer the profile picker in Episode details. Store the
+- **Project:** offer the profile picker in Show. Store the
   profile identifier and revision, editorial fields and actual choices.
   Suggest a match from filenames, never from a typed show name alone.
   Preserve earlier projects and existing assignments. Never replace
@@ -495,16 +515,35 @@ name clash. An imported profile cannot claim the built-in identity.
 The [profile store](../internal/profile/bundle.go) uses versioned
 `.jive-profile` bundles. Saved profile revisions retain their own assets,
 and the latest revision can be edited without changing existing projects.
-The desktop editor separates Details, Artwork, Music, Website and Video text.
+At `0ded105` the editor separates Details, Artwork, Music, Website and Video text.
 Apply a profile revision explicitly in Show. Selecting or saving a revision
 does not change assigned music. Import does not activate a profile for an episode.
 For offline handover, import every revision referenced by the project,
 including those used by its music clips. Built-in media and templates ship
 with the application and require only local activation.
 
-Keep voice entry and clip selection in Running order. A default bumper
-can be reused or overridden, never alternated automatically. Resolve built-in
-music by stable role, revision and content hash, not a machine-specific
+**Proposed profile editor:** use **Details**, **Artwork**, **Clips**,
+**Show Notes** and **Video Description**. On Artwork, pair each text
+and bar colour field with a swatch and picker. Synchronise both directions
+with `#RRGGBB` and preview the title and bars over the chosen background.
+Offer **Delete profile…** with confirmation for user-created and imported
+profiles only. Remove the choice without losing revisions or assets
+needed by saved episodes, including episodes not currently open.
+
+Keep the show name in Details, not the episode form. Preserve old saved
+names, unbranded projects and existing substitutions. Never activate a
+profile because a name matches. In Clips, offer Intro, a variable list of
+named bumpers with **Add bumper**, and Outro. Selecting a clip shows
+playback, a waveform and the same draggable voice entry point as Order,
+without a speech lane. Show the precise offset. Omit the cue for outros.
+Use profile defaults for new assignments only. Allow episode overrides.
+
+The two-bumper limit extends beyond the dialogue. Update the profile
+roles, bundle validation, project references and Order chooser together.
+Keep clip identity stable across renaming and list changes. Read old
+`bumper-1` and `bumper-2` references unchanged. Check portable bundles
+with zero, one and more than two bumpers. Never alternate automatically.
+Resolve built-in music by stable role, revision and content hash, not a machine-specific
 path. Keep producer-supplied clips relative to the project. If the
 required profile is locked or unavailable, explain how to restore it
 without changing the saved project or silently exporting a different mix.
@@ -520,20 +559,23 @@ dates for the producer to choose. For publication resolve the chosen
 wall time against the zone rules on that date. Reject skipped times and
 offer both offsets for repeated times. Save the date, time, zone and
 offset together so handover does not reinterpret the instant.
-Use one Markdown editor in Show. Populate the draft from episode fields
+Use one Markdown editor in Export. Populate the draft from episode fields
 and the template once. Refresh computed fields without replacing edited
 prose. Never silently overwrite a manual change to a generated value.
 Copy the complete website document including its front matter.
 **Save as** opens a file chooser with `<nn>.md` as the suggested name.
 It writes a new file rather than overwriting an existing file. Linux Matters
-host, guest and sponsor lists belong to the editable front matter.
+host, guest and sponsor lists, YouTube ID and PeerTube short ID belong
+to the editable front matter. Keep them out of general forms.
 Preserve saved values and substitutions for imported profiles.
 Keep this separate from saving the project or exporting the transcript.
 Use named substitutions in the supplied video template. Keep the MP3
 measurements with the export they describe. Flag missing or stale values
 after a relevant edit. Adding video IDs or editing notes does not change
 the encoded audio. Copy each read-only video field separately, without
-including warnings or publishing.
+including warnings or publishing. Use monospace for both template editors,
+the Markdown draft and selectable video title and description. Keep the
+ordinary interface and transcript typography unchanged.
 
 ### Export episode
 
@@ -561,11 +603,29 @@ Keep the legacy automatic layout for older projects until the producer
 chooses Mono or Stereo. Remove obsolete standalone PNG, plain text and
 timestamp file choices from the panel, without adding replacement outputs.
 
-**Setup:** group Format, Filename and Status at a fixed row height.
-Keep the thumbnail with MP4, not in its own row. Give **Cover art**
-(including tags), **Video thumbnail**, **Preview** and **Exported files**
-distinct icons. When MP4 is off, stop playback, hide both video actions
-and the embedded caption option. Keep WebVTT available independently.
+**Proposed Export layout:** centre **Episode**, **Cover & tags**,
+**Thumbnail**, **Preview**, **Show Notes** and **Video Description**
+in the toolbar after Save. Separate the two text views visually. Use the
+full width for them. Keep Copy and Save as above the Markdown, and each
+video copy action beside its field. Keep title, number, summary and count,
+recording date and confirmed publication time and zone together in Episode.
+
+Keep file choices in a right sidebar beside the other views. Group
+**Exported files**, compact Mono/Stereo and fixed-height rows for
+Format, Filename and Status.
+Label Markdown **Transcript** to distinguish it from Show Notes. Nest
+reviewed captions and the automatic PNG under MP4. Keep WebVTT independent.
+Give Destination an editable path and **Choose…** folder picker. Keep
+folder drops. Group Destination, repairs, warnings and the primary
+**Export N formats** action together. Scroll the list and notices as
+needed, not the action out of reach. Preserve choices across views.
+
+In Cover & tags, align artwork and dimensions with a table of resolved
+tags. Link **Edit episode** to the form. Below, pair chapter names with
+mix times, links to Order and a copy glyph on **Copy timestamps**.
+Describe what each selected format actually embeds and explain omissions.
+Use the [format comparison, MP3 checks and preview rules](research/delivery.md#inspecting-outputs-after-0ded105).
+When MP4 is off, hide Thumbnail and embedded captions, not Preview.
 
 **Files:** distinguish the last attempt from current files on disk.
 Refresh the destination on open, restart and after each file operation.

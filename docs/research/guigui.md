@@ -31,6 +31,110 @@ waveforms at 1150 × 760 and 940 × 560. Use a copy of the project because
 Studio saves changes. Record what the producer could find, predict and
 undo. A screenshot cannot show whether a click changed the selection.
 
+## Workspace review after 0ded105
+
+22 December 2026. Martin endorsed the assessment and proposals below.
+They refine the [four workspaces](../BRIEF.md#desktop-experience), not
+the transcript editor. The screenshots show Linux at `0ded105` after
+WW-1089. The proposed layouts are illustrations, not working controls,
+listening results or acceptance of an implementation.
+
+### What moved or proved hard to find
+
+We opened a disposable copy of episode 98 with `just run` at 940 × 560,
+1150 × 760 and 1640 × 940. The [toolbar](../../experiments/guigui/workspaces.go)
+had Save in all four workspaces. In Edit it followed Cut. Elsewhere it
+sat at the far right. The project label was not the publication title.
+Hovering over blank toolbar space repeated the label because its tooltip
+occupied the entire remaining rectangle. Removing the label frees about
+70 pixels in the smallest Edit view. Keep the project identifiable in
+the window title and Show.
+
+Show repeated the podcast name and mixed profile configuration with
+episode fields and publication outputs. Creating a disposable profile
+revealed Edit and Export but no Delete. Artwork accepted colour codes
+without a picker. Music had two fixed bumper slots and a seconds field.
+The [profile design](../DESIGN.md#proposed-show-profile) separates
+reusable defaults, local settings and saved episode decisions.
+
+In Order the two waveforms shared just 183 pixels of height at 940 × 560.
+Instructions, duplicate labels and controls above and below the tracks
+competed for the remaining space. At wide sizes the controls moved
+further apart. In Export, channel selection dominated the heading.
+The destination and export action were separated from file selection.
+The wide cover view left much of the space unused despite omitting
+chapter times and format differences.
+
+### Layout and visual conventions
+
+Keep workspace selectors on the left, then the document icon and Save.
+Keep their position fixed while changing workspaces and selections.
+Give the centre to playback and navigation in Edit and Order, and to
+view selection in Export. Do not collect every action in the toolbar.
+Keep decisions beside the item they change.
+
+- Use blue for selection and teal for the main action. Use amber for
+  review, with a stronger treatment and direct repair for blockers.
+  Never rely on colour alone to describe a warning, state or action.
+- Keep clips pink and speech blue on the same horizontal scale.
+  Align field labels, values, rows and control edges. Use consistent
+  spacing within groups and a larger gap or divider between tasks.
+- Pair familiar actions with recognisable glyphs. Use words to explain
+  editorial consequences. Prefer an empty-state hint to permanent
+  instructions. Keep keyboard focus visible and shortcut hints local.
+- At narrow widths, preserve labels, waveform space and reachable
+  actions. At wide widths, give the content more space without pushing
+  related controls to opposite edges. Keep the editor's selection,
+  correction, suggestions and playback marks distinct.
+
+### Comparison material
+
+The private local gallery is `renders/review-0ded105/review.html` on the
+review machine. Open it directly. Click the image or press Space to switch
+between desktop and proposal. Use Left and Right to change view and
+select the window size or actual pixels. It covers Order, Cover & tags,
+Show, Episode, profile Clips, Show Notes, Video Description and audio
+preview. All 48 view, size and state combinations loaded. The layout
+studies use illustrative waveforms, example paths and text excerpts.
+They are not evidence about the audio or substitutes for the templates.
+
+The gallery, layout source and supporting screenshots stay in ignored
+local storage. They do not travel with Git. If unavailable, use the
+descriptions above and capture a fresh baseline from `0ded105`. Copy
+`testdata/LMP-98-2.jive` and the three processed FLACs together, preserving
+filenames and timestamps. Use isolated settings and separate temporary
+output folders. Never save over the source material or supplied exports.
+
+### Order of changes and checks
+
+Change one interaction at a time. Repeat the same task before and after
+at all three sizes. Inspect the actual desktop, not just these studies.
+Record engineering results separately from Martin's review. Continue
+independent work while a dependent interaction awaits review.
+
+1. Stabilise Save and the toolbar first. Try a long project name, hover
+   over blank space, select an overlap, mute, undo, redo, save and reopen.
+   Check focus, shortcuts, counts, playhead, scroll position and folds.
+2. Separate Show and Export before moving output controls. Check a
+   fresh import, an unbranded project and an old profile. Switch views
+   with unsaved text and during export. Verify repair destinations.
+3. Simplify Order before reusing the cue interaction in profiles.
+   Follow the [transition checks](episode-mix.md#explaining-a-transition-in-order).
+4. Check profile colour entry and picking, adding and changing bumpers,
+   cue precision, deletion, import and offline reopening. Confirm that
+   old projects still resolve their exact clip revisions.
+5. Group Export controls and inspect metadata before connecting the
+   text views to actual files. Try missing assets, several simultaneous
+   blockers, stale notices, warning-only export and a changed destination.
+6. Check the [publication outputs](delivery.md#inspecting-outputs-after-0ded105)
+   against the templates, clipboard, saved files and measured media.
+7. Verify full playback separately from layout. Use timed captures,
+   seeking and decoded comparisons. Check the packaged desktop as
+   well as `just run`. Report Linux, Apple silicon and producer review
+   separately.
+
+## Earlier production reviews
+
 ### Production edit after f208b6a
 
 22 December 2026. Martin edited and exported a complete Linux Matters

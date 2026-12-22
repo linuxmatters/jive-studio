@@ -12,6 +12,68 @@ whether a transition sounds natural.
 
 ## Running order and adverts
 
+### Explaining a transition in Order
+
+22 December 2026, `0ded105`. Keep **Order** for programme decisions and
+**Clips** for reusable assets. A silent segment, an advert and a chapter
+title are part of the programme even without a music assignment.
+
+In the [current panel](../../experiments/guigui/music_panel.go), Segment 2
+showed three unrelated clocks at once. The recording marker was
+`15:23.640`. The voice entered `00:02.120` into Bumper 1. The disabled
+**Move to 01:04.600** referred to the current Edit position. None was
+the chapter time of about `10:07` in the finished programme.
+
+**Proposed reading order:**
+
+1. List the programme in listening order on the left. Label the time
+   column **In mix**. Use chapter starts, not source anchors or voice
+   offsets. Keep adverts distinct from numbered segments. Use **Show in
+   Edit** for source navigation. Put move and remove in **Marker**.
+   Explain the move target in source time only when relevant.
+2. Show the selected segment and editable chapter title once. Remove the
+   redundant Running order heading, repeated profile name and footer
+   instructions. Keep playback and history together in the top bar.
+3. Above the waveforms, describe what happens **before the bumper**.
+   Show the current gap treatment and any sound kept for review together.
+   A shared advert plays in full before the bumper. Do not use the
+   incoming voice handle to change the outgoing boundary.
+4. Use a shared ruler with zero at **Clip start** and seconds on either
+   side. Name the upper lane Intro, the chosen bumper, Advert or Outro,
+   not Music. Show adjacent speech below. Distinguish clip start, clip
+   end, the draggable voice entry point and the overlapping tail.
+5. Below the waveforms, show **Voice entry point** with the offset into
+   the clip and the overlap. On the copy, Bumper 1 lasted 4.185 s.
+   Speech at 2.120 s left 2.065 s of overlap. Choosing Clip end moved
+   the voice to 4.185 s. Undo returned it to 2.120 s. Neither an advert
+   nor an outro needs an incoming cue. Show the last words by the outro.
+
+| Existing control | Proposed interaction and effect |
+| --- | --- |
+| Default sting | Remove the permanent control. It came from reusable music in `7c21ebe`, not a requirement to set up every programme. Preserve saved inheritance. |
+| Use default | Offer only when a shared assignment exists and the producer can return to it. Never change other segments when overriding one. |
+| Intro, Outro and bumper buttons | Label the assigned clip. Use the lane menu for the available bumpers, choosing a file, replacing or detaching. Retain file drops and reuse from a project. |
+| Detach clip | Remove the assignment but keep the marker. Do not silently reattach inherited music. |
+| Remove marker | Remove the marker and its assignment, not the speech. Keep this out of playback controls. |
+| Join ends | **After previous segment** places a new bumper at the outgoing end after protected audio and any full advert. |
+| Restore gap | Show the actual previous treatment, **Original gap** or a legacy **Shortened gap**. Restore it without adding another cut. |
+| Clip end | For overlap, **Start voice at clip end** changes timing. For automatic end, **Confirm clip end** changes only the warning. For confirmed end, show the state without another confirmation action. |
+
+On the disposable older edit, changing Shortened gap to Join ends changed
+the displayed retained interval from 0.12 s to 0.29 s. Restore gap first
+returned to Shortened gap, then to Original gap. The figure describes
+retained sound, not necessarily silence or the amount removed. Keep
+unidentified sounds, quiet replies and music tails. Flag uncertainty
+for listening instead of promising a silent join.
+
+Test the three gap states independently of the three voice states. Use
+timed captures to check cue dragging, pause, resume and restart through
+both sides. Repeat the [decoded comparisons](#linux-checks-for-ww-1091-ww-1095-and-ww-1096)
+after earlier cuts, shared adverts, overrides, restored gaps and offline
+reopening. Confirm that automatic entries warn in Export but never block
+preview or export. Compare the outro, chapters and captions, not just
+the first transition. No layout change should retime a saved mix.
+
 ### Production review of the joins
 
 22 December 2026. Martin reported a gap before the bumper for segment

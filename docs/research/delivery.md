@@ -10,6 +10,114 @@ The original source comparison used Studio `8226cfa`, Jive Encoder
 `2f1453c`. The engineering checks below use the new editor and disposable
 projects. They compare local outputs, not published releases.
 
+## Inspecting outputs after 0ded105
+
+22 December 2026. This [workspace review](guigui.md#workspace-review-after-0ded105)
+revises the location of publishing controls and the behaviour of Preview.
+Keep the [supplied templates](#supplied-templates) and the existing media
+contracts. The proposals below are not installed desktop results.
+
+### What the files actually contain
+
+The [cover panel](../../experiments/guigui/export_preview.go) already
+shows the six non-empty episode tags that [Studio](../../internal/encoder/encoder.go)
+and Jive Encoder write: title, artist, album, date, comment and track.
+We compared `../jive-encoder/internal/encoder/metadata.go` and `output.go`
+with Studio's presets and checked sample files with `ffprobe`. Encoder's
+episode 67 MP3, M4A and Opus had all six tags and no chapters. Only MP3
+and M4A had covers. Studio adds chapters independently.
+
+| Studio format | Episode tags | Artwork when supplied | Named chapters |
+| --- | --- | --- | --- |
+| MP3 | Six | Embedded PNG | ID3 CHAP and CTOC |
+| M4A | Six | Embedded PNG | QuickTime and Nero |
+| Opus | Six | None | Xiph comments |
+| FLAC | None | None | Verified Xiph comments |
+| WAV | None | None | None |
+| MP4 | Bare title | Separate PNG thumbnail | QuickTime and Nero |
+
+For a late first named chapter, M4A and MP4 use Nero alone to preserve
+its start. See the [container checks](#where-chapters-and-captions-go).
+The supplied episode 98 MP3, FLAC and MP4 contained three named chapters.
+The MP3 contained the six tags and 3000 × 3000 artwork. The thumbnail
+was 1280 × 720. The project postdates those files. Use the
+[matched render](#linux-production-checks-after-f208b6a) for timing,
+not file modification dates.
+
+**Proposal:** turn Cover & tags into an inspection view. Pair the actual
+cover and dimensions with aligned labels and resolved values. List
+chapter names and finished programme times below. Link each to Order.
+Show only the selected formats' differences, including omissions.
+Keep copying timestamps distinct from embedding chapters, exporting
+feed JSON or adding captions. Verify the table against decoded outputs.
+
+Destination already accepts typed paths and dropped folders. Add a native
+folder picker in the [file sidebar](../DESIGN.md#export-episode).
+Changing the destination should refresh existing files and relevant
+measurements. Never treat a file as safe to replace merely because its
+name matches. Keep Exported files separate from the next job's selections.
+
+### Which MP3 supplies Show Notes
+
+With a clean local configuration and a copy of the supplied MP3 beside
+the project, reopening showed **No local MP3 record**. The draft still
+contained `00:29:58` and `25487368`. The copied file measured
+1,798.218685 s and 25,487,368 bytes. Changing a join produced **MP3 out
+of date** and cleared the generated measurements. These warnings have
+different causes. A missing local record does not prove an edit changed.
+
+At this revision the [panel](../../experiments/guigui/website_panel.go)
+checks the recorded local file and the [draft](../../internal/review/website.go)
+checks the saved measurement against the episode. Neither measures an
+arbitrary existing MP3 on reopen. Skipping an existing output is not a
+new measurement.
+
+**Proposal:** show the MP3 filename, whole-second duration, exact bytes
+and where the values came from above the editor. Recheck on opening,
+destination changes, export completion and file replacement or removal.
+
+| Evidence | Behaviour |
+| --- | --- |
+| Verified current MP3 | Use the final file's measurements automatically. |
+| Saved values still match the edit, no local record | Retain them as **Saved with project**. Offer **Locate MP3…**. |
+| Existing file without verified provenance | Let the producer choose it and measure it. Distinguish this choice from a verified Studio export. |
+| Relevant edit, changed file or missing previously verified file | Explain the mismatch. Offer the appropriate repair, including a fresh MP3 export. Do not present stale values as current. |
+| Notes or video IDs changed | Keep valid measurements. No media export is needed. |
+
+Keep measurement independent of permission to replace or delete.
+Do not substitute another selected format for the Linux Matters MP3.
+Test changing the mix, channel layout, tags and chapter names separately
+from confirming an unchanged cue. Check a moved project, an offline
+handover, an unrelated same-name file and an export finishing while the
+producer edits notes. Preserve manual front matter, body, selection and
+caret. Compare the complete clipboard, Save as file and reopened draft.
+Verify old video IDs and imported substitutions. Keep generated video
+fields selectable and read-only, including automatic programme timestamps.
+
+### What Preview should play
+
+The [current video preview](../../internal/video/video.go) renders up to
+eight seconds from a temporary mix. It does not decode the exported MP4.
+Even with a copied MP4 present, captures at 3, 6 and 9 seconds after the
+click showed changing frames. At 12 and 15 seconds the thumbnail was back.
+Preparation time is not playback time. Unticking MP4 removed Preview.
+
+| Situation | Proposed playback |
+| --- | --- |
+| MP4 selected, current export available | Decode and play the actual full MP4 with seeking, not another animation. |
+| MP4 selected, no current export | Label the temporary animation as a short sample of the current edit. |
+| MP4 unticked | Keep Preview. Play the full current audio mix, even without artwork, branding or a rendered file. |
+| Earlier or unverified export | Identify it separately. Never present it as the current edit. |
+
+For audio, show artwork when available, title, current chapter, playback
+position, chapter markers and a restrained spectrum driven by the sound.
+Keep navigation, restart and play/pause available. Stop the previous
+source on a mode change without cancelling an export. Check seeking,
+pause, resume, chapter changes and synchronisation through the outro.
+Use timed captures and compare the player with decoded media, including
+stereo and selectable captions where present. Real playback needs
+separate engineering verification from the static layout.
+
 ## Episode details and publishing controls
 
 22 December 2026. The production review after `f208b6a` changes the
@@ -88,7 +196,8 @@ separate destinations and did not replace those files.
   duration of 00:29:58. Clipboard, Save as and the reopened draft agreed
   on all 1,474 bytes, including manual lists and notes. Save as proposed
   `98.md` and refused to overwrite it. Old values and custom profile
-  placeholders survived. The episode and profile forms no longer ask for IDs.
+  placeholders survived. The forms no longer ask for host, guest or
+  sponsor IDs. Episode still asked for YouTube and PeerTube IDs.
 - Video fields allowed selection and copying but rejected typing, pasting
   and deletion. The template preserved a 1,335-character summary, Unicode,
   links, literal placeholders and line breaks. With no chapter names,
@@ -309,8 +418,9 @@ macOS parity.
 
 At `e5fe701`, **Models** opens from the opening screen and project menu.
 It controls future imports on this computer. Chapter names belong in
-**Running order**. The [proposed navigation](../DESIGN.md#proposed-workspace-navigation)
-moves episode details from Export to Show.
+**Running order**. The following workspace review moved episode details
+from Export to Show. The [later proposal](../DESIGN.md#proposed-workspace-navigation)
+returns the form to Export alongside the files it describes.
 
 Suggest Linux Matters when the presenter filenames agree on an episode
 number such as `LMP-98`. Show the resolved show, number, title, date and

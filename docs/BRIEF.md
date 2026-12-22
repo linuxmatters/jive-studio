@@ -11,6 +11,18 @@ Where intent and implementation differ, keep the distinction visible.
 
 ## Desktop experience
 
+The [workspace review after 0ded105](research/guigui.md#workspace-review-after-0ded105)
+sets the next direction. It revises the earlier toolbar, publishing and
+preview requirements, not the transcript editor or the sound of saved mixes.
+Martin endorsed the proposal. He has not accepted a running implementation.
+
+| Workspace | Producer's task |
+| --- | --- |
+| **Show** | Choose a podcast profile, check the recordings and find settings for this computer. |
+| **Edit** | Edit the conversation in the transcript and horizontal waveforms. |
+| **Order** | Arrange segments and adverts, name chapters, assign clips and listen to transitions. |
+| **Export** | Enter episode details, inspect and create files, finish Show Notes and copy the Video Description. |
+
 Build [an independent Go application](decisions/001-build-jive-studio.md).
 Prioritise Linux and macOS, with Windows if practical. One producer should
 be able to return after a break and finish an episode without rebuilding a
@@ -34,8 +46,10 @@ the result without losing their place?
   Keep Mute and Cut visible. The [workspace navigation](DESIGN.md#proposed-workspace-navigation)
   replaces the project menu with **Show**, **Edit**, **Order** and
   **Export** on the left. Group playback and marker navigation near
-  the centre. Keep the project name and put a compact Save beside Mute
-  and Cut audio. Count Segment 1 and subsequent segments in programme
+  the centre. Put Save immediately after Export in every workspace.
+  Show the project filename in Show and the window title, not in the
+  toolbar or a tooltip over its empty space.
+  Count Segment 1 and subsequent segments in programme
   order, including silent markers but not adverts. Jump without playing.
 - **Read ahead during playback.** Keep the spoken line between 40% and
   60% of the visible page where space permits. Respect manual scrolling,
@@ -171,9 +185,10 @@ mark an ad break. Keep left-click for seeking. Start opens Segment 1.
 Show thin dividers in the transcript. Number segments and ad breaks
 independently in programme order, even when the producer works backwards.
 
-Use **Running order** to manage the marked programme.
-Assign an intro, a reusable sting and an outro without repeating the
-assignment at every segment. Allow a different sting at one transition.
+Use **Order** to manage the marked programme. Use **Clips** for the
+reusable audio, not the workspace. Assign an intro, bumpers and an outro.
+Remove the permanent Default sting control. Preserve existing shared
+assignments, exceptions and the ability to return to an inherited clip.
 An ad break has its own recording, plays in full and does not start a
 new segment. When both markers share a point, play the advert first,
 then the sting. Bring in speech at the sting's voice entry.
@@ -187,10 +202,12 @@ Keep existing mixes unchanged unless the producer opts in.
 
 Start the next voice at the end of the intro, bumper or sting by default.
 Warn about automatic entries in Export without requiring confirmation.
-Choosing **Clip end** confirms the same timing and removes that warning.
+Choosing **Confirm clip end** keeps the timing and removes that warning.
 Let the producer align speech earlier against the music on two waveforms
 and hear both sides of the join. Play the full clip. Show the closing
-speech against the outro too. Explain every genuine export blocker beside
+speech against the outro too. Show the gap before a clip separately from
+its [voice entry point](research/episode-mix.md#explaining-a-transition-in-order).
+Explain every genuine export blocker beside
 the action and provide a direct route to fix it.
 
 Whenever a project opens or reopens, collapse every foldable passage:
@@ -277,23 +294,29 @@ unbranded.
 The [design proposal](DESIGN.md#proposed-show-profile)
 distinguishes enabling a preset from protecting its contents.
 
-Enter episode details once. Seed the recording calendar from the source
+Keep the show name in the podcast profile. Support a variable number of
+named bumpers, visual voice entry points and colour pickers alongside
+hexadecimal values. Let the producer delete a personal or imported profile
+without breaking projects that use its revisions.
+
+Enter episode details once in Export. Seed the recording calendar from the source
 recordings, not today's date. Open an unset publication picker on today
 at 15:30 in the computer's geographic time zone. Confirm or change these
 values together. Opening the picker does not schedule publication.
-Keep Linux Matters host, guest and sponsor IDs in the website template,
-not the episode or profile forms. Fill in the website draft
-from episode fields and final MP3 measurements. Use one free-form Markdown
+Keep Linux Matters host, guest, sponsor, YouTube and PeerTube IDs in the
+editable Show Notes front matter, not the episode or profile forms.
+Fill in the website draft from episode fields and final MP3 measurements.
+Use one free-form Markdown
 editor, not one field per segment. Let the producer copy the whole
 document. Offer **Save as** with the filename `<nn>.md` for a local copy.
 Copy the video title and description separately. Include programme
 timestamps automatically. Adding video IDs must not require another export.
 
-Offer both Linux Matters bumpers in Running order. Never alternate them
+Offer both Linux Matters bumpers in Order. Never alternate them
 automatically.
 
 Keep the presenter's show notes separate from the corrected transcript
-and timed captions. Let the producer name chapters in Running order.
+and timed captions. Let the producer name chapters in Order.
 Derive their times from the finished programme, not the recording. See the
 [template assessment](research/delivery.md#linux-matters-show-profile).
 
@@ -318,15 +341,19 @@ Record producer acceptance separately from engineering checks.
    assigned clips. Unlock Linux Matters locally or import the required user
    profile revisions. Without network access or a recognition model, finish
    the episode with the same edits, cues, chapter names and branding.
-4. In **Show**, check the episode details. In **Export**, check the
-   artwork, tags, animated preview, output names and destination.
-   Produce the files together. Return to Show to finish the website
-   draft and copy the video text. No separate installation of Encoder,
-   Visualiser or the website should be necessary.
+4. In **Show**, check the profile and recordings. In **Export**, enter
+   the episode details and inspect the artwork, tags, chapters, preview,
+   output names and destination. Produce the files together. Finish
+   Show Notes and copy the video text without leaving Export. No separate
+   installation of Encoder, Visualiser or the website should be necessary.
 
 Default to mono with FLAC, MP3, MP4 and the Markdown transcript selected.
 Create a thumbnail with every MP4 without listing PNG separately.
-Hide video controls when MP4 is off. Do not offer plain text.
+Keep Preview available when MP4 is off. Play the full audio mix with a
+display that follows the sound. With MP4 selected, play the actual current
+video when available. Distinguish a short sample from the finished video
+and an old export. See the [delivery review](research/delivery.md#inspecting-outputs-after-0ded105).
+Do not offer plain text.
 Keep stereo, WAV, AAC in M4A and Ogg Opus available.
 Avoid making producers manage extra files
 when a player can read the information from the media. See the
@@ -341,7 +368,7 @@ the Linux results. Martin has not accepted the revised interactions.
 
 Follow Martin's [export review of e5fe701](research/delivery.md#export-review-of-e5fe701).
 Use compact rows for format, filename and status.
-Give **Cover art**, **Video thumbnail**, **Preview** and **Exported files**
+Give **Cover & tags**, **Thumbnail**, **Preview** and **Exported files**
 recognisable icons. Enable Exported files only when there are files to
 inspect. Show sizes and modification dates and times, even after restart.
 Confirm deletion. Before mixing, offer to replace existing outputs, skip
