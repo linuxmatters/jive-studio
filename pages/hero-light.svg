@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="210" viewBox="0 0 840 210"
+     role="img" aria-labelledby="studio-light-title" aria-describedby="studio-light-tagline">
+  <title id="studio-light-title">Jive Studio</title>
+  <defs>
+    <linearGradient id="studio-light-background" x2="100%" y2="100%">
+      <stop stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#fafafa"/>
+    </linearGradient>
+    <linearGradient id="studio-light-accent">
+      <stop stop-color="#feb81e" stop-opacity="0"/>
+      <stop offset=".08" stop-color="#feb81e"/>
+      <stop offset=".92" stop-color="#feb81e"/>
+      <stop offset="1" stop-color="#feb81e" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="studio-light-wave">
+      <stop stop-color="#e09600"/>
+      <stop offset=".5" stop-color="#feb81e"/>
+      <stop offset="1" stop-color="#e09600"/>
+    </linearGradient>
+    <clipPath id="studio-light-frame">
+      <rect x=".5" y=".5" width="839" height="209" rx="14"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#studio-light-frame)">
+    <rect width="840" height="210" fill="url(#studio-light-background)"/>
+    <rect width="840" height="3" fill="url(#studio-light-accent)" opacity=".85"/>
+    <g transform="translate(36 46) scale(1.125)" aria-hidden="true">
+      <rect x="2" y="2" width="60" height="60" rx="14" fill="#E2F5F0" stroke="#9BCFC6" stroke-width="1.5"/>
+      <g id="studio-cutline-light-speaker-tracks">
+        <path d="M12.5 16H31v8H12.5a2.5 2.5 0 0 1-2.5-2.5v-3a2.5 2.5 0 0 1 2.5-2.5Z" fill="#007964"/>
+        <path d="M39 16h8.5a2.5 2.5 0 0 1 2.5 2.5v3a2.5 2.5 0 0 1-2.5 2.5H39Z" fill="#39A992"/>
+        <path d="M20.5 29H31v8H20.5a2.5 2.5 0 0 1-2.5-2.5v-3a2.5 2.5 0 0 1 2.5-2.5Z" fill="#997AD9"/>
+        <path d="M39 29h12.5a2.5 2.5 0 0 1 2.5 2.5v3a2.5 2.5 0 0 1-2.5 2.5H39Z" fill="#7044BA"/>
+        <rect x="10" y="42" width="11" height="8" rx="2.5" fill="#39A992"/>
+        <path d="M26.5 42H31v8h-4.5a2.5 2.5 0 0 1-2.5-2.5v-3a2.5 2.5 0 0 1 2.5-2.5ZM39 42h6.5a2.5 2.5 0 0 1 2.5 2.5v3a2.5 2.5 0 0 1-2.5 2.5H39Z" fill="#007964"/>
+      </g>
+      <g id="studio-cutline-light-playhead" fill="#C14D1D">
+        <path d="M35 16v36" stroke="#C14D1D" stroke-width="3.5" stroke-linecap="round"/>
+        <path d="M29 11.3a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v1.2l-6 6-6-6Z"/>
+      </g>
+    </g>
+    <g font-family="Work Sans, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif">
+      <text x="128" y="76" font-size="30" font-weight="700" letter-spacing="-.6" fill="#141414">Jive Studio</text>
+      <text id="studio-light-tagline" x="128" y="104" font-size="15.5" fill="#374151">Edit a multi-presenter podcast through its transcript.</text>
+    </g>
+    <g fill="none">
+      <path d="M0 147C70 147 70 160 140 160S210 139 280 139S350 160 420 160S490 139 560 139S630 160 700 160S770 147 840 147"
+            stroke="#feb81e" stroke-width="1.5" stroke-opacity=".30"/>
+      <path d="M0 169C47 169 93 144 140 144S233 169 280 169S373 144 420 144S513 169 560 169S653 144 700 144S793 169 840 169"
+            stroke="#f0a800" stroke-width="2" stroke-opacity=".55"/>
+      <path d="M0 174C70 174 140 149 210 149S350 174 420 174S560 149 630 149S770 174 840 174"
+            stroke="url(#studio-light-wave)" stroke-width="2.4" stroke-opacity=".88"/>
+    </g>
+    <text x="36" y="194" font-family="Fira Code, ui-monospace, SFMono-Regular, Menlo, monospace"
+          font-size="12.5" font-weight="500" fill="#6b7280">github.com/linuxmatters/jive-studio</text>
+  </g>
+  <rect x=".5" y=".5" width="839" height="209" rx="14" fill="none" stroke="#e5e7eb"/>
+</svg>

@@ -5,17 +5,16 @@ finished podcast by editing the conversation as text. **The transcript is
 the editing surface**, whether the producer starts with the whole recording
 or reviews an automatic first cut.
 
-This brief records what we want, not what has shipped. See the [README](../README.md)
-for current capabilities and the [design](DESIGN.md) for how Studio works.
-Where intent and implementation differ, keep the distinction visible.
+This brief records the intended experience. The [Studio manual](../wiki/Home.md)
+describes what producers can do today. The [technical design](DESIGN.md)
+explains how Studio works. The automatic first cut remains experimental.
 
 ## Desktop experience
 
 The [workspace review after 0ded105](research/guigui.md#workspace-review-after-0ded105)
-sets the next direction. It revises the earlier toolbar, publishing and
-preview requirements, not the transcript editor or the sound of saved mixes.
-Martin endorsed the proposal. The local desktop implements the refinement,
-but Martin has not reviewed that implementation.
+defines the toolbar, publishing and preview requirements. It preserves the
+transcript editor and the sound of saved mixes. Martin endorsed the proposals.
+Producer acceptance of the implementation remains separate.
 
 | Workspace | Producer's task |
 | --- | --- |
@@ -36,56 +35,34 @@ as the references for everyday interactions. Judge the experience by doing
 a job: can the producer hear an overlap, mute one contribution and check
 the result without losing their place?
 
-- **Open an episode.** Show an opening dialogue over the inactive editor.
-  Give saved projects a visible **Open project** button. Label the other
-  actions **Podcast profiles** and **Transcription models** with icons.
-  Accept a dropped project or the presenter recordings anywhere in the window.
-- **Keep the conversation in view.** Use one editable document and a small,
-  stable toolbar. Keep [horizontal waveforms](decisions/003-use-horizontal-waveforms.md)
-  visible below the transcript. Remove Vertical and the layout switch.
-  Selecting words must not shift the document to fit controls.
-  Keep Mute and Cut visible. The [workspace navigation](DESIGN.md#proposed-workspace-navigation)
-  replaces the project menu with **Show**, **Edit**, **Order** and
-  **Export** on the left. Group playback and marker navigation near
-  the centre. Put Save immediately after Export in every workspace.
-  Show the project filename in Show and the window title, not in the
-  toolbar or a tooltip over its empty space.
-  Count Segment 1 and subsequent segments in programme
-  order, including silent markers but not adverts. Jump without playing.
-- **Read ahead during playback.** Keep the spoken line between 40% and
-  60% of the visible page where space permits. Respect manual scrolling,
-  selection and correction. Mark corrected words
-  until the producer restores the original wording.
-- **Navigate without playing.** A click places the caret and playhead.
-  A timecode click moves both to the start of that turn. Highlight the
-  current timecode even when paused. Centre the previous or next audible
-  turn where space allows. Keep the insertion point visible without focus.
-  Page Up and Page Down move one visible transcript page. Move both
-  the caret and the playhead to the destination word without playing.
-- **Edit in place.** After a manual cut or mute, leave the caret at the
-  start of the edited passage. Keep the transcript in place through
-  Restore, Undo and Redo. During playback, scroll only when needed to
-  keep the current turn visible.
-- **Select text or time.** Select across lines and speakers. A waveform
-  drag selects the exact time on all microphones, including silence.
-  Let the producer drag past either edge without losing the starting point.
-  Highlight the corresponding words. Show which microphone a click targets
-  for sync. Hover shows a faint playhead without moving the real one.
-- **Correct what was said.** Keep typing over one word. Let the producer
-  select a word or phrase and choose **Correct text**. Right-clicking
-  selected words offers only correction and sync. In the correction field,
-  shortening or deleting text must never cut or mute audio. When the same
-  wording occurs again, offer to review matches and replace one or all
-  in this episode. Keep the original words and their times. Allow copying
-  out, not pasting new speech into the transcript. Follow Common User
-  Access (CUA) and VS Code conventions, not Vim bindings.
-- **Listen and edit in one pass.** Put Play beside each suggestion. During
-  playback, applying or restoring a marker edit replays the affected turn
-  and continues through the episode. An edit while paused stays paused.
-  Show Review and Restore together after an edit. Review plays the edited
-  turn once, or the transition across a removed turn or shortened pause.
-  Ignoring a suggestion keeps the audio. Show removed words in the
-  transcript, not a ghost waveform where the sound used to be.
+- **Make the first step obvious.** Offer both a saved project and a fresh
+  import from the opening dialogue. Do not make profile setup a prerequisite.
+  See [Getting started](../wiki/Getting-Started.md).
+- **Keep the conversation in view.** Use one editable document with
+  [horizontal waveforms](decisions/003-use-horizontal-waveforms.md).
+  Selecting words must not move the document to make room for controls.
+  Keep Mute, Cut and Save predictable across selections and workspace changes.
+  The [workspace design](DESIGN.md#proposed-workspace-navigation) defines the toolbar.
+- **Keep the producer's place.** Aim to keep the spoken line between 40% and
+  60% of the visible page. Respect manual scrolling and text correction.
+  Keep the caret, current timecode and playhead together even when paused.
+  Seeking, paging and jumping between segments must not start playback.
+- **Select speech or time.** Select across turns and speakers, or select
+  exact time on all microphones, including silence. Let the producer drag
+  past either edge without losing the starting point. Distinguish a hover
+  preview from the actual playhead.
+- **Protect the audio during correction.** Let producers fix a repeated
+  name in one action and undo the batch. Keep original words and timing.
+  Show which words changed. Removing text in a correction must not cut
+  audio. Support familiar desktop shortcuts rather than Vim bindings.
+- **Listen and edit in one pass.** When playing, replay the affected turn
+  and continue. When paused, stay paused. Allow a single review of an edit
+  and an independent restore without losing the producer's place. Ignoring
+  a suggestion keeps the sound. Show removed words without drawing audio
+  that no longer plays.
+
+The [editing guide](../wiki/Edit-the-Conversation.md) describes the current
+gestures, shortcuts and review controls.
 
 ## What a good edit sounds like
 
@@ -109,14 +86,11 @@ Calculate a silence threshold from the programme, never a fixed decibel
 setting for the producer to adjust. Judge whether a pause interrupts the
 conversation separately from how much silence to leave.
 
-For an interruption such as a phone call, select across turns and press
-<kbd>Delete</kbd> or <kbd>Ctrl</kbd>+<kbd>K</kbd>. Cut that exact span on
-every microphone. If other timed speech would also disappear, show which
-words and require **Cut all voices**. Use <kbd>Ctrl</kbd>+<kbd>L</kbd> to
-mute a single microphone without removing time. On macOS, use <kbd>Command</kbd>
-in place of <kbd>Ctrl</kbd>. Never silently turn a cut into a mute. An
-untranscribed reply can escape the warning, so keep the original available
-to hear.
+A cut removes the selected time on every microphone. If other timed speech
+would also disappear, identify the words and require confirmation.
+Never silently turn a cut into a mute. An untranscribed reply can escape
+the warning, so keep the original available to hear.
+See [Cut or mute audio](../wiki/Edit-the-Conversation.md#cut-or-mute-audio).
 
 ## Local transcription
 
@@ -164,19 +138,16 @@ Use one recording per presenter. For Linux Matters, use Jive Vocals outputs
 throughout. Never require a second set of raw tracks or a noise sample.
 
 Align the same sound at its own position on each recording. Suggest a cue
-when the word and sound agree. Set each cue by right-clicking the word
-on that microphone. Moving one microphone's cue must not move the others.
-Until all tracks have a cue, do not infer shared pauses or interruptions.
-Name the microphones still needing a cue. Let the producer refine an
-existing cue by dragging its waveform handle and clear it from that handle.
+when the word and sound agree. Moving one microphone's cue must not move the
+others. Until every track has a cue, identify the missing cues rather than
+inferring shared pauses or interruptions.
 
-Start and End bound speech across all tracks. Set them from a turn
-timecode, not a word, waveform or setup screen. Allow a little quiet
-around the turn. Keep unset boundaries at the recording edges. Show
-thin breaks for sync and programme bounds. Preserve exact points in
-existing edits. Excluding the count-in must not disturb sync.
-Clear either bound from its own transcript divider label.
+Start and End bound speech across all tracks. Allow a little quiet around
+the chosen turn. Unset boundaries use the recording edges. Preserve exact
+points in existing edits. Excluding the count-in must not disturb sync.
 Reopening should restore alignment, bounds, edits and analysis.
+See [Align the microphones](../wiki/Edit-the-Conversation.md#align-the-microphones)
+for the controls.
 
 ## Running order and transcript folds
 
@@ -286,9 +257,8 @@ and animated video preview before export. Keep publishing separate.
 Give all three presenters the same Linux Matters artwork, music, voice
 entry points, naming, metadata and publication templates with Studio.
 Unlock the profile with a PIN once per local user on each computer.
-The temporary PIN for the desktop trial is `000000`. It is a local opt-in,
-not a way to protect the embedded assets. Selecting a profile must be
-explicit, and neither activation nor local model settings travel with an episode.
+Activation prevents accidental selection. It does not protect the embedded
+assets. Neither activation nor local model settings travel with an episode.
 Keep the embedded templates fixed. Anyone can create, edit, export
 and import their own show profiles. Projects without a profile remain
 unbranded.
@@ -300,30 +270,21 @@ named bumpers, visual voice entry points and colour pickers alongside
 hexadecimal values. Let the producer delete a personal or imported profile
 without breaking projects that use its revisions.
 
-Enter episode details once in Export. Seed the recording calendar from the source
-recordings, not today's date. Open an unset publication picker on today
-at 15:30 in the computer's geographic time zone. Confirm or change these
-values together. Opening the picker does not schedule publication.
-Keep Linux Matters host, guest, sponsor, YouTube and PeerTube IDs in the
-editable Show Notes front matter, not the episode or profile forms.
-Fill in the website draft from episode fields and final MP3 measurements.
-Identify the file and source of its measurements. Preserve matching saved
-values on handover. Let the producer locate an existing MP3 without
-granting permission to replace or delete it. Explain stale or missing
-files and offer a route to a fresh MP3 export.
-Use one free-form Markdown
-editor, not one field per segment. Let the producer copy the whole
-document. Offer **Save as** with the filename `<nn>.md` for a local copy.
-Copy the video title and description separately. Include programme
-timestamps automatically. Adding video IDs must not require another export.
+Enter episode details once. Keep the recording date distinct from the
+intended publication time. Opening a calendar must never schedule a release.
+Keep Linux Matters host, guest, sponsor, YouTube and PeerTube IDs in editable
+Show Notes front matter. Use one Markdown draft, not one field per segment.
+Preserve manual edits when the MP3 measurements change. Explain the source
+and age of the measurements, including on handover. Locating an MP3 must not
+give Studio permission to replace or delete it.
 
-Offer both Linux Matters bumpers in Order. Never alternate them
-automatically.
-
-Keep the presenter's show notes separate from the corrected transcript
-and timed captions. Let the producer name chapters in Order.
-Derive their times from the finished programme, not the recording. See the
+Keep Show Notes separate from the corrected transcript and timed captions.
+Generate timestamps from named chapters in the finished programme. Allow
+video IDs to change without rendering the episode again. See the
+[publication guide](../wiki/Publication-Text.md), the
+[profile guide](../wiki/Show-and-Podcast-Profiles.md) and the
 [template assessment](research/delivery.md#linux-matters-show-profile).
+Offer both Linux Matters bumpers in Order. Never alternate them automatically.
 
 ## A producer can finish an episode
 
@@ -352,55 +313,46 @@ Record producer acceptance separately from engineering checks.
    Show Notes and copy the video text without leaving Export. No separate
    installation of Encoder, Visualiser or the website should be necessary.
 
-Default to mono with FLAC, MP3, MP4 and the Markdown transcript selected.
-Create a thumbnail with every MP4 without listing PNG separately.
-Keep Preview available when MP4 is off. Play the full audio mix with a
-display that follows the sound. With MP4 selected, play the actual current
-video when available. Distinguish a short sample from the finished video
-and an old export. See the [delivery review](research/delivery.md#inspecting-outputs-after-0ded105).
-Do not offer plain text.
-Keep stereo, WAV, AAC in M4A and Ogg Opus available.
-Avoid making producers manage extra files
-when a player can read the information from the media. See the
-[player and upload checks](research/delivery.md#where-chapters-and-captions-go).
-Keep saved channel and format choices. Embed named chapters where the
-format supports them. Make embedding reviewed MP4 captions an explicit
-choice each time the panel opens. Offer WebVTT for upload, feed chapter
-JSON and a copy action for video description timestamps.
+### Delivery criteria
 
-The [desktop checks](research/delivery.md#desktop-review-results) record
-the Linux results. Martin has not accepted the revised interactions.
+- **Useful defaults.** Start in mono with FLAC, MP3, MP4 and the Markdown
+  transcript. Include the thumbnail with MP4. Preserve explicit format and
+  channel choices. The [format reference](../wiki/Formats-and-Chapters.md)
+  lists the alternatives. Do not offer plain text.
+- **Honest previews.** With MP4 off, play the full current audio mix with a
+  display that follows the sound. With MP4 on, play the current exported video
+  when possible. Distinguish a short sample, an old export and a verified file.
+  See the [delivery review](research/delivery.md#inspecting-outputs-after-0ded105).
+- **Portable results.** Embed chapters where players can use them. Require an
+  explicit choice to embed reviewed video captions each time. Offer WebVTT,
+  feed chapter JSON and timestamps for sites that need separate information.
+  See the [player and upload checks](research/delivery.md#where-chapters-and-captions-go).
+- **Safe files.** Keep names and status together. Let producers inspect existing
+  files after restart, confirm deletion and resolve collisions before mixing.
+  Never treat a recording or assigned clip as an export. The
+  [export guide](../wiki/Preview-and-Export.md) covers the controls and protections.
+- **Visible progress.** Choose hardware video encoding automatically with a
+  software fallback. Show the active codec, device, current frame, speed, size
+  and time remaining. Finish with file results. Follow the
+  [export review](research/delivery.md#export-review-of-e5fe701).
 
-Follow Martin's [export review of e5fe701](research/delivery.md#export-review-of-e5fe701).
-Use compact rows for format, filename and status.
-Give **Cover & tags**, **Thumbnail**, **Preview** and **Exported files**
-recognisable icons. Enable Exported files only when there are files to
-inspect. Show sizes and modification dates and times, even after restart.
-Confirm deletion. Before mixing, offer to replace existing outputs, skip
-them or cancel. Never treat a recording or assigned clip as an export.
+Studio produces files locally. Publishing the episode and retiring the
+standalone tools are separate decisions.
 
-Use one progress layout for audio and video, based on Jive Visualiser.
-Select a working hardware video encoder automatically, with software
-as the fallback. Show the active codec, encoder and whether it uses the
-CPU or GPU. Let the producer see the
-current frame, speed, file size and time remaining without leaving the
-export. Finish with file results, not a chart of time spent per stage.
-Generate the files locally. Publishing and retiring the tools are
-separate decisions.
+### Review history
 
-Martin reviewed the desktop at `b334f24` and requested these changes.
-He found the correction field useful. That is not acceptance of the
-surrounding menus, the revised designs or the whole workflow. See the
-[desktop review](research/guigui.md#producer-feedback-on-b334f24).
-The [production review](https://linear.app/wimpress/issue/WW-1089)
-after Martin finished episode 98 supersedes conflicting requirements
-from WW-1075, except where the [later workspace refinement](research/guigui.md#workspace-review-after-0ded105)
-revises them. The desktop implemented the fourteen production changes
-before the refinement.
+Martin's [desktop review](research/guigui.md#producer-feedback-on-b334f24)
+at `b334f24` identified useful text correction, not acceptance of the whole workflow.
+The [production review](https://linear.app/wimpress/issue/WW-1089) after episode 98
+superseded conflicting requirements from WW-1075. The desktop implemented the
+fourteen production changes before the [workspace refinement](research/guigui.md#workspace-review-after-0ded105),
+which now takes precedence for interactions.
+
 See the [editing](research/guigui.md#production-edit-after-f208b6a),
 [mix](research/episode-mix.md#production-review-of-the-joins) and
 [delivery](research/delivery.md#export-readiness-and-the-production-reference)
-checks. Producer acceptance of these changes remains pending.
+checks. Keep Linux engineering results, Apple silicon checks and producer
+acceptance separate.
 
 ## Open product questions
 

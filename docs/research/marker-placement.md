@@ -41,7 +41,7 @@ select. Use the buttons beside a turn to hear a marker or cycle through
 several. **Transcript** shows about 12 seconds of audio, more for a long
 pause. **Vertical** puts the tracks beside the words. The review cannot
 change text or audio. For the current editing workflow, see the
-[README](../../README.md).
+[editing guide](../../wiki/Edit-the-Conversation.md).
 
 ### Passages worth hearing
 

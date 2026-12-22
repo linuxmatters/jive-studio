@@ -87,7 +87,7 @@ took 16.03 seconds of inference with four CPU threads.
 
 ## Reproduce the independent comparison
 
-Use the [benchmark setup](prepared-benchmark.md) and a fresh output
+Use the [benchmark setup](prepared-benchmark.md#reproduce-locally) and a fresh output
 directory. The [Q8_0 conversion](https://huggingface.co/ggerganov/whisper.cpp/tree/5359861c739e955e79d9a303bcbc70fb988958b1)
 of [OpenAI Whisper small.en](https://huggingface.co/openai/whisper-small.en)
 is marked MIT. I verified the 264,477,561-byte file against the publisher's

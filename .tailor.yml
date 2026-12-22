@@ -19,7 +19,7 @@ mcp:
 repository:
   description: A transcript-based audio editor for multi-presenter podcasts.
   homepage: ""
-  has_wiki: false
+  has_wiki: true
   has_discussions: false
   has_projects: false
   has_issues: true
@@ -148,7 +148,7 @@ pages:
     discord: https://discord.com/invite/vUsydfP
     matrix: "https://matrix.to/#/@wimpress:matrix.org"
     irc: ""
-    telegram: ""
+    telegram: https://t.me/joinchat/Plfd07auVLayNLBD
     youtube: https://youtube.com/WimpysWorld
     peertube: ""
     tiktok: ""
@@ -170,18 +170,18 @@ pages:
 
 # Social assets are opt-in. Omission or enabled: false leaves social assets unmanaged.
 social:
-  enabled: false
+  enabled: true
   theme: dark
   accent: "#feb81e"
   og:
     output: pages/og.png
     include_preview: false
   readme:
-    header: true
+    header: false
     preferred_links: [bluesky, mastodon, linkedin]
-    community: auto
-    packages: []
-    demo: true
+    community: telegram
+    packages: [apt, rpm, pkg, brew, nix]
+    demo: false
     stats: true
     star_history:
       enabled: true

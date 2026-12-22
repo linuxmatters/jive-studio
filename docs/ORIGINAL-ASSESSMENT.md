@@ -1,0 +1,412 @@
+## Historical appendix
+
+The text from "Original assessment" onwards preserves the initial
+19 December 2026 discussion verbatim. Its proposals describe the starting
+point, not the current implementation or the work queue.
+
+## Original assessment
+
+**I think Jive Studio is a very good idea, and technically achievable.** Your existing production workflow gives you several advantages that a general-purpose podcast editor would not have.
+
+I would approach this as building a **spoken-word document editor that understands audio**, rather than building an audio editor that also understands text.
+
+That distinction should inform almost every design decision we make.
+
+## 1. What we can learn from Ducking
+
+I read both articles, examined the application screenshot and ran the interactive illustrations. There are some excellent ideas in here, including several that I think we should adopt regardless of the eventual user interface.
+
+### Designing a better podcast editor
+
+[Adam Solove's first article](https://www.adamsolove.com/ui/ducking/2026/06/03/better-podcast-ui.html) challenges some assumptions inherited from music production software that make editing spoken-word audio unnecessarily difficult.
+
+![Ducking podcast editor](https://www.adamsolove.com/making-of/assets/screenshot.png)
+
+*Ducking, by Adam Solove. The vertical waveform, transcript and project overview share a common playback position.*
+
+There are five ideas worth examining individually.
+
+#### Magnetic time
+
+Traditional audio editors position audio clips at specific points in time. Ducking instead treats them as an ordered sequence, calculating their positions from the duration of preceding material.
+
+Remove ten seconds from the introduction and everything that follows moves ten seconds earlier. Intentional silence is an explicit part of the arrangement.
+
+This is exactly the behaviour I would expect from a transcript editor. Deleting a paragraph from a document does not leave an empty space where the paragraph was.
+
+**Adopt this principle.** For Jive Studio, however, the three presenter recordings must share the same underlying timeline.
+
+[Interactive examples: absolute and magnetic layouts](https://www.adamsolove.com/ui/ducking/2026/06/03/better-podcast-ui.html#fig-2)
+
+#### Skip regions
+
+This is probably my favourite idea in either article.
+
+Rather than splitting recordings into hundreds of disconnected clips, Ducking marks portions of the original recording to skip during playback. The editor can expand those regions again, much like folding code in a text editor.
+
+Consider this transcript:
+
+> **Martin:** This week I've been experimenting with, erm, what's it called, oh yes, PipeWire.
+
+After editing:
+
+> **Martin:** This week I've been experimenting with `[…]` PipeWire.
+
+The omitted recording still exists. Clicking the omission could reveal what was removed, restore it or adjust the cut.
+
+This gives us non-destructive editing, understandable edit history and the freedom to experiment without damaging the source recordings.
+
+[Interactive example: skip regions](https://www.adamsolove.com/ui/ducking/2026/06/03/better-podcast-ui.html#fig-5)
+
+#### Pin-based alignment
+
+This is particularly relevant to your stings, bumpers, introductions and outros.
+
+Ducking allows music to be attached to meaningful positions in the preceding and following speech. The music remains associated with those positions as the episode changes.
+
+The important observation is that you are rarely making a creative decision such as:
+
+> Start playing this sting at 00:23:17.450.
+
+You are making a decision such as:
+
+> Play this sting between the end of Mark's segment and the beginning of Alan's.
+
+Those are fundamentally different instructions.
+
+Jive Studio could make this considerably simpler than Ducking because your production requirements are narrower. A sting could be an object inserted directly between paragraphs in the transcript.
+
+```text
+MARTIN
+And that is what I have been working on this week.
+
+────────────────────────────────────────
+  ♫  Linux Matters • Section sting
+────────────────────────────────────────
+
+ALAN
+Well, this week I have been playing with...
+```
+
+Moving or removing preceding speech would automatically reposition the sting.
+
+I would investigate whether we can express most of your music arrangements through sensible placement and fade defaults, without exposing pins or automation curves at all.
+
+[Interactive example: pins and constraints](https://www.adamsolove.com/ui/ducking/2026/06/03/better-podcast-ui.html#fig-7)
+
+#### Vertical audio navigation
+
+Rotating the traditional waveform timeline through 90 degrees is an inspired decision.
+
+It allows three representations of the episode to scroll together:
+
+- A complete episode overview.
+- A detailed view of the audio.
+- A readable transcript.
+
+The interactive demonstration also shows how the project overview can indicate section boundaries, search results and historical changes.
+
+However, this is where I would depart from Ducking. Adam explicitly describes the transcript as neither an afterthought nor the primary editing surface.
+
+**For Jive Studio, I think the transcript should be the primary editing surface.**
+
+I would investigate keeping waveforms available for precision work without requiring the editor to interact with them during routine editing.
+
+[Interactive example: synchronised navigation](https://www.adamsolove.com/ui/ducking/2026/06/03/better-podcast-ui.html#fig-8)
+
+#### The limitations of Ducking as our reference
+
+The application screenshot also illustrates what I would avoid. It dedicates considerable space to equalisation, compression, gain reduction, attack, release and other audio engineering controls.
+
+Jive Vocals already demonstrates that we can make those decisions automatically.
+
+We should preserve that philosophy.
+
+## 2. What we can learn from the multiplayer architecture
+
+[The second article](https://www.adamsolove.com/ui/ducking/2026/06/10/podcast-multiplayer.html) is ostensibly about collaborative editing with Automerge. I think its most valuable lessons for Jive Studio are about the underlying data model, even if we never implement collaborative editing.
+
+### Keep the original audio immutable
+
+Ducking distinguishes between three things:
+
+1. The original audio recording.
+2. The instructions describing which parts to play and how.
+3. The resulting position of that audio in the edited episode.
+
+This distinction is essential.
+
+For example, suppose Martin coughs 23 minutes into the original recording. We suppress that cough and subsequently remove five minutes of earlier conversation.
+
+The instruction to suppress the cough should remain attached to the original recording at 23 minutes. It should not need to be recalculated because the cough now occurs 18 minutes into the edited episode.
+
+[Interactive example: the anatomy of a clip](https://www.adamsolove.com/ui/ducking/2026/06/10/podcast-multiplayer.html#fig-2)
+
+### Associate words with recording timestamps
+
+Ducking attaches timing information to individual words in its transcript.
+
+Correcting a spelling mistake preserves the associated timing. Replacing a whole sentence can lose the individual word timings while retaining the surrounding boundaries.
+
+This exposes an important distinction for Jive Studio:
+
+| User action | Expected result |
+|---|---|
+| Correct a transcription error | Change the text, preserve the audio |
+| Delete spoken words | Remove the corresponding audio from playback |
+| Restore deleted words | Restore the original audio |
+| Move a passage | Rearrange the corresponding audio |
+| Insert a sting | Introduce new audio at that position |
+
+We need to make these operations intuitive without confusing transcript correction with audio editing.
+
+[Interactive example: transcript timing marks](https://www.adamsolove.com/ui/ducking/2026/06/10/podcast-multiplayer.html#fig-4)
+
+### Store editorial decisions, not rendered results
+
+This is the architectural principle I would take from the article.
+
+A Jive Studio project should describe how to produce an episode from its source recordings. It should not require repeatedly rewriting those recordings.
+
+That gives us a natural basis for undo, redo, saved projects, restoring deleted material and rendering the finished episode.
+
+Adam's use of audio fingerprints to verify that project format migrations did not change the resulting audio is also worth remembering.
+
+### Multiplayer can wait
+
+Real-time collaboration is interesting, particularly for a podcast with three technically capable presenters.
+
+However, the second article demonstrates how much additional complexity comes from synchronisation, conflict resolution, audio distribution, caching and permissions.
+
+I would not make multiplayer a requirement. Nor would I commit to Automerge at this stage.
+
+There is an important distinction between **multi-presenter audio editing and multi-user editing**. We only need the former to validate this idea.
+
+## 3. Why I think Jive Studio is particularly viable
+
+Your existing workflow simplifies several difficult technical problems.
+
+| Challenge | Advantage we already have |
+|---|---|
+| Identifying speakers | Each presenter has a separate recording |
+| Separating overlapping speech | Each voice is already on its own track |
+| Inconsistent microphone quality | Jive Vocals |
+| Matching presenter loudness | Jive Vocals |
+| Audio decoding and encoding | FFmpeg Statigo |
+| Distribution formats and metadata | Jive Encoder |
+| Video production | Jive Visualiser |
+| Representative evaluation material | Existing Linux Matters recordings, where retained |
+
+In particular, we do not need to begin with speaker diarisation, the process of working out who spoke when in a mixed recording.
+
+We already know who owns each microphone.
+
+We can transcribe each presenter independently and combine the results chronologically into a single conversation.
+
+```text
+Mark.flac   ──► Transcription ──┐
+                               │
+Martin.flac ──► Transcription ──┼──► Unified transcript
+                               │           │
+Alan.flac   ──► Transcription ──┘           │
+                                           ▼
+                                    Editorial decisions
+                                           │
+Stings and bumpers ────────────────────────┤
+                                           ▼
+                                     Episode master
+                                      ┌────┴────┐
+                                      ▼         ▼
+                                   Encoder  Visualiser
+```
+
+There is also some encouraging academic precedent. Researchers at UC Berkeley and Adobe Research demonstrated transcript-based editing of independently recorded interview tracks, linked editing, pause manipulation, retake selection and automatic crossfades in [Content-Based Tools for Editing Audio Stories](https://vis-ucb-maneesh.stanford.edu/papers/audiostories/audiostories.pdf).
+
+Their work is particularly relevant because it addresses the relationship between editing text and maintaining synchronised audio tracks.
+
+## 4. The difficult problems we need to solve
+
+I do not think transcription itself is the biggest technical risk.
+
+**The biggest risk is whether editing the transcript produces natural-sounding conversation without requiring frequent manual repairs.**
+
+### Word-level timing accuracy
+
+Recognising what someone said and identifying precisely where each word begins and ends are different problems.
+
+Consider:
+
+> I was going to install Ubuntu, sorry, Fedora on that machine.
+
+Removing "Ubuntu, sorry" should produce:
+
+> I was going to install Fedora on that machine.
+
+A successful edit must preserve the end of "install", the beginning of "Fedora", a natural pause and the surrounding acoustic characteristics.
+
+Even a perfectly accurate transcript does not guarantee a convincing edit.
+
+We need to investigate:
+
+- Word-level timestamps.
+- Forced alignment, which matches a known transcript more precisely to recorded speech.
+- Detection of suitable audio cut points.
+- Automatic short crossfades.
+- Preservation of breaths, pauses and room tone.
+
+Whisper.cpp is an obvious initial candidate for local transcription, although its [word-level timestamp functionality is described as experimental](https://github.com/ggml-org/whisper.cpp#word-level-timestamp-experimental).
+
+[WhisperX](https://github.com/m-bain/whisperX) is an interesting reference for improving alignment accuracy using an additional speech model. Its [research paper](https://www.isca-archive.org/interspeech_2023/bain23_interspeech.pdf) also illustrates why transcription benchmarks alone cannot establish suitability for audio editing.
+
+These are candidates for evaluation, not technology selections.
+
+### Overlapping conversation
+
+This is probably the most interesting design challenge specific to Linux Matters.
+
+Imagine this exchange:
+
+```text
+MARTIN  I installed the latest version of Ubuntu...
+MARK                          Oh, nice!
+MARTIN  ...on my old ThinkPad.
+```
+
+What happens when I select and delete "Oh, nice!"?
+
+Removing that period of time from all three tracks would also remove part of Martin's sentence.
+
+Instead, the editor needs to distinguish between two fundamental operations:
+
+| Operation | Behaviour |
+|---|---|
+| Remove part of the conversation | Close the gap across all presenter tracks |
+| Remove an individual contribution | Silence that presenter while preserving everyone else's timing |
+
+These are different editorial intentions.
+
+I would investigate whether Studio can infer the appropriate behaviour from the selection and surrounding speech, with a straightforward way to override it.
+
+We must also account for laughter, interruptions, acknowledgements, coughing and other sounds that may not appear in the transcript.
+
+### Silence is part of the conversation
+
+A transcript does not adequately describe timing.
+
+> That's brilliant.
+
+And:
+
+> That's... brilliant.
+
+Can convey entirely different meanings.
+
+We need a way to represent and manipulate meaningful pauses without requiring the editor to return to waveform editing.
+
+Likewise, I would resist automatically removing every filler word, hesitation and silence. A conversational podcast should still sound conversational.
+
+### Maintaining synchronisation
+
+We need to understand how your source recordings are captured and aligned today.
+
+Independent recordings can introduce different start times, clock drift and occasional discontinuities.
+
+Transcript timestamps must refer to a reliable shared timeline before we can safely edit all three presenters together.
+
+### Playback must be immediate
+
+The editing experience will depend heavily on how quickly the user can:
+
+- Click a word and hear it.
+- Select a sentence and audition it.
+- Delete a passage and hear the resulting join.
+- Undo an edit.
+- Jump elsewhere in an hour-long recording.
+
+We should treat interactive playback and final rendering as separate technical concerns, while ensuring that both interpret the same editorial decisions.
+
+## 5. Where Jive Vocals fits
+
+My initial recommendation is to **retain Jive Vocals as a separate processing step during discovery, but leave open the possibility of an integrated user experience.**
+
+There is no reason to introduce uncertainty into an audio processing pipeline that has already proved itself.
+
+Longer term, I like the idea of a user dropping their original recordings into Studio and having the application prepare everything automatically.
+
+```text
+Import recordings
+       │
+       ▼
+Analyse and prepare voices
+       │
+       ▼
+Transcribe and align
+       │
+       ▼
+Ready to edit
+```
+
+The user does not necessarily need to know that Jive Vocals performed the preparation.
+
+Whether that involves invoking the existing executable or extracting reusable Go packages is an engineering decision for later.
+
+The [current brief](BRIEF.md#align-the-recordings-and-mark-what-to-keep)
+supersedes the original proposal to compare raw and processed recordings.
+Use the same presenter files throughout the edit.
+
+## 6. What I would investigate next
+
+I would organise discovery into five areas, in this order.
+
+| Priority | Investigation | Question to answer |
+|---|---|---|
+| 1 | Transcription and alignment | Can we produce sufficiently accurate, word-timed transcripts locally? |
+| 2 | Audio editing | Can we turn transcript selections into convincing audio edits automatically? |
+| 3 | Conversation modelling | How do we represent simultaneous speakers, pauses, interruptions and non-verbal audio? |
+| 4 | Editing interface | How do we make the transcript sufficient for almost all everyday editing? |
+| 5 | Go technology | Which libraries and frameworks support responsive playback, rendering and the intended interface? |
+
+I would put recording, remote recording, multiplayer editing and publishing integrations aside until we have established the quality of the core editing experience.
+
+### The first practical experiment
+
+Before committing to a user interface framework, project format or application architecture, I would take a representative five to ten minutes of an existing Linux Matters recording.
+
+Choose a passage containing:
+
+- All three presenters.
+- A false start or retake.
+- Overlapping speech.
+- Laughter and interruptions.
+- Technical vocabulary and proper nouns.
+- A long pause.
+- A section transition.
+
+Identify ten representative edits using the existing Audacity workflow. Then investigate whether we can reproduce those edits using transcript selections and automatically calculated audio boundaries.
+
+Listen to the resulting mix and measure how many edits require manual correction, what went wrong and how long the process took.
+
+That experiment will tell us considerably more about the viability of Jive Studio than selecting a GUI toolkit.
+
+---
+
+## 7. My provisional vision for Jive Studio
+
+I would describe the application as follows:
+
+> **Jive Studio is a podcast editor that lets you edit a conversation as easily as editing a document.**
+
+I would like us to explore these principles:
+
+- **Transcript first.** Edit what people said, rather than the graphical representation of the sound they made.
+- **Audio aware.** Preserve the timing, character and natural rhythm of conversation.
+- **Non-destructive.** Never modify the original recordings.
+- **Opinionated.** Make the ordinary production decisions automatically.
+- **Local by default.** Investigate an experience that requires neither a subscription nor uploading unpublished recordings.
+- **Podcast specific.** Do not attempt to build a general-purpose digital audio workstation.
+
+The opportunity is not to recreate Audacity with transcription bolted on. It is to make most of the reasons you currently open Audacity disappear.
+
+**The next thing I would like to understand is how you actually edit an episode of Linux Matters.** Particularly what you remove, what you rearrange, how you deal with people talking over each other, how you align the recordings and how you place the stings.
+
+That will give us the real editorial operations against which to assess the available technology.

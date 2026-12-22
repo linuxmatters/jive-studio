@@ -5,7 +5,7 @@ and a saved project with the edits. This scorer assumes speech-only mixes
 without intro, stings, breaks or outro. Remove the cut and mute decisions
 for the baseline only. Keep inputs and transcripts outside Git.
 
-In the development shell, with the [transcription runtime and model](../../README.md#edit-an-episode)
+In the development shell, with the [research runtime and model](../../docs/research/prepared-compute.md#reproduce-the-comparison)
 ready, prepare transcripts for both mixes in one run, unedited first.
 Use a new, empty output directory:
 

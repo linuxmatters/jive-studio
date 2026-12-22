@@ -1,5 +1,10 @@
 # Editing one exchange in Guigui
 
+See [Edit the conversation](../../wiki/Edit-the-Conversation.md) for the
+current editor and [development and testing](../../wiki/Development.md)
+for setup. This study records the reviewed interactions, earlier
+proposals and engineering comparisons, not a producer manual.
+
 ## Reference for editor changes
 
 [Revision df818f1](https://github.com/linuxmatters/jive-studio/tree/df818f149b6934f548adad699fca5cb3d94b7d89)

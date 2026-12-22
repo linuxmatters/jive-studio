@@ -1,0 +1,103 @@
+# Edit the conversation
+
+Open **Edit** to listen, correct the transcript and remove unwanted audio. Studio keeps the original recordings and stores your editing decisions separately in the project.
+
+## Align the microphones
+
+Set a common sync cue before cutting, muting or placing programme markers. **Sync needed** lists the microphones that still need a cue.
+
+1. Find the count-in, or another spoken cue audible in every microphone.
+2. Right-click the corresponding word on each microphone and choose **Set sync for** that presenter.
+3. Listen to the aligned recordings. To refine a cue, drag its blue handle on that microphone's waveform. Right-click the handle to choose **Clear sync for** that presenter.
+
+Click a presenter name beside the waveforms to locate their cue. Jumping to the Sync marker also reveals a folded count-in. A microphone with no timed words cannot receive its first cue in the current editor. If Studio reports this, check the source recording and its preparation. See [Getting started](Getting-Started.md).
+
+## Listen and navigate
+
+The transcript timecodes identify positions in the source recordings. Click a timecode to seek. During playback, the elapsed display shows programme time and total duration within the programme, and source time outside it. Hover over the display for exact times.
+
+- Use the marker arrows to jump between suggestions and edits. Choose **Play** beside a suggestion to listen before deciding whether to act.
+- Use the separate segment arrows to jump to programme segments. They include Segment 1 and segments without clips, skip advert markers and pause at the destination. The segment counter shows your position and the total number of segments.
+- During playback, the spoken line stays near the middle of the transcript where space permits. Scroll to read elsewhere. Following resumes when the spoken line returns to the centre or you resume playback.
+
+Use these shortcuts on Linux or macOS. The arrow buttons in the toolbar also navigate between audible turns and markers.
+
+| Action | Linux | macOS |
+| --- | --- | --- |
+| Play or pause | <kbd>Ctrl</kbd>+<kbd>Enter</kbd> | <kbd>Command</kbd>+<kbd>Enter</kbd> |
+| Beginning | <kbd>Alt</kbd>+<kbd>Home</kbd> | <kbd>Command</kbd>+<kbd>Option</kbd>+<kbd>Home</kbd> |
+| Previous audible turn | <kbd>Alt</kbd>+<kbd>Left</kbd> | <kbd>Command</kbd>+<kbd>Option</kbd>+<kbd>Left</kbd> |
+| Next audible turn | <kbd>Alt</kbd>+<kbd>Right</kbd> | <kbd>Command</kbd>+<kbd>Option</kbd>+<kbd>Right</kbd> |
+| Previous marker | <kbd>Alt</kbd>+<kbd>Up</kbd> | <kbd>Command</kbd>+<kbd>Option</kbd>+<kbd>Up</kbd> |
+| Next marker | <kbd>Alt</kbd>+<kbd>Down</kbd> | <kbd>Command</kbd>+<kbd>Option</kbd>+<kbd>Down</kbd> |
+| Preview current marker | <kbd>Enter</kbd> | <kbd>Enter</kbd> |
+| Preview second attempt of a restart marker | <kbd>Shift</kbd>+<kbd>Enter</kbd> | <kbd>Shift</kbd>+<kbd>Enter</kbd> |
+| Previous transcript page | <kbd>Page Up</kbd> | <kbd>Page Up</kbd> |
+| Next transcript page | <kbd>Page Down</kbd> | <kbd>Page Down</kbd> |
+
+Page navigation moves one visible transcript page with the caret and playhead together.
+
+## Correct the transcript
+
+Correcting a transcription mistake changes the wording, not the audio. Studio retains the original words and their timings. A correction to a phrase does not calculate new timings for each replacement word.
+
+- To correct a single timed word, edit its text directly.
+- To correct a phrase or a repeated name, select the words within one turn, right-click and choose **Correct text**. If a name crosses two turns, correct each part separately.
+
+Enter the replacement and review the matching passages in the episode. Choose **Replace** (or press <kbd>Enter</kbd>) for the selected match, or **Replace all** for every match. Press <kbd>Esc</kbd> or choose **Cancel** to leave the wording unchanged. Undo a batch in one step. Right-clicking selected words offers only correction and sync for the clicked microphone. On an unselected word, only sync appears.
+
+A muted purple background marks corrections. Restoring the original wording removes the highlight. You can copy transcript text, but cannot paste new speech into it. Copied text and exported captions contain no highlighting.
+
+> [!NOTE]
+> Use the Correct text dialogue when shortening a phrase. Pressing <kbd>Delete</kbd> on selected words in the main transcript removes audio, subject to the overlap check. Deleting characters within the correction field changes text only.
+
+## Cut or mute audio
+
+Select words in the transcript, including across turns, or drag across the horizontal waveforms to select a time interval on all tracks. Drag beyond either edge of the waveform view to extend the selection without moving its start. The waveform lets you select a sound without timed words, such as a cough.
+
+| Edit | Effect | When to use it |
+| --- | --- | --- |
+| **Cut audio** | Removes the selected time from every microphone | A false start or interruption that nobody needs to hear |
+| **Mute** | Silences one selected microphone and keeps the timing | A cough while another presenter speaks |
+
+For a mute, select words from one presenter or start a waveform selection on that presenter's microphone.
+
+If a transcript cut would remove other timed speech outside your text selection, Studio names the affected voices. Listen before choosing **Cut all voices**. An untranscribed reply can escape this warning.
+
+**A waveform selection already includes every microphone.** Check all the tracks before cutting. Studio does not ask for the same overlap confirmation or turn a cut into a mute.
+
+| Action | Linux | macOS |
+| --- | --- | --- |
+| Cut selection | <kbd>Ctrl</kbd>+<kbd>K</kbd> or <kbd>Delete</kbd> | <kbd>Command</kbd>+<kbd>K</kbd> or <kbd>Delete</kbd> |
+| Mute selected microphone | <kbd>Ctrl</kbd>+<kbd>L</kbd> | <kbd>Command</kbd>+<kbd>L</kbd> |
+| Undo | <kbd>Ctrl</kbd>+<kbd>Z</kbd> | <kbd>Command</kbd>+<kbd>Z</kbd> |
+| Redo | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> or <kbd>Ctrl</kbd>+<kbd>Y</kbd> | <kbd>Command</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> or <kbd>Command</kbd>+<kbd>Y</kbd> |
+
+The cut shortcut stops at an overlap warning. Use the explicit **Cut all voices** button to confirm.
+
+A suggestion is not a requirement to edit. For example, listen to a long pause before shortening it. Leave deliberate pauses, laughter and ordinary breaths where they help the conversation.
+
+Choose **Restore** beside an applied edit to reverse that edit. During playback, applying or restoring a marker edit replays the affected turn and then continues through the episode. When paused, the edit leaves playback paused. Choose **Review** to hear the edited turn once. For a removed turn or shortened pause, Review plays the speech on either side.
+
+## Mark the programme
+
+Once all microphones have sync cues, right-click a turn timecode to place a marker:
+
+- **Set Start** marks the opening of the programme and Segment 1. It can exclude the count-in without changing sync.
+- **Set End** marks the end of the programme.
+- **New segment** marks the start of the next segment, with or without a music clip.
+- **Ad break** inserts a place for an advert without starting a new segment.
+
+When Start or End is unset, the respective recording edge bounds the programme. Right-click the Segment 1 or End divider label to choose **Clear Start** or **Clear End**. Segments and advert breaks have separate numbering in programme order. You can add markers out of sequence.
+
+## Expand a folded passage
+
+On opening a project, Studio collapses eligible preambles, all-microphone cuts and excluded endings. Click the triangle beside a folded passage to reveal the text and its editing controls. Click again to collapse it. The fold explains why the passage is absent and its duration.
+
+Switching workspaces preserves these choices. Reopening the project collapses eligible passages again. Folding changes the view only. Choose **Restore** beside a cut to bring its audio back.
+
+## Save your work
+
+Choose **Save** or press <kbd>Ctrl</kbd>+<kbd>S</kbd> (<kbd>Command</kbd>+<kbd>S</kbd> on macOS). Before the first save, Studio stores edits in a local preparation cache. The first save creates a `.jive` file beside the first recording, named after the episode prefix or folder name. Further editing decisions save automatically. Reopen the project rather than importing the recordings again.
+
+See [Project handover](Project-Handover.md) to move the saved edit between computers. When the conversation is ready, use [Order](Order-the-Programme.md) to assign clips and name chapters.

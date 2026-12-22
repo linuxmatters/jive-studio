@@ -211,7 +211,7 @@ listening rather than silently attaching it to unrelated speech.
 
 - [Ducking][duck] was built for one show, not offered for public use in
   the article. Its [multiplayer design][multiplayer] is interesting, but
-  the [existing assessment](../DESIGN.md#1-what-we-can-learn-from-ducking)
+  the [original assessment](../ORIGINAL-ASSESSMENT.md#1-what-we-can-learn-from-ducking)
   already covers the useful parts. We do not need simultaneous editors.
 - [CrisperWeaver][weaver] goes beyond subtitle export. It links waveform
   navigation to transcript segments and can trim or split from them. Its

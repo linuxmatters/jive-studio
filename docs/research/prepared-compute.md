@@ -12,7 +12,8 @@ cue positions and the review markers both runs produced.
 ## What the timings cover
 
 On 20 December 2026 I ran the [preparation helper](../../experiments/transcription/prepare.sh)
-first on Vulkan and then CPU, using the same [generated pair](../../experiments/transcription/pair.go).
+first on Vulkan and then CPU, using the same
+[generated pair](prepared-pair.md#reproduce-the-recordings).
 The 61.25 and 62.10 second recordings contain 123.35 seconds of audio in
 total. They test the preparation path, not accuracy on natural speech.
 
@@ -38,8 +39,7 @@ selected the CPU libraries, which have no Vulkan backend.
 ## Reproduce the comparison
 
 Use the development shell with Go 1.27.5, CGO, FFmpeg 9.0.2, Python 3
-and `setpriv`. Put `espeak-ng` 1.52.0.1 on the path to generate the
-speech. The helper needs the
+and `setpriv`. The research helper needs the
 [trial's cached CrispASR 0.8.61 runtime](transcription-trial.md#reproduce-the-comparison)
 under `bin/asr/avx512/` and Cohere Transcribe 2 2B Q8_0 weights under
 `models/`. It verifies those weights locally and uses eight threads.
@@ -49,13 +49,12 @@ shell now supplies `vulkaninfo` and the loader path directly through
 `JIVE_STUDIO_VULKAN_LIB`. A missing driver, failed probe or absent Vulkan
 build leaves the CPU path selected.
 
-From the repository root in Bash:
+To repeat the device measurements, first
+[generate the recordings](prepared-pair.md#reproduce-the-recordings)
+from the repository root in Bash, keeping the same `out` variable.
+Then run:
 
 ```sh
-umask 077
-mkdir -p renders/prepared
-out=$(mktemp -d "$PWD/renders/prepared/compute-XXXXXXXX")
-go run experiments/transcription/pair.go "$out/pair" >"$out/turns"
 mkdir "$out/auto" "$out/cpu"
 tracks=("$out/pair/fern.wav" "$out/pair/moss.wav")
 time bash experiments/transcription/prepare.sh "$out/auto" "${tracks[@]}" 2>"$out/auto.log"

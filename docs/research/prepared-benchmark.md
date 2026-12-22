@@ -170,7 +170,7 @@ setpriv --no-new-privs --seccomp-filter "$filter" "$binaries/variants/wordvarian
 
 Prepare the [timing corpus](timing-corpus.md), the [original CPU models,
 CrispASR 0.8.61 and socket filter](transcription-trial.md#reproduce-the-comparison)
-and the [Whisper weights](prepared-alternative.md). The command verifies
+and the [Whisper weights](prepared-alternative.md#reproduce-the-independent-comparison). The command verifies
 the local weights and creates private files, not a published dataset.
 Run from the repository root in the development shell. Use a fresh
 workspace for inference. The command refuses to overwrite a transcript.

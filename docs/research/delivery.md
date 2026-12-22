@@ -10,6 +10,11 @@ The original source comparison used Studio `8226cfa`, Jive Encoder
 `2f1453c`. The engineering checks below use the new editor and disposable
 projects. They compare local outputs, not published releases.
 
+For current instructions, see [Preview and export](../../wiki/Preview-and-Export.md),
+[Formats, chapters and captions](../../wiki/Formats-and-Chapters.md) and
+[publication text](../../wiki/Publication-Text.md). The proposals and
+checks below record earlier revisions and do not replace those guides.
+
 ## Inspecting outputs after 0ded105
 
 22 December 2026. This [workspace review](guigui.md#workspace-review-after-0ded105)
@@ -44,8 +49,8 @@ was 1280 × 720. The project postdates those files. Use the
 [matched render](#linux-production-checks-after-f208b6a) for timing,
 not file modification dates.
 
-**Proposal:** turn Cover & tags into an inspection view. Pair the actual
-cover and dimensions with aligned labels and resolved values. List
+**Proposal at 0ded105:** turn Cover & tags into an inspection view.
+Pair the actual cover and dimensions with aligned labels and resolved values. List
 chapter names and finished programme times below. Link each to Order.
 Show only the selected formats' differences, including omissions.
 Keep copying timestamps distinct from embedding chapters, exporting
@@ -66,7 +71,7 @@ contained `00:29:58` and `25487368`. The copied file measured
 of date** and cleared the generated measurements. These warnings have
 different causes. A missing local record does not prove an edit changed.
 
-At this revision the [panel](../../experiments/guigui/website_panel.go)
+At `0ded105` the [panel](../../experiments/guigui/website_panel.go)
 checks the recorded local file and the [draft](../../internal/review/website.go)
 checks the saved measurement against the episode. Neither measures an
 arbitrary existing MP3 on reopen. Skipping an existing output is not a
@@ -96,7 +101,7 @@ fields selectable and read-only, including automatic programme timestamps.
 
 ### What Preview should play
 
-The [current video preview](../../internal/video/video.go) renders up to
+At `0ded105`, the [video preview](../../internal/video/video.go) rendered up to
 eight seconds from a temporary mix. It does not decode the exported MP4.
 Even with a copied MP4 present, captures at 3, 6 and 9 seconds after the
 click showed changing frames. At 12 and 15 seconds the thumbnail was back.
@@ -495,6 +500,9 @@ macOS parity.
 
 ## What the producer sees
 
+This section records the original interface proposal and profile
+assessment. The later workspace checks above document subsequent changes.
+
 At `e5fe701`, **Models** opens from the opening screen and project menu.
 It controls future imports on this computer. Chapter names belong in
 **Running order**. The following workspace review moved episode details
@@ -773,12 +781,10 @@ the file states intact.
 
 ### Where chapters and captions go
 
-**Revised exporter:** write chapter titles and times into
-the selected media where supported. Use one set of named segments
-from the finished mix. A chapter is a navigation point. A timestamp
-list is the same information formatted for a description. A caption
-is a piece of dialogue with a start and end time for on-screen reading.
-Markdown is for editing and reading the transcript, not timed playback.
+**Revised exporter:** write chapter titles and times into the selected
+media where supported, using one set of named segments from the
+finished mix. See [Formats, chapters and captions](../../wiki/Formats-and-Chapters.md)
+for current export choices.
 
 We tested two chapters and overlapping captions in three seconds of
 synthetic media with FFmpeg and FFprobe 9.0.2. mpv 0.42.0 read the

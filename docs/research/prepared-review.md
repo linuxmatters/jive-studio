@@ -4,8 +4,8 @@
 programme bounds and reopening on episode 98 and an unrelated
 two-presenter example without a count-in. The independent timing tests
 did not justify replacing the original word times or making cuts
-automatically. See the [README](../../README.md) for current editing
-and project saving. The cache and controls below describe the trial,
+automatically. See [Edit the conversation](../../wiki/Edit-the-Conversation.md)
+for current editing and project saving. The cache and controls below describe the trial,
 not the current project workflow.
 
 For a blind listening check, [do the original exercise](marker-placement.md#try-it)
@@ -70,8 +70,8 @@ demonstration (`just prototype`) is needed for normal preparation.
 
 The trial used a local analysis cache. The
 [later export trial](episode-export.md) added portable projects. See
-the [README](../../README.md) for the distinction between cached
-analysis and an explicit `.jive` project save.
+the [project handover guide](../../wiki/Project-Handover.md) for the
+distinction between cached analysis and an explicit `.jive` project save.
 
 The original [session loader](../../internal/review/cache.go) sorted the
 absolute paths and hashed each recording. The key included paths and

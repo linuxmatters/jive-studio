@@ -1,10 +1,12 @@
 # Mixing a complete episode from the transcript
 
-Use the transcript to mark the incoming voice. Let Studio place the sting.
 The 20 December 2026 desktop trial produced matching mono and stereo
 masters from a full episode and a mixed-rate pair. That trial used
 processed voices and generated music. The later check below used the
 approved show masters.
+
+For current instructions, see [Order the programme](../../wiki/Order-the-Programme.md).
+The proposals and results here describe the revisions under review.
 
 The breaks are timing tests, not suggested edits. One deliberately splits
 a sentence between words. The tests establish which samples play, not
@@ -290,8 +292,7 @@ checks do not establish that either join sounds natural.
 
 ## Earlier trial
 
-The following sections record the earlier trial. For the current
-controls, see the [editor workflow](../../README.md). Version 3 protects
+The following sections record the earlier trial. Version 3 protects
 ad breaks and segments without stings from older readers. Studio now
 opens projects with missing or changed clips so the producer can repair
 the assignments. It still blocks export until the producer fixes them.
@@ -345,8 +346,7 @@ xdg-open "$D/screens"
 
 Studio saves changes automatically. Copy the project beside the original
 to keep its relative paths valid. Change `98` to `pair` for the short example.
-The [README](../../README.md) describes current Studio usage. The steps
-below reproduce the trial workflow.
+The steps below describe the trial workflow, not the current controls.
 
 ```sh
 ep="$D/trial/moved/98"

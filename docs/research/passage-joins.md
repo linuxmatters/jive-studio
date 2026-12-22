@@ -275,7 +275,9 @@ Use the development shell with cached Go dependencies, FFmpeg and
 eSpeak NG. The study ran with Go 1.27.5 and FFmpeg 9.0.2 on Linux x86-64.
 If eSpeak NG is missing, enter `nix shell --offline --inputs-from . nixpkgs#espeak-ng`
 with the package already cached.
-From the repository root, the following runs the regression tests,
+The [pair study](prepared-pair.md#reproduce-the-recordings) records the
+generated recordings and cue positions. From the repository root, the
+following runs the regression tests,
 the scripted pair and development episode without a window, playback
 device or recogniser. The optional study binary reads cue rows on
 standard input and the processed FLACs from its working directory.

@@ -5,15 +5,20 @@ Jive Studio is a private Linux Matters project for editing multi-presenter podca
 ## Architecture notes
 
 - Start design work with `docs/BRIEF.md`. Follow the brief for agreed intent and the code for current behaviour.
-  Report conflicts rather than rewriting the brief to match the code.
+  When this file or the brief conflicts with the code, report the difference rather than rewriting the brief.
 - When a discussion changes our understanding, update the relevant sections in place before handover.
+  Keep `README.md` as the introduction. Update the producer guide in `wiki/` starting from `wiki/Home.md`.
+  Use `docs/README.md` as the engineering index.
   Update `docs/BRIEF.md` for product direction, workflows and open questions.
-  Update `docs/DESIGN.md` for technical design, proposals and trade-offs. Preserve the original assessment as context.
+  Update `docs/DESIGN.md` for technical design, proposals and trade-offs.
+  Preserve `docs/ORIGINAL-ASSESSMENT.md` as historical context, not current guidance.
 - Record findings in `docs/research/`. Update the existing study when a result changes the conclusion.
   Put only agreed decisions in `docs/decisions/`.
   Link to the relevant evidence and decisions from the brief or design rather than repeating them.
 - Track work and producer acceptance in the Linear project `Jive Studio`, not in per-task proposal or goal files.
-- Check consumers before removing experiments. Studio imports `experiments/guigui` and preparation runs `experiments/transcription/prepare.sh`.
+- Check consumers before removing experiments. Studio imports `experiments/guigui`.
+  Desktop preparation uses the installed `jive-studio-transcribe` helper via `JIVE_STUDIO_TRANSCRIBE`.
+  Keep `experiments/transcription/prepare.sh` for transcription research.
 - Treat separate presenter tracks and stings as one conversation. Preserve the source recordings when applying edits.
 - Prefer a clear default over another switch.
 - Leave recording, the user interface toolkit, speech recognition and Vocals integration open until the project records a decision.
@@ -25,10 +30,8 @@ Jive Studio is a private Linux Matters project for editing multi-presenter podca
   Compare with the reviewed interactions and later agreed changes in `docs/research/guigui.md`.
 - Keep the transcript central and waveforms visible. Prefer existing Guigui widgets.
   Keep common desktop shortcuts. Do not add Vim bindings or permanent controls for experiments.
-- Compare the task before and after in a prepared project, not just the demo.
-  Use the same material and starting state at matching small and normal window sizes throughout.
-  Before removing Vertical, record a baseline for both layouts. Compare the horizontal layout with its baseline at each stage.
-  After removal, check only the horizontal layout at both sizes.
+- Compare the task before and after in the horizontal layout of a prepared project, not just the demo.
+  Use the same material and starting state at 940 × 560, 1150 × 760 and 1640 × 940.
   For example, select overlapping speech, mute one voice, preview and restore without losing your place.
 - Report engineering checks separately from Martin's acceptance. Until Martin reviews the interaction, mark it unreviewed.
   Continue unrelated work, but wait for acceptance before building on the change.
@@ -41,3 +44,4 @@ Jive Studio is a private Linux Matters project for editing multi-presenter podca
 ## Security and secrets
 
 Keep private recordings, generated media, models, transcripts, listening answers and episode screenshots out of Git and Linear.
+Keep private trial details and tracker references out of the README and producer guide.

@@ -1,0 +1,64 @@
+# Order the programme
+
+Use **Order** to attach intros, bumpers, adverts and outros to the programme markers. You can name chapters without assigning any music.
+
+Start by marking the programme in [Edit](Edit-the-Conversation.md#mark-the-programme). Set sync on all microphones first. Choose an optional [podcast profile](Show-and-Podcast-Profiles.md) in Show to make reusable clips available in Order.
+
+## Assign clips
+
+The **Programme** list displays segments and adverts in listening order. Select a row and open the clip lane menu above its waveform.
+
+- Choose an available profile clip for the intro, segment bumper or outro. Each advert needs its own audio file.
+- Choose **Choose audio file…** or **Replace with audio file…** to assign a FLAC or WAV file. You can also drop a sound file onto the panel.
+- Choose **Reuse music from project…** to copy the intro, shared bumper and outro assignments from a previous `.jive` project. This does not copy adverts, segment markers or individual segment overrides.
+- Choose **Detach clip** to keep the marker but remove its assigned audio.
+
+Studio preserves shared bumper assignments from saved projects. To return a segment to its shared bumper, choose **Use default** when available. Choose **Edit shared bumper** to change the clip for all segments that inherit it. Replacing the clip on one segment creates an override. Detaching the clip opts the segment out of shared music until you choose Use default again. Studio does not alternate bumpers automatically.
+
+## Understand a transition
+
+The **In mix** column shows the chapter or advert time in the programme, not its time in the recording. Earlier cuts, added music and adverts affect this time. Choose **Show in Edit** to find the corresponding point in the transcript.
+
+The transition panel shows two separate timing decisions: when the clip starts after the outgoing speech, and when the incoming speech starts within the clip.
+
+### Set the gap before a bumper
+
+For new segments with a bumper, or when you assign a segment its first bumper, Studio starts the clip after the outgoing segment. It removes quiet between the outgoing speech and the join without cutting the transcript. When an advert shares the marker position, the full advert plays before the bumper. Studio protects earlier music tails and retains unidentified sounds. Check any sound that Studio flags for review under **Before the bumper**.
+
+Existing segments keep their saved gap treatment. Open the gap menu and choose **After previous segment** to opt in to the joined ends. Choose **Restore: Original gap** to restore the previous gap, or **Restore: Shortened gap** if the segment already had a saved shortened gap. You can then restore the original gap in a second step. Replacing a bumper keeps your gap choice.
+
+### Set the voice entry point
+
+The clip and speech waveforms share a time scale, with zero at clip start. Drag the **Voice entry point** in the clip waveform to overlap incoming speech with the tail of an intro or bumper. The entry offset and remaining overlap appear below the waveforms. The full clip still plays.
+
+For example, a fictional programme has a six-second bumper at a segment boundary. The next presenter starts four seconds into the bumper. The last two seconds of the music overlap the opening words. If the bumper begins at 12:00 in the mix, the chapter starts at 12:00 and the voice enters at 12:04. A shared advert plays in full before the bumper, moving the bumper and chapter later by its duration. Moving the voice entry point does not change the outgoing gap.
+
+| Voice entry state | Action | Result |
+| --- | --- | --- |
+| Overlap | **Start voice at clip end** | Move the incoming speech to the end of the clip |
+| Automatic clip end | **Confirm clip end** | Keep the timing and remove the Export warning |
+| Confirmed clip end | Drag the voice entry point earlier | Overlap speech with the music |
+
+New clips without an explicit entry use the clip end automatically. The resulting warning does not block preview or export. Advert and outro clips have no entry point. An advert plays in full before the next bumper or speech. An outro plays in full after the closing speech, which appears alongside the clip in the panel.
+
+### Listen to the join
+
+Choose **Play transition** to hear the outgoing speech, the full advert if present, the full bumper and the incoming words. Use **Pause** and **Resume** during playback, or the restart control to listen from the beginning of the transition. Check for retained sounds before the bumper and whether music obscures the next words.
+
+In Order, <kbd>Enter</kbd> or <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (<kbd>Command</kbd>+<kbd>Enter</kbd> on macOS) toggles transition playback when you are outside the Chapter title field. Undo and redo use the [same shortcuts as Edit](Edit-the-Conversation.md#cut-or-mute-audio). Press <kbd>Esc</kbd> to return to Edit when no menu is open.
+
+## Move or remove a marker
+
+Select a segment or advert row and choose **Show in Edit** to locate its marker. To move it:
+
+1. Click the new destination in Edit, within Start and End.
+2. Return to Order and open **Marker** for that segment or advert.
+3. Choose **Move to** followed by the new source time.
+
+Moving a marker retains its clip assignment and timing choices. The list updates its programme order. Choose **Remove marker** to remove the marker and its clip without cutting speech. To keep the marker and remove only the clip, use Detach clip instead.
+
+## Name chapters
+
+Select Segment 1 and each later segment in turn, then enter a **Chapter title**. For the widest player support, name the first chapter as well as the later ones. Adverts do not start chapters. Studio calculates chapter times from the finished programme, including the effects of music, adverts and removed time. See [Formats and chapters](Formats-and-Chapters.md) for where each format stores chapter information.
+
+Choose **Save** or press <kbd>Ctrl</kbd>+<kbd>S</kbd> (<kbd>Command</kbd>+<kbd>S</kbd> on macOS) to save the running order. When the transitions sound right and the chapters are named, [preview and export the programme](Preview-and-Export.md).

@@ -33,7 +33,8 @@ acceptance.
 
 ## Review the trial project
 
-For current Studio usage, see the [README](../../README.md). The controls
+For current Studio usage, see [Edit the conversation](../../wiki/Edit-the-Conversation.md)
+and [Preview and export](../../wiki/Preview-and-Export.md). The controls
 below describe the speech trial.
 
 Open the private `Edit.jive` project, not the original recordings. Keep
