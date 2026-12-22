@@ -14,16 +14,51 @@
     </linearGradient>
     <linearGradient id="studio-light-wave">
       <stop stop-color="#e09600"/>
-      <stop offset=".5" stop-color="#feb81e"/>
+      <stop offset=".25" stop-color="#feb81e"/>
+      <stop offset=".5" stop-color="#e09600"/>
+      <stop offset=".75" stop-color="#feb81e"/>
       <stop offset="1" stop-color="#e09600"/>
+    </linearGradient>
+    <linearGradient id="studio-light-glint">
+      <stop stop-color="#feb81e" stop-opacity="0"/>
+      <stop offset=".5" stop-color="#f0a800" stop-opacity=".95"/>
+      <stop offset="1" stop-color="#feb81e" stop-opacity="0"/>
     </linearGradient>
     <clipPath id="studio-light-frame">
       <rect x=".5" y=".5" width="839" height="209" rx="14"/>
     </clipPath>
   </defs>
+  <style>
+    @keyframes studio-flow {
+      from { transform: translateX(0); }
+      to { transform: translateX(-840px); }
+    }
+    @keyframes studio-bob-front {
+      from { transform: translateY(-3px); }
+      to { transform: translateY(3px); }
+    }
+    @keyframes studio-bob-back {
+      from { transform: translateY(4px); }
+      to { transform: translateY(-4px); }
+    }
+    @keyframes studio-glint {
+      0% { transform: translateX(-260px); opacity: 0; }
+      2%, 12% { opacity: 1; }
+      14%, 100% { transform: translateX(900px); opacity: 0; }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .studio-front { animation: studio-flow 19s linear infinite; }
+      .studio-middle { animation: studio-flow 29s linear infinite reverse; }
+      .studio-back { animation: studio-flow 37s linear infinite; }
+      .studio-bob-front { animation: studio-bob-front 7.3s ease-in-out infinite alternate; }
+      .studio-bob-back { animation: studio-bob-back 11.1s ease-in-out infinite alternate; }
+      .studio-glint { animation: studio-glint 19.3s ease-in-out -15.3s infinite; }
+    }
+  </style>
   <g clip-path="url(#studio-light-frame)">
     <rect width="840" height="210" fill="url(#studio-light-background)"/>
     <rect width="840" height="3" fill="url(#studio-light-accent)" opacity=".85"/>
+    <rect class="studio-glint" width="220" height="3" fill="url(#studio-light-glint)" opacity="0"/>
     <g transform="translate(36 46) scale(1.125)" aria-hidden="true">
       <rect x="2" y="2" width="60" height="60" rx="14" fill="#E2F5F0" stroke="#9BCFC6" stroke-width="1.5"/>
       <g id="studio-cutline-light-speaker-tracks">
@@ -43,12 +78,20 @@
       <text x="128" y="76" font-size="30" font-weight="700" letter-spacing="-.6" fill="#141414">Jive Studio</text>
       <text id="studio-light-tagline" x="128" y="104" font-size="15.5" fill="#374151">Edit a multi-presenter podcast through its transcript.</text>
     </g>
-    <g fill="none">
-      <path d="M0 147C70 147 70 160 140 160S210 139 280 139S350 160 420 160S490 139 560 139S630 160 700 160S770 147 840 147"
+    <g class="studio-bob-back" fill="none">
+      <path class="studio-back" d="M0 147
+            c70 0 70 13 140 13s70 -21 140 -21 70 21 140 21 70 -21 140 -21 70 21 140 21 70 -13 140 -13
+            c70 0 70 13 140 13s70 -21 140 -21 70 21 140 21 70 -21 140 -21 70 21 140 21 70 -13 140 -13"
             stroke="#feb81e" stroke-width="1.5" stroke-opacity=".30"/>
-      <path d="M0 169C47 169 93 144 140 144S233 169 280 169S373 144 420 144S513 169 560 169S653 144 700 144S793 169 840 169"
+      <path class="studio-middle" d="M0 169
+            c47 0 93 -25 140 -25s93 25 140 25 93 -25 140 -25 93 25 140 25 93 -25 140 -25 93 25 140 25
+            c47 0 93 -25 140 -25s93 25 140 25 93 -25 140 -25 93 25 140 25 93 -25 140 -25 93 25 140 25"
             stroke="#f0a800" stroke-width="2" stroke-opacity=".55"/>
-      <path d="M0 174C70 174 140 149 210 149S350 174 420 174S560 149 630 149S770 174 840 174"
+    </g>
+    <g class="studio-bob-front" fill="none">
+      <path class="studio-front" d="M0 174
+            c70 0 140 -25 210 -25s140 25 210 25 140 -25 210 -25 140 25 210 25
+            c70 0 140 -25 210 -25s140 25 210 25 140 -25 210 -25 140 25 210 25"
             stroke="url(#studio-light-wave)" stroke-width="2.4" stroke-opacity=".88"/>
     </g>
     <text x="36" y="194" font-family="Fira Code, ui-monospace, SFMono-Regular, Menlo, monospace"

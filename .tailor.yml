@@ -180,7 +180,7 @@ social:
     header: false
     preferred_links: [bluesky, mastodon, linkedin]
     community: telegram
-    packages: [apt, rpm, pkg, brew, nix]
+    packages: [apt, rpm, pkg, apk, flatpak, brew, scoop, nix]
     demo: false
     stats: true
     star_history:

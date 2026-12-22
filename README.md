@@ -4,14 +4,16 @@
 
 <!-- tailor:social-links:start -->
 <p align="center">
-  <a href="https://bsky.app/profile/wimpys.world">Bluesky</a> ·
-  <a href="https://wimpysworld.social/@martin">Mastodon</a> ·
-  <a href="https://linkedin.com/in/martinwimpress">LinkedIn</a>
+  <a href="https://bsky.app/profile/wimpys.world"><picture><source media="(prefers-color-scheme: dark)" srcset="pages/social/link-bluesky-dark.svg"><img src="pages/social/link-bluesky-light.svg" alt="Bluesky"></picture></a>
+  <a href="https://wimpysworld.social/@martin"><picture><source media="(prefers-color-scheme: dark)" srcset="pages/social/link-mastodon-dark.svg"><img src="pages/social/link-mastodon-light.svg" alt="Mastodon"></picture></a>
+  <a href="https://linkedin.com/in/martinwimpress"><picture><source media="(prefers-color-scheme: dark)" srcset="pages/social/link-linkedin-dark.svg"><img src="pages/social/link-linkedin-light.svg" alt="LinkedIn"></picture></a>
 </p>
 <!-- tailor:social-links:end -->
 
 <!-- tailor:social-community:start -->
-<p align="center"><a href="https://t.me/joinchat/Plfd07auVLayNLBD">Join the Linux Matters community on Telegram</a></p>
+<p align="center">
+  <a href="https://t.me/joinchat/Plfd07auVLayNLBD"><picture><source media="(prefers-color-scheme: dark)" srcset="pages/social/community-dark.svg"><img src="pages/social/community-light.svg" alt="Telegram community"></picture></a>
+</p>
 <!-- tailor:social-community:end -->
 
 Jive Studio is a desktop editor for podcasts recorded with one microphone per presenter.
@@ -38,8 +40,25 @@ drafts. Studio works locally and leaves the original recordings untouched.
 
 ## Install
 
-Studio is in development. We have tested the desktop on Linux x86-64.
-There are no published packages yet.
+Choose your platform for installation instructions and updates from
+the [Wimpy's World package repositories](https://wimpys.world/).
+
+<!-- tailor:social-packages:start -->
+<p align="center">
+  <a href="https://apt.wimpys.world/#jive-studio"><picture><source media="(prefers-color-scheme: dark)" srcset="pages/social/pkg-apt-dark.svg"><img src="pages/social/pkg-apt-light.svg" alt="Debian and Ubuntu"></picture></a>
+  <a href="https://rpm.wimpys.world/#jive-studio"><picture><source media="(prefers-color-scheme: dark)" srcset="pages/social/pkg-rpm-dark.svg"><img src="pages/social/pkg-rpm-light.svg" alt="Fedora and openSUSE"></picture></a>
+  <a href="https://pkg.wimpys.world/#jive-studio"><picture><source media="(prefers-color-scheme: dark)" srcset="pages/social/pkg-pkg-dark.svg"><img src="pages/social/pkg-pkg-light.svg" alt="Arch Linux"></picture></a>
+  <a href="https://apk.wimpys.world/#jive-studio"><picture><source media="(prefers-color-scheme: dark)" srcset="pages/social/pkg-apk-dark.svg"><img src="pages/social/pkg-apk-light.svg" alt="Alpine Linux"></picture></a>
+  <br>
+  <a href="https://flatpak.wimpys.world/#jive-studio"><picture><source media="(prefers-color-scheme: dark)" srcset="pages/social/pkg-flatpak-dark.svg"><img src="pages/social/pkg-flatpak-light.svg" alt="Flatpak"></picture></a>
+  <a href="https://brew.wimpys.world/#jive-studio"><picture><source media="(prefers-color-scheme: dark)" srcset="pages/social/pkg-brew-dark.svg"><img src="pages/social/pkg-brew-light.svg" alt="macOS (Homebrew)"></picture></a>
+  <a href="https://scoop.wimpys.world/#jive-studio"><picture><source media="(prefers-color-scheme: dark)" srcset="pages/social/pkg-scoop-dark.svg"><img src="pages/social/pkg-scoop-light.svg" alt="Windows (Scoop)"></picture></a>
+  <a href="https://nix.wimpys.world/#jive-studio"><picture><source media="(prefers-color-scheme: dark)" srcset="pages/social/pkg-nix-dark.svg"><img src="pages/social/pkg-nix-light.svg" alt="Nix and NixOS"></picture></a>
+</p>
+<!-- tailor:social-packages:end -->
+
+<details>
+<summary><strong>Run from source</strong> with Nix and Just</summary>
 
 With Nix and Just installed, try Studio from the repository root:
 
@@ -50,11 +69,12 @@ just run
 To install the desktop application from the checkout, use `nix profile add .`.
 See [Getting started](wiki/Getting-Started.md) for system requirements and model downloads.
 
-Planned packages: Debian and Ubuntu, Fedora and openSUSE, Arch Linux,
-macOS via Homebrew, and Nix and NixOS.
+</details>
 
 <!-- tailor:social-sponsors:start -->
-<p align="center"><a href="https://github.com/sponsors/flexiondotorg">Support development on GitHub Sponsors</a></p>
+<p align="center">
+  <a href="https://github.com/sponsors/flexiondotorg"><picture><source media="(prefers-color-scheme: dark)" srcset="pages/social/sponsors-dark.svg"><img src="pages/social/sponsors-light.svg" alt="Jive Studio sponsors"></picture></a>
+</p>
 <!-- tailor:social-sponsors:end -->
 
 ## Quick start
@@ -91,5 +111,7 @@ Use a synthetic example when reporting a problem. Keep private audio and transcr
 <!-- tailor:social-contributors:end -->
 
 <!-- tailor:social-footer:start -->
-<p align="center"><a href="https://tailor.wimpys.world">Fitted by Tailor</a></p>
+<p align="center">
+  <a href="https://tailor.wimpys.world"><picture><source media="(prefers-color-scheme: dark)" srcset="pages/social/footer-dark.svg"><img src="pages/social/footer-light.svg" alt="Fitted by Tailor"></picture></a>
+</p>
 <!-- tailor:social-footer:end -->
