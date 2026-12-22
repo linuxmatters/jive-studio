@@ -1,0 +1,34 @@
+name: Nix on ARM Linux
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/nix-arm.yml
+      - flake.nix
+      - flake.lock
+      - nix/crispasr.nix
+      - nix/package.nix
+      - packaging/crispasr.sh
+      - packaging/crispasr.sources
+      - internal/transcription/runtime.go
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+      - name: Build and check the native CPU baseline
+        run: |
+          grep -m1 '^Features' /proc/cpuinfo
+          out=$(nix build --no-link --print-out-paths --cores 2)
+          studio="$out/bin/jive-studio"
+          readelf -d "$studio"
+          env -i PATH=/nonexistent "$studio" --version
+          env -i PATH=/nonexistent "$studio" --studio-worker check

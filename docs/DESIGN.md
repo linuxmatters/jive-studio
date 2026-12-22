@@ -744,7 +744,8 @@ static dependencies rather than a list of model archives maintained by
 hand. Linux omits OpenBLAS and OpenMP. The [comparison](research/prepared-compute.md)
 covers both catalogue models. Nix on x86-64 Linux adds Vulkan with a
 runtime lookup. Apple silicon targets embedded Metal shaders and system
-Accelerate. The Mac build still needs native verification.
+Accelerate. The [native Mac build](research/desktop-runtime.md#apple-silicon-and-arm-linux)
+verified the relocated worker, not the interactive editor.
 
 Do not embed shared libraries for extraction at startup. The loader needs
 them before Go starts, and extraction reintroduces a launcher and writable

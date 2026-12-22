@@ -134,10 +134,29 @@ they do not establish accuracy on natural speech. For each candidate,
 compare raw word text and both timestamps against the shared baseline
 on the same device.
 
-Apple silicon is unverified. No native Apple CPU or Metal hardware is
-available for repeated measurements. Retain Accelerate and Metal in
-the Apple comparison build, but do not claim performance or parity from
-a build alone.
+### Apple silicon runner
+
+[Builder 51151783176](https://github.com/linuxmatters/jive-studio/actions/runs/51151783176/job/157973933889)
+ran Nano on a macOS 15 arm64 runner with Apple Clang 17 and Go 1.27.5.
+The job generated the pair with eSpeak NG and requested eight threads.
+The CPU runs set `GGML_METAL_DEVICES=0`. The installed worker returned
+77 and 90 words on both backends. Direct CPU output matched the research
+command and Launch Services output, including all timestamps.
+
+| Single run | Load (s) | Inference (s) | Worker total (s) |
+| --- | ---: | ---: | ---: |
+| Static research command, CPU | 0.618 | 200.949 | 201.892 |
+| Relocated app, CPU | 0.546 | 199.816 | 200.960 |
+| Relocated app, virtual Metal | 14.921 | 510.135 | 525.526 |
+
+GGML selected `MTL0 (Apple Paravirtual device)`. With
+`CRISPASR_METAL_PROFILE=1` the runner reported 14,946 graphs with
+positive waits for command buffers to complete. The waits totalled
+15.398 seconds. These are host waits, not GPU hardware counters.
+Do not select a physical Mac backend from these timings. The virtual
+device was slower than CPU and the profiler synchronises execution.
+Repeat both models against the shared build on the same physical Mac.
+Check peak memory, word edges, timings and actual GPU activity.
 
 ### Measured results and backend choice
 

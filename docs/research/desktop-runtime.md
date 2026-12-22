@@ -219,22 +219,37 @@ These are engineering checks with the [synthetic pair](prepared-pair.md),
 not producer acceptance. The three SHA-256 checks for Builder 51094553828
 passed before extraction. Do not mix those packages with a local snapshot.
 
-Use the Linux x86-64 build for local testing. Defer the cross-platform
-candidate until the Apple silicon checks pass. Ship decisions below apply
-to the private candidate, not to publication or producer acceptance.
+Use [Builder 51151783176](https://github.com/linuxmatters/jive-studio/actions/runs/51151783176)
+at `096d63a` for the private 0.1.0 trial. All three downloaded packages
+matched that run's SHA-256 file. It did not publish a release. Keep them
+with the matching source and build inputs. The local Linux snapshot below
+is an earlier comparison, not part of this set.
+
+| Package | Bytes | SHA-256 |
+| --- | ---: | --- |
+| Linux x86-64 tarball | 46,575,543 | `a910236356ca5bccd807596abf3bc619109c905cf41fe1cbbec1d1b4eed6d8e9` |
+| Linux x86-64 Debian | 38,416,924 | `eeb79a74a4c7b817154153804a713ad1f0ec453735e8db642fce4729ece972d8` |
+| Apple silicon ZIP | 40,644,867 | `977c691e950cd32503ff346e51501ce6624f780067917898a2cc7570eb303151` |
+
+Both Linux packages contained the same 108,981,304-byte executable
+and 34 notices. The Debian link and desktop command matched the local
+snapshot. Both native package traces passed again with and without
+`glxinfo`. On NixOS the final worker repeated the Radeon, CPU retry,
+excluded driver and missing loader checks with the absolute model path.
+These engineering results do not replace the producer's desktop checks.
 
 | Issue | Decision | Evidence or next check |
 | --- | --- | --- |
-| WW-1105 | Defer | Review the combined result after the native Mac checks. |
+| WW-1105 | Defer | Review the combined result after the remaining Mac desktop and performance checks. |
 | WW-1106 | Ship GTK, defer AppKit | Repeat open, cancel, Save As, locate and folder selection on the Mac at all three sizes. Check focus and existing files. |
 | WW-1107 | Ship Linux Control bindings, defer Mac | Repeat first text and list use with Command shortcuts and dark mode. |
 | WW-1108 | Ship the system probe | APT and Nix supplied it. GLX and EGL both rendered the prepared project. |
 | WW-1109 | Ship without the filter | Local imports made no network requests. Reject any claim of enforced isolation. |
 | WW-1110 | Ship the direct probe | Radeon compute, driver overrides, missing loader and CPU retry passed. |
-| WW-1111 | Ship static Linux x86-64, defer ARM | Build offline after fetching. Check Accelerate, embedded Metal shaders and recognition on Apple silicon. Check ARM Linux separately. |
+| WW-1111 | Ship static recognition | The Linux x86-64 and Apple silicon builds both prepared the pair. Check the ARM Linux baseline separately. |
 | WW-1112 | Reject the old Linux library set, defer Mac selection | Repeat the [two-model comparison](prepared-compute.md#static-recognition-comparison-for-010) on CPU and Metal with measured device activity. |
-| WW-1113 | Ship Linux isolation, defer Mac | Check native initialisers, display-free preparation, interruption, memory and recovery on macOS. |
-| WW-1114 | Ship Linux packages, defer the ZIP | Build and sign the Mac app. Verify it after extraction, move it, then open it in Finder and import. |
+| WW-1113 | Ship the isolated worker | Linux interruption and recovery passed. Direct and Launch Services preparation on macOS matched the research command. |
+| WW-1114 | Ship the three private packages | The moved bundle passed signature and Launch Services checks. Check a Finder double-click and an interactive import separately. |
 | WW-1115 | Defer | Validate the Mac trace controls and loaded libraries. Repeat offline handover and check VideoToolbox and the exported files. |
 
 On Linux, `go build ./...`, `go vet ./...`, `go test ./...`,
@@ -360,9 +375,9 @@ weights returned 3. With the child's clipboard emulated, loader logs
 showed no X11, GTK, Wayland or Vulkan lookup during CPU recognition.
 Decoder initialisation tried optional x265 libraries but did not require
 them. The Mac clipboard initialiser still loads Foundation and AppKit.
-Check this headless path natively before accepting the Mac build.
+The installed worker completed without opening the editor on the Mac runner.
 
-### Linux release packages
+### Local Linux snapshot
 
 A disposable Ubuntu 24.04.5 x86-64 guest ran the native build with
 Go 1.27.5, GCC 13.3 and the pinned Statigo archive. After guest
@@ -569,15 +584,36 @@ Metal and MetalKit. CPU and BLAS linked Accelerate. Code page, nested
 code, property list and resource hashes matched the ad-hoc signatures.
 This was not native signature validation.
 
-The static recipe targets macOS 11 for the recogniser, not necessarily
-for Studio. It requests embedded Metal shaders and Apple BLAS. The Nix
-derivations evaluated for both ARM targets. Neither that nor compiling
-the Darwin dialogue package verifies the installed app. This host lacks
-an Apple SDK and a native builder. A Mac must build and sign the ZIP,
-check the relocated app in Finder, AppKit, Command shortcuts, the
-headless child, CPU and Metal measurements, VideoToolbox and offline
-workflows. On ARM Linux check the dot product and FP16 baseline and
-prepared projects separately on hardware.
+The [macOS 15 arm64 job](https://github.com/linuxmatters/jive-studio/actions/runs/51151783176/job/157973933889)
+used Apple Clang 17 and Go 1.27.5. The ZIP contained one 92,096,624-byte
+executable and 33 notices. Both bundle versions and the executable
+reported 0.1.0. The recogniser targets macOS 11, but the executable
+requires macOS 15. The binary contained `__ggml_metallib` and no
+`LC_RPATH`. It imported only system libraries and frameworks, including
+Accelerate, Metal, MetalKit and VideoToolbox. The extracted app passed
+`codesign --verify --deep --strict`. This is an ad-hoc signature, not a
+Developer ID signature or notarisation.
+
+The earlier run at `f5c1f0b` exposed a bundle-specific fault. The standalone
+command found Nano but the installed worker returned 3. GLFW changes
+directory to the bundle's resources before Go calls main. Studio now
+passes the absolute root in the child's environment. The worker no
+longer relies on the working directory to find the verified weights.
+
+After relocation, missing weights returned 3. The build job explicitly
+downloaded Nano into a disposable directory. It built `cmd/transcribe`
+with `GOPROXY=off` and ran it and the installed recogniser with the same
+pair. Both reported CrispASR 0.8.61. With Metal disabled, both transcript
+files matched byte for byte across the research command, direct worker
+and Launch Services. The direct worker had no display variables or usable
+search path. The default backend completed with the virtual Metal device.
+See [the measurements](prepared-compute.md#apple-silicon-runner).
+
+The runner passed the Go export tests. They allow software fallback and
+do not prove hardware encoding. Launch Services did not test a Finder
+double-click. Still check Finder, AppKit, Command shortcuts, the full
+process and loader trace, offline handover, playback and VideoToolbox on
+a desktop. The Nix derivations evaluated for both ARM targets.
 
 ## Repeat the inventory and validate changes
 

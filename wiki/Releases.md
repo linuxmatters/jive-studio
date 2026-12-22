@@ -46,6 +46,13 @@ GORELEASER_CURRENT_TAG=v0.1.0 goreleaser release --snapshot
 
 Run the native build on each target. A single local snapshot covers only that platform. Never combine packages or checksums from different builds.
 
+When a push to `main` changes the native build or recognition code,
+Builder also checks the relocated Mac worker. It generates two synthetic
+recordings, checks missing weights, then downloads and verifies Nano
+on the runner. Neither the model nor the recordings enter the packages.
+The Mac app requires macOS 15 or later. Its ad-hoc signature does not
+identify a developer or provide notarisation.
+
 Move the extracted package to a path with spaces. Run `jive-studio/jive-studio --version`, the installed Debian command or `"Jive Studio.app/Contents/MacOS/Jive Studio" --version`. Expect `Version: 0.1.0`. Check the Linux application menu or Finder separately. The installed application has one executable. A second process of the same executable handles local recognition. The packages do not contain model weights or a directory of shared libraries.
 
 - On Linux, check `dpkg-deb -f package.deb Depends` and install with APT on a clean system. Check `readelf -d`, the installed notices and the [desktop trace procedure](../docs/research/desktop-runtime.md#repeat-the-inventory-and-validate-changes). Repeat with and without the graphics probe. Check the transcript, waveforms and preview on both paths.
