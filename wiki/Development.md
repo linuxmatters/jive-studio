@@ -12,7 +12,7 @@ just --list
 just run
 ```
 
-The shell provides Go with CGO, SoXR and static CrispASR. Use `just run` or `just build` to include recognition. A plain `go build ./cmd/jive-studio` omits it. It links the pinned Statigo source, headers and default static library under `third_party/`. Use the same profile for development, tests and packages. Do not set `-tags=embedded` or install media commands. See the [media library decision](../docs/decisions/004-use-statigo-for-all-media.md).
+The shell provides Go with CGO, SoXR and static CrispASR. Use `just run` or `just build` to include recognition. A plain `go build ./cmd/jive-studio` omits it. It links the pinned Statigo source, headers and default static library under `third_party/`. Use the same profile for development, tests and packages. Do not set `-tags=embedded` or install media commands. See the [media integration design](../docs/DESIGN.md#statigo-media-integration).
 
 ## Build and check a change
 

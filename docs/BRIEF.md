@@ -11,8 +11,13 @@ The [technical design](DESIGN.md) explains engineering constraints and choices.
 ## Audience and scope
 
 Studio is for one producer editing a multi-presenter podcast, including
-a team whose members take turns editing. It is an
-[independent Go desktop application](decisions/001-build-jive-studio.md).
+a team whose members take turns editing. It is an independent Go desktop
+application, built to control the editing experience and product direction.
+ShareCut Studio covers much of the workflow, but its multitrack workstation
+and collaboration emphasis differs from ours. Maintaining its Python
+application would also take us away from Go. This is a product choice, not
+a finding about ShareCut's audio quality. Reuse suitable libraries without
+committing to a permanent toolkit or recognition engine.
 Prioritise Linux and macOS, with Windows if practical. A producer should
 be able to return after a break without rebuilding a workspace,
 configuring plugins or remembering settings. Aim for a fast, uncluttered
@@ -42,9 +47,10 @@ or a noise sample. Use one recording per presenter.
 | Export | Enter episode details, inspect and create files, finish Show Notes and copy the Video Description. |
 
 - Open a saved project or start a fresh import without setting up a profile.
-- Keep one editable transcript and [horizontal waveforms](decisions/003-use-horizontal-waveforms.md)
-  visible together. Selection must not move the document to make room for
-  controls. Keep Mute, Cut and Save predictable.
+- Keep one editable transcript and horizontal waveforms visible together.
+  Use the familiar, fixed time scale below the transcript, without an
+  alternative vertical layout or a layout switch. Selection must not move
+  the document to make room for controls. Keep Mute, Cut and Save predictable.
 - Keep the spoken line between 40% and 60% of the visible page where
   practical. Respect manual scrolling and text correction. Keep the caret,
   timecode and playhead together. Seeking, paging and jumping between
@@ -96,7 +102,7 @@ Start with English and local CPU inference. Use a GPU where it helps.
 Do not require a hosted service or a powerful GPU. Opening a prepared
 project must not require recognition or access to the internet.
 
-Offer the [curated model catalogue](decisions/002-curate-the-desktop-model-catalogue.md)
+Offer the [curated model catalogue](DESIGN.md#local-transcription-and-timing)
 with one recommended download, without requiring an initial model choice.
 Keep the project visible behind the model dialogue. Group installed and
 available models and show the active choice, capabilities, speed, size

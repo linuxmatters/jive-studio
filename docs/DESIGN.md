@@ -6,16 +6,16 @@ describes what to play. Preview and export use the same decisions.
 
 The [brief](BRIEF.md) defines the intended experience. The
 [producer manual](../wiki/Home.md) describes the desktop. This document
-records implementation contracts and the rationale for them. The
-[decision records](decisions/) explain architectural choices. Go is the
-chosen language, but the toolkit, recogniser and media libraries are not
-permanent commitments.
+records implementation contracts and the rationale for architectural
+choices. Go is the chosen language, but the toolkit, recogniser and media
+libraries are not permanent commitments.
 
 ## Application and verification tools
 
-[Decision 005](decisions/005-separate-studio-from-research.md) separates
-Studio from the tools used to check it. Just, Nix and the package
-scripts build only `cmd/jive-studio`.
+Keep Studio separate from the tools used to check it. Just, Nix and the
+package scripts build only `cmd/jive-studio`. The editor grew from a
+prototype, but now belongs to the application. A command under `cmd/`
+should be one that we distribute and support.
 
 | Responsibility | Source |
 | --- | --- |
@@ -27,9 +27,13 @@ scripts build only `cmd/jive-studio`.
 
 The editor owns the session reader and transcript types. Keep shared
 analysis in `internal/review`, and keep test support accessible without
-importing tool code into Studio. The independent recognition command
-and Studio's private worker use the same recognition library. Neither
-the reference command nor the generator belongs in desktop packages.
+importing demo, benchmark or fixture code into Studio. The independent
+recognition command and Studio's private worker use the same recognition
+library. Neither the reference command nor the generator belongs in desktop
+packages.
+Retain development tools only for current checks. Retire obsolete studies
+and protocols to private Git history, which preserves source code but not
+ignored recordings, weights or listening answers.
 
 Use the [development build](../wiki/Development.md#build-and-check-a-change)
 for routine work. Run benchmarks only on request, with explicit input
@@ -99,12 +103,13 @@ folds. Reposition only when the line leaves the middle 40% to 60% band.
 Manual scrolling suspends following until the line returns to that band
 or playback restarts. Do not move an active selection or correction.
 
-**[Horizontal waveforms only](decisions/003-use-horizontal-waveforms.md):**
+**Horizontal waveforms only:**
 the editor uses a single layout without per-turn waveform strips. Keep
 the transcript scrollable. At either edge of the horizontal waveform,
 scroll the time window while the pointer
 remains down. Hold the original source sample fixed as the other endpoint
-moves. Keep selection separate from dragging a sync handle. Check both
+moves. This preserves the long-gap selection previously available in the
+vertical layout. Keep selection separate from dragging a sync handle. Check both
 endpoints on release, not just the highlight.
 
 A marker locates a passage to check. It does not identify the right edit.
@@ -618,13 +623,24 @@ follow the voice, not the bumper. Recalculate both on export.
 
 ### Statigo media integration
 
-Studio uses the [Statigo Go bindings](decisions/004-use-statigo-for-all-media.md)
+Studio uses the `github.com/linuxmatters/ffmpeg-statigo` Go bindings
 for all FFmpeg work. The shell, tests, Nix package and native builds use
 the same default 8.1.3.0 profile as Visualiser, without the `embedded`
 tag. The smaller profile covered lossless audio but not Studio's x264 fallback.
 Check the actual linked library version, not just the Go module version.
-Adapt the media paths from Encoder and Visualiser without depending on
-those sibling repositories.
+Adapt the media paths from Jive Encoder and Jive Visualiser without depending
+on those sibling repositories. Their Go packages are internal to their modules.
+Reuse the necessary source and tests with attribution and licence notices,
+retaining Studio's mixer, artwork, text code and native SoXR. Do not require
+adjacent checkouts or run their commands.
+
+Do not invoke, build, download or bundle `ffmpeg`, `ffprobe`, `lame` or other
+command-line media tools, including in tests, probes, conversion, verification,
+fallback paths or helper processes. A linked encoder such as `libmp3lame` is
+not a separate executable. Statigo's command-line downloads are not its Go
+bindings. A missing binding or codec is a gap to demonstrate and resolve,
+not a reason to introduce another executable. This choice does not replace
+the isolated recogniser, model downloader or native file chooser.
 
 - **Inspection.** Restrict recording inputs to local FLAC and WAV files.
   Inspect the finished MP3 separately, after the muxer closes. Check the
@@ -763,10 +779,14 @@ through paths with spaces. Follow the [release checks](../wiki/Releases.md).
 
 ## Local transcription and timing
 
-The Go engine uses CrispASR with two models in the
-[desktop catalogue](decisions/002-curate-the-desktop-model-catalogue.md).
-Recommend 2B initially and Nano as the smaller, faster alternative. Keep
-three concerns separate:
+The Go engine uses CrispASR with Cohere Transcribe 2 2B and Cohere Transcribe
+2 Nano in the desktop catalogue. Recommend 2B initially and Nano as the
+smaller, faster alternative. Curate models for editing a conversation,
+not general dictation. The timing ranking reversed on replication, so
+neither is a proven accuracy winner. The choices do not establish a permanent
+default, runtime or hardware backend. Other research models need not appear
+in Studio: the retained word benchmark runs inference with the desktop
+models only. Keep three concerns separate:
 
 - The catalogue records each model's source, revision, licence, size and
   advertised languages.
@@ -775,8 +795,11 @@ three concerns separate:
   compute counter confirms recognition GPU work, independent of the editor's
   rendering backend.
 - The [recognition benchmark](RECOGNITION-BENCHMARK.md) measures word
-  error and both word edges against independent reference labels. Assess
-  resource use on the same speech.
+  error and both word edges against independent reference labels. Compare
+  candidates on the same speech, including quiet replies, overlaps,
+  hesitations, restarts and technical names. Record download size, speed
+  and memory on named hardware. Distinguish tested languages from publisher
+  claims. Dictation scores alone do not establish suitability for editing.
 
 The opening dialogue, file chooser, dropped projects and command line
 share one project reader. The pinned Guigui uses one application root.

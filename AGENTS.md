@@ -23,9 +23,9 @@ Jive Studio is a private Linux Matters project for editing multi-presenter podca
 - When a discussion changes our understanding, update the relevant sections in place before handover.
   Keep `README.md` as the introduction. Update the producer guide in `wiki/` starting from `wiki/Home.md`.
   Use `docs/README.md` as the engineering index.
-  Put lasting product conclusions, workflows and open questions in `docs/BRIEF.md`.
-  Put technical conclusions, proposals and trade-offs in `docs/DESIGN.md`.
-  Record only agreed decisions in `docs/decisions/`. Link to them from the brief or design rather than repeating them.
+  Put lasting product decisions, workflows and open questions in `docs/BRIEF.md`.
+  Put technical decisions, proposals and trade-offs in `docs/DESIGN.md`.
+  Explain the rationale alongside each decision and distinguish agreed choices from proposals.
 - Keep the public recognition benchmark procedure, attribution, licence and scoring rules in `docs/RECOGNITION-BENCHMARK.md`.
   Put repeatable development checks in `wiki/Development.md` and release checks in `wiki/Releases.md`.
   Leave superseded assessments and obsolete research protocols in private Git history, not in the working tree.
@@ -41,7 +41,7 @@ Jive Studio is a private Linux Matters project for editing multi-presenter podca
   Use `../jive-vocals` as a reference, not a dependency.
 - For media work, start by reading and reusing the Go implementations in `../jive-encoder` and `../jive-visualiser`.
   Adapt the code in Studio without adding dependencies on the sibling repositories.
-  Use only the [ffmpeg-statigo Go bindings](docs/decisions/004-use-statigo-for-all-media.md) for FFmpeg work.
+  Use only the [ffmpeg-statigo Go bindings](docs/DESIGN.md#statigo-media-integration) for FFmpeg work.
   Do not run `ffmpeg`, `ffprobe`, `lame` or other media commands, even in tests or packaging.
 
 ## Editor changes

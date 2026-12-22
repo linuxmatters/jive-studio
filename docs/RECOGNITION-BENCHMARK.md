@@ -192,6 +192,6 @@ whether the sound is distracting, or whether an edit is safe. Even a correct
 word span needs context at both edges. Synthetic speech is useful for checking
 the editor but does not measure natural speech accuracy.
 
-Keep the [catalogue recommendation](decisions/002-curate-the-desktop-model-catalogue.md)
+Keep the [catalogue recommendation](DESIGN.md#local-transcription-and-timing)
 provisional. Future models need comparison on fresh labelled conversations,
 and editorial safety needs a separate listening evaluation.
