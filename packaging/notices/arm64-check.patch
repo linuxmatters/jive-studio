@@ -1,0 +1,31 @@
+From: Misty De Meo <mistydemeo@gmail.com>
+Date: Tue, 15 Sep 2020 16:57:26 -0700
+Subject: Check for __arm64__, not just __arm__
+
+Apple silicon defines __arm64__ without defining __arm__.
+Source: nixpkgs 1e69be93f90631933f1b6cb823bc985c152d2575
+pkgs/by-name/so/soxr/arm64-check.patch (without context lines)
+
+--- a/src/cr-core.c
++++ b/src/cr-core.c
+@@ -83 +83 @@
+-#if defined __arm__
++#if defined(__arm__) || defined(__arm64__)
+--- a/src/dev32s.h
++++ b/src/dev32s.h
+@@ -34 +34 @@
+-#elif defined __arm__
++#elif defined(__arm__) || defined(__arm64__)
+--- a/src/pffft-wrap.c
++++ b/src/pffft-wrap.c
+@@ -43 +43 @@
+-#ifdef __arm__
++#if defined(__arm__) || defined(__arm64__)
+--- a/src/pffft.c
++++ b/src/pffft.c
+@@ -160 +160 @@
+-#elif !defined(PFFFT_SIMD_DISABLE) && defined(__arm__)
++#elif !defined(PFFFT_SIMD_DISABLE) && (defined(__arm__) || defined(__arm64__))
+@@ -1735 +1735 @@
+-#ifdef __arm__
++#if defined(__arm__) || defined(__arm64__)

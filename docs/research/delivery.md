@@ -173,10 +173,17 @@ launcher, `readlink`, `dirname` and desktop. The transcription test
 fixture separately needs Bash. The library reports a deprecated
 `sample_fmts` sink option in Statigo's audio filter helper.
 
-We checked the Apple silicon archive hashes and evaluated the Nix
-package. No Apple silicon host was available for a native build,
-signing, VideoToolbox, Finder, export or playback. Martin has not
-reviewed sound, timing or the desktop interactions.
+The [first native Mac run](https://github.com/linuxmatters/jive-studio/actions/runs/51091788872)
+decoded limited-range video from full-range samples. At `cc7d6ca` Studio
+passed NV12 frames directly to VideoToolbox instead of allocating a
+video-range hardware pool. The [next Apple silicon build](https://github.com/linuxmatters/jive-studio/actions/runs/51093162000)
+passed the same decoded colour and timestamp checks, verified the app
+signature and ran both executables. The test permits software fallback.
+It does not establish which encoder ran, Finder launch or desktop playback.
+Martin has not reviewed sound, timing or the desktop interactions.
+
+The [static SoXR comparison](resampler.md#static-and-shared-soxr)
+records the subsequent change from the bundled shared library.
 
 ## Inspecting outputs after 0ded105
 

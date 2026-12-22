@@ -6,10 +6,10 @@ mkdir -p third_party build/bin build/crisp
 mkdir third_party/ffmpeg-statigo
 
 extract() {
-    local url=$1 sha=$2 destination=$3 strip=$4
-    curl -fsSL --retry 3 "$url" -o build/download.tar.gz
-    echo "$sha  build/download.tar.gz" | shasum -a 256 -c -
-    tar xzf build/download.tar.gz -C "$destination" --strip-components="$strip"
+    local url=$1 sha=$2 destination=$3 strip=$4 archive=${5:-build/download.tar.gz}
+    curl -fsSL --retry 3 "$url" -o "$archive"
+    echo "$sha  $archive" | shasum -a 256 -c -
+    tar xf "$archive" -C "$destination" --strip-components="$strip"
 }
 
 # Same sources and archives as nix/package.nix.
@@ -37,3 +37,15 @@ extract "https://github.com/CrispStrobe/CrispASR/releases/download/v0.8.61/libcr
     "$crisp" build/crisp 1
 
 bash packaging/notices.sh build/notices build/crisp
+
+# Use the same source and Apple silicon fix as the pinned Nix package.
+mkdir build/soxr-src
+extract https://deb.debian.org/debian/pool/main/libs/libsoxr/libsoxr_0.1.3.orig.tar.xz \
+    b111c15fdc8c029989330ff559184198c161100a59312f5dc19ddeb9b5a15889 \
+    build/soxr-src 1 build/notices/soxr-0.1.3-Source.tar.xz
+patch -d build/soxr-src -p1 < packaging/notices/arm64-check.patch
+cmake -S build/soxr-src -B build/soxr-build -DCMAKE_INSTALL_PREFIX="$PWD/build/soxr" \
+    -DCMAKE_POLICY_VERSION_MINIMUM=3.10 -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+    -DBUILD_SHARED_LIBS=OFF -DWITH_OPENMP=OFF -DWITH_LSR_BINDINGS=OFF -DBUILD_TESTS=OFF
+cmake --build build/soxr-build --parallel
+cmake --install build/soxr-build

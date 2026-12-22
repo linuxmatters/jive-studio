@@ -27,6 +27,16 @@ let
     chmod u+w "$out/lib"
     tar -xzf ${libffmpeg} -C "$out/lib"
   '';
+  soxr = pkgs.soxr.overrideAttrs (old: {
+    cmakeFlags = old.cmakeFlags ++ [
+      "-DBUILD_SHARED_LIBS=OFF"
+      "-DWITH_OPENMP=OFF"
+      "-DWITH_LSR_BINDINGS=OFF"
+      "-DBUILD_TESTS=OFF"
+      "-DBUILD_EXAMPLES=OFF"
+      "-DCMAKE_POSITION_INDEPENDENT_CODE=ON"
+    ];
+  });
   runtime = import ./lib/go-ebitengine-runtime.nix { inherit pkgs; };
   inherit (pkgs.stdenv.hostPlatform) isLinux system;
   # Adapted from Jive Visualiser 69d8c1a. Statigo loads GPU drivers at runtime.
@@ -109,7 +119,7 @@ let
       tags = [ "crispasr" ];
       nativeBuildInputs = [ pkgs.pkg-config ];
       buildInputs = [
-        pkgs.soxr
+        soxr
         cpu
       ];
       env.NIX_LDFLAGS = "-rpath ${cpu}/lib" + pkgs.lib.optionalString isLinux " --enable-new-dtags";
@@ -149,8 +159,15 @@ pkgs.buildGoModule (
       pkgs.makeWrapper
     ]
     ++ pkgs.lib.optional isLinux pkgs.copyDesktopItems;
-    buildInputs = [ pkgs.soxr ];
-    passthru = { inherit ffmpeg-statigo transcribe videoDrivers; };
+    buildInputs = [ soxr ];
+    passthru = {
+      inherit
+        ffmpeg-statigo
+        soxr
+        transcribe
+        videoDrivers
+        ;
+    };
     desktopItems = pkgs.lib.optional isLinux (
       pkgs.makeDesktopItem {
         name = "jive-studio";
@@ -173,6 +190,7 @@ pkgs.buildGoModule (
         --set JIVE_STUDIO_TRANSCRIBE ${transcribe} \
         ${pkgs.lib.optionalString isLinux "--prefix PATH : ${pkgs.zenity}/bin --run ${pkgs.lib.escapeShellArg videoDrivers}"}
       bash packaging/notices.sh "$out/share/doc/jive-studio" ${cpu}/share/doc/crispasr
+      cp ${soxr.src} "$out/share/doc/jive-studio/${soxr.src.name}"
     '';
     # Ebitengine loads these libraries at runtime, so keep them on the search path.
     env.NIX_LDFLAGS = pkgs.lib.optionalString pkgs.stdenv.hostPlatform.isLinux "-rpath ${pkgs.lib.makeLibraryPath runtime}";

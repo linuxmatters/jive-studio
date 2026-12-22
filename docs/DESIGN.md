@@ -715,8 +715,8 @@ the original words. See the [catalogue comparison](research/transcription-trial.
 The [packaged import checks](research/transcription-trial.md#packaged-imports)
 cover Linux x86-64 with and without acceleration. The [producer
 workflow](BRIEF.md#a-producer-can-finish-an-episode) still needs a second
-presenter. Apple silicon needs separate build, import, playback and
-export checks.
+presenter. The [native Apple silicon build](research/delivery.md#bindings-only-delivery)
+passed its package checks. Import, playback and export still need desktop checks.
 
 Transcribe each microphone locally. Identify the presenter by track.
 Store each word's source times separately from corrections. Keep overlapping

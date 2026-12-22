@@ -41,6 +41,29 @@ Statigo's default `libswresample` (SWR) returned 16 to 18 samples on
 drain. At 44,100 to 48,000 Hz it returned one more sample overall than
 Studio's nearest integer rule. The other five lengths agreed.
 
+## Static and shared SoXR
+
+On 22 December 2026, the shared and static builds of SoXR 0.1.3 gave
+identical samples on Linux x86-64. I compared Ubuntu 24.04's shared
+library with the static library from the native build, then repeated
+the comparison in the Nix development shell. All four outputs matched.
+The static builds disable OpenMP. Studio still uses one resampling thread.
+
+I passed the longer mono signal above to `media.Resample` and hashed
+the raw little-endian float32 output without a file header. For the
+1 kHz sine, I used `0.5 * sin(2π * 1000 * (i % rate) / rate)` at
+sample index `i`, then cleared the first and last two seconds before
+adding the impulses. These checksums apply to Linux x86-64.
+
+| Source Hz | Target Hz | Samples | SHA-256 |
+| ---: | ---: | ---: | --- |
+| 44100 | 16000 | 2880050 | `61f10b80233e50d3684d203a8ae2d1fd0698e0dc81a28d5962be6baf2a5c1c55` |
+| 44100 | 22050 | 3969069 | `c43ec2d224776fa75e2ca48ac431ee3365069fe5aa0e174de0f744866b27310a` |
+| 44100 | 48000 | 8640149 | `814b5929fb887e9ce3c3dd8ae2251ec9f540ac72e887a6e8837f93ac8ab12b18` |
+| 48000 | 16000 | 2880046 | `d3c58f4dc2da472ebcfe872b081d2f266361bfb5742025cdf5504286b3c9d1ff` |
+| 48000 | 22050 | 3969063 | `77a21255cf6c188ce81fb72d4dc97b36185ef4f2ceebfabe0cbf79c8c5b5edf0` |
+| 48000 | 44100 | 7938126 | `fa576df4a39229bb26e427a817fb013aba04008c33782261a85d6972fe55e8da` |
+
 ## Cost and alias rejection
 
 Each pair of figures gives **SoXR / SWR**. Time is the median of

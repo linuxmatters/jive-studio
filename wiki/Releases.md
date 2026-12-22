@@ -1,6 +1,6 @@
 # Releases
 
-Studio has no published releases or installation downloads yet. The Linux x86-64 packages are ready for private testing. The Apple silicon app still needs a native build and desktop checks. Use [Getting started](Getting-Started.md#install-studio) to run from source.
+Studio has no published releases yet. Builder produces private candidates for Linux x86-64 and Apple silicon. The Mac app still needs desktop checks. Use [Getting started](Getting-Started.md#install-studio) to run from source.
 
 ## What a version means
 
@@ -25,7 +25,7 @@ Run `shasum -a 256 -c jive-studio_0.1.0_checksums.txt` in that folder. Test each
 
 ## Check a local snapshot
 
-Use a clean, disposable checkout on the target desktop with the [native build dependencies](../.github/workflows/build-go.yml). The [packaging scripts](../packaging/) verify the same Statigo and CrispASR versions as the [Nix package](../nix/package.nix). Do not prepare the native build over a development shell's Statigo link.
+Use a clean, disposable checkout on the target desktop with the [native build dependencies](../.github/workflows/build-go.yml). The [packaging scripts](../packaging/) verify the same Statigo, CrispASR and SoXR versions as the [Nix package](../nix/package.nix). Do not prepare the native build over a development shell's Statigo link.
 
 The intended first tag is `v0.1.0`. These commands build version `0.1.0` without creating a tag or publishing:
 
@@ -37,6 +37,28 @@ GORELEASER_CURRENT_TAG=v0.1.0 goreleaser release --snapshot
 ```
 
 Check the extracted packages, including the notices and linked libraries. Without media commands installed, export to a new folder and reopen progress during the job. Play the finished movie, jump to a chapter and listen through the outro. Verify the MP3 size and duration in Show Notes. On Apple silicon, also check the signature, Finder launch and VideoToolbox. A Nix evaluation does not test the app.
+
+## Relink with a modified SoXR
+
+Studio and the transcription helper statically link SoXR 0.1.3 without OpenMP. The package notices include the corresponding upstream source archive, the applied patch, and the GNU Lesser General Public License (LGPL) 2.1.
+
+Use the Studio source for the exact release tag or candidate commit. On the target desktop, install the native build dependencies as for a local snapshot. From a clean checkout, prepare the native build:
+
+```sh
+bash packaging/runtime.sh
+```
+
+Modify the extracted and patched SoXR source in `build/soxr-src`. Rebuild the library and relink both executables (replace `0.1.0` with the version of your package):
+
+```sh
+cmake --build build/soxr-build
+cmake --install build/soxr-build
+GOFLAGS=-a bash packaging/build.sh 0.1.0
+```
+
+The rebuilt packages are in `artifacts/`.
+
+Before distributing a package, including for private testing, provide each recipient with the matching Studio source, build instructions, required build inputs and SoXR source, or equivalent access from the same download location. A private repository link alone does not give a recipient access. Under LGPL 2.1 section 6, the distribution terms must permit modification of the work for the recipient's own use and reverse engineering to debug such modifications.
 
 ## Publish a checked build
 

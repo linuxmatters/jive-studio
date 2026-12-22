@@ -30,6 +30,7 @@
         system:
         let
           pkgs = import nixpkgs { inherit system; };
+          soxrStatic = self.packages.${system}.default.soxr;
         in
         {
           default = pkgs.mkShell {
@@ -48,6 +49,8 @@
             '';
             JIVE_STUDIO_VULKAN_LIB = pkgs.lib.optionalString pkgs.stdenv.hostPlatform.isLinux "${pkgs.vulkan-loader}/lib";
             JIVE_STUDIO_TRANSCRIBE = self.packages.${system}.default.transcribe;
+            # Go caches cgo objects even when pkg-config starts returning a different library.
+            CGO_LDFLAGS = "-L${soxrStatic}/lib";
             packages =
               with pkgs;
               [
@@ -55,7 +58,7 @@
                 gh
                 just
                 pkg-config
-                soxr
+                soxrStatic
               ]
               ++ (pkgs.lib.optionals pkgs.stdenv.hostPlatform.isLinux [
                 python3

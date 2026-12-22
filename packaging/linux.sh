@@ -11,8 +11,6 @@ app="$deb/usr/lib/jive-studio"
 mkdir -p artifacts "$app/bin" "$app/lib" "$deb/usr/bin" "$deb/DEBIAN"
 install -m755 build/bin/{jive-studio,transcribe} "$app/bin/"
 cp -a build/crisp/lib/*.so* "$app/lib/"
-soxr=$(ldd build/bin/jive-studio | awk '$1 == "libsoxr.so.0" {print $3}')
-install -m644 "$soxr" "$app/lib/libsoxr.so.0"
 cp -r build/notices "$app/"
 cc -O2 -Wall -Wextra -o "$app/bin/offline" packaging/offline.c
 install -m755 packaging/linux-launcher.sh "$app/jive-studio"
@@ -47,9 +45,10 @@ for launcher in "$work/jive-studio/jive-studio" "$work/installed/usr/bin/jive-st
     xvfb-run -a "$launcher" --version | grep -Fx "Version: $version"
     "$root/jive-studio-transcribe" check | grep -E '^CrispASR [0-9]'
     test -s "$root/notices/statigo.txt"
+    test -s "$root/notices/soxr-0.1.3-Source.tar.xz"
     test -s "$root/notices/go/github.com/linuxmatters/ffmpeg-statigo/LICENSE"
     LD_LIBRARY_PATH="$root/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" ldd "$root/bin"/* | awk '
-        /not found|lib(avcodec|avformat|avutil|swresample|swscale|x264|mp3lame|opus)\.so/ {
+        /not found|lib(avcodec|avformat|avutil|swresample|swscale|x264|mp3lame|opus|soxr)\.so/ {
             print "Unexpected library:", $0
             exit 1
         }'

@@ -47,6 +47,8 @@ jobs:
       contents: read
     env:
       CGO_ENABLED: "1"
+      PKG_CONFIG_PATH: ${{ github.workspace }}/build/soxr/lib/pkgconfig
+      CGO_LDFLAGS: -L${{ github.workspace }}/build/soxr/lib
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -58,11 +60,11 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libsoxr-dev libasound2-dev libgl1-mesa-dev xorg-dev xvfb xauth zenity
+          sudo apt-get install -y --no-install-recommends cmake pkg-config libasound2-dev libgl1-mesa-dev xorg-dev xvfb xauth zenity
       - name: Install macOS dependencies
         if: runner.os == 'macOS'
-        run: brew install libsoxr pkgconf
-      - name: Prepare Statigo, CrispASR and notices
+        run: brew install cmake pkgconf
+      - name: Prepare Statigo, CrispASR, SoXR and notices
         run: bash packaging/runtime.sh
       - name: Lint Code 🧹
         if: runner.os == 'Linux'

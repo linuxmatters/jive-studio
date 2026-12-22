@@ -20,13 +20,8 @@ iconutil -c icns "$icons" -o "$resources/JiveStudio.icns"
 
 install -m755 build/bin/{jive-studio,transcribe} "$bin/"
 # The CrispASR libraries resolve one another through their own @loader_path.
-install -m755 build/crisp/lib/*.1.dylib "$(brew --prefix libsoxr)/lib/libsoxr.0.dylib" "$lib/"
-soxr=$(otool -D "$lib/libsoxr.0.dylib" | tail -n 1)
-install_name_tool -id @rpath/libsoxr.0.dylib "$lib/libsoxr.0.dylib"
-for tool in "$bin/jive-studio" "$bin/transcribe"; do
-    install_name_tool -change "$soxr" @executable_path/../Frameworks/libsoxr.0.dylib \
-        -change @rpath/libcrispasr.1.dylib @executable_path/../Frameworks/libcrispasr.1.dylib "$tool"
-done
+install -m755 build/crisp/lib/*.1.dylib "$lib/"
+install_name_tool -change @rpath/libcrispasr.1.dylib @executable_path/../Frameworks/libcrispasr.1.dylib "$bin/transcribe"
 
 # Use a native launcher so that the signature travels inside the executable.
 clang -x c -o "$bin/Jive Studio" - <<'C'
@@ -52,7 +47,7 @@ int main(int argc, char **argv) {
 C
 
 otool -L "$bin"/* "$lib"/*.dylib | awk '
-    /compatibility version/ && $1 !~ /^(\/(usr\/lib|System\/Library)\/|@rpath\/|@executable_path\/\.\.\/Frameworks\/)/ {
+    /compatibility version/ && ($1 ~ /libsoxr/ || $1 !~ /^(\/(usr\/lib|System\/Library)\/|@rpath\/|@executable_path\/\.\.\/Frameworks\/)/) {
         print "Unbundled library:", $1
         exit 1
     }'
@@ -68,4 +63,5 @@ codesign --verify --deep --strict --verbose "$app"
 "$bin/Jive Studio" --version | grep -Fx "Version: $version"
 "$bin/transcribe" check | grep -E '^CrispASR [0-9]'
 test -s "$app/Contents/Resources/notices/statigo.txt"
+test -s "$app/Contents/Resources/notices/soxr-0.1.3-Source.tar.xz"
 test -s "$app/Contents/Resources/notices/go/github.com/linuxmatters/ffmpeg-statigo/LICENSE"

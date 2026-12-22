@@ -10,6 +10,10 @@ case "$(go env GOOS)/$(go env GOARCH)" in
         ;;
     *) echo "Unsupported release target" >&2; exit 1 ;;
 esac
+test -s build/soxr/lib/libsoxr.a
+export PKG_CONFIG_PATH="$PWD/build/soxr/lib/pkgconfig"
+# Go caches cgo objects across changes to pkg-config's search path.
+export CGO_LDFLAGS="-L$PWD/build/soxr/lib ${CGO_LDFLAGS:-}"
 go build -trimpath -ldflags "-s -w -X main.version=$version" -o build/bin/jive-studio ./cmd/jive-studio
 export CGO_CFLAGS="-I$PWD/build/crisp/include"
 export CGO_LDFLAGS="-L$PWD/build/crisp/lib ${CGO_LDFLAGS:-}"
