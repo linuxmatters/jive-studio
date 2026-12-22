@@ -27,7 +27,8 @@ case "$(uname -s)/$(uname -m)" in
         ;;
     Linux/aarch64) flags=(-DGGML_CPU_ARM_ARCH=armv8.2-a+dotprod+fp16) ;;
     Darwin/arm64)
-        flags=(-DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 -DGGML_METAL=ON -DGGML_METAL_EMBED_LIBRARY=ON
+        # Keep the toolchain's deployment target. GGML uses Metal APIs added in macOS 12.
+        flags=(-DGGML_METAL=ON -DGGML_METAL_EMBED_LIBRARY=ON
             -DGGML_BLAS=ON -DGGML_BLAS_VENDOR=Apple)
         ;;
     *) echo "Unsupported recognition target" >&2; exit 1 ;;
