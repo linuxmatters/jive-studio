@@ -34,7 +34,8 @@ pkgs.stdenv.mkDerivation {
     pkgs.cmake
     pkgs.perl
   ]
-  ++ lib.optional vulkan pkgs.shaderc;
+  ++ lib.optional vulkan pkgs.shaderc
+  ++ lib.optional pkgs.stdenv.hostPlatform.isDarwin pkgs.cctools.libtool;
   buildInputs = lib.optionals vulkan [
     pkgs.vulkan-headers
     pkgs.vulkan-loader
