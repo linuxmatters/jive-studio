@@ -2,20 +2,19 @@
 package main
 
 import (
-	"bytes"
-	"context"
-	"encoding/binary"
 	"fmt"
 	"log"
 	"math"
 	"os"
-	"os/exec"
-	"strconv"
+	"path/filepath"
+
+	"github.com/linuxmatters/jive-studio/experiments/internal/speech"
+	"github.com/linuxmatters/jive-studio/experiments/internal/studypcm"
 )
 
 func main() {
 	if len(os.Args) != 2 {
-		log.Fatal("usage: go run experiments/transcription/pair.go OUTPUT_DIRECTORY")
+		log.Fatal("usage: go run -tags espeak experiments/transcription/pair.go OUTPUT_DIRECTORY")
 	}
 	// #nosec G703 -- The caller chooses a new output directory.
 	if err := os.Mkdir(os.Args[1], 0o700); err != nil {
@@ -43,7 +42,6 @@ func main() {
 		{1, 53200, "Next time I will take the bus and bring a pillow."},
 		{0, 56400, "And a pair of ear plugs."},
 	}
-	ctx := context.Background()
 	for i, track := range []struct {
 		file, voice string
 		rate, cueMS int
@@ -52,42 +50,38 @@ func main() {
 		{"moss.wav", "en-us+m3", 44100, 2100},
 	} {
 		const rate = 22050
-		pcm := make([]byte, 2*60*rate)
+		pcm := make([]int16, 60*rate)
 		// The same decaying burst starts on the cue sample in both files.
 		seed := int32(42)
 		for n := range rate / 10 {
 			seed = seed*1664525 + 1013904223
 			v := float64(seed>>16) * math.Exp(-float64(n)/350)
-			binary.LittleEndian.PutUint16(pcm[2*n:], uint16(int(v)&0xffff))
+			pcm[n] = int16(v)
 		}
 		end := rate / 10
 		for _, turn := range script {
 			if turn.mic != i {
 				continue
 			}
-			// #nosec G204 -- The voices and speech come from the fixed script.
-			wav, err := exec.CommandContext(ctx, "espeak-ng", "--stdout", "-D", "-z", "-a", "85",
-				"-s", "158", "-v", track.voice, turn.line).Output()
+			start := turn.atMS * rate / 1000
+			if start < end || start >= len(pcm) {
+				log.Fatalf("speech outside slot: %q", turn.line)
+			}
+			n, err := speech.Say(pcm[start:], track.voice, turn.line, 85, 158)
 			if err != nil {
 				log.Fatal(err)
 			}
-			if len(wav) <= 44 || binary.LittleEndian.Uint32(wav[24:]) != rate {
-				log.Fatal("expected 22050 Hz speech from espeak-ng")
-			}
-			start := turn.atMS * rate / 1000
-			if start < end || start*2+len(wav)-44 > len(pcm) {
-				log.Fatalf("speech outside slot: %q", turn.line)
-			}
-			end = start + copy(pcm[start*2:], wav[44:])/2
+			end = start + n
 			fmt.Printf("%s\t%d\t%d\t%s\n", track.file, start, end, turn.line)
 		}
-		filter := fmt.Sprintf("aresample=%d,adelay=%dS", track.rate, track.cueMS*track.rate/1000)
-		// #nosec G204 -- The rates, delays and filenames are fixed above.
-		cmd := exec.CommandContext(ctx, "ffmpeg", "-n", "-v", "error", "-f", "s16le",
-			"-ar", strconv.Itoa(rate), "-ac", "1", "-i", "pipe:0", "-af", filter, track.file)
-		cmd.Dir = os.Args[1]
-		cmd.Stdin, cmd.Stderr = bytes.NewReader(pcm), os.Stderr
-		if err := cmd.Run(); err != nil {
+		samples, err := studypcm.Resample(pcm, rate, track.rate)
+		if err != nil {
+			log.Fatal(err)
+		}
+		cue := track.cueMS * track.rate / 1000
+		delayed := make([]int16, cue+len(samples))
+		copy(delayed[cue:], samples)
+		if err := studypcm.WriteMono(filepath.Join(os.Args[1], track.file), delayed, track.rate); err != nil {
 			log.Fatal(err)
 		}
 	}

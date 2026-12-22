@@ -274,25 +274,22 @@ func (m *programmeMaster) write(ctx context.Context, s *review.Session, p review
 	case ".wav":
 		return nil // Already encoded for the delivery formats.
 	case ".mp3", ".m4a", ".opus", ".mp4":
-		inputs, maps, warning, err := m.mediaOptions(s, path, captions && ext == ".mp4")
+		timeline, warning := m.mediaOptions(s, path, captions && ext == ".mp4")
 		result.Warning = warning
-		if err != nil {
-			return err
-		}
 		settings, err := profile.Resolve(p.Profile)
 		if err != nil {
 			return err
 		}
 		if ext == ".mp4" {
 			result.key = movieKey(*s, captions)
-			err = picture(p, settings).Encode(ctx, wav, path, m.channels, inputs, maps, progress)
+			err = picture(p, settings).Encode(ctx, wav, path, m.channels, timeline, progress)
 		} else {
 			if ext == ".mp3" {
 				snapshot := *s
 				snapshot.Publication = &p
 				result.key = snapshot.MP3Key()
 			}
-			result.Duration, err = encoder.Encode(ctx, wav, path, m.channels, m.rate, m.arrangement.Frames, metadata(p, settings), inputs, maps, progress)
+			result.Duration, err = encoder.Encode(ctx, wav, path, m.channels, m.rate, m.arrangement.Frames, metadata(p, settings), timeline, progress)
 		}
 		if err == nil && (ext == ".mp4" || ext == ".m4a") && strings.TrimSpace(s.Music.OpeningTitle) == "" {
 			var note string

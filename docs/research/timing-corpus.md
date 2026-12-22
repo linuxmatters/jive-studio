@@ -47,7 +47,7 @@ microphone still picked up intelligible speech. We kept that signal intact.
 
 ## Reproduce locally
 
-From the repository root on Linux, with Go, curl, GNU coreutils and FFmpeg:
+From the repository root on Linux, with the development shell, curl and GNU coreutils:
 
 ```sh
 bash experiments/transcription/maptask/prepare.sh
@@ -58,8 +58,11 @@ SHA-256 for the annotation archive, four stereo recordings and resulting
 [word manifest](../../experiments/transcription/maptask/main.go). It
 regenerates eight mono WAVs and `manifest.json` in
 `renders/prepared/worddata/`. It leaves the original 20 kHz files intact.
-A second download and extraction with FFmpeg 9.0.2 produced identical
-16 kHz samples and labels. Keep the extracted material out of Git.
+On Linux x86-64 the Statigo extraction matched the original FFmpeg 9.0.2
+WAVs and labels byte for byte for both samples, including the replication
+set. The study uses the original 16-bit converter to preserve the reference
+samples. Studio still uses SoXR for transcription. Keep the extracted
+material out of Git.
 
 ## Sources and terms
 

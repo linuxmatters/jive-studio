@@ -2,18 +2,15 @@ package desktop
 
 import (
 	"context"
-	"errors"
-	"fmt"
 	"image"
 	"io"
-	"os/exec"
-	"strconv"
 	"sync"
 	"time"
 
 	"github.com/guigui-gui/guigui"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/audio"
+	"github.com/linuxmatters/jive-studio/internal/media"
 	"github.com/linuxmatters/jive-studio/internal/render"
 	"github.com/linuxmatters/jive-studio/internal/review"
 	"github.com/linuxmatters/jive-studio/internal/video"
@@ -110,7 +107,12 @@ func (v *exportPreview) toggle(s review.Session) {
 }
 
 func (v *exportPreview) seek(at time.Duration) {
-	v.position = max(0, min(at, v.duration-time.Second/video.FPS))
+	last := v.duration - time.Second/video.FPS
+	if v.movie.Path != "" {
+		// The last movie picture may cover less than one frame of audio.
+		last = v.duration - time.Second/playbackRate
+	}
+	v.position = max(0, min(at, last))
 	if v.movie.Path != "" {
 		v.openMovie(v.position, v.playing)
 	} else if v.player != nil {
@@ -123,12 +125,15 @@ func (v *exportPreview) seek(at time.Duration) {
 }
 
 // Decode independently so a slow frame never stalls the audio device.
-// Seeking starts both streams at the same 30 Hz boundary. Each process
+// Seeking starts both streams at the same 30 Hz boundary. Each worker
 // gets its own seekable, rechecked descriptor, not a path it might reopen.
 func (p *previewPlayer) openMovie(at time.Duration, play bool) {
 	p.closeStream()
 	p.issue = ""
-	p.offset = (at * video.FPS / time.Second) * time.Second / video.FPS
+	// Recover the exact audio sample before rounding down to a picture.
+	// A chapter at 1/30 s truncates to 33,333,333 ns, just before frame 1.
+	sample := media.Frames(int(at), int(time.Second), playbackRate)
+	p.offset = time.Duration(sample*video.FPS/playbackRate) * time.Second / video.FPS
 	p.lastFrame, p.playing = -1, play
 	ctx, cancel := context.WithCancel(context.Background())
 	p.cancel = cancel
@@ -138,6 +143,7 @@ func (p *previewPlayer) openMovie(at time.Duration, play bool) {
 	}
 	failed := make(chan error, 2)
 	p.frames, p.spare, p.failed = frames, spare, failed
+	offset := p.offset
 	for _, sound := range []bool{true, false} {
 		file, err := p.movie.OpenMovie()
 		if err != nil {
@@ -145,20 +151,10 @@ func (p *previewPlayer) openMovie(at time.Duration, play bool) {
 			p.issue = err.Error()
 			return
 		}
-		args := []string{
-			"-nostdin", "-v", "error", "-xerror", "-threads", "2", "-ss",
-			fmt.Sprintf("%.6f", p.offset.Seconds()), "-i", "fd:",
-		}
+		var writer *io.PipeWriter
 		if sound {
-			args = append(args, "-map", "0:a:0", "-ac", "2", "-ar", strconv.Itoa(playbackRate), "-f", "f32le")
-		} else {
-			args = append(args, "-map", "0:v:0", "-filter_threads", "2", "-vf", "scale=768:432", "-pix_fmt", "rgba", "-f", "rawvideo")
-		}
-		cmd := exec.CommandContext(ctx, "ffmpeg", append(args, "pipe:1")...) //nolint:gosec // Fixed options and a verified Studio export.
-		cmd.Stdin = file
-		if sound {
-			reader, writer := io.Pipe()
-			cmd.Stdout = writer
+			var reader *io.PipeReader
+			reader, writer = io.Pipe()
 			context.AfterFunc(ctx, func() { _ = writer.Close() })
 			p.player, err = audio.CurrentContext().NewPlayerF32(reader)
 			if err != nil {
@@ -167,41 +163,18 @@ func (p *previewPlayer) openMovie(at time.Duration, play bool) {
 				p.issue = err.Error()
 				return
 			}
-			p.workers.Go(func() {
-				defer file.Close()
-				defer writer.Close()
-				if err := cmd.Run(); err != nil {
-					failed <- err
-				}
-			})
-			continue
 		}
 		p.workers.Go(func() {
 			defer file.Close()
-			out, err := cmd.StdoutPipe()
-			if err == nil {
-				err = cmd.Start()
+			var err error
+			if sound {
+				defer writer.Close()
+				err = media.DecodeMovieAudio(ctx, file, offset, playbackRate, writer)
+			} else {
+				err = media.DecodeMovieVideo(ctx, file, offset, spare, frames)
 			}
-			if err != nil {
+			if err != nil && ctx.Err() == nil {
 				failed <- err
-				return
-			}
-			for {
-				select {
-				case <-ctx.Done():
-					_ = cmd.Wait()
-					return
-				case img := <-spare:
-					if _, err := io.ReadFull(out, img.Pix); err != nil {
-						if exit := cmd.Wait(); exit != nil {
-							failed <- exit
-						} else if !errors.Is(err, io.EOF) {
-							failed <- err
-						}
-						return
-					}
-					frames <- img
-				}
 			}
 		})
 	}
@@ -262,7 +235,8 @@ func (v *exportPreview) tick() {
 			guigui.RequestRebuild()
 		}
 	}
-	n := int((v.position - v.offset) * video.FPS / time.Second)
+	elapsed := min(v.position, v.duration-time.Second/playbackRate) - v.offset
+	n := media.Frames(int(elapsed), int(time.Second), playbackRate) * video.FPS / playbackRate
 	if n != v.lastFrame {
 		guigui.RequestRedraw(&v.timeline)
 		switch {

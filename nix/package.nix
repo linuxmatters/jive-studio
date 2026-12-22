@@ -1,12 +1,7 @@
 { pkgs, self, ... }:
 let
   version =
-    if builtins.pathExists ./version then
-      pkgs.lib.trim (builtins.readFile ./version)
-    else if self.sourceInfo ? shortRev then
-      "0.0.0-${self.sourceInfo.shortRev}"
-    else
-      "dev";
+    if builtins.pathExists ./version then pkgs.lib.trim (builtins.readFile ./version) else "0.1.0";
 
   statigoSrc = pkgs.fetchFromGitHub {
     owner = "linuxmatters";
@@ -17,12 +12,12 @@ let
   statigoVersion = "8.1.3.0";
   inherit (pkgs.stdenv.hostPlatform.go) GOOS GOARCH;
   libffmpeg = pkgs.fetchurl {
-    url = "https://github.com/linuxmatters/ffmpeg-statigo/releases/download/lib-${statigoVersion}/ffmpeg-embedded-${GOOS}-${GOARCH}.tar.gz";
+    url = "https://github.com/linuxmatters/ffmpeg-statigo/releases/download/lib-${statigoVersion}/ffmpeg-${GOOS}-${GOARCH}.tar.gz";
     hash =
       {
-        x86_64-linux = "sha256-Ivgz8maWg1tVveqV1grQre28OFYlVkofTllIqf07VrI=";
-        aarch64-linux = "sha256-xSesjQIQO1Z6VNrWmVvOAwhqkaQ+E0qaoTusmnVAb3A=";
-        aarch64-darwin = "sha256-Onbh/iopZy80y598KN/pXROTCiOWdPIanQgzd7y/pW4=";
+        x86_64-linux = "sha256-5mOdqEufHJHEF3ZVipeo3D/zSLR233HLWCs4crtq9dQ=";
+        aarch64-linux = "sha256-iWIkrPz+h1Dq01ngBKlOzthRkJcZd66p7FcZnsHlsJ0=";
+        aarch64-darwin = "sha256-KizEPBWeU001vbw+ptslIXMXzAXSvxEw35XAXgJmX18=";
       }
       .${pkgs.stdenv.hostPlatform.system};
   };
@@ -34,6 +29,19 @@ let
   '';
   runtime = import ./lib/go-ebitengine-runtime.nix { inherit pkgs; };
   inherit (pkgs.stdenv.hostPlatform) isLinux system;
+  # Adapted from Jive Visualiser 69d8c1a. Statigo loads GPU drivers at runtime.
+  vaDrivers =
+    "/run/opengl-driver/lib/dri"
+    + pkgs.lib.optionalString (system == "x86_64-linux") ":${pkgs.intel-media-driver}/lib/dri";
+  videoDrivers = pkgs.lib.optionalString isLinux ''
+    if [[ -d /run/opengl-driver/lib && ''${TAILOR_NIXOS_DRIVERS-} != 0 ]]; then
+      export LD_LIBRARY_PATH="''${LD_LIBRARY_PATH:+$LD_LIBRARY_PATH:}/run/opengl-driver/lib:${pkgs.vulkan-loader}/lib"
+      export LIBVA_DRIVERS_PATH="''${LIBVA_DRIVERS_PATH-${vaDrivers}}"
+      ${pkgs.lib.optionalString (system == "x86_64-linux") ''
+        export ONEVPL_SEARCH_PATH="''${ONEVPL_SEARCH_PATH-${pkgs.vpl-gpu-rt}/lib}"
+      ''}
+    fi
+  '';
   crispasr =
     platform: hash:
     pkgs.stdenv.mkDerivation rec {
@@ -98,10 +106,7 @@ let
         ];
       };
       subPackages = [ "cmd/transcribe" ];
-      tags = [
-        "embedded"
-        "crispasr"
-      ];
+      tags = [ "crispasr" ];
       nativeBuildInputs = [ pkgs.pkg-config ];
       buildInputs = [
         pkgs.soxr
@@ -139,14 +144,13 @@ pkgs.buildGoModule (
   // {
     pname = "jive-studio";
     subPackages = [ "cmd/jive-studio" ];
-    tags = [ "embedded" ];
     nativeBuildInputs = [
       pkgs.pkg-config
       pkgs.makeWrapper
     ]
     ++ pkgs.lib.optional isLinux pkgs.copyDesktopItems;
     buildInputs = [ pkgs.soxr ];
-    passthru = { inherit ffmpeg-statigo transcribe; };
+    passthru = { inherit ffmpeg-statigo transcribe videoDrivers; };
     desktopItems = pkgs.lib.optional isLinux (
       pkgs.makeDesktopItem {
         name = "jive-studio";
@@ -167,13 +171,8 @@ pkgs.buildGoModule (
       ''}
       wrapProgram "$out/bin/jive-studio" \
         --set JIVE_STUDIO_TRANSCRIBE ${transcribe} \
-        --prefix PATH : ${
-          pkgs.lib.makeBinPath ([ pkgs.ffmpeg-headless ] ++ pkgs.lib.optional isLinux pkgs.zenity)
-        }
-      for notice in LICENSE internal/encoder/NOTICE.md internal/profile/CREDITS.md \
-        internal/video/{README.md,assets/OFL.txt} experiments/guigui/icons/{README.md,OFL.txt}; do
-        install -Dm644 "$notice" "$out/share/doc/jive-studio/$notice"
-      done
+        ${pkgs.lib.optionalString isLinux "--prefix PATH : ${pkgs.zenity}/bin --run ${pkgs.lib.escapeShellArg videoDrivers}"}
+      bash packaging/notices.sh "$out/share/doc/jive-studio" ${cpu}/share/doc/crispasr
     '';
     # Ebitengine loads these libraries at runtime, so keep them on the search path.
     env.NIX_LDFLAGS = pkgs.lib.optionalString pkgs.stdenv.hostPlatform.isLinux "-rpath ${pkgs.lib.makeLibraryPath runtime}";

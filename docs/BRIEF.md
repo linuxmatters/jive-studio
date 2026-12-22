@@ -246,9 +246,13 @@ Preview and export mono or stereo FLAC and WAV. Today, Jive Encoder turns
 `LMP<nn>.flac` into an MP3 for Cloudflare R2. Jive Visualiser produces an
 MP4 for PeerTube and YouTube and a PNG thumbnail.
 
-The next aim is for any of the three producers to finish those files in
-Studio without installing the other tools or copying artwork between
-machines. Suggest Linux Matters when recording names agree. A suggestion
+Any of the three producers must be able to finish those files in Studio
+without installing other tools or copying artwork between machines.
+[Reuse Encoder and Visualiser through Statigo](decisions/004-use-statigo-for-all-media.md).
+Import, preview, export and inspection must work without command-line
+media tools, including bundled copies.
+
+Suggest Linux Matters when recording names agree. A suggestion
 must not unlock a profile or change an existing edit. Show the cover, thumbnail
 and animated video preview before export. Keep publishing separate.
 

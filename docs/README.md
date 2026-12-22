@@ -13,6 +13,7 @@ the product intent, engineering decisions and evidence behind Studio.
 - [001: Build Jive Studio](decisions/001-build-jive-studio.md)
 - [002: Curate the desktop model catalogue](decisions/002-curate-the-desktop-model-catalogue.md)
 - [003: Use horizontal waveforms](decisions/003-use-horizontal-waveforms.md)
+- [004: Reuse Encoder and Visualiser through the Statigo Go bindings](decisions/004-use-statigo-for-all-media.md)
 
 ## Research
 
@@ -62,7 +63,7 @@ controls and proposals have since changed.
 
 - [Episode export](research/episode-export.md): speech edits and lossless rendering.
 - [Episode mix](research/episode-mix.md): arrangement, music cues and joins.
-- [Delivery](research/delivery.md): desktop export, media formats and publication templates.
+- [Delivery](research/delivery.md): desktop export, media formats, publication templates and [bindings-only verification](research/delivery.md#bindings-only-delivery).
 - [Resampler](research/resampler.md): sample rate conversion.
 - [Statigo audio](research/statigo-audio.md): decoding and encoding through ffmpeg-statigo.
 

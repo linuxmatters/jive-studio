@@ -2,14 +2,14 @@
 set -euo pipefail
 
 version=${1:?usage: bash packaging/linux.sh VERSION}
-output="dist/jive-studio-$version-linux-amd64"
+output="artifacts/jive-studio-$version-linux-amd64"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 deb="$work/deb"
 app="$deb/usr/lib/jive-studio"
 
-mkdir -p dist "$app/bin" "$app/lib" "$deb/usr/bin" "$deb/DEBIAN"
-install -m755 build/bin/{jive-studio,transcribe,ffmpeg,ffprobe} "$app/bin/"
+mkdir -p artifacts "$app/bin" "$app/lib" "$deb/usr/bin" "$deb/DEBIAN"
+install -m755 build/bin/{jive-studio,transcribe} "$app/bin/"
 cp -a build/crisp/lib/*.so* "$app/lib/"
 soxr=$(ldd build/bin/jive-studio | awk '$1 == "libsoxr.so.0" {print $3}')
 install -m644 "$soxr" "$app/lib/libsoxr.so.0"
@@ -36,7 +36,7 @@ Version: $version
 Architecture: amd64
 Maintainer: Martin Wimpress <code@wimpress.io>
 Description: Edit multi-presenter podcasts by editing the transcript
-Depends: libc6 (>= 2.39), libstdc++6, libgomp1, libatomic1, zlib1g, libasound2t64, libgl1, libx11-6, libxcursor1, libxext6, libxi6, libxinerama1, libxrandr2, libxrender1, zenity
+Depends: libc6 (>= 2.39), libstdc++6, libgcc-s1, libgomp1, libatomic1, zlib1g, libasound2t64, libgl1, libx11-6, libxcursor1, libxext6, libxi6, libxinerama1, libxrandr2, libxrender1, zenity
 EOF
 dpkg-deb --root-owner-group --build "$deb" "$output.deb"
 
@@ -46,6 +46,11 @@ for launcher in "$work/jive-studio/jive-studio" "$work/installed/usr/bin/jive-st
     root=$(dirname "$(readlink -f "$launcher")")
     xvfb-run -a "$launcher" --version | grep -Fx "Version: $version"
     "$root/jive-studio-transcribe" check | grep -E '^CrispASR [0-9]'
-    "$root/bin/ffmpeg" -version >/dev/null
-    "$root/bin/ffprobe" -version >/dev/null
+    test -s "$root/notices/statigo.txt"
+    test -s "$root/notices/go/github.com/linuxmatters/ffmpeg-statigo/LICENSE"
+    LD_LIBRARY_PATH="$root/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" ldd "$root/bin"/* | awk '
+        /not found|lib(avcodec|avformat|avutil|swresample|swscale|x264|mp3lame|opus)\.so/ {
+            print "Unexpected library:", $0
+            exit 1
+        }'
 done

@@ -5,12 +5,15 @@
 mix. Both builds preserved every sample in the FLAC and WAV trials on
 Linux. The smaller build needs no
 video acceleration for this work. The [subsequent desktop trial](episode-export.md)
-used this profile with [standalone SoXR](resampler.md). That combination
-is in use, but this study did not settle a permanent dependency choice.
+used this profile with [standalone SoXR](resampler.md).
 
-Statigo links FFmpeg libraries into the Go process. Lossless export
-does not need an `ffmpeg` executable. [Compressed delivery](delivery.md#reuse-the-export-code)
-uses one from the Studio package. Linking Statigo does **not** make `libswresample` a
+**22 December 2026.** [Decision 004](../decisions/004-use-statigo-for-all-media.md)
+settles the use of the Go bindings for all FFmpeg work. Studio now links
+the default 8.1.3.0 archive. The [delivery checks](delivery.md#bindings-only-delivery)
+cover both lossless comparisons and compressed outputs. The commands
+below describe the earlier two-profile experiment, not the Studio build.
+
+Statigo links FFmpeg libraries into the Go process. Linking Statigo does **not** make `libswresample` a
 non-FFmpeg resampler. The separate converter trial used
 `libswresample` as the control. When all recordings share a sample
 rate, keep that rate for the master and avoid conversion altogether.
@@ -141,7 +144,7 @@ support. I did not test the other platforms.
 
 The [licence terms](https://github.com/linuxmatters/ffmpeg-statigo/blob/v8.1.3.0/README.md#licensing)
 differ between the MIT bindings, the default GPLv3 library and the
-embedded LGPLv2.1 library. Before distribution, check notices, source
-availability and how recipients can relink the static embedded build.
+embedded LGPLv2.1 library. Before distribution, check the default
+library's notices and corresponding source obligations.
 Neither video codec support nor hardware video encoding accelerates
 Studio's speech recogniser.

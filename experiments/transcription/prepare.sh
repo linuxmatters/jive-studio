@@ -29,9 +29,9 @@ with open(sys.argv[1], "xb") as f:
 PY
 offline=(setpriv --no-new-privs --seccomp-filter "$1/offline.bpf")
 libs="$(dirname "$(g++ -print-file-name=libstdc++.so.6)")${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-export CGO_CFLAGS="-I$cpu/include" CGO_LDFLAGS="-L$cpu/lib"
+export CGO_CFLAGS="-I$cpu/include ${CGO_CFLAGS-}" CGO_LDFLAGS="-L$cpu/lib ${CGO_LDFLAGS-}"
 export LD_LIBRARY_PATH="$cpu/lib:$libs" OMP_NUM_THREADS=8 OPENBLAS_NUM_THREADS=1
-GOPROXY=off "${offline[@]}" go build -tags crispasr,embedded -o bin/prepare-transcripts ./cmd/transcribe
+GOPROXY=off "${offline[@]}" go build -tags crispasr -o bin/prepare-transcripts ./cmd/transcribe
 
 # Use only the tested Radeon driver, never the software renderer.
 gpu="$runtime/vulkan/libcrispasr-linux-x86_64-vulkan/lib"

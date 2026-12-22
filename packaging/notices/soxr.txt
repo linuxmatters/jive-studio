@@ -1,0 +1,54 @@
+SoX Resampler Library 0.1.3
+Copyright (c) 2007-18 robs@users.sourceforge.net
+https://sourceforge.net/projects/soxr/
+
+Studio dynamically links SoXR. The GNU Lesser General Public License
+version 2.1 or later applies to the library. See COPYING.LGPLv2.1.
+
+Additional licences from Debian's libsoxr0 copyright file:
+
+Files: src/pffft.c src/pffft.h
+Copyright: 2011, Julien Pommier <pommier@modartt.com>
+           2004, The University Corporation for Atmospheric Research
+License: Spherepack
+ Redistribution and use of the Software in source and binary forms,
+ with or without modification, is permitted provided that the
+ following conditions are met:
+ .
+ - Neither the names of NCAR's Computational and Information Systems
+ Laboratory, the University Corporation for Atmospheric Research,
+ nor the names of its sponsors or contributors may be used to
+ endorse or promote products derived from this Software without
+ specific prior written permission.
+ .
+ - Redistributions of source code must retain the above copyright
+ notices, this list of conditions, and the disclaimer below.
+ .
+ - Redistributions in binary form must reproduce the above copyright
+ notice, this list of conditions, and the disclaimer below in the
+ documentation and/or other materials provided with the
+ distribution.
+ .
+ THIS SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+ EXPRESS OR IMPLIED, INCLUDING, BUT NOT LIMITED TO THE WARRANTIES OF
+ MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+ NONINFRINGEMENT. IN NO EVENT SHALL THE CONTRIBUTORS OR COPYRIGHT
+ HOLDERS BE LIABLE FOR ANY CLAIM, INDIRECT, INCIDENTAL, SPECIAL,
+ EXEMPLARY, OR CONSEQUENTIAL DAMAGES OR OTHER LIABILITY, WHETHER IN AN
+ ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS WITH THE
+ SOFTWARE.
+
+Files: src/fft4g.c
+Copyright: 1996-2001, Takuya OOURA
+License: permissive1
+ You may use, copy, modify and distribute this code for any
+ purpose (include commercial use) and without fee.  Please
+ refer to this package when you modify this code.
+ http://www.kurims.kyoto-u.ac.jp/~ooura/fft.html
+
+Files: src/dbesi0.c
+Copyright: 1996, Takuya OOURA
+License: permissive2
+ You may use, copy, modify this code for any purpose and
+ without fee.

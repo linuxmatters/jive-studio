@@ -1,10 +1,12 @@
 # Podcast audio and artwork
 
-Studio adapts the format presets, tag builder and Linux Matters defaults
-from [Jive Encoder](https://github.com/linuxmatters/jive-encoder/tree/31ef06c)
-under the [GNU GPL version 3](../../LICENSE). On 21 December 2026 we
-adapted these to use the packaged FFmpeg tools and the saved episode
-details instead of a website checkout.
+Studio adapts [Jive Encoder](https://github.com/linuxmatters/jive-encoder/tree/31ef06c/internal/encoder)
+under the [GNU GPL version 3](../../LICENSE). On 22 December 2026 we
+adapted the decode, filter and encode loops, format presets, tag builder,
+cover packets and integration tests. Studio uses Statigo's Go helpers for
+native resource management, reads its private WAV master and adds chapters
+before writing the header. It uses the saved episode and profile instead
+of a website checkout and measures the finished MP3 after closing it.
 
 The [Linux Matters cover](https://linuxmatters.sh/img/linuxmatters-3000x3000.png)
 is copyright © 2023-2026 Linux Matters. The website supplies it under

@@ -3,15 +3,15 @@
 package main
 
 import (
-	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/json/v2"
 	"fmt"
 	"os"
-	"os/exec"
 	"slices"
 	"strings"
+
+	"github.com/linuxmatters/jive-studio/internal/media"
 )
 
 type clip struct {
@@ -34,21 +34,26 @@ func readPackJSON(path string, dst any) error {
 }
 
 func checkSamples(wav, track string, start, seconds int64) error {
-	decode := func(path string, seek ...string) ([]byte, error) {
-		args := []string{"-nostdin", "-v", "error", "-protocol_whitelist", "file", "-noauto_conversion_filters"}
-		args = append(args, seek...)
-		args = append(args, "-i", path, "-ac", "1", "-ar", "44100", "-f", "s16le", "pipe:1")
-		return exec.CommandContext(context.Background(), "ffmpeg", args...).Output()
+	decode := func(path string) ([]float32, error) {
+		channels, rate, err := media.DecodeChannels(context.Background(), path)
+		if err != nil {
+			return nil, err
+		}
+		if len(channels) != 1 || rate != 44100 {
+			return nil, fmt.Errorf("expected mono 44100 Hz audio")
+		}
+		return channels[0], nil
 	}
 	got, err := decode(wav)
 	if err != nil {
 		return fmt.Errorf("decode %s: %w", wav, err)
 	}
-	want, err := decode("testdata/"+track, "-ss", fmt.Sprint(start/44100), "-t", fmt.Sprint(seconds))
+	want, err := decode("testdata/" + track)
 	if err != nil {
 		return fmt.Errorf("decode %s: %w", track, err)
 	}
-	if int64(len(got)) != 2*44100*seconds || !bytes.Equal(got, want) {
+	n := 44100 * seconds
+	if int64(len(got)) != n || start < 0 || start > int64(len(want))-n || !slices.Equal(got, want[start:start+n]) {
 		return fmt.Errorf("%s: samples differ from %s at sample %d", wav, track, start)
 	}
 	return nil

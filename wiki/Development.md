@@ -12,9 +12,9 @@ just --list
 just run
 ```
 
-The shell provides Go with CGO, the pinned FFmpeg Statigo build, SoXR and the transcription helper. It also sets up the local Statigo dependency under `third_party/`. On Linux, run `vulkaninfo --summary` to see which devices Vulkan can use. A GPU is optional.
+The shell provides Go with CGO, SoXR and the transcription helper. It links the pinned Statigo source, headers and default static library under `third_party/`. Use the same profile for development, tests and packages. Do not set `-tags=embedded` or install media commands. See the [media library decision](../docs/decisions/004-use-statigo-for-all-media.md).
 
-Use `just prototype` inside the shell for a synthetic conversation with three voices. The demo shares the desktop editor in `experiments/guigui`. It does not test model downloads, importing your recordings or producing a complete episode.
+For a synthetic conversation with three voices, make the eSpeak NG 1.52 library and headers available to `pkg-config` as `espeak-ng`. Then run `just prototype` inside the shell. Only the synthetic demo and transcription pair need this library. The demo shares the desktop editor in `experiments/guigui`. It does not test model downloads, importing your recordings or producing a complete episode.
 
 ## Build and check a change
 
@@ -25,7 +25,7 @@ just test
 just lint
 ```
 
-The version check tests the executable, not the installed runtime. To check the package with its transcription and media tools, build it from the same checkout:
+The version check tests the executable, not the installed runtime. To check the package with its transcription helper and media libraries, build it from the same checkout:
 
 ```sh
 nix build

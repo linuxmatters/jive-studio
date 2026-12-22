@@ -299,7 +299,7 @@ recovered all 68,357 original frames.
 Use the cached [complete dialogues and hypotheses](prepared-events.md#reproduce-on-linux),
 `renders/prepared/worddata/map.zip`, processed episode 98 FLACs in
 `testdata/` and its three cached transcripts. Run from the repository
-root with Go dependencies and FFmpeg already available. The
+root in the development shell with cached Go dependencies. The
 [study](../../experiments/guigui/cutsafety_test.go) rebuilds levels and
 uses in-memory sessions. The [two sound checks](../../experiments/guigui/cutrisk_test.go)
 exist only in the tagged study. No model, display or playback device

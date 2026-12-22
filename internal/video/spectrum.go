@@ -8,7 +8,6 @@ import (
 	"unsafe"
 
 	ff "github.com/linuxmatters/ffmpeg-statigo"
-	"github.com/linuxmatters/jive-studio/internal/media"
 )
 
 // FPS is the shared preview and export clock.
@@ -25,12 +24,8 @@ type (
 	heights  = [barCount / 2]uint8
 )
 
-func analyse(ctx context.Context, master string, update func(frame, total, rate int)) ([]heights, error) {
-	samples, rate, err := media.Decode(ctx, master)
-	if err != nil {
-		return nil, err
-	}
-
+func analyse(ctx context.Context, audio [][]float32, rate int, update func(frame, total int)) ([]heights, error) {
+	samples := audio[0]
 	var tx *ff.AVTXContext
 	var fn ff.AVTxFn
 	scale := float32(1)
@@ -61,13 +56,16 @@ func analyse(ctx context.Context, master string, update func(frame, total, rate 
 			return nil, err
 		}
 		if update != nil && time.Since(last) >= 60*time.Millisecond {
-			update(n, len(frames), rate)
+			update(n, len(frames))
 			last = time.Now()
 		}
 		// Use absolute sample positions so partial frames cannot accumulate drift.
 		start := n * rate / FPS
 		count := min(len(samples)-start, fftSize)
 		for i, v := range samples[start : start+count] {
+			if len(audio) == 2 {
+				v = (v + audio[1][start+i]) / 2
+			}
 			input[i] = float32(float64(v) * window[i])
 		}
 		clear(input[count:])
@@ -84,7 +82,7 @@ func analyse(ctx context.Context, master string, update func(frame, total, rate 
 	}
 	bars := animate(frames, peak)
 	if update != nil {
-		update(len(bars), len(bars), rate)
+		update(len(bars), len(bars))
 	}
 	return bars, nil
 }

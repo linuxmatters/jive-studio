@@ -32,7 +32,7 @@ func Document(s *review.Session, mix Arrangement, rate int, suffix string) ([]by
 	case ".md", ".vtt":
 		cues, warning := transcript(s, mix, rate, suffix == ".vtt")
 		if suffix == ".vtt" {
-			return webVTT(cues, rate, false), warning, nil
+			return webVTT(cues, rate), warning, nil
 		}
 		var out strings.Builder
 		md := strings.NewReplacer("\\", "\\\\", "*", "\\*", "_", "\\_", "[", "\\[", "]", "\\]", "<", "&lt;", ">", "&gt;", "&", "&amp;", "`", "\\`")
@@ -48,10 +48,6 @@ func Document(s *review.Session, mix Arrangement, rate int, suffix string) ([]by
 type caption struct {
 	start, end int
 	name, text string
-}
-
-func stamp(ms int) string {
-	return fmt.Sprintf("%02d:%02d:%02d.%03d", ms/3600000, ms/60000%60, ms/1000%60, ms%1000)
 }
 
 func transcript(s *review.Session, mix Arrangement, rate int, timed bool) ([]caption, string) {
@@ -88,7 +84,7 @@ func transcript(s *review.Session, mix Arrangement, rate int, timed bool) ([]cap
 			out, audible, whole := mix.Speech(start, end, speaker)
 			if !whole {
 				if audible {
-					partial = append(partial, name+" "+stamp(media.Frames(out, rate, 1000)))
+					partial = append(partial, name+" "+media.Stamp(media.Frames(out, rate, 1000)))
 				}
 				prev = nil
 				continue
@@ -122,7 +118,7 @@ func transcript(s *review.Session, mix Arrangement, rate int, timed bool) ([]cap
 	slices.SortStableFunc(cues, func(a, b caption) int { return cmp.Compare(a.start, b.start) })
 	for _, p := range mix.Clips {
 		if p.Break >= 0 && s.Music.Breaks[p.Break].Advert {
-			adverts = append(adverts, stamp(media.Frames(p.Output, rate, 1000)))
+			adverts = append(adverts, media.Stamp(media.Frames(p.Output, rate, 1000)))
 		}
 	}
 	var warnings []string
@@ -141,29 +137,24 @@ func transcript(s *review.Session, mix Arrangement, rate int, timed bool) ([]cap
 	return cues, strings.Join(warnings, ". ")
 }
 
-func webVTT(cues []caption, rate int, mp4 bool) []byte {
+func webVTT(cues []caption, rate int) []byte {
 	var out strings.Builder
 	out.WriteString("WEBVTT\n\n")
 	escape := strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;")
-	write := func(start, end int, active []caption) {
-		from, to := media.Frames(start, rate, 1000), media.Frames(end, rate, 1000)
+	for _, c := range cues {
+		from, to := media.Frames(c.start, rate, 1000), media.Frames(c.end, rate, 1000)
 		if from >= to {
-			return
+			continue
 		}
-		fmt.Fprintf(&out, "%s --> %s\n", stamp(from), stamp(to))
-		for _, c := range active {
-			fmt.Fprintf(&out, "%s: %s\n", escape.Replace(c.name), escape.Replace(c.text))
-		}
-		out.WriteByte('\n')
+		fmt.Fprintf(&out, "%s --> %s\n%s: %s\n\n", media.Stamp(from), media.Stamp(to), escape.Replace(c.name), escape.Replace(c.text))
 	}
-	if !mp4 {
-		for i, c := range cues {
-			write(c.start, c.end, cues[i:i+1])
-		}
-		return []byte(out.String())
-	}
+	return []byte(out.String())
+}
+
+func movieCaptions(cues []caption, rate int) []media.Interval {
 	// mov_text ends the current subtitle when the next one starts.
 	// At every cue edge, show all the speakers still talking together.
+	var intervals []media.Interval
 	var active []caption
 	var at int
 	for len(cues) > 0 || len(active) > 0 {
@@ -181,11 +172,18 @@ func webVTT(cues []caption, rate int, mp4 bool) []byte {
 		for _, c := range active {
 			next = min(next, c.end)
 		}
-		write(at, next, active)
+		from, to := media.Frames(at, rate, 1000), media.Frames(next, rate, 1000)
+		if from < to {
+			lines := make([]string, len(active))
+			for i, c := range active {
+				lines[i] = c.name + ": " + c.text
+			}
+			intervals = append(intervals, media.Interval{StartMS: from, EndMS: to, Text: strings.Join(lines, "\n")})
+		}
 		at = next
 		active = slices.DeleteFunc(active, func(c caption) bool { return c.end <= at })
 	}
-	return []byte(out.String())
+	return intervals
 }
 
 // Chapter links a named mix position in seconds to its marker in Order.

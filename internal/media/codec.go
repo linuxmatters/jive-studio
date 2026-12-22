@@ -35,7 +35,13 @@ func DecodeProfileMusic(ctx context.Context, path string) ([][]float32, int, err
 	return decode(ctx, path, false, 1<<24)
 }
 
-func openRecording(path string) (*ff.AVFormatContext, int64, error) {
+// OpenRecording opens a local FLAC or WAV and returns its size in bytes.
+// The caller must close the input with AVFormatCloseInput.
+func OpenRecording(path string) (*ff.AVFormatContext, int64, error) {
+	return openLocal(path, "flac,wav")
+}
+
+func openLocal(path, formats string) (*ff.AVFormatContext, int64, error) {
 	info, err := os.Stat(path)
 	if err != nil {
 		return nil, 0, err
@@ -49,13 +55,9 @@ func openRecording(path string) (*ff.AVFormatContext, int64, error) {
 	defer ff.AVDictFree(&options)
 	for key, value := range map[string]string{
 		"protocol_whitelist": "file",
-		"format_whitelist":   "flac,wav",
+		"format_whitelist":   formats,
 	} {
-		k, v := ff.ToCStr(key), ff.ToCStr(value)
-		_, err := ff.AVDictSet(&options, k, v, 0)
-		k.Free()
-		v.Free()
-		if err != nil {
+		if err := SetTag(&options, key, value); err != nil {
 			return nil, 0, err
 		}
 	}
@@ -63,15 +65,40 @@ func openRecording(path string) (*ff.AVFormatContext, int64, error) {
 	defer name.Free()
 	var input *ff.AVFormatContext
 	if _, err := ff.AVFormatOpenInput(&input, name, nil, &options); err != nil {
-		return nil, 0, fmt.Errorf("open %s as FLAC or WAV: %w", path, err)
+		return nil, 0, fmt.Errorf("open %s (%s): %w", path, formats, err)
 	}
 	return input, info.Size(), nil
+}
+
+// MP3Duration measures the finished enclosure, including the muxer's
+// treatment of encoder delay and padding. Never infer it from the master.
+func MP3Duration(ctx context.Context, path string) (time.Duration, error) {
+	if err := ctx.Err(); err != nil {
+		return 0, err
+	}
+	input, _, err := openLocal(path, "mp3")
+	if err != nil {
+		return 0, err
+	}
+	defer ff.AVFormatCloseInput(&input)
+	if _, err := ff.AVFormatFindStreamInfo(input, nil); err != nil {
+		return 0, fmt.Errorf("read MP3 streams: %w", err)
+	}
+	index, err := ff.AVFindBestStream(input, ff.AVMediaTypeAudio, -1, -1, nil, 0)
+	if err != nil || input.Streams().Get(uintptr(index)).Codecpar().CodecId() != ff.AVCodecIdMp3 {
+		return 0, errors.New("no MP3 audio stream")
+	}
+	us := input.Duration()
+	if us <= 0 || us > math.MaxInt64/int64(time.Microsecond) {
+		return 0, errors.New("cannot read MP3 duration")
+	}
+	return time.Duration(us) * time.Microsecond, ctx.Err()
 }
 
 // RecordingDates keeps the source's own calendar day, even across midnight
 // in the importing computer's zone. FFmpeg maps WAV ICRD and BWF dates to date.
 func RecordingDates(path string) []string {
-	input, _, err := openRecording(path)
+	input, _, err := OpenRecording(path)
 	if err != nil {
 		return nil
 	}
@@ -97,7 +124,7 @@ func decode(ctx context.Context, path string, mono bool, maxFrames int) ([][]flo
 	if err := ctx.Err(); err != nil {
 		return nil, 0, err
 	}
-	input, bytes, err := openRecording(path)
+	input, bytes, err := OpenRecording(path)
 	if err != nil {
 		return nil, 0, err
 	}

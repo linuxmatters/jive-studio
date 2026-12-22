@@ -4,15 +4,7 @@ Start with recordings from two or more presenters. Studio prepares the transcrip
 
 ## Install Studio
 
-Sign in with a GitHub account that has access to the private repository and open [the latest release](https://github.com/linuxmatters/jive-studio/releases/latest). Download the package for your computer, not the source archive. The packages include the media tools and transcription helper. Download a model separately in Studio.
-
-- **Ubuntu 24.04 or Debian 13 and later, x86-64:** download the `.deb`. In the download folder, run `sudo apt install ./jive-studio-0.1.0-linux-amd64.deb`, using the filename you downloaded. Open Jive Studio from the application launcher.
-- **Other Linux desktops, x86-64:** use glibc 2.39 or later with ALSA, OpenGL, X11 or XWayland and Zenity. Extract the `.tar.gz` and run `./jive-studio/jive-studio`. Keep the whole folder together.
-- **Mac with Apple silicon:** unzip the download and drag **Jive Studio** to Applications. The app has an ad-hoc signature, not Apple notarisation. If macOS blocks the first launch, check the zip against the release checksum. After you try to open the app, go to **System Settings > Privacy & Security** and choose **Open Anyway** for Jive Studio.
-
-The Linux downloads use the CPU for transcription and video encoding. On Linux, local transcription needs a processor with AVX2, FMA and F16C. You can open a prepared project without those CPU features or a model.
-
-### Install from source
+Studio has no published releases yet. Obtain a checkout of the repository and run from source. The Nix configuration targets Linux on x86-64 and ARM64, and macOS on Apple silicon.
 
 With Nix installed and flakes enabled, run this command from the repository root:
 
@@ -20,7 +12,7 @@ With Nix installed and flakes enabled, run this command from the repository root
 nix profile add .
 ```
 
-Open Jive Studio from the Linux application launcher. The package includes the local media and transcription runtime.
+Open Jive Studio from the Linux application launcher or run `jive-studio`. The package includes the media libraries and a separate transcription helper. You do not need to install media commands or have a graphics processor for video encoding. Download a transcription model in Studio to prepare new recordings.
 
 To try Studio without installing the package, install Nix and Just, then run from the repository root:
 

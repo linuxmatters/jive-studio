@@ -8,9 +8,10 @@ import (
 	"fmt"
 	"math"
 	"os"
-	"os/exec"
 	"testing"
 
+	"github.com/linuxmatters/jive-studio/experiments/internal/studypcm"
+	"github.com/linuxmatters/jive-studio/internal/media"
 	"github.com/linuxmatters/jive-studio/internal/review"
 )
 
@@ -31,17 +32,18 @@ func TestJoinStudy(t *testing.T) {
 		length := 0
 		for i, name := range []string{"mark", "martin", "popey"} {
 			path := fmt.Sprintf("LMP-%d-%s-LUFS-16-processed.flac", episode, name)
-			raw, err := exec.CommandContext(t.Context(), "ffmpeg", "-nostdin", "-v", "error", "-xerror", "-protocol_whitelist", "file", "-i", path, "-ac", "1", "-ar", "22050", "-f", "s16le", "pipe:1").Output()
+			samples, rate, err := media.Decode(t.Context(), path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			raw, err := studypcm.Resample(studypcm.Samples(samples), rate, playbackRate)
 			if err != nil {
 				t.Fatal(err)
 			}
 			pad := origin - reviewSample(cues[i])
-			tracks[i] = make([]int16, pad+len(raw)/2)
-			if _, err := binary.Decode(raw, binary.LittleEndian, tracks[i][pad:]); err != nil {
-				t.Fatal(err)
-			}
+			tracks[i] = append(make([]int16, pad, pad+len(raw)), raw...)
 			length = max(length, len(tracks[i]))
-			fmt.Println("source", episode, name, status, len(raw)/2, pad)
+			fmt.Println("source", episode, name, status, len(raw), pad)
 		}
 		for i, x := range tracks {
 			tracks[i] = append(x, make([]int16, length-len(x))...)
@@ -68,7 +70,7 @@ func TestJoinStudy(t *testing.T) {
 // Moss's abandoned sentence, retaining Fern's interruption and the retry.
 func TestScriptedRestart(t *testing.T) {
 	const clap = 46305
-	const start, end = clap + 864360, clap + 923049
+	const start, end = clap + 864360, clap + 923055
 	const length = clap + 60*playbackRate
 	tracks := [][]int16{make([]int16, length), make([]int16, length)}
 	for i, file := range []string{"fern.wav", "moss.wav"} {
@@ -106,7 +108,7 @@ func TestScriptedRestart(t *testing.T) {
 			if binary.LittleEndian.Uint32(raw[8*out:]) != math.Float32bits(float32(v)/32768) {
 				t.Fatalf("mic %d changed source frame %d", mic, i)
 			}
-			if v != 0 && i >= clap+930510 && i < clap+989870 {
+			if v != 0 && i >= clap+930510 && i < clap+990083 {
 				reply++
 			}
 			if v != 0 && i >= clap+998865 && i < clap+1086810 {

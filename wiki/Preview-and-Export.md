@@ -51,13 +51,13 @@ Choose **Preview**, check the source label and press **Play**.
 | Earlier or unverified MP4 | Studio identifies the existing file and offers a short sample of the current edit, not playback of the old file. |
 | Current mix | When MP4 is unticked, Studio plays the full current audio mix, even without a rendered file. Thumbnail and embedded caption controls are hidden. |
 
-In a full preview, drag the playhead to seek, or use **Next chapter**, Pause and Restart. The preview follows the finished programme's timing, including music and adverts.
+In a full preview, drag the playhead to seek, or use **Next chapter**, Pause and Restart. The preview follows the finished programme's timing, including music and adverts. The movie follows the audio clock. You can seek between keyframes and play through the final partial picture.
 
 ## Start an export
 
 Choose **Export N formats** to save the choices and start the job. Studio checks for existing paths, including the thumbnail, before mixing. If paths collide, choose **Replace**, **Skip existing** or **Cancel**. Studio always skips protected files, even when you choose Replace.
 
-The progress display uses one progress bar and the same gauges for audio and video. It shows the actual codec, encoder and device, elapsed time, speed, size and estimated time remaining. Video also shows the current rendered frame and spectrum. Studio tries hardware H.264 encoding automatically and falls back to software if no hardware path works.
+The progress display shows the actual codec, encoder and device, elapsed time, speed, size and estimated time remaining. Audio progress counts processed samples. Video progress counts encoded pictures and shows the current image and spectrum. Studio tries hardware H.264 encoding automatically and falls back to software if no hardware path works. A file error stops that output instead of switching encoders.
 
 While the job runs, you can move to Show, Edit or Order and return to Export. You can also edit Episode or Show Notes, or copy the Video Description. Choose **Progress** to return to the running job. Changes to the next draft do not affect the export already in progress.
 

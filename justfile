@@ -7,7 +7,7 @@ default:
 
 # Try transcript editing with three synthetic voices
 prototype:
-    nix shell --inputs-from . nixpkgs#espeak-ng -c go run ./experiments/guigui/demo
+    go run -tags espeak ./experiments/guigui/demo
 
 # Prepare read-only markers from the saved episode 98 CPU transcripts
 prepare-review:

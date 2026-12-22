@@ -4,10 +4,13 @@ project_name: jive-studio
 git:
   ignore_tags: [latest]
 
-# Native jobs build the desktop, helper and media tools together. Publish
-# only installable packages, never the individual Go executables.
+# Native jobs assemble and check the desktop and recogniser together.
+# Only the installable packages go into the release and its checksums.
 builds:
   - skip: true
+
+snapshot:
+  version_template: "{{ .Version }}"
 
 checksum:
   name_template: "{{ .ProjectName }}_{{ .Version }}_checksums.txt"

@@ -271,10 +271,12 @@ these measurements estimates a producer's active editing time.
 
 ## Reproduce
 
-Use the development shell with cached Go dependencies, FFmpeg and
-eSpeak NG. The study ran with Go 1.27.5 and FFmpeg 9.0.2 on Linux x86-64.
-If eSpeak NG is missing, enter `nix shell --offline --inputs-from . nixpkgs#espeak-ng`
-with the package already cached.
+Use the development shell with cached Go dependencies. The synthetic
+pair needs the eSpeak NG library and headers available to `pkg-config`
+as `espeak-ng`. The original study used Go 1.27.5 and FFmpeg 9.0.2 on
+Linux x86-64. The study now uses Statigo for decoding and conversion.
+On Linux x86-64 all 2,440 episode 98 comparison rows matched the original
+study byte for byte, including both channels at the 11-frame joins.
 The [pair study](prepared-pair.md#reproduce-the-recordings) records the
 generated recordings and cue positions. From the repository root, the
 following runs the regression tests,
@@ -292,7 +294,7 @@ work=$(mktemp -d "$PWD/renders/joins-XXXXXXXX")
 go test ./internal/review
 go -C experiments/guigui test .
 go -C experiments/guigui test -c -tags joinstudy -o "$work/compare" .
-go run experiments/transcription/pair.go "$work/pair" >"$work/turns.tsv"
+go run -tags espeak experiments/transcription/pair.go "$work/pair" >"$work/turns.tsv"
 (cd "$work/pair" && "$work/compare" -test.run '^TestScriptedRestart$' -test.v)
 printf '98 64600 64590 64520 original\n' >"$work/dev"
 (cd testdata && "$work/compare" -test.run '^TestJoinStudy$' -test.v \

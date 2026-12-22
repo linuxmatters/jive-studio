@@ -10,21 +10,25 @@ synthetic pair, including the CPU and GPU comparison.
 
 ## Reproduce the recordings
 
-From the repository root, with Go, eSpeak NG 1.52.0.1 and FFmpeg 9.0.2
-on the path:
+Use the development shell with the eSpeak NG 1.52.0.1 library and
+headers available to `pkg-config` as `espeak-ng`. Only the pair and the
+synthetic demo need this library. From the repository root:
 
 ```sh
 umask 077
 mkdir -p renders/prepared
 out=$(mktemp -d renders/prepared/check-XXXXXXXX)
-go run experiments/transcription/pair.go "$out/pair" >"$out/turns.tsv"
+go run -tags espeak experiments/transcription/pair.go "$out/pair" >"$out/turns.tsv"
 ```
 
 The [generator](../../experiments/transcription/pair.go) writes two mono
 WAVs to a new directory. It never plays them. The columns are filename,
 start sample, exclusive end sample and script line. The sample numbers are
 relative to the clap at the synthesiser's 22,050 Hz, before resampling.
-Two Linux renders matched byte for byte, including the turn list.
+Two Linux renders using the library matched byte for byte, including
+the turn list. The cue positions did not change. Compared with the
+original process-per-line run, some utterances ended up to 238 samples
+(11 ms) earlier or later. Use the regenerated turn list for exact ends.
 
 | File | Hz | Samples | First non-zero sample (zero-based) | Source cue |
 | --- | ---: | ---: | ---: | ---: |

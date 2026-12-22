@@ -1,12 +1,18 @@
 package render_test
 
 import (
+	"encoding/binary"
 	"encoding/json"
-	"os/exec"
+	"errors"
+	"fmt"
 	"path/filepath"
 	"strings"
 	"testing"
+	"unsafe"
 
+	ff "github.com/linuxmatters/ffmpeg-statigo"
+	"github.com/linuxmatters/ffmpeg-statigo/av"
+	"github.com/linuxmatters/jive-studio/internal/mediatest"
 	"github.com/linuxmatters/jive-studio/internal/render"
 	"github.com/linuxmatters/jive-studio/internal/review"
 	"github.com/linuxmatters/jive-studio/internal/transcription"
@@ -130,6 +136,28 @@ func TestBumperStartsChapterBeforeSpeechAfterAdvert(t *testing.T) {
 	}
 }
 
+func chapterTimes(t *testing.T, path string) string {
+	t.Helper()
+	in, err := av.Open("file:" + path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer in.Close()
+	title := ff.ToCStr("title")
+	defer title.Free()
+	var got strings.Builder
+	for i := range in.Raw().NbChapters() {
+		c := in.Raw().Chapters().Get(uintptr(i))
+		tag := ff.AVDictGet(c.Metadata(), title, nil, 0)
+		if tag == nil {
+			t.Fatalf("%s: missing title on chapter %d", path, i)
+		}
+		us := ff.AVRescaleQ(c.Start(), c.TimeBase(), ff.AVMakeQ(1, 1000000))
+		fmt.Fprintf(&got, "%d %s\n", us, tag.Value().String())
+	}
+	return got.String()
+}
+
 func TestMediaRetainsNamedChaptersAndOverlappingCaptions(t *testing.T) {
 	dir := exportDestination(t)
 	const rate = 44100
@@ -149,20 +177,68 @@ func TestMediaRetainsNamedChaptersAndOverlappingCaptions(t *testing.T) {
 	}
 	base := filepath.Join(dir, s.Publication.Base())
 	for _, ext := range s.Publication.Outputs {
-		data, err := exec.CommandContext(t.Context(), "ffprobe", "-v", "error", "-show_entries", "chapter=start_time:chapter_tags=title", //nolint:gosec // Test outputs only.
-			"-of", "default=nokey=1:noprint_wrappers=1", base+ext).Output()
-		if err != nil || string(data) != "0.000000\nOne #1\n5.760000\nA=B; Two\n" {
-			t.Errorf("%s lost a title or shifted its time: %q %v", ext, data, err)
+		if got := chapterTimes(t, base+ext); got != "0 One #1\n5760000 A=B; Two\n" {
+			t.Errorf("%s lost a title or shifted its time: %q", ext, got)
 		}
 	}
-	audio, err := exec.CommandContext(t.Context(), "ffmpeg", "-v", "error", "-i", base+".mp4", "-map", "0:a", "-f", "s16le", "-").Output() //nolint:gosec // Test output only.
-	if err != nil || len(audio) != 2*frames {
-		t.Fatalf("captioned MP4 lost audio samples: got %d frames, want %d: %v", len(audio)/2, frames, err)
+	audio, hz := mediatest.Decode(t, base+".mp4")
+	// The AAC decoder returns full 1024-sample blocks. The movie must
+	// present exactly the original samples, including the two at the end.
+	if hz != rate || len(audio) != 1 || len(audio[0]) < frames || len(audio[0]) >= frames+1024 {
+		t.Fatalf("captioned MP4: expected %d mono samples at %d Hz plus less than one AAC block of padding", frames, rate)
 	}
-	data, err := exec.CommandContext(t.Context(), "ffmpeg", "-v", "error", "-i", base+".mp4", "-map", "0:s", "-f", "srt", "-").Output() //nolint:gosec // Test output only.
-	if err != nil || !strings.Contains(string(data), "00:00:00,300 --> 00:00:00,500\nSam: A & B\nLee: yes") ||
-		!strings.Contains(string(data), "00:00:00,500 --> 00:00:00,900\nSam: A & B") {
-		t.Fatalf("overlap lost a speaker or cut a caption short: %q %v", data, err)
+	in, err := av.Open("file:" + base + ".mp4")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer in.Close()
+	sound, err := in.BestStream(ff.AVMediaTypeAudio)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n := ff.AVRescaleQ(sound.Duration(), sound.TimeBase(), ff.AVMakeQ(1, rate)); n != frames {
+		t.Fatalf("captioned MP4 presents %d samples, want %d", n, frames)
+	}
+	stream, err := in.BestStream(ff.AVMediaTypeSubtitle)
+	if err != nil || stream.Codecpar().CodecId() != ff.AVCodecIdMovText {
+		t.Fatalf("missing mov_text captions: %v", err)
+	}
+	packet := ff.AVPacketAlloc()
+	if packet == nil {
+		t.Fatal("cannot allocate caption packet")
+	}
+	defer ff.AVPacketFree(&packet)
+	var got strings.Builder
+	var audioEnd int64
+	for {
+		err := in.ReadPacket(packet)
+		if errors.Is(err, ff.AVErrorEOF) {
+			break
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		if packet.StreamIndex() == sound.Index() {
+			audioEnd = ff.AVRescaleQ(packet.Pts()+packet.Duration(), sound.TimeBase(), ff.AVMakeQ(1, rate))
+		}
+		if packet.StreamIndex() == stream.Index() {
+			data := unsafe.Slice((*byte)(packet.Data()), packet.Size())
+			if len(data) < 2 || int(binary.BigEndian.Uint16(data)) != len(data)-2 {
+				t.Fatalf("bad mov_text sample: %q", data)
+			}
+			if len(data) > 2 {
+				start := ff.AVRescaleQ(packet.Pts(), stream.TimeBase(), ff.AVMakeQ(1, 1000))
+				end := ff.AVRescaleQ(packet.Pts()+packet.Duration(), stream.TimeBase(), ff.AVMakeQ(1, 1000))
+				fmt.Fprintf(&got, "%d-%d %s\n", start, end, data[2:])
+			}
+		}
+		ff.AVPacketUnref(packet)
+	}
+	if audioEnd != frames {
+		t.Fatalf("last audio packet ended at sample %d, want %d", audioEnd, frames)
+	}
+	if got.String() != "100-300 Sam: A & B\n300-500 Sam: A & B\nLee: yes\n500-900 Sam: A & B\n" {
+		t.Fatalf("overlap lost a speaker or cut a caption short: %q", got.String())
 	}
 	if _, current := render.PreviewMovie(s, dir, false); !current {
 		t.Fatal("resetting caption approval hid the current movie")
@@ -178,17 +254,16 @@ func TestUnnamedOpeningDoesNotMoveLaterChaptersToZero(t *testing.T) {
 	const rate = 44100
 	s := recordings(t, dir, rate, rate, make([]int32, rate), make([]int32, rate))
 	s.Publication = &review.Publication{Show: "Test", Title: "Later", Outputs: []string{".m4a", ".mp4"}}
-	s.Music.Breaks = []review.Break{{Anchor: review.Frame(200)}, {Title: "Café", Anchor: review.Frame(700)}}
+	// One review frame beyond 700 ms catches a rounded Nero timestamp.
+	s.Music.Breaks = []review.Break{{Anchor: review.Frame(200)}, {Title: "Café", Anchor: review.Frame(700) + 1}}
 	s.Tracks[0].Words = []transcription.Word{{Text: "Hello", StartMS: new(int64(500)), EndMS: new(int64(900))}}
 	if err := render.ExportEpisode(t.Context(), s, dir, true, func(render.Result) {}); err != nil {
 		t.Fatal(err)
 	}
 	for _, ext := range s.Publication.Outputs {
 		file := filepath.Join(dir, s.Publication.Base()+ext)
-		data, err := exec.CommandContext(t.Context(), "ffprobe", "-v", "error", "-show_entries", "chapter=start_time:chapter_tags=title", //nolint:gosec // Test outputs only.
-			"-of", "default=nokey=1:noprint_wrappers=1", file).Output()
-		if err != nil || string(data) != "0.700000\nCafé\n" {
-			t.Errorf("%s lost the named chapter or invented an opening: %q %v", ext, data, err)
+		if got := chapterTimes(t, file); got != "700045 Café\n" {
+			t.Errorf("%s lost the named chapter or invented an opening: %q", ext, got)
 		}
 	}
 }

@@ -38,7 +38,7 @@ selected the CPU libraries, which have no Vulkan backend.
 
 ## Reproduce the comparison
 
-Use the development shell with Go 1.27.5, CGO, FFmpeg 9.0.2, Python 3
+Use the development shell with Go 1.27.5, CGO, Python 3
 and `setpriv`. The research helper needs the
 [trial's cached CrispASR 0.8.61 runtime](transcription-trial.md#reproduce-the-comparison)
 under `bin/asr/avx512/` and Cohere Transcribe 2 2B Q8_0 weights under

@@ -13,16 +13,9 @@ It records the interactions we reviewed, not a specification for every
 later feature. The notes below explain which earlier ideas it replaced.
 The [brief](../BRIEF.md#desktop-experience) records the intended experience.
 
-To run that revision without changing the current checkout, start in
-the repository root with Nix available:
-
-```sh
-reference=$(mktemp -d)
-git archive df818f149b6934f548adad699fca5cb3d94b7d89 | tar -x -C "$reference"
-(cd "$reference" && nix develop --command just prototype)
-```
-
-In the current checkout, `just prototype` runs the synthetic conversation
+Use the earlier revision as a source reference. Its launch recipe
+predates [decision 004](../decisions/004-use-statigo-for-all-media.md).
+In the current checkout, [`just prototype`](#synthetic-conversation) runs the synthetic conversation
 with today's shared widgets. It is not a snapshot. `just review` opens the
 older read-only marker trial. `just episode` opens the current editor on
 private episode 98 recordings. Use `just studio` for another project.
@@ -528,7 +521,8 @@ corrections. Martin has not reviewed this interaction.
 
 ## Synthetic conversation
 
-Run `just prototype` from the development shell. The
+Run `just prototype` from the development shell with the eSpeak NG 1.52
+library and headers available to `pkg-config` as `espeak-ng`. The
 [experiment](../../experiments/guigui/) generates three synthetic voices
 locally with eSpeak NG. The one-minute conversation opens as a simulated
 first cut. The example supplies word times and the initial edits.

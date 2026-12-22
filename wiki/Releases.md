@@ -1,6 +1,6 @@
 # Releases
 
-Download the Linux x86-64 or Apple silicon package from [GitHub Releases](https://github.com/linuxmatters/jive-studio/releases/latest). See [Getting started](Getting-Started.md#install-studio) for installation. Only people with access to the private repository can download the packages.
+Studio has no published releases or installation downloads yet. The Linux x86-64 packages are ready for private testing. The Apple silicon app still needs a native build and desktop checks. Use [Getting started](Getting-Started.md#install-studio) to run from source.
 
 ## What a version means
 
@@ -9,14 +9,29 @@ Download the Linux x86-64 or Apple silicon package from [GitHub Releases](https:
 - On a clean checkout, `just release 1.2.3` creates a local annotated tag. It does not publish a release.
 - Pushing a version tag triggers [the release workflow](../.github/workflows/build-go.yml). For a stable release, the workflow writes the version to `nix/version` on a separate commit and moves `latest` there. It does not change `main`.
 
-## Check and publish a build
+## Check a local snapshot
 
-1. Push the intended commit to `main`. Check both native jobs in [Builder](https://github.com/linuxmatters/jive-studio/actions/workflows/build-go.yml). The jobs run tests with the bundled tools and check the extracted desktop packages. A push to `main` produces temporary workflow downloads, not a release.
+Use a clean, disposable checkout on the target desktop with the [native build dependencies](../.github/workflows/build-go.yml). The [packaging scripts](../packaging/) verify the same Statigo and CrispASR versions as the [Nix package](../nix/package.nix). Do not prepare the native build over a development shell's Statigo link.
+
+The intended first tag is `v0.1.0`. These commands build version `0.1.0` without creating a tag or publishing:
+
+```sh
+bash packaging/runtime.sh
+bash packaging/build.sh 0.1.0
+GORELEASER_CURRENT_TAG=v0.1.0 goreleaser release --snapshot
+(cd artifacts && shasum -a 256 -c ../dist/jive-studio_0.1.0_checksums.txt)
+```
+
+Check the extracted packages, including the notices and linked libraries. Without media commands installed, export to a new folder and reopen progress during the job. Play the finished movie, jump to a chapter and listen through the outro. Verify the MP3 size and duration in Show Notes. On Apple silicon, also check the signature, Finder launch and VideoToolbox. A Nix evaluation does not test the app.
+
+## Publish a checked build
+
+After native verification and approval to publish:
+
+1. Push the intended commit to `main`. Check both native jobs in [Builder](https://github.com/linuxmatters/jive-studio/actions/workflows/build-go.yml). The jobs must run tests and check the extracted desktop packages. A push to `main` produces temporary workflow downloads, not a release.
 2. On a clean checkout of the checked commit, run `just release 1.2.3` and then `git push origin v1.2.3`, substituting the release version. Both runners rebuild with the version. Only the release job can write to the repository.
 3. Check the three downloads against the SHA-256 file from [GoReleaser](../.goreleaser.yaml). In the download folder, use `shasum -a 256 -c jive-studio_1.2.3_checksums.txt` with the matching filename and all three packages present.
 4. Test on each desktop. Download a model, import recordings, save, reopen offline, preview and export. A successful runner check does not verify sound output, Finder or desktop integration.
-
-The [packaging scripts](../packaging/) use the same Statigo and CrispASR archives as the [Nix package](../nix/package.nix). The standalone Statigo commands lack the raw video, cover and chapter inputs that Studio uses. Build FFmpeg and FFprobe separately with the required formats and with `fd:` for seekable preview.
 
 Before wider distribution, check redistribution rights for the [show assets](../internal/profile/CREDITS.md), [cover](../internal/encoder/NOTICE.md), [video backgrounds and fonts](../internal/video/README.md), media libraries, recogniser and model downloads. Profile activation does not grant redistribution rights.
 

@@ -3,16 +3,60 @@ package render_test
 import (
 	"errors"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"reflect"
 	"testing"
 	"time"
 
+	ff "github.com/linuxmatters/ffmpeg-statigo"
+	"github.com/linuxmatters/ffmpeg-statigo/av"
+	"github.com/linuxmatters/jive-studio/internal/media"
 	"github.com/linuxmatters/jive-studio/internal/profile"
 	"github.com/linuxmatters/jive-studio/internal/render"
 	"github.com/linuxmatters/jive-studio/internal/review"
 )
+
+// Write one packet of silence with a native FLAC comment or WAV INFO date.
+func datedRecording(t *testing.T, path, date string) {
+	t.Helper()
+	source := filepath.Join(t.TempDir(), filepath.Base(path))
+	if err := media.Encode(t.Context(), source, make([]int32, 4410), 44100); err != nil {
+		t.Fatal(err)
+	}
+	in, err := av.Open("file:" + source)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer in.Close()
+	out, err := av.CreateOutput("file:" + path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer out.Close()
+	stream := ff.AVFormatNewStream(out.Raw(), nil)
+	if _, err := ff.AVCodecParametersCopy(stream.Codecpar(), in.Streams().Get(0).Codecpar()); err != nil {
+		t.Fatal(err)
+	}
+	var tags *ff.AVDictionary
+	if err := media.SetTag(&tags, "date", date); err != nil {
+		t.Fatal(err)
+	}
+	out.Raw().SetMetadata(tags)
+	packet := ff.AVPacketAlloc()
+	defer ff.AVPacketFree(&packet)
+	if err := in.ReadPacket(packet); err != nil {
+		t.Fatal(err)
+	}
+	if err := out.WriteHeader(); err != nil {
+		t.Fatal(err)
+	}
+	if err := out.WritePacket(packet); err != nil {
+		t.Fatal(err)
+	}
+	if err := errors.Join(out.WriteTrailer(), out.Close()); err != nil {
+		t.Fatal(err)
+	}
+}
 
 func TestRecordingDateUsesSourceEvidence(t *testing.T) {
 	dir := t.TempDir()
@@ -22,10 +66,7 @@ func TestRecordingDateUsesSourceEvidence(t *testing.T) {
 	}
 	for i, name := range []string{"first.flac", "second.wav"} {
 		path := filepath.Join(dir, name)
-		tag := []string{"date=2025-04-11T23:30:00-07:00", "date=2025-04-12"}[i]
-		if err := exec.CommandContext(t.Context(), "ffmpeg", "-v", "error", "-f", "lavfi", "-i", "anullsrc", "-t", "0.1", "-metadata", tag, path).Run(); err != nil {
-			t.Fatal(err)
-		}
+		datedRecording(t, path, []string{"2025-04-11T23:30:00-07:00", "2025-04-12"}[i])
 		s.Tracks = append(s.Tracks, review.Track{File: path})
 		p := render.Details(s)
 		if i == 0 && p.Date != "2025-04-11" {

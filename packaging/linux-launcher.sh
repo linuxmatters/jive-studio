@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 root=$(dirname "$(readlink -f "$0")")
-export PATH="$root/bin:$PATH" LD_LIBRARY_PATH="$root/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export LD_LIBRARY_PATH="$root/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 export JIVE_STUDIO_TRANSCRIBE="$root/jive-studio-transcribe"
 
 if [ "${0##*/}" = jive-studio-transcribe ]; then

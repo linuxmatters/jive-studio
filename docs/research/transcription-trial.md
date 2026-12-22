@@ -250,7 +250,7 @@ just transcription-trial
 The [trial script](../../experiments/transcription/trial.sh) needs the
 three processed episode 98 FLACs in `testdata/`. It uses the Linux x86-64
 AVX-512 build and repeats the runs with Vulkan on this machine's Radeon
-driver. It uses Go with CGO, FFmpeg, GitHub CLI, Bash, Python 3 to write
+driver. It uses Go with CGO, Statigo, GitHub CLI, Bash, Python 3 to write
 the socket filter, and `setpriv` to apply it. It does not send audio or
 transcripts to a service.
 
@@ -322,15 +322,11 @@ I used FFmpeg's `silencedetect` to compare the longest interval below
 -60 dBFS on each original and resampled track. The threshold is a
 measurement aid, not a proposed setting or a test for speech.
 
-```sh
-for f in testdata/LMP-98-*-LUFS-16-processed.flac; do
-    for rate in 44100 16000; do
-        ffmpeg -hide_banner -nostats -i "$f" \
-            -af "aformat=sample_fmts=flt:sample_rates=$rate,silencedetect=noise=-60dB:d=1" \
-            -f null -
-    done
-done
-```
+For the current pipeline, use [media.Load](../../internal/media/working.go)
+at 44,100 and 16,000 Hz for each processed track. Find the longest run of
+at least one second with absolute sample values below 0.001. Divide the
+start and exclusive end sample by the rate and compare both edges.
+The table records the original trial, before the switch to SoXR.
 
 | Track | Original interval (s) | Length (s) | Larger of the two shifts after resampling (ms) |
 | --- | ---: | ---: | ---: |

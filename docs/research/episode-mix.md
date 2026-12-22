@@ -460,7 +460,7 @@ Try the actual show music before changing the estimator.
 
 ## What determines a sample
 
-The [decoder](../../internal/media/codec.go) uses embedded ffmpeg-statigo.
+The [decoder](../../internal/media/codec.go) uses the Statigo Go bindings.
 It averages stereo presenters for speech and keeps the music channels
 separate. [SoXR](resampler.md) converts whole sources to the highest
 rate among the recordings and placed clips. An unused default sting
@@ -591,7 +591,7 @@ D="$PWD/renders/episode-mix-GfUbXi6V"
 T="$D/trial"
 out=$(mktemp -d "$T/recheck-XXXXXXXX")
 go run "$D/music/analyse.go" "$D/music"
-go build -tags=embedded -o "$D/proof/proof" "$D/proof/proof.go"
+go build -o "$D/proof/proof" "$D/proof/proof.go"
 env PATH=/nonexistent "$D/proof/proof"
 go run "$D/stale.go" "$D"
 bash "$T/run.sh" "$out"

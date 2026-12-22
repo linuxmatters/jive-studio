@@ -4,13 +4,10 @@ import (
 	"context"
 	"encoding/binary"
 	"errors"
-	"fmt"
 	"math"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
-	"strconv"
 	"strings"
 
 	"github.com/linuxmatters/jive-studio/internal/media"
@@ -24,69 +21,35 @@ func (c Chapter) milliseconds() int {
 	return int(math.Round(c.Start * 1000))
 }
 
-// FFmpeg rounds the seconds separately from the fraction when it maps
-// Opus chapters. Write the Xiph time before its name in both containers.
-func xiphChapters(list []Chapter) []string {
-	var tags []string
-	for i, c := range list {
-		key := fmt.Sprintf("CHAPTER%03d", i+1)
-		tags = append(tags, "-metadata", key+"="+stamp(c.milliseconds()), "-metadata", key+"NAME="+c.Title)
-	}
-	return tags
-}
-
-func (m *programmeMaster) mediaOptions(s *review.Session, path string, captions bool) (inputs, maps []string, warning string, err error) {
+func (m *programmeMaster) mediaOptions(s *review.Session, path string, captions bool) (media.Timeline, string) {
 	ext := filepath.Ext(path)
-	index := 1 // WAV, plus the raw video or the attached cover.
-	if ext == ".mp4" || ext != ".opus" && len(Metadata(Details(s)).Cover()) != 0 {
-		index++
-	}
+	var timeline media.Timeline
 	var warnings []string
 	list, err := Chapters(s, m.arrangement, m.rate)
 	switch {
 	case err != nil:
 		warnings = append(warnings, "Chapters omitted: "+err.Error())
 	case len(list) == 0:
-	case ext == ".opus":
-		maps = xiphChapters(list)
 	case (ext == ".mp4" || ext == ".m4a") && list[0].Start != 0:
 		// QuickTime moves the first chapter to zero. Add only Nero after encoding.
 	default:
-		var metadata strings.Builder
-		metadata.WriteString(";FFMETADATA1\n")
-		escape := strings.NewReplacer("\\", "\\\\", "=", "\\=", ";", "\\;", "#", "\\#")
+		timeline.Xiph = ext == ".opus" || ext == ".flac"
 		for i, c := range list {
 			end := media.Frames(m.arrangement.Frames, m.rate, 1000)
 			if i+1 < len(list) {
 				end = list[i+1].milliseconds()
 			}
-			fmt.Fprintf(&metadata, "[CHAPTER]\nTIMEBASE=1/1000\nSTART=%d\nEND=%d\ntitle=%s\n",
-				c.milliseconds(), end, escape.Replace(c.Title))
+			timeline.Chapters = append(timeline.Chapters, media.Interval{StartMS: c.milliseconds(), EndMS: end, Text: c.Title})
 		}
-		file := path + ".ffmeta"
-		if err := os.WriteFile(file, []byte(metadata.String()), 0o600); err != nil {
-			return nil, nil, "", err
-		}
-		inputs = append(inputs, "-f", "ffmetadata", "-i", "file:"+file)
-		maps = append(maps, "-map_chapters", strconv.Itoa(index))
-		index++
 	}
 	if ext == ".mp4" && captions {
 		cues, note := transcript(s, m.arrangement, m.rate, true)
 		if note != "" {
 			warnings = append(warnings, note)
 		}
-		if len(cues) > 0 {
-			file := path + ".vtt"
-			if err := os.WriteFile(file, webVTT(cues, m.rate, true), 0o600); err != nil {
-				return nil, nil, "", err
-			}
-			inputs = append(inputs, "-f", "webvtt", "-i", "file:"+file)
-			maps = append(maps, "-map", strconv.Itoa(index)+":s", "-c:s", "mov_text", "-disposition:s", "0",
-				"-metadata:s:s:0", "handler_name=Captions")
-		}
+		timeline.Captions = movieCaptions(cues, m.rate)
 	}
-	return inputs, maps, strings.Join(warnings, ". "), nil
+	return timeline, strings.Join(warnings, ". ")
 }
 
 // NeroChapterWarning reports a known omission before M4A or MP4 export.
@@ -173,37 +136,16 @@ func (m *programmeMaster) tagLateChapters(s *review.Session, path string) (warni
 
 // Keep the original unless the titles, times and audio packets all match.
 func (m *programmeMaster) tagFLAC(ctx context.Context, s *review.Session, path string) (string, error) {
-	list, err := Chapters(s, m.arrangement, m.rate)
-	if err != nil {
-		return "Chapters omitted: " + err.Error(), nil
-	}
-	if len(list) == 0 {
-		return "", nil
+	timeline, warning := m.mediaOptions(s, path, false)
+	if len(timeline.Chapters) == 0 {
+		return warning, nil
 	}
 	tagged := path + ".tagged.flac"
-	args := []string{
-		"-nostdin", "-v", "error", "-xerror", "-n", "-i", "file:" + path,
-		"-map", "0:a", "-c:a", "copy", "-map_metadata:g", "-1",
+	if err := timeline.CopyFLAC(ctx, path, tagged); err != nil {
+		return "FLAC chapters omitted: " + err.Error(), ctx.Err()
 	}
-	args = append(args, xiphChapters(list)...)
-	args = append(args, "file:"+tagged)
-	if err := exec.CommandContext(ctx, "ffmpeg", args...).Run(); err != nil {
-		return "FLAC chapters omitted: could not copy chapter tags", ctx.Err()
-	}
-	var want strings.Builder
-	for _, c := range list {
-		fmt.Fprintf(&want, "%.6f\n%s\n", float64(c.milliseconds())/1000, c.Title)
-	}
-	got, err := exec.CommandContext(ctx, "ffprobe", "-v", "error", "-show_entries", "chapter=start_time:chapter_tags=title", //nolint:gosec // Private staging file, no shell.
-		"-of", "default=nokey=1:noprint_wrappers=1", "file:"+tagged).Output()
-	if err != nil || string(got) != want.String() {
-		return "FLAC chapters omitted: chapter titles or times could not be verified", ctx.Err()
-	}
-	hashes, err := exec.CommandContext(ctx, "ffmpeg", "-nostdin", "-v", "error", "-xerror", "-i", "file:"+path, //nolint:gosec // Both inputs are private staging files.
-		"-i", "file:"+tagged, "-map", "0:a", "-map", "1:a", "-c:a", "copy", "-f", "streamhash", "-").Output()
-	lines := strings.Fields(string(hashes))
-	if err != nil || len(lines) != 2 || strings.TrimPrefix(lines[0], "0,a,") != strings.TrimPrefix(lines[1], "1,a,") {
-		return "FLAC chapters omitted: lossless audio could not be verified", ctx.Err()
+	if err := ctx.Err(); err != nil {
+		return "", err
 	}
 	return "", os.Rename(tagged, path)
 }

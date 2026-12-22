@@ -1,11 +1,10 @@
 package desktop
 
 import (
-	"context"
-	"encoding/binary"
 	"fmt"
-	"os/exec"
 	"strings"
+
+	"github.com/linuxmatters/jive-studio/experiments/internal/speech"
 )
 
 var names = []string{"Bea", "Kit", "Tom"}
@@ -109,23 +108,13 @@ func fixture() ([]turn, [3][]int16, error) {
 	}
 	var turns []turn
 	for _, line := range script {
-		// #nosec G204 -- Both the voices and the script are constants above, not editor input.
-		wav, err := exec.CommandContext(context.Background(), "espeak-ng", "--stdout", "-D", "-z", "-a", "65",
-			"-s", "135", "-v", voices[line.speaker], line.speech).Output()
+		start := line.atMS * rate / 1000
+		n, err := speech.Say(tracks[line.speaker][start:], voices[line.speaker], line.speech, 65, 135)
 		if err != nil {
 			return nil, tracks, fmt.Errorf("synthesise %s: %w", names[line.speaker], err)
 		}
-		if len(wav) < 44 || binary.LittleEndian.Uint32(wav[24:]) != rate {
-			return nil, tracks, fmt.Errorf("expected a 22050 Hz WAV from espeak-ng")
-		}
-		pcm := wav[44:]
-		start := line.atMS * rate / 1000
-		n := len(pcm) / 2
-		if n <= line.starts[len(line.starts)-1] || start+n > len(tracks[line.speaker]) {
+		if n <= line.starts[len(line.starts)-1] {
 			return nil, tracks, fmt.Errorf("espeak-ng timing mismatch for %q", line.speech)
-		}
-		if _, err := binary.Decode(pcm, binary.LittleEndian, tracks[line.speaker][start:start+n]); err != nil {
-			return nil, tracks, err
 		}
 		t := turn{Speaker: line.speaker}
 		line.starts = append(line.starts, n)

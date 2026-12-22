@@ -11,7 +11,7 @@ The metadata below describes Studio's exports, not every feature of each file fo
 | FLAC (24-bit) | None | None | Xiph comments | None |
 | WAV (24-bit) | None | None | None | None |
 | MP3 | Embedded PNG | Up to six | ID3 CHAP and CTOC | None |
-| AAC in M4A | Embedded PNG | Up to six | QuickTime and Nero | None |
+| AAC-LC in M4A | Embedded PNG | Up to six | QuickTime and Nero | None |
 | Ogg Opus | None | Up to six | Xiph comments | None |
 | MP4 | Video artwork and separate PNG thumbnail | Title without episode number | QuickTime and Nero | Optional selectable captions (`mov_text`) |
 | Transcript (Markdown) | None | None | None | Corrected speaker-labelled text |

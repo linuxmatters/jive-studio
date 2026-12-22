@@ -176,9 +176,9 @@ trying automatic edits.
 - Keep the three `testdata/LMP-98-*-LUFS-16-processed.flac` files and
   [saved CPU passes](transcription-trial.md#reproduce-the-comparison)
   in place. `just prepare-review` reads `renders/trial/cpu/full/*.cohere.json`
-  and runs local FFmpeg. It regenerates `renders/episode-98-review/episode.json`
+  and decodes recordings with Statigo. It regenerates `renders/episode-98-review/episode.json`
   and `diagnostics.csv`. Two preparations produced identical files.
-  `just review` needs only the prepared JSON, recordings, Go and FFmpeg in
+  `just review` needs only the prepared JSON and recordings in
   the desktop development environment. Neither command runs inference.
 - The CSV uses source milliseconds before delays. It lists 25 suspect
   word spans and 242 runs of at least 200 ms at or above -45 dBFS

@@ -398,8 +398,8 @@ If a join loses speech, check the word times before blaming the audio cut.
 
 ## Playback and lossless export
 
-The [Statigo trials](research/statigo-audio.md) led to embedded
-`ffmpeg-statigo` for decoding and lossless export. The
+The [Statigo trials](research/statigo-audio.md) established lossless
+decoding and export with both library profiles. The
 [converter comparison](research/resampler.md) favours standalone SoXR
 for analysis, playback and mixed rates. Render from the recordings,
 not the preview. Use the highest input rate and convert each absolute
@@ -571,7 +571,7 @@ adapts Visualiser's progress layout and Encoder's format details for
 a common audio and video display.
 
 **Automatic encoder selection:** follow Visualiser's platform order.
-Test an H.264 encode with the packaged FFmpeg and the actual conversion
+Test an H.264 encode through Statigo with the actual conversion
 and upload steps. On Linux, try NVENC, QSV, VA-API and Vulkan in that order.
 On Apple silicon, try VideoToolbox. Prefer a working hardware path over `libx264`.
 If initialisation fails, try the next candidate and report the encoder
@@ -617,12 +617,55 @@ any shared advert, or the retained boundary without a bumper. Captions
 follow the voice, not the bumper. Recalculate both on export. See the
 [measured example and format rules](research/delivery.md#one-clock-for-every-output).
 
-The [delivery comparison](research/delivery.md#installed-desktop-checks)
-covers the adapted Go presets and drawing code. The Nix package supplies
-FFmpeg and FFprobe for compressed output and preview. This keeps x264
-separate from the embedded Statigo build. Neither Jive tool is a runtime
-dependency. Keep both as references pending macOS and producer checks.
-See [Development](../wiki/Development.md) for local build instructions.
+### Statigo media integration
+
+Studio uses the [Statigo Go bindings](decisions/004-use-statigo-for-all-media.md)
+for all FFmpeg work. The shell, tests, Nix package and native builds use
+the same default 8.1.3.0 profile as Visualiser, without the `embedded`
+tag. The smaller profile covered lossless audio but not Studio's x264
+fallback. The [source map](research/delivery.md#reuse-the-export-code)
+and [Linux results](research/delivery.md#bindings-only-delivery) distinguish
+what we adapted from what we tested. Neither sibling is a dependency.
+
+- **Inspection.** Restrict recording inputs to local FLAC and WAV files.
+  Inspect the finished MP3 separately, after the muxer closes. Check the
+  stream, duration and file identity. A selected MP3 supplies measurements,
+  not ownership. Keep the saved values for offline handover.
+- **Audio.** Encoder's packet loop reads Studio's private 24-bit WAV.
+  Its filter graph supplies the codec's rate, format and channel layout.
+  Write the profile cover as a packet. Drain the decoder, graph and
+  encoder, including a partial last frame, before closing the container.
+- **Timing.** Derive chapters and captions from the finished arrangement.
+  Copy FLAC packets without decoding them again. Write ordered Xiph tags,
+  native chapters or late Nero chapters as the format requires. For MP4,
+  split overlapping reviewed cues into intervals with all active voices.
+  Write those as timed UTF-8 samples, not as text painted on the video.
+- **Video.** Feed Studio's drawings into Visualiser's colour conversion
+  and H.264 encoder. Copy each channel of the master into its own AAC
+  plane. Only the spectrum uses mono. Count samples and pictures separately,
+  rescale packet times to each stream and drain both codecs. If hardware
+  encoding fails, start the next candidate from the beginning. A write
+  or close error fails the file instead.
+- **Playback.** Give each decoder a separately verified open file, not
+  the destination path. Limit the demuxer to the MOV family and the
+  `fd` protocol. On a seek, cancel the old workers and decode from an
+  earlier point. Discard preroll and AAC padding. Use the audio position
+  at 22,050 Hz to choose a picture from three reusable buffers. Keep the
+  current mix and short sample independent of any earlier export.
+
+At every stage, use the existing private staging area and the destination
+checks above. Never let a codec open or remove the producer's target.
+Keep cancellation responsive, stop workers before freeing native objects,
+and propagate flush and close failures. Prove that a cancelled or failed
+job preserves an existing export and creates no success receipt. Keep
+the desktop usable during export. Measure progress from processed samples
+and encoded packets rather than parsing a process log.
+
+Use generated signals and a disposable copy of a prepared episode.
+Compare with existing reference files read-only. Check decoded content
+and timing, not identical compressed bytes. Keep Linux results, Apple
+silicon results and producer acceptance separate. The [delivery checks](research/delivery.md#before-retiring-either-tool)
+remain necessary even when a build succeeds.
 
 ## Local transcription and timing
 

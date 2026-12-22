@@ -3,6 +3,7 @@ package main
 
 import (
 	"archive/zip"
+	"context"
 	"encoding/json"
 	"encoding/xml"
 	"fmt"
@@ -10,9 +11,23 @@ import (
 	"math"
 	"os"
 	"strings"
+
+	"github.com/linuxmatters/jive-studio/experiments/internal/studypcm"
+	"github.com/linuxmatters/jive-studio/internal/media"
 )
 
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "events" {
+		for i := 1; i <= 8; i++ {
+			dir := "renders/prepared/worddata/"
+			if i > 4 {
+				dir = "renders/prepared/replication/" + dir
+			}
+			name := fmt.Sprintf("q%dec1", i)
+			splitAudio(dir+name+".mix.wav", "renders/prepared/events/"+name, 0)
+		}
+		return
+	}
 	archive, err := zip.OpenReader("map.zip")
 	check(err)
 	defer archive.Close()
@@ -25,6 +40,7 @@ func main() {
 	for i, end := range ends {
 		group := first + i
 		dialogue := fmt.Sprintf("q%dec1", group)
+		splitAudio(dialogue+".mix.wav", dialogue, end)
 		split := "test"
 		if group <= 2 {
 			split = "dev"
@@ -42,12 +58,40 @@ func main() {
 				"id": id, "speaker": speaker, "dialogue": dialogue, "split": split,
 				"file": "renders/prepared/worddata/" + file, "words": words,
 			})
-			fmt.Println(dialogue+".mix.wav", channel, end, file)
 		}
 	}
 	data, err := json.MarshalIndent(tracks, "", "  ")
 	check(err)
 	check(os.WriteFile("manifest.json", append(data, '\n'), 0o600))
+}
+
+func splitAudio(source, name string, endMS int) {
+	ctx := context.Background()
+	channels, rate, err := media.DecodeChannels(ctx, source)
+	check(err)
+	if rate != 20000 || len(channels) != 2 {
+		log.Fatalf("%s: expected stereo at 20000 Hz", source)
+	}
+	for i, role := range []string{"g", "f"} {
+		samples, target := studypcm.Samples(channels[i]), rate
+		if endMS != 0 {
+			target = 16000
+			samples, err = studypcm.Resample(samples, rate, target)
+			check(err)
+			n := endMS * target / 1000
+			if len(samples) < n {
+				log.Fatalf("%s: fewer than %d samples", source, n)
+			}
+			samples = samples[:n]
+		}
+		file := name + "." + role + ".wav"
+		check(studypcm.WriteMono(file, samples, target))
+		info, err := os.Stat(file)
+		check(err)
+		if info.Size() != 44+int64(len(samples))*2 {
+			log.Fatalf("unexpected length for %s", file)
+		}
+	}
 }
 
 func check(err error) {

@@ -147,7 +147,8 @@ unopened listening exercise.
 
 ## Reproduce on Linux
 
-Use the [Map Task downloads](timing-corpus.md#reproduce-locally) and
+Use both the [Map Task downloads](timing-corpus.md#reproduce-locally)
+and the [replication set](prepared-benchmark.md), plus
 the [CPU runtime and weights](transcription-trial.md#reproduce-the-comparison).
 From the development shell at the repository root, use a fresh output
 directory for inference. For saved runs, skip to the scoring commands.
@@ -157,17 +158,7 @@ set -eu
 umask 077
 out=renders/prepared/events
 mkdir -p "$out"
-for n in {1..8}; do
-    file=q${n}ec1.mix.wav
-    src=renders/prepared/worddata/$file
-    if (( n > 4 )); then
-        src=$out/$file
-        curl -fsSL "https://groups.inf.ed.ac.uk/maptask/signals/dialogues/$file" -o "$src"
-    fi
-    ffmpeg -nostdin -v error -i "$src" \
-        -af 'pan=mono|c0=c0' "$out/q${n}ec1.g.wav" \
-        -af 'pan=mono|c0=c1' "$out/q${n}ec1.f.wav"
-done
+go run ./experiments/transcription/maptask events
 cpu="$PWD/bin/asr/avx512/libcrispasr-linux-x86_64-avx512"
 export CGO_CFLAGS="-I$cpu/include" CGO_LDFLAGS="-L$cpu/lib"
 export LD_LIBRARY_PATH="$cpu/lib:$(dirname "$(g++ -print-file-name=libstdc++.so.6)"):${LD_LIBRARY_PATH:-}"

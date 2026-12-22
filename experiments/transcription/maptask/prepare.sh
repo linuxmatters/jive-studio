@@ -37,12 +37,5 @@ else
     manifest=3646b6c6e5d04953f9aedcd6f5fd284181036651a7f29aea5827cff7b1450e14
 fi
 
-go run "$extractor" "$@" | while read -r source channel end file; do
-    ffmpeg -nostdin -v error -y -i "$source" -t "${end}ms" -af "pan=mono|c0=c$channel" \
-        -ar 16000 -c:a pcm_s16le -bitexact "$file"
-    if (($(stat -c %s "$file") != 44 + end * 32)); then
-        echo "Unexpected length for $file" >&2
-        exit 1
-    fi
-done
+go run "$extractor" "$@"
 printf '%s  manifest.json\n' "$manifest" | sha256sum -c -

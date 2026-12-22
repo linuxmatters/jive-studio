@@ -68,8 +68,9 @@ and changed recordings and preserved the last good project on a failed save.
 
 [Statigo](statigo-audio.md) decodes local mono and stereo FLAC or PCM WAV
 in process. Studio averages stereo channels. It accepts 16-, 24- and
-32-bit integer WAV and 32-bit float WAV. The Nix package pins the Go
-source and matching embedded archive for v8.1.3.0. The linked
+32-bit integer WAV and 32-bit float WAV. This trial used the embedded
+v8.1.3.0 archive. [Current builds](delivery.md#bindings-only-delivery)
+use the default archive with matching bindings and headers. The linked
 `AVVersionInfo` probe reported `n8.1.3`.
 
 [Standalone SoXR](resampler.md) makes 16 kHz recognition input, 44.1 kHz

@@ -9,20 +9,16 @@ bin="$app/Contents/MacOS"
 lib="$app/Contents/Frameworks"
 resources="$app/Contents/Resources"
 icons="$stage/JiveStudio.iconset"
-mkdir -p "$bin" "$lib" "$resources" "$icons" dist
+mkdir -p "$bin" "$lib" "$resources" "$icons" artifacts
 cp -R build/notices "$resources/"
 cp packaging/Info.plist "$app/Contents/"
 plutil -insert CFBundleShortVersionString -string "$version" "$app/Contents/Info.plist"
 plutil -insert CFBundleVersion -string "$version" "$app/Contents/Info.plist"
 
-icon=experiments/guigui/icons/jive-studio.png
-for size in 16 32 128 256 512; do
-    sips -z "$size" "$size" "$icon" --out "$icons/icon_${size}x${size}.png" >/dev/null
-    sips -z "$((2 * size))" "$((2 * size))" "$icon" --out "$icons/icon_${size}x${size}@2x.png" >/dev/null
-done
+cp experiments/guigui/icons/jive-studio.png "$icons/icon_128x128.png"
 iconutil -c icns "$icons" -o "$resources/JiveStudio.icns"
 
-install -m755 build/bin/{jive-studio,transcribe,ffmpeg,ffprobe} "$bin/"
+install -m755 build/bin/{jive-studio,transcribe} "$bin/"
 # The CrispASR libraries resolve one another through their own @loader_path.
 install -m755 build/crisp/lib/*.1.dylib "$(brew --prefix libsoxr)/lib/libsoxr.0.dylib" "$lib/"
 soxr=$(otool -D "$lib/libsoxr.0.dylib" | tail -n 1)
@@ -42,12 +38,9 @@ clang -x c -o "$bin/Jive Studio" - <<'C'
 int main(int argc, char **argv) {
     char *self = realpath(argv[0], NULL);
     if (!self) return 1;
-    char *bin = dirname(self), *studio, *helper, *path;
-    const char *old = getenv("PATH");
+    char *bin = dirname(self), *studio, *helper;
     if (asprintf(&studio, "%s/jive-studio", bin) < 0 ||
         asprintf(&helper, "%s/transcribe", bin) < 0 ||
-        asprintf(&path, "%s:%s", bin, old ? old : "/usr/bin:/bin") < 0 ||
-        setenv("PATH", path, 1) ||
         setenv("JIVE_STUDIO_TRANSCRIBE", helper, 1) ||
         setenv("OMP_NUM_THREADS", "8", 1) ||
         setenv("OPENBLAS_NUM_THREADS", "1", 1)) return 1;
@@ -63,9 +56,9 @@ otool -L "$bin"/* "$lib"/*.dylib | awk '
         print "Unbundled library:", $1
         exit 1
     }'
-codesign --force --sign - "$lib"/*.dylib "$bin"/{jive-studio,transcribe,ffmpeg,ffprobe}
+codesign --force --sign - "$lib"/*.dylib "$bin"/{jive-studio,transcribe}
 codesign --force --sign - "$app"
-archive="dist/jive-studio-$version-macos-arm64.zip"
+archive="artifacts/jive-studio-$version-macos-arm64.zip"
 ditto -c -k --keepParent "$app" "$archive"
 
 ditto -x -k "$archive" "$stage/verify"
@@ -74,5 +67,5 @@ bin="$app/Contents/MacOS"
 codesign --verify --deep --strict --verbose "$app"
 "$bin/Jive Studio" --version | grep -Fx "Version: $version"
 "$bin/transcribe" check | grep -E '^CrispASR [0-9]'
-"$bin/ffmpeg" -version >/dev/null
-"$bin/ffprobe" -version >/dev/null
+test -s "$app/Contents/Resources/notices/statigo.txt"
+test -s "$app/Contents/Resources/notices/go/github.com/linuxmatters/ffmpeg-statigo/LICENSE"

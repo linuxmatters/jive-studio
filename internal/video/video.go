@@ -1,21 +1,21 @@
 package video
 
 import (
-	"bytes"
 	"context"
+	"encoding/binary"
 	"errors"
 	"fmt"
 	"image"
 	"math"
 	"os"
-	"os/exec"
 	"runtime"
 	"slices"
-	"strconv"
 	"strings"
-	"sync"
 	"time"
+	"unsafe"
 
+	ff "github.com/linuxmatters/ffmpeg-statigo"
+	"github.com/linuxmatters/ffmpeg-statigo/av"
 	"github.com/linuxmatters/jive-studio/internal/media"
 	"github.com/linuxmatters/jive-studio/internal/review"
 	"golang.org/x/image/draw"
@@ -36,7 +36,11 @@ func (p *Preview) Frame(n int) *image.RGBA {
 
 // Preview skips long lead-in silence without resetting the spectrum's gain.
 func (e Episode) Preview(ctx context.Context, master string) (*Preview, error) {
-	bars, err := analyse(ctx, master, nil)
+	audio, rate, err := media.DecodeChannels(ctx, master)
+	if err != nil {
+		return nil, err
+	}
+	bars, err := analyse(ctx, audio, rate, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -53,28 +57,46 @@ func (e Episode) Preview(ctx context.Context, master string) (*Preview, error) {
 	if err != nil {
 		return nil, err
 	}
-	cmd := exec.CommandContext(ctx, "ffmpeg", "-nostdin", "-v", "error", "-xerror", //nolint:gosec // Local master from the private staging directory.
-		"-ss", fmt.Sprintf("%.9f", float64(first)/FPS), "-i", "file:"+master,
-		"-t", fmt.Sprintf("%.9f", float64(count)/FPS), "-ar", strconv.Itoa(review.PlaybackRate),
-		"-ac", "2", "-f", "s16le", "pipe:1")
-	audio, err := cmd.Output()
-	if err != nil {
-		return nil, fmt.Errorf("decode video preview: %w", err)
+	start := media.Frames(first, FPS, rate)
+	end := min(len(audio[0]), media.Frames(first+count, FPS, rate))
+	for ch, samples := range audio {
+		audio[ch], err = media.Resample(ctx, samples[start:end], rate, review.PlaybackRate)
+		if err != nil {
+			return nil, err
+		}
 	}
-	return &Preview{Audio: audio, Frames: count, picture: img}, nil
+	pcm := make([]byte, 4*len(audio[0]))
+	for ch := range 2 {
+		for i, sample := range audio[ch%len(audio)] {
+			if len(audio) == 1 {
+				sample /= math.Sqrt2
+			}
+			value := max(-32768, min(32767, math.Round(float64(sample)*32768)))
+			binary.LittleEndian.PutUint16(pcm[4*i+2*ch:], uint16(int(value)&0xffff))
+		}
+	}
+	return &Preview{Audio: pcm, Frames: count, picture: img}, nil
 }
 
-// Encode streams raw frames to the first working encoder. Only analyse uses mono.
+// Encode uses the first working H.264 encoder. Only analyse mixes channels.
 // The caller provides a fresh staging path and publishes it on success.
-func (e Episode) Encode(ctx context.Context, master, output string, channels int, inputs, maps []string, report func(media.Progress)) error {
+func (e Episode) Encode(ctx context.Context, master, output string, channels int, timeline media.Timeline, report func(media.Progress)) error {
 	progress := media.Progress{Stage: "Analysing", Started: time.Now(), Channels: channels}
 	if report != nil {
 		report(progress)
 	}
-	bars, err := analyse(ctx, master, func(frame, total, rate int) {
-		progress.InputRate = rate
+	audio, rate, err := media.DecodeChannels(ctx, master)
+	if err != nil {
+		return err
+	}
+	if len(audio) != channels {
+		return fmt.Errorf("master has %d channels, expected %d", len(audio), channels)
+	}
+	progress.InputRate = rate
+	progress.Duration = media.ProgrammeTime(len(audio[0]), rate)
+	bars, err := analyse(ctx, audio, rate, func(frame, total int) {
 		progress.Frame, progress.TotalFrames = frame, total
-		progress.Position, progress.Duration = media.ProgrammeTime(frame, FPS), media.ProgrammeTime(total, FPS)
+		progress.Position = min(progress.Duration, media.ProgrammeTime(frame, FPS))
 		if report != nil {
 			report(progress)
 		}
@@ -82,34 +104,26 @@ func (e Episode) Encode(ctx context.Context, master, output string, channels int
 	if err != nil {
 		return err
 	}
-	// Select the nearest AAC rate explicitly so even non-standard masters
-	// display the rate that FFmpeg will encode.
-	rate := 96000
-	for _, hz := range []int{88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000, 7350} {
-		if math.Abs(float64(progress.InputRate-hz)) < math.Abs(float64(progress.InputRate-rate)) {
-			rate = hz
-		}
-	}
-	progress.Stage = "Rendering"
-	progress.Frame, progress.Position = 0, 0
-	progress.VideoCodec, progress.AudioCodec, progress.Rate, progress.Bitrate = "H.264", "AAC", rate, "192 kb/s"
 	img, err := e.picture(bars)
 	if err != nil {
 		return err
 	}
-	raw := []string{
-		"-f", "rawvideo", "-pixel_format", "rgba", "-video_size", fmt.Sprintf("%dx%d", width, height),
-		"-framerate", strconv.Itoa(FPS), "-i", "pipe:0",
+	// Use the nearest AAC rate for non-standard masters.
+	progress.Rate = 96000
+	for _, hz := range []int{88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000, 7350} {
+		if math.Abs(float64(rate-hz)) < math.Abs(float64(rate-progress.Rate)) {
+			progress.Rate = hz
+		}
 	}
-	movie := append([]string{"-i", "file:" + master}, inputs...)
-	movie = append(movie, "-map", "0:v:0", "-map", "1:a:0", "-map_metadata:g", "-1")
-	movie = append(movie, maps...)
-	movie = append(movie,
-		"-c:a", "aac", "-b:a", "192k", "-ar", strconv.Itoa(rate),
-		// Keep every AAC sample. Combining the subtitle and audio clocks
-		// can overflow a QuickTime chapter duration in under five seconds.
-		"-movie_timescale", strconv.Itoa(rate), "-metadata", "title="+e.Title)
-
+	for ch, samples := range audio {
+		audio[ch], err = media.Resample(ctx, samples, rate, progress.Rate)
+		if err != nil {
+			return err
+		}
+	}
+	progress.Stage = "Rendering"
+	progress.Frame, progress.Position = 0, 0
+	progress.VideoCodec, progress.AudioCodec, progress.Bitrate = "H.264", "AAC", "192 kb/s"
 	var hardware []string
 	switch runtime.GOOS {
 	case "linux":
@@ -119,169 +133,170 @@ func (e Episode) Encode(ctx context.Context, master, output string, channels int
 			hardware = []string{"h264_videotoolbox"}
 		}
 	}
-	for i, encoder := range append(hardware, "libx264") {
+	if strings.IndexByte(output, 0) >= 0 {
+		return errors.New("invalid output path")
+	}
+	if _, err := os.Lstat(output); !errors.Is(err, os.ErrNotExist) {
+		if err == nil {
+			return fmt.Errorf("%s: %w", output, os.ErrExist)
+		}
+		return err
+	}
+	if report != nil {
+		report(media.Progress{Stage: "Checking video encoders", Started: time.Now()})
+	}
+	for _, name := range append(hardware, "libx264") {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		if report != nil && (i == 0 || progress.Fallback) {
-			report(media.Progress{Stage: "Checking video encoders", Started: time.Now()})
-		}
-		progress.Encoder, progress.Device, progress.Mode = encoder, "GPU", "QP 24"
-		args := []string{"-nostdin", "-n", "-v", "error", "-xerror"}
-		codec := []string{"-c:v", encoder, "-profile:v", "main", "-g", strconv.Itoa(2 * FPS)}
-		format, upload := "nv12", ""
-		switch encoder {
-		case "h264_nvenc":
-			progress.Mode = "CQ 24"
-			codec = append(codec, "-rc", "vbr", "-cq", "24", "-bf", "0")
-		case "h264_qsv":
-			progress.Mode = "ICQ 24"
-			args = append(args, "-init_hw_device", "qsv:hw")
-			upload = ",hwupload=extra_hw_frames=64"
-			codec = append(codec, "-global_quality", "24")
-		case "h264_vaapi", "h264_vulkan":
-			args = append(args, "-init_hw_device", strings.TrimPrefix(encoder, "h264_"))
-			upload = ",hwupload"
-			codec = append(codec, "-qp", "24", "-bf", "0")
-		case "h264_videotoolbox":
-			progress.Mode = "4 Mb/s"
-			codec = append(codec, "-allow_sw", "0", "-b:v", "4M")
-		case "libx264":
-			progress.Device, progress.Mode = "CPU", "CRF 24"
-			progress.Fallback = len(hardware) > 0
-			format = "yuv420p"
-			codec = append(codec, "-preset", "veryfast", "-crf", "24", "-tune", "animation", "-refs", "1", "-bf", "1", "-subq", "4")
-		}
-		args = append(args, raw...)
-		// Set colour on the host frames. Output colour options can force
-		// FFmpeg to insert a software conversion after the hardware upload.
-		codec = append(codec, "-vf", "scale=out_range=full:out_color_matrix=bt601:flags=accurate_rnd,format="+format+
-			",setparams=range=full:colorspace=smpte170m:color_primaries=smpte170m:color_trc=smpte170m"+upload)
-		if encoder != "libx264" {
-			probeCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
-			probeArgs := slices.Concat(args, codec, []string{"-f", "h264", "pipe:1"})
-			probe := exec.CommandContext(probeCtx, "ffmpeg", probeArgs...)
-			probe.Stdin = bytes.NewReader(img.background.Pix)
-			frame, err := probe.Output()
-			cancel()
-			if err != nil || len(frame) == 0 {
-				continue
-			}
-		}
-		args = append(args, movie...)
-		args = append(args, codec...)
-		args = append(args, "-f", "mp4", "file:"+output)
-		cmd := exec.CommandContext(ctx, "ffmpeg", args...)
-		var stderr strings.Builder
-		cmd.Stderr = &stderr
-		err := img.render(ctx, cmd, output, progress, report)
-		if err == nil || ctx.Err() != nil {
+		progress.Encoder = name
+		progress.Fallback = name == "libx264" && len(hardware) > 0
+		err := img.render(ctx, output, e.Title, audio, timeline, progress, report)
+		if !errors.Is(err, errH264) || name == "libx264" {
 			return err
 		}
-		message := strings.TrimSpace(stderr.String())
-		// Device creation runs before FFmpeg opens any file.
-		if encoder != "libx264" && strings.Contains(message, "Device creation failed:") {
-			progress.Fallback = true
-			continue
-		}
-		retry := false
-		for line := range strings.SplitSeq(message, "\n") {
-			if strings.Contains(line, "Failed to configure output pad on Parsed_hwupload") ||
-				strings.Contains(line, encoder) && strings.Contains(line, "Error while opening encoder") {
-				retry = true
-				break
-			}
-		}
-		if !retry || encoder == "libx264" {
-			return fmt.Errorf("encode MP4: %w: %s", err, message)
-		}
-		// FFmpeg opens the private staging file before the encoder.
-		if removeErr := os.Remove(output); removeErr != nil && !errors.Is(removeErr, os.ErrNotExist) {
-			return removeErr
-		}
-		progress.Fallback = true
 	}
-	return nil
+	return errH264
 }
 
-func (img *picture) render(ctx context.Context, cmd *exec.Cmd, output string, progress media.Progress, report func(media.Progress)) error {
-	var mu sync.Mutex
-	if report != nil {
-		progress.Started = time.Now()
-		report(progress)
-		media.WatchFFmpeg(cmd, func(frame int, _ time.Duration) {
-			mu.Lock()
-			progress.Frame = frame
-			progress.Position = media.ProgrammeTime(frame, FPS)
-			progress.Report(output, report)
-			mu.Unlock()
-		})
-	}
-	pipe, err := cmd.StdinPipe()
+func (img *picture) render(ctx context.Context, path, title string, audio [][]float32, timeline media.Timeline, p media.Progress, report func(media.Progress)) (err error) {
+	out, err := av.CreateOutput("file:" + path)
 	if err != nil {
 		return err
 	}
-	if err := cmd.Start(); err != nil {
+	defer func() {
+		// A close error must stop even a hardware retry.
+		if closeErr := out.Close(); closeErr != nil {
+			err = closeErr
+		}
+	}()
+	var video, sound track
+	defer video.close()
+	defer sound.close()
+	if err := video.openVideo(out.Raw(), &p); err != nil {
+		return fmt.Errorf("%w: %s: %w", errH264, p.Encoder, err)
+	}
+	if err := sound.openAudio(out.Raw(), p.Rate, p.Channels); err != nil {
+		return fmt.Errorf("open AAC: %w", err)
+	}
+	tags := out.Raw().Metadata()
+	if err := media.SetTag(&tags, "title", title); err != nil {
 		return err
 	}
-	var lastBands, lastPicture time.Time
-	var spare chan *image.RGBA
-	if report != nil {
-		spare = make(chan *image.RGBA, 1)
-		spare <- image.NewRGBA(img.frame.Bounds())
+	out.Raw().SetMetadata(tags)
+	if err := timeline.Apply(out.Raw()); err != nil {
+		return err
 	}
-	for n := range img.bars {
-		frame := img.draw(n)
-		if _, err = pipe.Write(frame.Pix); err != nil {
-			break
-		}
-		if report == nil {
-			continue
-		}
-		if time.Since(lastBands) >= 60*time.Millisecond && mu.TryLock() {
-			for i, h := range img.bars[n] {
-				// animate allows the bars to overshoot by at most 1/e.
-				progress.Bands[i] = float64(h) / (maxHeight / 2 * (1 + 1/math.E))
+	// Keep the MP4 clock precise to one sample, even with a subtitle stream.
+	scale := ff.ToCStr("movie_timescale")
+	defer scale.Free()
+	if _, err := ff.AVOptSetInt(out.Raw().PrivData(), scale, int64(p.Rate), 0); err != nil {
+		return err
+	}
+	if err := out.WriteHeader(); err != nil {
+		return err
+	}
+	pkt := ff.AVPacketAlloc()
+	if pkt == nil {
+		return errors.New("allocate MP4 packet")
+	}
+	defer ff.AVPacketFree(&pkt)
+	p.Started = time.Now()
+	type scaled struct{ spare, picture *image.RGBA }
+	var ready chan scaled
+	if report != nil {
+		report(p)
+		ready = make(chan scaled, 1)
+		ready <- scaled{spare: image.NewRGBA(img.frame.Bounds())}
+		defer func() {
+			p.Picture = (<-ready).picture
+			if err == nil {
+				p.Frame, p.Position = video.packets, p.Duration
+				p.Report(path, report)
 			}
-			report(progress)
-			mu.Unlock()
-			lastBands = time.Now()
+		}()
+	}
+	var lastBands, lastPicture time.Time
+	next := 0
+	for n := range img.bars {
+		if err := ctx.Err(); err != nil {
+			return err
 		}
-		// Hand the scaler the actual submitted frame. If it is still busy
-		// with the previous one, leave the encoder running.
-		if time.Since(lastPicture) >= 100*time.Millisecond {
+		frame := img.draw(n)
+		if err := video.writeRGBA(out, pkt, frame, n); err != nil {
+			return err
+		}
+		// Bridge video and AAC frames by absolute sample position. The final
+		// AAC frame carries exactly the remaining samples, without padding.
+		until := media.Frames(n+1, FPS, p.Rate)
+		if n == len(img.bars)-1 {
+			until = len(audio[0])
+		}
+		for next < min(until, len(audio[0])) {
+			if _, err := ff.AVFrameMakeWritable(sound.frame); err != nil {
+				return err
+			}
+			count := min(sound.codec.FrameSize(), len(audio[0])-next)
+			sound.frame.SetNbSamples(count)
+			sound.frame.SetPts(int64(next))
+			for ch, samples := range audio {
+				dst := unsafe.Slice((*float32)(sound.frame.Data().Get(uintptr(ch))), count)
+				copy(dst, samples[next:next+count])
+			}
+			if err := sound.write(out, pkt, sound.frame); err != nil {
+				return err
+			}
+			next += count
+		}
+		if err := timeline.WriteCaptions(out.Raw(), (n+1)*1000/FPS); err != nil {
+			return err
+		}
+		// Give the scaler the submitted drawing only when its spare is free.
+		if report != nil && time.Since(lastPicture) >= 100*time.Millisecond {
 			select {
-			case img.frame = <-spare:
+			case result := <-ready:
+				img.frame = result.spare
+				p.Picture = result.picture
 				lastPicture = time.Now()
 				go func() {
 					sample := image.NewRGBA(image.Rect(0, 0, width/2, height/2))
 					draw.ApproxBiLinear.Scale(sample, sample.Bounds(), frame, frame.Bounds(), draw.Src, nil)
-					mu.Lock()
-					progress.Picture = sample
-					report(progress)
-					mu.Unlock()
-					spare <- frame
+					ready <- scaled{spare: frame, picture: sample}
 				}()
 			default:
 			}
 		}
+		if report != nil && time.Since(lastBands) >= 60*time.Millisecond {
+			p.Frame = video.packets
+			p.Position = min(p.Duration, media.ProgrammeTime(p.Frame, FPS))
+			for i, h := range img.bars[n] {
+				// animate allows the bars to overshoot by at most 1/e.
+				p.Bands[i] = float64(h) / (maxHeight / 2 * (1 + 1/math.E))
+			}
+			p.Report(path, report)
+			lastBands = time.Now()
+		}
 	}
-	closeErr := pipe.Close()
-	waitErr := cmd.Wait()
-	if spare != nil {
-		<-spare
-	}
-	if ctx.Err() != nil {
-		return ctx.Err()
-	}
-	if waitErr != nil {
-		return waitErr
-	}
-	if err != nil {
+	if err := ctx.Err(); err != nil {
 		return err
 	}
-	if closeErr != nil {
-		return closeErr
+	if err := sound.write(out, pkt, nil); err != nil {
+		return err
 	}
-	return nil
+	if err := video.write(out, pkt, nil); err != nil {
+		return err
+	}
+	if video.packets != len(img.bars) {
+		return fmt.Errorf("%w: encoded %d of %d frames", errH264, video.packets, len(img.bars))
+	}
+	if err := timeline.WriteCaptions(out.Raw(), math.MaxInt); err != nil {
+		return err
+	}
+	if err := out.WriteTrailer(); err != nil {
+		return err
+	}
+	if err := out.Close(); err != nil {
+		return err
+	}
+	return ctx.Err()
 }

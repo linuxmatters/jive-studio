@@ -15,6 +15,169 @@ For current instructions, see [Preview and export](../../wiki/Preview-and-Export
 [publication text](../../wiki/Publication-Text.md). The proposals and
 checks below record earlier revisions and do not replace those guides.
 
+## Bindings-only delivery
+
+22 December 2026. The Linux x86-64 desktop exported and replayed a
+complete episode without media programs. The Linux packages are ready
+for private testing. This is not a listening review, an Apple silicon
+result or approval to replace either standalone tool.
+
+### Library and source checks
+
+We traced [both sibling implementations](#reuse-the-export-code) again
+at Encoder `31ef06c` and Visualiser `69d8c1a`. Compared with `8a5a4c4`,
+Studio `21532fd` and `fad1adf` added native packaging but also built a
+second media toolchain. We kept the native runners, launchers, model
+support and isolated recogniser. The desktop, studies and tests now
+use the Go bindings instead of those programs.
+
+| Application | Statigo source and archive | Library profile |
+| --- | --- | --- |
+| Encoder | `47ba8e8d26bcace3020c2d58ea684ff6677798a8`, 8.1.2.1 | Default |
+| Visualiser | `be64a644da808f433d03b56b24b7d094ec39f3c5`, 8.1.3.0 | Default |
+| Studio | Same as Visualiser, including headers | Default with x264, replacing `-tags=embedded` and OpenH264 |
+
+[Nix](../../nix/package.nix) and the [native build](../../packaging/runtime.sh)
+verify the sources and static archives. The Linux probe returned
+`n8.1.3` from `AVVersionInfo`. The Go bindings use MIT terms. The
+default static library uses GPL-3.0-or-later, not the embedded library's
+LGPL terms. See the [library notices](../../packaging/notices/statigo.txt)
+and the application and artwork credits in the source map.
+
+The Linux library has no `mov_text` encoder or decoder. With
+`ff "github.com/linuxmatters/ffmpeg-statigo"`, this probe prints
+`true true`:
+
+```go
+fmt.Println(ff.AVCodecFindEncoder(ff.AVCodecIdMovText) == nil,
+    ff.AVCodecFindDecoder(ff.AVCodecIdMovText) == nil)
+```
+
+The MP4 muxer does accept timed text. [Studio](../../internal/media/timeline.go)
+sets the `tx3g` description and writes length-prefixed UTF-8 packets.
+Statigo read back intervals at 100 to 300, 300 to 500 and 500 to 900 ms.
+Both speakers appeared in the middle interval. This checks the samples,
+not how a third-party player displays them. Statigo also lacks a chapter
+allocator. Studio sizes the native type behind the pinned `AVChapter`
+wrapper, allocates it through Statigo and transfers ownership to the
+format context. Recheck that layout on a bindings update.
+
+### Signals and failure cases
+
+Encoder's filter graph, not the sink format alone, converts the private
+master. We encoded a half-scale 440 Hz tone for 30 seconds plus 137
+samples at 44.1 and 48 kHz, both mono and stereo with a silent right
+channel. All 12 files retained the last 128 samples of signal. Every
+right channel stayed silent.
+
+| Format | 44.1 kHz input | 48 kHz input |
+| --- | ---: | ---: |
+| MP3 samples after 1,105 samples of delay | 1,323,137 | 1,323,126 |
+| M4A presented samples at 44.1 kHz | 1,323,137 | 1,323,126 |
+| Additional decoded AAC padding | 895 | 906 |
+| Opus samples at 48 kHz | 1,440,150 | 1,440,137 |
+
+The M4A movie clock uses 44,100 ticks per second. The declared end
+matches the MP3 duration, not the padded AAC frame. FLAC tagging
+preserved all ten packet payloads, times and durations and all 44,102
+stereo frames. FLAC, MP3, M4A, Opus and MP4 retained chapters at 0 and
+5,760 ms. With an unnamed opening, Nero alone preserved a first named
+chapter at 700,045 microseconds in both M4A and MP4.
+
+We tested x264 first. On AMD `1002:1586`, automatic selection tried
+NVENC (no CUDA library), QSV (device error `-5`) and then VA-API.
+VA-API and a separate Vulkan run worked. All three working paths
+produced 31 pictures for 44,801 samples at 44.1 kHz. Stereo leakage
+ratios were 0.000022253 and zero. For RGB 241/88/27, the first and
+last decoded pictures gave full-range BT.601 YCbCr 127/72/209 on
+both devices and 127/71/209 with x264.
+
+A forced encoder failure after two pictures restarted the movie in
+software. A 256-byte file limit after mixing failed the M4A trailer
+and close and the MP4 close with error `-27`. Studio did not retry the
+file error on another device. Both failed replacements and cancelled
+jobs preserved the previous bytes and receipts. A failed MP3 did not
+prevent a separate WAV from finishing.
+
+### Same episode, two edits
+
+We copied each project and its recordings with relative paths and
+timestamps intact. We used separate destinations, read the earlier
+exports without modifying them and checked the original hashes. The
+supplied reference came from the earlier edit, not the latest project.
+
+| Measurement | Earlier edit, 175 cuts | Current project, 202 cuts |
+| --- | ---: | ---: |
+| Mono WAV and FLAC samples at 44.1 kHz | 79,301,444 | 78,673,768 |
+| Finished MP3 seconds | 1,798.218685 | 1,783.985669 |
+| Finished MP3 bytes | 25,487,369 | 25,288,055 |
+| H.264 pictures at 30 fps | 53,947 | 53,520 |
+| Last picture ends after audio by | 14.649 ms | 14.331 ms |
+| Reviewed cues / embedded intervals | 572 / 592 | 581 / 601 |
+
+The earlier WAV and FLAC matched every reference sample. Correlation
+between the old and new decoded MP3s was 0.99996774. For MP4 audio it
+was 0.99999807. Root mean square differences were 0.00064932 and
+0.00016700 respectively. Five decoded 1280 × 720 pictures, including
+the first and last, matched every reference RGB value. The PNG and
+Markdown matched byte for byte. Chapter names and starts agreed at
+0, 607.473 and 1,098.744 seconds. The reference MP4 has no subtitle
+track. A separate captioned export supplied the WebVTT and feed JSON
+comparison, including 21 overlaps.
+
+The newer edit removed another 627,676 samples. Its WAV and FLAC matched
+each other. After aligning the ends, its final eight seconds matched the
+earlier FLAC exactly. Both edits preserved the episode tags and 3000 × 3000
+covers. AAC presentation ended at the master length despite 188 and 152
+extra decoded samples respectively. Opus differed from the rounded
+target by zero and one sample.
+
+### Playback, ownership and packaging
+
+The full reference decoded to 39,650,722 samples per playback channel at
+22,050 Hz. The last picture covered 412 samples. Seeks to pictures
+28,611, 53,912 and 53,946 matched sequential decoding. The largest
+audio difference after the outro seeks was 9.32 × 10⁻¹⁰. Forty cancelled
+workers left the original seven file descriptors open. The player now
+rounds to the nearest audio sample before choosing a picture. This fixes
+an early jump at an exact picture boundary and a missed partial picture
+at the right edge.
+
+Reopening verified the local MP3. Changing destination or opening offline
+retained the saved measurements without granting ownership. Selecting a
+file measured it without creating a receipt. A changed title invalidated
+the old movie and MP3. Manual text and both video identifiers survived
+save and reopen.
+
+At 940 × 560, 1150 × 760 and 1640 × 940, we compared the desktop with
+`fad1adf`. Selecting 370 ms with 220 ms of overlap and muting one voice
+gave identical pixels and project bytes. Undo restored the source bytes.
+Both repair links worked. Correcting the episode number left the locked
+profile visible. We also checked the audio-only spectrum, sample
+cancellation, chapter jumps, repeated seeks, pause, restart, outro,
+replay, replacement and confirmed deletion.
+
+The Linux x86-64 Nix package and extracted tar and Debian packages
+exported a warning-only 16.242-second excerpt in the background.
+Reopening Export restored progress. The verified movie produced moving
+pictures and non-silent audio in a paced virtual sink. Pause held the
+picture. The native builds used an Ubuntu 24.04 sysroot on NixOS, not
+an installed Ubuntu desktop. The loader resolved the bundled SoXR and
+CrispASR libraries without shared codecs or Nix paths. Both archives
+included 27 notice files and passed the snapshot checksums.
+
+The full exports and independent read-back ran with an empty search
+path and Linux seccomp restrictions on process creation and execution.
+The package checks counted only the initial desktop execution or the
+launcher, `readlink`, `dirname` and desktop. The transcription test
+fixture separately needs Bash. The library reports a deprecated
+`sample_fmts` sink option in Statigo's audio filter helper.
+
+We checked the Apple silicon archive hashes and evaluated the Nix
+package. No Apple silicon host was available for a native build,
+signing, VideoToolbox, Finder, export or playback. Martin has not
+reviewed sound, timing or the desktop interactions.
+
 ## Inspecting outputs after 0ded105
 
 22 December 2026. This [workspace review](guigui.md#workspace-review-after-0ded105)
@@ -892,24 +1055,45 @@ feed changes are separate from Studio.
 
 ## Reuse the export code
 
-Both tools use Go and FFmpeg Statigo. Their useful packages live under
-`internal/`, so Studio cannot import them directly from its own module.
-Use the existing commands as comparison tools. Wrapping them for release
-would keep two more executables and their terminal interactions. A second
-implementation would duplicate the presets and rendering rules.
+**22 December 2026.** Studio adapts [Encoder's Go encoder](https://github.com/linuxmatters/jive-encoder/tree/31ef06c/internal/encoder)
+and [Visualiser's Go encoder](https://github.com/linuxmatters/jive-visualiser/tree/69d8c1a/internal/encoder).
+Both already use Statigo. The packages live under `internal/`, so Studio
+cannot import them directly from its own module. The source map below
+records the reuse requirements. See the [results](#bindings-only-delivery),
+[audio](../../internal/encoder/NOTICE.md)
+and [video](../../internal/video/README.md) credits.
 
-Studio adapts the required Go presets, tags, artwork and drawing code.
-It keeps [embedded Statigo and SoXR](statigo-audio.md) for the lossless
-master. The Nix package supplies FFmpeg headless 9.0.2 and FFprobe as
-separate executables for delivery. This gives Studio software x264
-without combining incompatible Statigo archives.
+The first Studio implementation adapted presets, tags, artwork and
+drawing, but not the two encoding loops. It used [embedded Statigo and
+SoXR](statigo-audio.md) for the master and separate FFmpeg 9.0.2 and
+FFprobe programs for delivery. The packaging attempt at `21532fd` and
+`fad1adf` carried this split into the release builds. It did not produce
+a release. [Decision 004](../decisions/004-use-statigo-for-all-media.md)
+rejects that split. Keep the earlier measurements as comparison evidence,
+not as instructions to build or install those programs.
+
+The standalone Statigo 8.1.3.0 commands failed Studio's Linux tests on
+`png_pipe`, `ffmetadata` and `rawvideo` inputs. Those names describe how
+the commands received data. Encoder writes a picture packet directly.
+Visualiser consumes RGBA memory. Neither needs those command inputs.
+Test the actual library operations before declaring a Statigo gap.
 
 ### Audio
 
-In `../jive-encoder`, compare `internal/encoder/preset.go`,
-`metadata.go`, `output.go` and `internal/artwork/artwork.go`.
-Preserve the selected channel layout explicitly. Encoder defaults to
-mono, whereas Studio follows the clips unless the producer overrides it.
+Studio's `internal/encoder/` adapts these files from
+`../jive-encoder/internal/encoder/`:
+
+| Encoder source | Reuse in Studio | Studio must retain |
+| --- | --- | --- |
+| `encoder.go`, `filter.go` | `Initialize`, `Encode`, the filter graph, packet loop and decoder, filter and encoder drains | Read the private master, report progress and cancel safely. Encoder removes its output on failure. Give it only a private staged file. |
+| `preset.go`, `output.go` | Codec selection, sample format, channel layout, options, stream creation and header | Use the producer's channel selection, not Encoder's mono default. Do not maintain a second table of command arguments. |
+| `metadata.go`, `cover.go` | `buildMuxerTags`, `addCoverStream` before the header and `writeCoverPacket` afterwards | Use Studio's episode and profile data. Preserve cover dimensions and unbranded exports. Do not require a website checkout. |
+
+Encoder's `stats.go` accepts a duration from the caller. It cannot verify
+an MP3 found after handover. In Studio's `internal/render/mp3.go`, read
+the MP3 stream and duration from the actual file. Retain the before and
+after identity checks. Use the local input restrictions in
+`internal/media/codec.go` as a model, without widening recording imports.
 
 | Format | Mono / stereo target | Rate | Artwork |
 | --- | ---: | ---: | --- |
@@ -941,6 +1125,38 @@ stereo. Downmix only for the spectrum in Studio. Preserve the selected
 master channels for the soundtrack. Check with different left and right
 signals, not speech alone.
 
+Studio follows `cmd/jive-visualiser/pass2.go` from setup to finalisation.
+Its `internal/video/` package adapts these files from
+`../jive-visualiser/internal/encoder/`:
+
+| Visualiser source | Reuse in Studio | Studio must retain |
+| --- | --- | --- |
+| `encoder.go`, `video_encoder.go` | `WriteFrameRGBA`, pixel conversion, timestamp rescaling, interleaved packet writes and `Close` | Feed Studio's existing drawings. Match decoded colours and the actual programme duration. Set up chapters and any reviewed caption stream before the header, then write timed packets. |
+| `audio_encoder.go` | Sample timestamps, frame filling and `FlushAudioEncoder` before `Close` | Index the master by absolute sample instead of queueing interleaved input. Copy channels into separate AAC planes. Do not copy `expandMonoToStereo`. Flush a partial final frame. |
+| `hwaccel.go`, `video_encoder.go` | Candidate order, device setup, hardware frames, uploads and encoder options | Prove that each candidate encodes a frame. Retry failed initialisation, not file errors. Preserve software fallback and report the encoder that produced the output. |
+
+Use Encoder's cancellation and cover checks and Visualiser's stereo queue,
+partial frame, fallback and close checks as references. Replace command
+fixtures with generated samples and frames. Compare against known timings,
+channel signals and picture bytes, not just the same writer's return code.
+
+### What Studio adds
+
+- `internal/render/metadata.go` and `internal/media/{timeline,flac}.go`
+  apply Studio's chapter clock, Xiph tags, late Nero chapters and reviewed
+  captions. They reuse Encoder's ordered tags and packet writes.
+- `internal/media/progress.go` reports sample positions, encoded packets
+  and staged bytes to the existing job display instead of parsing stdout.
+- `experiments/guigui/export_player.go` and `internal/media/movie.go`
+  adapt the drain order from Visualiser's `internal/audio/reader.go`
+  and reverse its `SwsConverter` for RGBA display. The verified `fd:`
+  inputs, seeking and streaming SoXR conversion are specific to Studio.
+- The join study and Map Task extraction use the same reader's conversion
+  approach in `experiments/internal/studypcm`. All 2,440 join rows and
+  16 WAV clips matched the archived trials byte for byte. The reference
+  pack, synthetic pair and demo use Go fixtures or the eSpeak NG library.
+  The codec tests generate signals and read packets through Statigo.
+
 ## Before retiring either tool
 
 Compare the same finished master, episode details and artwork on Linux
@@ -948,9 +1164,8 @@ and macOS. Check filenames, decoded duration, channel separation, tags,
 cover, thumbnail, long titles, animation and sound sync through the outro.
 Check software video encoding on a machine without a supported GPU.
 
-The three `nix/package.nix` files select different builds. Studio uses
-Statigo 8.1.3.0 with embedded OpenH264. Visualiser uses the default
-8.1.3.0 build with x264 available. Encoder pins 8.1.2.1. Both application
+Studio now uses the [same library profile as Visualiser](#library-and-source-checks).
+Both sibling application
 repositories carry GPLv3 licences. The unchanged cover uses CC BY-NC 4.0.
 The show backgrounds are approved for the preset, not for general reuse.
 Poppins uses the SIL Open Font License 1.1. Before redistribution, check

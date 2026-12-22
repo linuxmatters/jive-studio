@@ -4,11 +4,9 @@ import (
 	"context"
 	"errors"
 	"os"
-	"os/exec"
 	"path/filepath"
-	"strings"
-	"time"
 
+	"github.com/linuxmatters/jive-studio/internal/media"
 	"github.com/linuxmatters/jive-studio/internal/review"
 	"golang.org/x/sys/unix"
 )
@@ -40,13 +38,9 @@ func MeasureMP3(ctx context.Context, s *review.Session, path string) (review.MP3
 	if f, ok := VerifiedMP3(s, path); ok && f.Key != "" && f.Key != m.Key {
 		return m, errors.New("this export belongs to an earlier edit")
 	}
-	out, err := exec.CommandContext(ctx, "ffprobe", "-v", "error", "-protocol_whitelist", "file", //nolint:gosec // Local file from the chooser, no shell.
-		"-format_whitelist", "mp3", "-select_streams", "a:0", "-show_entries", "stream=codec_name:format=duration",
-		"-of", "default=noprint_wrappers=1:nokey=1", "-i", path).Output()
-	duration, ok := strings.CutPrefix(strings.TrimSpace(string(out)), "mp3\n")
-	length, parseErr := time.ParseDuration(duration + "s")
-	if err != nil || !ok || parseErr != nil || length <= 0 {
-		return m, errors.New("cannot read MP3 audio and duration")
+	length, err := media.MP3Duration(ctx, path)
+	if err != nil {
+		return m, err
 	}
 	current, err := mp3Stamp(path)
 	if err != nil || current != stamp {

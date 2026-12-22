@@ -1,17 +1,17 @@
 package encoder
 
 import (
-	"bytes"
 	"cmp"
 	"context"
 	_ "embed"
+	"errors"
 	"fmt"
-	"os/exec"
+	"os"
 	"path/filepath"
-	"strconv"
-	"strings"
 	"time"
 
+	ff "github.com/linuxmatters/ffmpeg-statigo"
+	"github.com/linuxmatters/ffmpeg-statigo/av"
 	"github.com/linuxmatters/jive-studio/internal/media"
 )
 
@@ -62,20 +62,25 @@ func (m Metadata) Tags() []Tag {
 	return tags
 }
 
-var formatPresets = map[string]struct {
-	name, codec, mode, sampleFormat string
-	rate                            int
-	monoBitrate, stereoBitrate      string
-	coverCapable                    bool
-	options                         []string
-}{
-	".mp3":  {"MP3", "libmp3lame", "CBR", "s16p", 44100, "112k", "192k", true, []string{"-compression_level:a", "3", "-cutoff:a", "20500", "-id3v2_version", "4"}},
-	".m4a":  {"AAC", "aac", "CBR", "fltp", 44100, "64k", "128k", true, []string{"-profile:a", "aac_low"}},
-	".opus": {"Opus", "libopus", "VBR", "flt", 48000, "32k", "48k", false, []string{"-vbr", "on", "-compression_level:a", "10"}},
+type formatPreset struct {
+	name, codec, mode          string
+	sampleFmt                  ff.AVSampleFormat
+	rate                       int
+	monoBitrate, stereoBitrate int64
+	coverCapable               bool
+}
+
+var formatPresets = map[string]formatPreset{
+	".mp3":  {"MP3", "libmp3lame", "CBR", ff.AVSampleFmtS16P, 44100, 112000, 192000, true},
+	".m4a":  {"AAC", "aac", "CBR", ff.AVSampleFmtFltp, 44100, 64000, 128000, true},
+	".opus": {"Opus", "libopus", "VBR", ff.AVSampleFmtFlt, 48000, 32000, 48000, false},
 }
 
 // Encode writes one staged output and measures the MP3 enclosure for show notes.
-func Encode(ctx context.Context, master, path string, channels, rate, frames int, metadata Metadata, inputs, maps []string, report func(media.Progress)) (time.Duration, error) {
+func Encode(ctx context.Context, master, path string, channels, rate, frames int, metadata Metadata, timeline media.Timeline, report func(media.Progress)) (duration time.Duration, err error) {
+	if err := ctx.Err(); err != nil {
+		return 0, err
+	}
 	ext := filepath.Ext(path)
 	preset, ok := formatPresets[ext]
 	if !ok {
@@ -88,61 +93,136 @@ func Encode(ctx context.Context, master, path string, channels, rate, frames int
 		return 0, fmt.Errorf("invalid channel count: %d", channels)
 	}
 
-	args := []string{"-nostdin", "-v", "error", "-xerror", "-n", "-f", "wav", "-i", "file:" + master}
-	picture := metadata.Cover()
-	if preset.coverCapable && len(picture) != 0 {
-		args = append(args, "-f", "png_pipe", "-i", "pipe:0")
-	} else {
-		picture = nil
+	input, _, err := media.OpenRecording(master)
+	if err != nil {
+		return 0, err
 	}
-	args = append(args, inputs...)
-	args = append(args, "-map", "0:a")
-	if picture != nil {
-		args = append(args, "-map", "1:v", "-c:v", "copy", "-disposition:v", "attached_pic")
+	defer ff.AVFormatCloseInput(&input)
+	if _, err := ff.AVFormatFindStreamInfo(input, nil); err != nil {
+		return 0, fmt.Errorf("inspect master: %w", err)
 	}
-	args = append(args, "-c:a", preset.codec, "-b:a", bitrate, "-ac", strconv.Itoa(channels),
-		"-af", "aresample="+strconv.Itoa(preset.rate)+":async=1", "-sample_fmt:a", preset.sampleFormat, "-map_metadata:g", "-1")
-	args = append(args, maps...)
-	args = append(args, preset.options...)
-	for _, tag := range metadata.Tags() {
-		args = append(args, "-metadata", tag.Key+"="+tag.Value)
+	index, err := ff.AVFindBestStream(input, ff.AVMediaTypeAudio, -1, -1, nil, 0)
+	if err != nil {
+		return 0, fmt.Errorf("find master audio: %w", err)
 	}
-	output := "file:" + path
-	args = append(args, output)
-	cmd := exec.CommandContext(ctx, "ffmpeg", args...)
-	cmd.Stdin = bytes.NewReader(picture)
-	if report != nil {
-		progress := media.Progress{
-			Stage: "Encoding", Started: time.Now(), Duration: media.ProgrammeTime(frames, rate),
-			InputRate: rate, Rate: preset.rate, Channels: channels, AudioCodec: preset.name,
-			Encoder: preset.codec, Device: "CPU", Bitrate: strings.TrimSuffix(bitrate, "k") + " kb/s", Mode: preset.mode,
+	stream := input.Streams().Get(uintptr(index))
+	params := stream.Codecpar()
+	if params.CodecId() != ff.AVCodecIdPcmS24Le || params.ChLayout().NbChannels() != channels || params.SampleRate() != rate {
+		return 0, fmt.Errorf("expected a %d-channel 24-bit WAV master at %d Hz", channels, rate)
+	}
+	decoder, err := av.NewDecoder(stream)
+	if err != nil {
+		return 0, err
+	}
+	defer decoder.Close()
+
+	// Reserve only a new file inside the private staging directory. The muxer
+	// opens it for writing when it writes the header.
+	file, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
+	if err != nil {
+		return 0, err
+	}
+	defer func() {
+		if err != nil {
+			os.Remove(path)
 		}
+	}()
+	if err := file.Close(); err != nil {
+		return 0, err
+	}
+	output, err := av.CreateOutput("file:" + path)
+	if err != nil {
+		return 0, err
+	}
+	defer output.Close()
+
+	codec := ff.AVCodecFindEncoderByName(ff.GlobalCStr(preset.codec))
+	if codec == nil {
+		return 0, fmt.Errorf("%s encoder not found", preset.codec)
+	}
+	var optionErr error
+	encoder, err := av.NewEncoder(codec, func(c *ff.AVCodecContext) {
+		c.SetBitRate(bitrate)
+		ff.AVChannelLayoutDefault(c.ChLayout(), channels)
+		c.SetSampleRate(preset.rate)
+		c.SetSampleFmt(preset.sampleFmt)
+		c.SetTimeBase(ff.AVMakeQ(1, preset.rate))
+		if output.Raw().Oformat().Flags()&ff.AVFmtGlobalheader != 0 {
+			c.SetFlags(c.Flags() | ff.AVCodecFlagGlobalHeader)
+		}
+		switch ext {
+		case ".mp3":
+			c.SetCompressionLevel(3)
+			c.SetCutoff(20500)
+		case ".m4a":
+			c.SetProfile(ff.AVProfileAacLow)
+		case ".opus":
+			c.SetCompressionLevel(10)
+			_, optionErr = ff.AVOptSet(c.PrivData(), ff.GlobalCStr("vbr"), ff.GlobalCStr("on"), 0)
+		}
+	})
+	if err != nil {
+		return 0, err
+	}
+	defer encoder.Close()
+	if optionErr != nil {
+		return 0, fmt.Errorf("set Opus VBR: %w", optionErr)
+	}
+	audio, err := output.AddStream(encoder)
+	if err != nil {
+		return 0, err
+	}
+	switch ext {
+	case ".mp3":
+		if _, err := ff.AVOptSetInt(output.Raw().PrivData(), ff.GlobalCStr("id3v2_version"), 4, 0); err != nil {
+			return 0, fmt.Errorf("set ID3 version: %w", err)
+		}
+	case ".m4a":
+		// Avoid rounding the final AAC edit to a whole millisecond.
+		if _, err := ff.AVOptSetInt(output.Raw().PrivData(), ff.GlobalCStr("movie_timescale"), int64(preset.rate), 0); err != nil {
+			return 0, fmt.Errorf("set M4A timescale: %w", err)
+		}
+	}
+	if err := writeHeader(output, metadata, timeline, preset.coverCapable); err != nil {
+		return 0, err
+	}
+
+	progress := media.Progress{
+		Stage: "Encoding", Started: time.Now(), Duration: media.ProgrammeTime(frames, rate),
+		InputRate: rate, Rate: preset.rate, Channels: channels, AudioCodec: preset.name,
+		Encoder: preset.codec, Device: "CPU", Bitrate: fmt.Sprintf("%d kb/s", bitrate/1000), Mode: preset.mode,
+	}
+	if report != nil {
 		report(progress)
-		media.WatchFFmpeg(cmd, func(_ int, position time.Duration) {
-			progress.Position = min(position, progress.Duration)
+	}
+	last := progress.Started
+	write := func(packet *ff.AVPacket) error {
+		packet.SetStreamIndex(audio.Index())
+		ff.AVPacketRescaleTs(packet, encoder.Raw().TimeBase(), audio.TimeBase())
+		return output.WritePacket(packet)
+	}
+	update := func(samples int) {
+		if report != nil && time.Since(last) >= 60*time.Millisecond {
+			progress.Position = min(media.ProgrammeTime(samples, rate), progress.Duration)
 			progress.Report(path, report)
-		})
+			last = time.Now()
+		}
 	}
-	var stderr bytes.Buffer
-	cmd.Stderr = &stderr
-	err := cmd.Run()
-	if ctx.Err() != nil {
-		return 0, ctx.Err()
+	if err := transcode(ctx, input, index, decoder, encoder, frames, write, update); err != nil {
+		return 0, fmt.Errorf("encode %s: %w", ext, err)
 	}
-	if err != nil {
-		return 0, fmt.Errorf("encode %s: %w: %s", ext, err, bytes.TrimSpace(stderr.Bytes()))
+	if err := errors.Join(output.WriteTrailer(), output.Close()); err != nil {
+		return 0, err
 	}
-	// FFmpeg 9 can refuse an existing output with -n but still exit zero.
-	if stderr.Len() != 0 {
-		return 0, fmt.Errorf("encode %s: %s", ext, bytes.TrimSpace(stderr.Bytes()))
+	if ext == ".mp3" {
+		duration, err = media.MP3Duration(ctx, path)
+		if err != nil {
+			return 0, fmt.Errorf("measure MP3 duration: %w", err)
+		}
 	}
-	if ext != ".mp3" {
-		return 0, nil
+	if report != nil {
+		progress.Position = progress.Duration
+		progress.Report(path, report)
 	}
-	out, err := exec.CommandContext(ctx, "ffprobe", "-v", "error", "-show_entries", "format=duration",
-		"-of", "default=noprint_wrappers=1:nokey=1", output).Output()
-	if err != nil {
-		return 0, fmt.Errorf("measure MP3 duration: %w", err)
-	}
-	return time.ParseDuration(strings.TrimSpace(string(out)) + "s")
+	return duration, ctx.Err()
 }

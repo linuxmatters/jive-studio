@@ -125,6 +125,9 @@ func TestReplacementFailurePreservesPreviousFile(t *testing.T) {
 	if err != nil || len(files) != 1 || files[0].Duration <= 0 {
 		t.Fatalf("missing MP3 measurements: %v %v", files, err)
 	}
+	// A NUL cannot be represented in a muxer tag. Only the compressed
+	// output uses this field. The lossless output must still succeed.
+	s.Publication.Title = "invalid\x00title"
 	s.Publication.Outputs = append(s.Publication.Outputs, ".wav")
 	plan, err := render.Preflight(s, dir)
 	if err != nil {

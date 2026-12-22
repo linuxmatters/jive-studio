@@ -4,7 +4,9 @@
 0.1.3 for transcription, preview and mixing different rates. The
 [Go wrapper](../../internal/media/resample.go) uses the high-quality
 linear-phase filter with one thread. It returns the original samples at
-equal rates. No sample rate conversion uses FFmpeg in the application.
+equal rates. For compressed podcast audio only, [Encoder's filter
+graph](delivery.md#bindings-only-delivery) converts the private master
+to the delivery preset. It does not change the mix or the preview.
 
 For the [episode 98 trial](episode-export.md), opening the saved project
 took 2.64 seconds with SoXR instead of 24.10 with libsamplerate's medium
@@ -76,7 +78,7 @@ outside Git. The probe calls Studio's converter `src`. From the repository
 root in the development shell:
 
 ```sh
-go build -tags=embedded -o renders/soxr/compare ./renders/soxr/_src/main.go
+go build -o renders/soxr/compare ./renders/soxr/_src/main.go
 env PATH=/nonexistent renders/soxr/compare
 for trial in 1 2 3; do
   for src in 44100 48000; do

@@ -25,7 +25,7 @@ jobs:
       - uses: freerangebytes/setup-actionlint@32c8a5082cfc12c6aa71aeb22496372ea6ea15df # v0.1.2
       - run: actionlint -color
 
-  # Keep tests and packaging together so both exercise the shipped FFmpeg tools.
+  # Test and link the desktop against the same native Statigo archive.
   build:
     name: Build ${{ matrix.os }} ${{ matrix.arch }}
     strategy:
@@ -35,17 +35,14 @@ jobs:
           - os: linux
             arch: amd64
             runner: ubuntu-24.04
-            package: linux
           - os: darwin
             arch: arm64
             runner: macos-15
-            package: macos
     runs-on: ${{ matrix.runner }}
     permissions:
       contents: read
     env:
       CGO_ENABLED: "1"
-      GOFLAGS: -tags=embedded
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -57,26 +54,12 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libsoxr-dev libasound2-dev libgl1-mesa-dev xorg-dev xvfb xauth zenity nasm libmp3lame-dev libopus-dev libx264-dev zlib1g-dev
+          sudo apt-get install -y --no-install-recommends libsoxr-dev libasound2-dev libgl1-mesa-dev xorg-dev xvfb xauth zenity
       - name: Install macOS dependencies
         if: runner.os == 'macOS'
-        run: brew install libsoxr pkgconf opus x264
-      - name: Cache native FFmpeg tools
-        id: ffmpeg
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: |
-            build/bin/ffmpeg
-            build/bin/ffprobe
-            build/bin/COPYING.*
-          key: ffmpeg-${{ matrix.runner }}-${{ hashFiles('packaging/ffmpeg.sh') }}
-      - name: Build FFmpeg and FFprobe
-        if: steps.ffmpeg.outputs.cache-hit != 'true'
-        run: bash packaging/ffmpeg.sh
+        run: brew install libsoxr pkgconf
       - name: Prepare Statigo, CrispASR and notices
-        run: |
-          bash packaging/runtime.sh
-          echo "$PWD/build/bin" >> "$GITHUB_PATH"
+        run: bash packaging/runtime.sh
       - name: Lint Code 🧹
         if: runner.os == 'Linux'
         uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
@@ -85,10 +68,14 @@ jobs:
       - name: Test 🧪
         run: |
           go vet ./...
+          # Only the transcription fixture needs a command on PATH.
+          mkdir build/test-bin
+          ln -s "$(command -v bash)" build/test-bin/bash
+          test_exec="env PATH=$PWD/build/test-bin"
           if [[ "$RUNNER_OS" == Linux ]]; then
-            xvfb-run -a go test -cover -covermode=atomic ./...
+            xvfb-run -a go test -exec "$test_exec" -cover -covermode=atomic ./...
           else
-            go test ./...
+            go test -exec "$test_exec" ./...
           fi
       - name: Build and check the desktop package
         run: |
@@ -97,23 +84,13 @@ jobs:
             version=${GITHUB_REF_NAME#v}
             [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           fi
-          if [[ "$RUNNER_OS" == macOS ]]; then
-            export CGO_LDFLAGS="-Wl,-headerpad_max_install_names"
-          fi
-          go build -trimpath -ldflags "-s -w -X main.version=$version" -o build/bin/jive-studio ./cmd/jive-studio
-          export CGO_CFLAGS="-I$PWD/build/crisp/include"
-          export CGO_LDFLAGS="-L$PWD/build/crisp/lib ${CGO_LDFLAGS:-}"
-          if [[ "$RUNNER_OS" == Linux ]]; then
-            export CGO_LDFLAGS="$CGO_LDFLAGS -Wl,-rpath-link,$PWD/build/crisp/lib"
-          fi
-          go build -tags=embedded,crispasr -trimpath -ldflags="-s -w" -o build/bin/transcribe ./cmd/transcribe
-          bash packaging/${{ matrix.package }}.sh "$version"
+          bash packaging/build.sh "$version"
       - name: Upload artifact
         if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: jive-studio-${{ matrix.os }}-${{ matrix.arch }}
-          path: dist/*
+          path: artifacts/*
           if-no-files-found: error
           compression-level: 0
           retention-days: 3

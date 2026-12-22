@@ -34,6 +34,7 @@
         {
           default = pkgs.mkShell {
             shellHook = import ./nix/hooks.nix { inherit pkgs; } + ''
+              ${self.packages.${system}.default.videoDrivers}
               if [[ -f go.mod && ! -L third_party ]] && grep -Fxq 'module github.com/linuxmatters/jive-studio' go.mod; then
                 export JIVE_STUDIO_ROOT="$PWD"
                 mkdir -p third_party
@@ -47,7 +48,6 @@
             '';
             JIVE_STUDIO_VULKAN_LIB = pkgs.lib.optionalString pkgs.stdenv.hostPlatform.isLinux "${pkgs.vulkan-loader}/lib";
             JIVE_STUDIO_TRANSCRIBE = self.packages.${system}.default.transcribe;
-            GOFLAGS = "-tags=embedded";
             packages =
               with pkgs;
               [

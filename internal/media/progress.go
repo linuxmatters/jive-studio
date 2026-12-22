@@ -3,9 +3,6 @@ package media
 import (
 	"image"
 	"os"
-	"os/exec"
-	"strconv"
-	"strings"
 	"time"
 )
 
@@ -47,42 +44,4 @@ func (p *Progress) Report(path string, report func(Progress)) {
 		p.Bytes = info.Size()
 	}
 	report(*p)
-}
-
-// WatchFFmpeg consumes complete progress records on the command's stdout
-// copy goroutine. Wait joins that goroutine before the caller publishes.
-func WatchFFmpeg(cmd *exec.Cmd, update func(frame int, position time.Duration)) {
-	cmd.Args = append(cmd.Args, "-stats_period", "0.06", "-progress", "pipe:1")
-	cmd.Stdout = &progressWriter{update: update}
-}
-
-type progressWriter struct {
-	pending  string
-	frame    int
-	position time.Duration
-	update   func(int, time.Duration)
-}
-
-func (w *progressWriter) Write(data []byte) (int, error) {
-	w.pending += string(data)
-	for {
-		line, rest, ok := strings.Cut(w.pending, "\n")
-		if !ok {
-			return len(data), nil
-		}
-		w.pending = rest
-		key, value, _ := strings.Cut(line, "=")
-		switch key {
-		case "frame":
-			if n, err := strconv.Atoi(strings.TrimSpace(value)); err == nil {
-				w.frame = n
-			}
-		case "out_time_us":
-			if us, err := strconv.ParseInt(value, 10, 64); err == nil && us > 0 {
-				w.position = time.Duration(us) * time.Microsecond
-			}
-		case "progress":
-			w.update(w.frame, w.position)
-		}
-	}
 }
