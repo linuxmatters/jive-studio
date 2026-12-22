@@ -14,6 +14,7 @@ the product intent, engineering decisions and evidence behind Studio.
 - [002: Curate the desktop model catalogue](decisions/002-curate-the-desktop-model-catalogue.md)
 - [003: Use horizontal waveforms](decisions/003-use-horizontal-waveforms.md)
 - [004: Reuse Encoder and Visualiser through the Statigo Go bindings](decisions/004-use-statigo-for-all-media.md)
+- [005: Separate Studio from research tools](decisions/005-separate-studio-from-research.md)
 
 ## Research
 
@@ -69,6 +70,10 @@ controls and proposals have since changed.
 - [Statigo audio](research/statigo-audio.md): decoding and encoding through ffmpeg-statigo.
 
 ## Experiment protocols
+
+These protocols describe the revisions used for the studies. Some need
+private inputs that are not in Git. See the [package boundaries](DESIGN.md#application-and-verification-tools)
+for the checks that the desktop still needs.
 
 - [Generate a synthetic pair](research/prepared-pair.md#reproduce-the-recordings)
   and [prepare it with the research helper](research/prepared-compute.md#reproduce-the-comparison).

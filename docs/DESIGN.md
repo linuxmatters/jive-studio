@@ -16,6 +16,40 @@ The current toolkit, recogniser and media libraries are implementations,
 not permanent commitments. The [original assessment](ORIGINAL-ASSESSMENT.md#original-assessment)
 records the alternatives we started with.
 
+## Application and verification tools
+
+[Decision 005](decisions/005-separate-studio-from-research.md) separates
+the application from tools used to check it. At `34a7284`, Just, Nix and
+the package scripts already build only `cmd/jive-studio`. The remaining
+problem is what that command imports and which tools the project maintains.
+
+| Responsibility | Current source | Target |
+| --- | --- | --- |
+| Desktop, icons, fonts and editor tests | `experiments/guigui` | `internal/desktop` |
+| Safe pause suggestions | `experiments/firstcut` and the editor's `pauseCut` | Analysis in `internal/review`, actions in `internal/desktop` |
+| Synthetic presenter pair | `experiments/transcription/pair.go` | `tools/fixtures` |
+| Reference recognition and offline preparation | `cmd/transcribe` and `experiments/transcription/prepare.sh` | `tools/transcribe` |
+| Word timing and labelled samples | `cmd/wordbench` and `experiments/transcription/maptask` | `tools/wordbench` and its input preparation tools |
+
+The editor needs the session reader, presenter names and transcript
+types even after the demo goes. The pause action uses only the quiet
+middle of a gap that passes the context checks. Preserve the exact
+frame range, sync and programme bounds, evidence from every microphone,
+music and cut exclusions, and Restore. It must not run the automatic
+draft or shorten pauses on open.
+
+The [packaged worker check](research/desktop-runtime.md#apple-silicon-and-arm-linux)
+needs an independent command to compare against Studio's private
+worker mode. Both use the same recognition library. Neither the
+reference command nor the generator belongs in a desktop package.
+Keep test support shared with the editor accessible to its tests
+without importing tool code into the application.
+
+Use the [development build](../wiki/Development.md#build-and-check-a-change)
+for routine work. Run benchmarks only on request, with explicit input
+and output locations. A clean checkout must build without a private
+episode, a model download or an old `renders/` tree.
+
 ## Editing a conversation
 
 The [desktop design review](research/guigui.md#desktop-design-review)
