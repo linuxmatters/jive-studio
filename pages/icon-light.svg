@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-labelledby="studio-cutline-light-title">
+  <title id="studio-cutline-light-title">Jive Studio: Cutline</title>
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="#E2F5F0" stroke="#9BCFC6" stroke-width="1.5"/>
+  <g id="studio-cutline-light-speaker-tracks">
+    <path d="M12.5 16H31v8H12.5a2.5 2.5 0 0 1-2.5-2.5v-3a2.5 2.5 0 0 1 2.5-2.5Z" fill="#007964"/>
+    <path d="M39 16h8.5a2.5 2.5 0 0 1 2.5 2.5v3a2.5 2.5 0 0 1-2.5 2.5H39Z" fill="#39A992"/>
+    <path d="M20.5 29H31v8H20.5a2.5 2.5 0 0 1-2.5-2.5v-3a2.5 2.5 0 0 1 2.5-2.5Z" fill="#997AD9"/>
+    <path d="M39 29h12.5a2.5 2.5 0 0 1 2.5 2.5v3a2.5 2.5 0 0 1-2.5 2.5H39Z" fill="#7044BA"/>
+    <rect x="10" y="42" width="11" height="8" rx="2.5" fill="#39A992"/>
+    <path d="M26.5 42H31v8h-4.5a2.5 2.5 0 0 1-2.5-2.5v-3a2.5 2.5 0 0 1 2.5-2.5ZM39 42h6.5a2.5 2.5 0 0 1 2.5 2.5v3a2.5 2.5 0 0 1-2.5 2.5H39Z" fill="#007964"/>
+  </g>
+  <g id="studio-cutline-light-playhead" fill="#C14D1D">
+    <path d="M35 16v36" stroke="#C14D1D" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M29 11.3a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v1.2l-6 6-6-6Z"/>
+  </g>
+</svg>

@@ -3,6 +3,8 @@ package desktop
 import (
 	"bytes"
 	_ "embed"
+	"image"
+	"image/png"
 
 	"github.com/guigui-gui/guigui"
 	bw "github.com/guigui-gui/guigui/basicwidget"
@@ -10,6 +12,29 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
 )
+
+//go:embed icons/jive-studio.png
+var studioPNG []byte
+
+var studioIcon *ebiten.Image
+
+func setStudioIcon() error {
+	img, err := png.Decode(bytes.NewReader(studioPNG))
+	if err != nil {
+		return err
+	}
+	ebiten.SetWindowIcon([]image.Image{img})
+	studioIcon = ebiten.NewImageFromImage(img)
+	return nil
+}
+
+func drawStudioIcon(dst *ebiten.Image, centre image.Point, size int) {
+	scale := float64(size) / float64(studioIcon.Bounds().Dx())
+	op := ebiten.DrawImageOptions{Filter: ebiten.FilterLinear}
+	op.GeoM.Scale(scale, scale)
+	op.GeoM.Translate(float64(centre.X-size/2), float64(centre.Y-size/2))
+	dst.DrawImage(studioIcon, &op)
+}
 
 //go:embed icons/toolbar.otf
 var iconFont []byte

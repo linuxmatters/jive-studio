@@ -1,4 +1,4 @@
-# Jive Studio
+# <picture><source media="(prefers-color-scheme: dark)" srcset="pages/icon.svg"><img src="pages/icon-light.svg" width="48" height="48" align="absmiddle" alt=""></picture> Jive Studio
 
 Jive Studio lets you edit a multi-presenter podcast through its transcript.
 Cut a passage across all microphones, mute one voice or place a sting

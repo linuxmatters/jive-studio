@@ -1,4 +1,14 @@
-# Toolbar icons
+# Studio icon
+
+The desktop uses the dark [Cutline SVG](../../../pages/icon.svg).
+The README also uses the [light variant](../../../pages/icon-light.svg).
+To refresh the embedded bitmap, run this command from the repository root:
+
+```sh
+inkscape -C -w 128 -h 128 -y 0 -o experiments/guigui/icons/jive-studio.png pages/icon.svg
+```
+
+## Toolbar icons
 
 `toolbar.otf` contains twenty-three glyphs from [Font Awesome Free 7.2.0](https://fontawesome.com/),
 copyright 2026 Fonticons, Inc. The [SIL Open Font License 1.1](OFL.txt)

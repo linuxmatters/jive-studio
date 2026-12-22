@@ -151,6 +151,8 @@ pkgs.buildGoModule (
       pkgs.makeDesktopItem {
         name = "jive-studio";
         desktopName = "Jive Studio";
+        icon = "jive-studio";
+        startupWMClass = "jive-studio";
         exec = "jive-studio %F";
         categories = [
           "AudioVideo"
@@ -160,6 +162,9 @@ pkgs.buildGoModule (
       }
     );
     postInstall = ''
+      ${pkgs.lib.optionalString isLinux ''
+        install -Dm644 pages/icon.svg "$out/share/icons/hicolor/scalable/apps/jive-studio.svg"
+      ''}
       wrapProgram "$out/bin/jive-studio" \
         --set JIVE_STUDIO_TRANSCRIBE ${transcribe} \
         --prefix PATH : ${

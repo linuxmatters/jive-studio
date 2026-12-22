@@ -337,11 +337,12 @@ func (p *openingPanel) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guig
 func (p *openingPanel) Draw(c *guigui.Context, b *guigui.WidgetBounds, dst *ebiten.Image) {
 	u := bw.UnitSize(c)
 	mid := b.Bounds().Min.Add(image.Pt(b.Bounds().Dx()/2, 7*u/4))
+	if p.root.pending == nil {
+		drawStudioIcon(dst, mid, 9*u/4)
+		return
+	}
 	for i, h := range []int{4, 8, 12, 7, 4} {
-		height := h * u / 6
-		if p.root.pending != nil {
-			height += int(float64(u) * math.Sin(float64(p.root.ticks)/10-float64(i)) / 2)
-		}
+		height := h*u/6 + int(float64(u)*math.Sin(float64(p.root.ticks)/10-float64(i))/2)
 		x, y := mid.X+(i-2)*2*u/5-u/8, mid.Y-height/2
 		vector.FillRect(dst, float32(x), float32(y), float32(u/4), float32(height), voices[i/2], false)
 	}

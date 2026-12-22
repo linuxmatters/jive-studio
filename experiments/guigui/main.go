@@ -122,6 +122,9 @@ func Demo(path string) error {
 }
 
 func run(paths []string, path string, prepare bool) (err error) {
+	if err := setStudioIcon(); err != nil {
+		return err
+	}
 	root := &studio{}
 	var window guigui.Widget = root
 	title := "Jive Studio"
@@ -168,8 +171,9 @@ func run(paths []string, path string, prepare bool) (err error) {
 	}
 	ebiten.SetPreferredColorMode(ebiten.ColorModeDark)
 	return guigui.Run(window, &guigui.RunOptions{
-		Title:      title,
-		WindowSize: image.Pt(1150, 760), WindowMinSize: image.Pt(940, 560), AppScale: 1.125,
+		Title:          title,
+		RunGameOptions: &ebiten.RunGameOptions{X11ClassName: "jive-studio", X11InstanceName: "jive-studio"},
+		WindowSize:     image.Pt(1150, 760), WindowMinSize: image.Pt(940, 560), AppScale: 1.125,
 	})
 }
 
@@ -492,9 +496,7 @@ func (r *studio) Draw(c *guigui.Context, b *guigui.WidgetBounds, dst *ebiten.Ima
 	if r.compact && !r.demo() {
 		return
 	}
-	for i, h := range []int{4, 8, 12, 7, 4} {
-		block(3*u/4+i*u/5, (top-h*u/12)/2, u/8, h*u/12, voices[i/2%len(voices)])
-	}
+	drawStudioIcon(dst, rect.Min.Add(image.Pt(u, top/2)), 5*u/4)
 }
 
 func (r *studio) WriteStateKey(_ *guigui.Context, k *guigui.StateKeyWriter) {
