@@ -24,8 +24,9 @@ a job: can the producer hear an overlap, mute one contribution and check
 the result without losing their place?
 
 - **Open an episode.** Show an opening dialogue over the inactive editor.
-  Give saved projects a visible **Open project** button. Accept a dropped
-  project or the presenter recordings anywhere in the window.
+  Give saved projects a visible **Open project** button. Label the other
+  actions **Podcast profiles** and **Transcription models** with icons.
+  Accept a dropped project or the presenter recordings anywhere in the window.
 - **Keep the conversation in view.** Use one editable document and a small,
   stable toolbar. Keep [horizontal waveforms](decisions/003-use-horizontal-waveforms.md)
   visible below the transcript. Remove Vertical and the layout switch.
@@ -33,7 +34,11 @@ the result without losing their place?
   Keep Mute and Cut visible. The [workspace navigation](DESIGN.md#proposed-workspace-navigation)
   replaces the project menu with **Show**, **Edit**, **Order** and
   **Export** on the left. Group playback and marker navigation near
-  the centre. Keep the project name and a visible Save action.
+  the centre. Keep the project name and put a compact Save beside Mute
+  and Cut audio. Offer separate segment navigation in programme order.
+- **Read ahead during playback.** Keep the spoken line near the centre
+  without fighting manual scrolling or a selection. Mark corrected words
+  until the producer restores the original wording.
 - **Navigate without playing.** A click places the caret and playhead.
   A timecode click moves both to the start of that turn. Highlight the
   current timecode even when paused. Centre the previous or next audible
@@ -173,12 +178,17 @@ then the sting. Bring in speech at the sting's voice entry.
 Detaching a clip keeps the marker. Shows without adverts need no advert
 setup. A show without music can still use segments.
 
-When a segment has a bumper, account for the time up to its voice entry
-before shortening excess quiet. Keep the full bumper and its overlap
-with speech. Let the producer hear both sides of the join, review any
-unidentified sound and restore the original gap. Shorten only measured
-quiet on every microphone. Enable the adjustment for new marked segments
-with a bumper, but require opt-in for existing projects.
+For a new join, start the bumper at the end of the outgoing segment or
+its shared advert. Do not make the producer cut the gap by hand. Preserve
+speech and flag uncertain sounds for review. Make the join reversible.
+Keep existing mixes unchanged unless the producer opts in.
+
+Start the next voice at the end of the intro, bumper or sting by default.
+Warn about automatic entries in Export without requiring confirmation.
+Let the producer align speech earlier against the music on two waveforms
+and hear both sides of the join. Play the full clip. Show the closing
+speech against the outro too. Explain every genuine export blocker beside
+the action and provide a direct route to fix it.
 
 Whenever a project opens or reopens, collapse every foldable passage:
 the preamble, the excluded ending and cuts across all microphones.
@@ -264,8 +274,12 @@ unbranded.
 The [design proposal](DESIGN.md#proposed-show-profile)
 distinguishes enabling a preset from protecting its contents.
 
-Enter episode details once. Do not suggest a publication date. Let the
-producer select the date, time and time zone. Fill in the website draft
+Enter episode details once. Seed the recording calendar from the source
+recordings, not today's date. Open an unset publication picker on today
+at 15:30 in the computer's geographic time zone. Confirm or change these
+values together. Opening the picker does not schedule publication.
+Keep Linux Matters host, guest and sponsor IDs in the website template,
+not the episode or profile forms. Fill in the website draft
 from episode fields and final MP3 measurements. Use one free-form Markdown
 editor, not one field per segment. Let the producer copy the whole
 document. Offer **Save as** with the filename `<nn>.md` for a local copy.

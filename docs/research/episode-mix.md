@@ -12,6 +12,39 @@ whether a transition sounds natural.
 
 ## Running order and adverts
 
+### Production review of the joins
+
+22 December 2026. Martin reported a gap before the bumper for segment
+two and found he could remove it with a waveform cut. That workaround
+changes the transcript edit. He wants Studio to assemble the join.
+
+The completed local reference has two stings with shortening enabled.
+The intervals from the preceding cut to the incoming marker are 0.233 s
+and 1.153 s in source time. They are **not** measurements of silence in
+the mix. The second sting in programme order has a voice entry 2.200 s
+into a 3.688 s clip. Do not confuse the second sting with segment two.
+The [earlier trial](#shortening-the-gaps) left 9.187 s and 4.416 s
+before its bumpers. Those results explain why measuring quiet alone
+cannot guarantee a close join. They do not diagnose this export.
+
+Compare the following on copies, against the same retained speech:
+
+1. Start a new sting at the outgoing end, or immediately after the full
+   advert at a shared marker. Protect speech, tails and uncertain sounds.
+   Show any unresolved interval. Preview it and restore the original gap
+   without writing a second cut. Keep old mixes unchanged on open.
+2. For an automatic entry, play the complete intro, bumper or sting,
+   then start the next voice. Show a non-blocking warning in Export
+   naming the affected joins. Explicit **Clip end** clears the warning
+   without changing a sample. A manual alignment can start speech sooner.
+3. In Order, show the music and adjacent speech on the same clock.
+   Move the incoming waveform immediately as the cue moves. For the
+   outro show the closing speech instead. Preview from outgoing words
+   through incoming speech. Check the shared cue and one override.
+4. Repeat after an earlier cut, save, reopen and offline handover.
+   Compare rendered frames, decoded audio, chapters and selectable
+   captions through the outro. Leave listening acceptance to Martin.
+
 ### Profile music
 
 **WW-1078, Linux x86-64:** the four [credited masters](../../internal/profile/CREDITS.md)
@@ -27,8 +60,8 @@ of Bumper 2 at frame 162,656. The shared advert played all 132,300
 frames before the sting. Mono and stereo WAV and FLAC matched the
 reference mixes from the original WAVs across all 4,028,717 frames.
 These are test entries, not recommended cues. No default has listening
-approval. The producer must set the voice entry or choose **Clip end**.
-Martin has not reviewed the interaction.
+approval. At WW-1078 the producer had to set the voice entry or choose
+**Clip end**. The production review above supersedes that requirement.
 
 ### Earlier generated clips
 

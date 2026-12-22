@@ -10,6 +10,50 @@ The original source comparison used Studio `8226cfa`, Jive Encoder
 `2f1453c`. The engineering checks below use the new editor and disposable
 projects. They compare local outputs, not published releases.
 
+## Episode details and publishing controls
+
+22 December 2026. The production review after `f208b6a` changes the
+following requirements. The installed checks below describe the earlier
+desktop. Leave the supplied website and video templates intact.
+
+- Keep Linux Matters host, guest and sponsor IDs in the website front
+  matter. Supply the normal values from the template and edit exceptions
+  in Markdown. Remove these fields from Episode and profile editing.
+  Preserve old substitutions, imported profiles and manually edited
+  values when refreshing MP3 measurements.
+- Use a calendar for the recording date. Prefer embedded recording
+  timestamps from the FLAC or WAV files, then file modification times.
+  Show conflicting dates for confirmation. Leave an unknown date unset.
+  Do not replace saved choices when a file moves to another computer.
+- Start an unset publication picker on today at 15:30 in the host zone.
+  One confirmation accepts those values. Cancellation changes nothing.
+  Show places with the local abbreviation and offset for the chosen day,
+  not a list of numbers. Use IANA zone rules. Check London in winter
+  and summer, a skipped hour and a repeated hour. Preserve the confirmed
+  instant, zone and wall time across handover and retain old fixed offsets.
+- Put labelled Copy and Save as icons above the Markdown on the right.
+  Compare the complete clipboard and saved text with the draft, including
+  the final MP3 byte count and duration. Keep the no-overwrite check.
+- Align Copy title and Copy description icons with their respective
+  headings. Use selectable, read-only fields. Keep the summary, links and
+  programme timestamps together in the scrolling description. Check both
+  YouTube and PeerTube against the actual programme, not source time.
+
+### Export readiness and the production reference
+
+Martin saw "Not ready" without an actionable reason before successfully
+exporting. At `f208b6a`, `exportPanel.Build` selects one issue and
+an existing notice can take precedence. The output rows receive only
+a readiness flag. Reproduce competing messages and multiple faults.
+Do not assume the voice cue caused the original failure. Test warning-only
+export and genuine blockers together, then repair one fault at a time.
+
+The local reference includes FLAC, MP3, MP4, PNG and Markdown. The three
+media files report 1,798.219 s of mono audio at 44.1 kHz. The saved project
+postdates the exports. Do not treat them as a matched edit without checking.
+Use disposable copies and an empty separate destination. Never replace
+the originals or attach private material to an issue.
+
 ## Installed desktop checks
 
 ### Desktop review results

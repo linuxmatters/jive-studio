@@ -242,7 +242,21 @@ inherit the default sting unless they have their own clip or the producer
 chooses **Detach clip**. **Use default** restores inheritance. An ad break
 never inherits music.
 
-**Gap handling:** use the [marked segment](research/episode-mix.md#episode-98-segment-gaps)
+**Production review after f208b6a:** distinguish the end of the outgoing
+programme from the incoming voice anchor. For a new join, place the
+sting at the established end after edits and any shared advert. Preserve
+tails, quiet replies and unidentified sound. If the boundary is uncertain,
+show the retained interval for review rather than deleting it. Reuse the
+same reversible arrangement for playback, preview, chapters, captions
+and export. Never retime an existing mix just because Studio opened it.
+
+Resolve an unset entry to the clip's final boundary, not a guessed ducking
+point. Keep automatic end distinct from a confirmed end at the same frame.
+Preserve explicit alignments in native frames across overrides, reuse,
+save and offline handover. No incoming cue applies to an outro. See the
+[join checks](research/episode-mix.md#production-review-of-the-joins).
+
+**Gap handling at f208b6a:** use the [marked segment](research/episode-mix.md#episode-98-segment-gaps)
 to find the preceding gap after edits. Preview from the outgoing speech,
 not just the two seconds before the clip. Count the sting up to voice entry,
 not its overlapping tail. Preserve the full advert and all music.
@@ -461,7 +475,10 @@ required profile is locked or unavailable, explain how to restore it
 without changing the saved project or silently exporting a different mix.
 
 Keep the publication date, time and zone separate from the recording
-date. Do not initialise them from the clock or a template example.
+date. The [production review](research/delivery.md#episode-details-and-publishing-controls)
+replaces the empty time and numeric zone picker with editable local
+defaults. Keep the draft separate from the confirmed instant. Preserve
+legacy fixed offsets rather than guessing a geographic zone.
 Use one Markdown editor in Show. Populate the draft from episode fields
 and the template once. Refresh computed fields without replacing edited
 prose. Never silently overwrite a manual change to a generated value.
@@ -476,6 +493,14 @@ after a relevant edit. Adding video IDs or editing notes does not change
 the encoded audio. Preview each text before copying, without publishing.
 
 ### Export episode
+
+**Production review:** show all current blockers next to Export, ahead
+of notices, previous results and on-disk status. Link each reason to its
+repair in Show, Edit, Order or Export. Recheck after a repair without
+resetting the selected files. Explain temporary busy states separately.
+Name transitions using automatic clip end in a warning with a route to
+Order. Never gate playback or export on this warning. An unavailable
+asset, an invalid anchor or an unresolved sync error still blocks export.
 
 The **Export** workspace replaces the **Export episode** menu item.
 Ctrl+E (Command+E on macOS) opens it without writing files.

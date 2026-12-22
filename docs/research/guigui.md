@@ -31,6 +31,36 @@ waveforms at 1150 × 760 and 940 × 560. Use a copy of the project because
 Studio saves changes. Record what the producer could find, predict and
 undo. A screenshot cannot show whether a click changed the selection.
 
+### Production edit after f208b6a
+
+22 December 2026. Martin edited and exported a complete Linux Matters
+episode. He found transcript editing and correction effective. He lost
+the view ahead as playback reached the bottom of the page and could not
+see which words he had corrected. The [production review](https://linear.app/wimpress/document/production-review-after-f208b6a-editing-and-delivering-an-episode-ad85fe60ae78)
+and [WW-1089](https://linear.app/wimpress/issue/WW-1089) record the next
+changes, not completed checks or blanket acceptance.
+
+- During playback, follow the spoken line rather than centring an entire
+  long turn. At present `revealCaret` only ensures visibility. Try keeping
+  the line between 40% and 60% of the viewport. Move by line, not word.
+  Check wrapped speech, closed cuts, manual scrolling, selections, pause
+  and resume with timed captures. Do not move the view while correcting.
+- Compare wording with the original transcript. Try a fine underline or
+  tint that distinguishes corrections from selection, current speech,
+  suggestions and cuts. Check insertions, restoration, undo, redo, folds
+  and reopen. Never put the visual mark in captions or copied text.
+- Add previous and next segment with position and total near marker
+  navigation. Include the opening segment, ignore adverts and follow
+  programme order. Centre the destination and move the waveform without
+  starting playback. Check both ends after cuts and reordered markers.
+- Keep Show as the workspace name. Pair **Podcast profiles** with a
+  microphone and **Transcription models** with a waveform on opening and
+  in Show. Check that the longer labels fit and closing restores focus.
+- Move Save from the far right to beside Mute and Cut audio in Edit.
+  Try a document with a downward arrow, not a floppy disk. Retain a
+  recognisable name, shortcut hint, keyboard saving and access elsewhere.
+  Check title space with both navigators at small, normal and wide sizes.
+
 ### Opening a saved project
 
 22 December 2026. The drop target told Martin to open a project but
