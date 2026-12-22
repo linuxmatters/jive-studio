@@ -708,7 +708,10 @@ limits and device settings from `Cmd.Env`. It needs no display. Guigui's
 clipboard emulation prevents background polling of the system clipboard.
 Research commands stay in [cmd/transcribe](../cmd/transcribe).
 
-The worker checks CPU features before calling the native recogniser.
+The editor passes the absolute Studio root in `JIVE_STUDIO_ROOT`.
+On macOS, [GLFW changes directory before main](https://github.com/hajimehoshi/ebiten/blob/ab7a373dc140/internal/glfw/init_darwin.go).
+The worker must not look for weights inside the app bundle.
+It checks CPU features before calling the native recogniser.
 It reads verified weights and writes one transcript per track into a
 temporary session. [Preparation](../internal/review/cache.go) drains
 progress and waits for the child before retrying. Exit 3 requests model

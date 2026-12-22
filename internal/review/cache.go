@@ -340,7 +340,8 @@ func recognise(ctx context.Context, root, dir string, paths []string, model, gpu
 	if err != nil {
 		return err
 	}
-	cmd.Dir = root
+	// On macOS, GLFW changes directory to the bundle's Resources before main.
+	cmd.Env = append(cmd.Env, "JIVE_STUDIO_ROOT="+root)
 	var diagnostics strings.Builder
 	cmd.Stderr = &diagnostics
 	out, err := cmd.StdoutPipe()

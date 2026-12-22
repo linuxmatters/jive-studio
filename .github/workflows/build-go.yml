@@ -88,12 +88,13 @@ jobs:
           bash packaging/build.sh "${BUILD_TAG#v}"
       - name: Check the relocated Mac worker with the synthetic pair and Nano
         if: runner.os == 'macOS' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        timeout-minutes: 25
         env:
           BEFORE: ${{ github.event.before }}
         run: |
           # Avoid downloading weights for unrelated changes. Check the whole push if available.
           if git cat-file -e "$BEFORE^{commit}" 2>/dev/null &&
-             git diff --quiet "$BEFORE" HEAD -- .github/workflows/build-go.yml packaging cmd/jive-studio internal/transcription; then
+             git diff --quiet "$BEFORE" HEAD -- .github/workflows/build-go.yml packaging cmd/jive-studio internal/transcription internal/review/cache.go; then
             exit 0
           fi
           brew install espeak-ng
@@ -106,18 +107,28 @@ jobs:
           cd "$work"
           app="$PWD/Moved app/Jive Studio.app/Contents/MacOS/Jive Studio"
           mkdir models empty
-          export GUIGUI_DEBUG=emulateclipboard OMP_NUM_THREADS=8 OPENBLAS_NUM_THREADS=1
+          export JIVE_STUDIO_ROOT="$PWD" GUIGUI_DEBUG=emulateclipboard OMP_NUM_THREADS=8 OPENBLAS_NUM_THREADS=1
           unset DISPLAY WAYLAND_DISPLAY
-          if PATH="$PWD/empty" "$app" --studio-worker prepare nano missing pair/*.wav; then exit 1; else test "$?" = 3; fi
+          worker() {
+            PATH="$PWD/empty" "$app" --studio-worker prepare nano "$PWD/$1" "$PWD"/pair/*.wav
+          }
+          if worker missing; then exit 1; else test "$?" = 3; fi
           curl -fsSL --retry 3 -o models/cohere-transcribe-2-nano-q8_0.gguf \
             https://huggingface.co/cstr/cohere-transcribe-2.0-nano-GGUF/resolve/e6ea048e799a67d0d41085ccb48d72f34a6aaecb/cohere-transcribe-2-nano-q8_0.gguf
           # Both entry points verify the catalogue digest before opening the weights.
           ./transcribe check
-          ./transcribe prepare nano reference pair/*.wav
-          PATH="$PWD/empty" "$app" --studio-worker prepare nano installed pair/*.wav
+          GGML_METAL_DEVICES=0 ./transcribe prepare nano reference "$PWD"/pair/*.wav
+          GGML_METAL_DEVICES=0 worker installed
+          # Launch Services must resolve the relocated bundle to the same executable.
+          open -n -W --env "JIVE_STUDIO_ROOT=$PWD" --env GUIGUI_DEBUG=emulateclipboard \
+            --env GGML_METAL_DEVICES=0 --env OMP_NUM_THREADS=8 --env OPENBLAS_NUM_THREADS=1 \
+            "$PWD/Moved app/Jive Studio.app" --args --studio-worker prepare nano "$PWD/launched" "$PWD"/pair/*.wav
           for track in 0 1; do
             cmp "reference/$track.json" "installed/$track.json"
+            cmp "reference/$track.json" "launched/$track.json"
           done
+          # Also exercise the default backend. Virtual Metal is much slower than CPU.
+          CRISPASR_METAL_PROFILE=1 worker accelerated
       - name: Upload artifact
         if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

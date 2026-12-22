@@ -29,7 +29,8 @@ func RunWorker(args []string) error {
 	case len(args) >= 4 && args[0] == "prepare":
 		for _, model := range DesktopModels {
 			if model.ID == args[1] {
-				return Prepare(context.Background(), model, args[2], args[3:], 0, true)
+				models := filepath.Join(os.Getenv("JIVE_STUDIO_ROOT"), "models")
+				return Prepare(context.Background(), model, models, args[2], args[3:], 0, true)
 			}
 		}
 	}
@@ -37,13 +38,13 @@ func RunWorker(args []string) error {
 }
 
 // Prepare writes indexed desktop transcripts or named research results.
-func Prepare(ctx context.Context, model Model, dir string, paths []string, limit time.Duration, indexed bool) error {
+func Prepare(ctx context.Context, model Model, models, dir string, paths []string, limit time.Duration, indexed bool) error {
 	const threads = 8
 	start := time.Now()
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return err
 	}
-	engine, err := Open(model, "models", threads)
+	engine, err := Open(model, models, threads)
 	if err != nil {
 		return err
 	}

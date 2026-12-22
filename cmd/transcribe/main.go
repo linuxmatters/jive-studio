@@ -72,7 +72,7 @@ func run(ctx context.Context, args []string, limit time.Duration) error {
 	}
 	for _, m := range transcription.Models {
 		if m.ID == id {
-			return transcription.Prepare(ctx, m, dir, paths, limit, indexed)
+			return transcription.Prepare(ctx, m, "models", dir, paths, limit, indexed)
 		}
 	}
 	return fmt.Errorf("unknown model %q", id)
