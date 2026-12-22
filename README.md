@@ -30,12 +30,13 @@ For development, launch from the repository root with Nix and Just installed:
 just run
 ```
 
-The launcher enters the Nix development shell if needed. To try the current
-desktop with a prepared project, run `just run /path/to/episode.jive` or
-drop the `.jive` file onto the opening screen. Use a disposable copy of
-the project and a separate export folder to try replacement and deletion.
-The previous `just studio` command still works. You can pass file paths to
-`just run` or drop them into the window.
+The launcher enters the Nix development shell if needed. Choose **Open
+project** in the opening dialogue and select a saved `.jive` file.
+The shortcut is Ctrl+O on Linux or Command+O on macOS. You can also drop
+the file into the window or run `just run /path/to/episode.jive`.
+
+Use a disposable copy of the project and a separate export folder to try
+replacement and deletion. The previous `just studio` command still works.
 
 ### Prepare a new episode
 
@@ -43,7 +44,7 @@ Use at least two presenter recordings, one per presenter. Studio accepts
 mono or stereo FLAC and 16-, 24- or 32-bit PCM WAV, including 32-bit
 floating-point WAV. For Linux Matters, use the prepared Jive Vocals files.
 
-Open **Models** on the opening screen (or in Show). Choose
+Open **Models** in the opening dialogue (or in Show). Choose
 **Download and use** for one of the two models:
 
 - Cohere Transcribe 2 2B (recommended, 2.31 GB).

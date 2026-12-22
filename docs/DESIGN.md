@@ -422,7 +422,7 @@ identity. Separate three kinds of state:
   Let other producers create and edit their own profiles. A portable
   profile should contain its reusable settings, templates and assets,
   not episode data, local paths, model weights or unlock state.
-- **Computer:** offer Show profiles on the opening screen. Remember
+- **Computer:** offer Show profiles in the opening dialogue. Remember
   activation across restarts and upgrades in the local user's settings,
   not the project. The temporary six-digit PIN is `000000` for testing only.
   A PIN can prevent accidental use. It cannot restrict access to assets shipped
@@ -615,8 +615,14 @@ smaller, faster alternative. Keep three concerns separate:
   [Independent labels](research/timing-corpus.md) let us score the sound
   of a word even when the spelling differs.
 
-**Models dialogue:** a centred modal opens over the opening screen or
-the editor. The underlying view stays visible but inactive.
+**Opening dialogue:** Studio builds the same editor before and after
+loading. Until a project is ready, the toolbar is inactive and the
+transcript and waveform areas are empty. **Open project** uses the system
+file chooser. The chooser, dropped projects and command line all use the
+same project reader. Cancelling returns to the opening dialogue.
+
+**Models dialogue:** a centred modal opens over the inactive editor.
+It replaces the opening dialogue if no project is open.
 The pinned Guigui uses one application root. Its `basicwidget.Popup`
 supports modal content, as the [correction popup](../experiments/guigui/point_menu.go)
 illustrates. Do not launch another process or introduce a window toolkit.

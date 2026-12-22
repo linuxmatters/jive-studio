@@ -74,7 +74,7 @@ func (v *importer) showModels() {
 	p := &v.catalogue
 	root, err := studioRoot()
 	if err != nil {
-		if v.child != nil {
+		if v.child.session != nil {
 			v.child.notice = err.Error()
 		} else {
 			v.message = err.Error()
@@ -83,7 +83,7 @@ func (v *importer) showModels() {
 	}
 	p.ctx, p.dir = v.ctx, filepath.Join(root, "models")
 	p.status, p.retry, p.confirm, p.prepared, p.details = "", "", "", "", ""
-	if v.child != nil {
+	if v.child.session != nil {
 		v.child.player.Pause()
 		v.child.endPreview()
 		tracks := v.child.session.Tracks

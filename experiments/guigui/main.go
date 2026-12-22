@@ -139,7 +139,7 @@ func run(paths []string, path string, prepare bool) (err error) {
 		defer func() {
 			cancel()
 			loader.wait()
-			if loader.child != nil {
+			if loader.child.session != nil {
 				err = errors.Join(err, loader.child.flushCorrections())
 			}
 		}()
@@ -172,13 +172,18 @@ func run(paths []string, path string, prepare bool) (err error) {
 	})
 }
 
+// Only the prototype and the read-only trial play audio without a project.
+func (r *studio) demo() bool {
+	return r.session == nil && r.player != nil
+}
+
 func (r *studio) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	mod, jumpKey := "Ctrl+", "Alt+"
 	if runtime.GOOS == "darwin" {
 		mod, jumpKey = "Command+", "Command+Option+"
 	}
 
-	if r.session == nil {
+	if r.demo() {
 		a.AddWidget(&r.title)
 		label(&r.title, "Jive Studio", ink, 1.12, true)
 	} else {
@@ -208,7 +213,6 @@ func (r *studio) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		return nil
 	}
 	a.AddWidget(&r.elapsed)
-	a.AddWidget(&r.panel)
 	glyph, action := "play", "Play"
 	if r.playing {
 		glyph, action = "pause", "Pause"
@@ -219,6 +223,13 @@ func (r *studio) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	r.previous.add(c, a, "previous", "", "Previous turn  "+jumpKey+"Left", true, func() { r.navigate(-1) })
 	r.next.add(c, a, "next", "", "Next turn  "+jumpKey+"Right", true, func() { r.navigate(1) })
 
+	if r.player == nil {
+		label(&r.elapsed, "Source 00:00.0", subtle, 1, true)
+		r.manualTools(c, a, mod, edit{}, false, false)
+		r.reviewTools(c, a, jumpKey)
+		return nil
+	}
+	a.AddWidget(&r.panel)
 	r.page.editor = &r.editor
 	r.page.now = r.now
 	r.page.out = r.out
@@ -317,7 +328,7 @@ func (r *studio) manualTools(c *guigui.Context, a *guigui.ChildAdder, mod string
 	}
 	r.mute.add(c, a, "mute", name, tip+"  "+mod+"L", canMute, r.muteAudio)
 	r.mute.button.SetTintColor(tint)
-	if r.compact && r.session != nil {
+	if r.compact && !r.demo() {
 		r.cut.button.SetIcon(nil)
 		r.mute.button.SetIcon(nil)
 	}
@@ -336,7 +347,10 @@ func (r *studio) history(redo bool) {
 }
 
 func (r *studio) reviewTools(c *guigui.Context, a *guigui.ChildAdder, key string) {
-	prev, next := r.adjacentMarker(-1), r.adjacentMarker(1)
+	prev, next := -1, -1
+	if r.player != nil {
+		prev, next = r.adjacentMarker(-1), r.adjacentMarker(1)
+	}
 	for i, index := range []int{prev, next} {
 		t, tip := &r.steps[i], &r.stepTips[i]
 		a.AddWidget(t)
@@ -358,13 +372,14 @@ func (r *studio) reviewTools(c *guigui.Context, a *guigui.ChildAdder, key string
 	}
 	a.AddWidget(&r.markerCount)
 	count := fmt.Sprintf("%d markers", len(r.markers))
-	if r.session != nil {
-		if r.reviewIndex >= 0 {
+	if !r.demo() {
+		atMarker := r.reviewIndex >= 0 && r.reviewIndex < len(r.markers)
+		if atMarker {
 			count = fmt.Sprintf("Marker %d / %d", r.reviewIndex+1, len(r.markers))
 		}
 		if r.compact || len(count) > 15 {
 			count = fmt.Sprintf("%d", len(r.markers))
-			if r.reviewIndex >= 0 {
+			if atMarker {
 				count = fmt.Sprintf("%d/%d", r.reviewIndex+1, len(r.markers))
 			}
 		}
@@ -410,6 +425,11 @@ func (r *studio) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.Chi
 	}
 	size := bw.LineHeight(c) + 2*bw.RoundedCornerRadius(c)
 	y := (top - size) / 2
+	if r.player == nil {
+		r.layoutToolbar(c, l, rect(0, y, w, size))
+		l.LayoutWidget(&r.elapsed, rect(u, bottom, 6*u, 3*u/2))
+		return
+	}
 	if r.session == nil {
 		l.LayoutWidget(&r.title, rect(2*u, 0, 6*u, top))
 	}
@@ -498,7 +518,10 @@ func (r *studio) Draw(c *guigui.Context, b *guigui.WidgetBounds, dst *ebiten.Ima
 	block(0, top-1, rect.Dx(), 1, line)
 	block(0, bottom, rect.Dx(), rect.Dy()-bottom, chrome)
 	block(0, bottom, rect.Dx(), 1, line)
-	if r.session != nil && r.compact {
+	if r.player == nil {
+		block(13*u/4, bottom+3*u/2, rect.Dx()-17*u/4, rect.Dy()-bottom-3*u/2-u/3, paper)
+	}
+	if r.compact && !r.demo() {
 		return
 	}
 	for i, h := range []int{4, 8, 12, 7, 4} {
@@ -507,6 +530,7 @@ func (r *studio) Draw(c *guigui.Context, b *guigui.WidgetBounds, dst *ebiten.Ima
 }
 
 func (r *studio) WriteStateKey(_ *guigui.Context, k *guigui.StateKeyWriter) {
+	k.WriteBool(r.player != nil)
 	k.WriteBool(r.compact)
 	k.WriteInt(r.now)
 	k.WriteInt(r.out)
@@ -644,6 +668,10 @@ func (r *studio) shortcuts(c *guigui.Context) {
 }
 
 func (r *studio) Tick(c *guigui.Context, bounds *guigui.WidgetBounds) error {
+	if r.player == nil {
+		r.compact = bounds.Bounds().Dx() < 42*bw.UnitSize(c)
+		return nil
+	}
 	if size := bounds.Bounds().Size(); r.lastSize != size {
 		r.lastSize = size
 		r.compact = size.X < 42*bw.UnitSize(c)

@@ -22,10 +22,14 @@ func (r *studio) buildToolbar(c *guigui.Context, a *guigui.ChildAdder, mod strin
 	})
 	a.AddWidget(&r.episode)
 	a.AddWidget(&r.projectTip)
-	label(&r.episode, r.session.Title, ink, 1.04, true)
+	if r.session == nil {
+		label(&r.episode, "No project", subtle, 0.93, false)
+	} else {
+		label(&r.episode, r.session.Title, ink, 1.04, true)
+		r.projectTip.SetText(r.session.Title)
+	}
 	r.episode.SetHorizontalAlign(bw.HorizontalAlignEnd)
 	r.episode.SetEllipsisString("…")
-	r.projectTip.SetText(r.session.Title)
 	r.save.add(c, a, "", "Save", "Save project  "+mod+"S", true, r.saveProject)
 	if r.mode == editing || r.mode == arrangingMusic {
 		r.undo.add(c, a, "undo", "", "Undo  "+mod+"Z", r.canRestore(r.editUndo), func() { r.history(false) })

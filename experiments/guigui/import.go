@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"math"
 	"path/filepath"
+	"strings"
 	"sync/atomic"
 
 	"github.com/guigui-gui/guigui"
@@ -25,23 +26,31 @@ type importResult struct {
 
 type importer struct {
 	guigui.DefaultWidget
-	ctx      context.Context
-	pending  <-chan importResult
-	progress atomic.Pointer[string]
-	paths    []string
-	message  string
-	ticks    int
-	child    *studio
+	ctx       context.Context
+	pending   <-chan importResult
+	progress  atomic.Pointer[string]
+	paths     []string
+	message   string
+	ticks     int
+	child     studio
+	opening   openingPanel
+	catalogue modelPanel
+	profiles  profilePanel
+}
 
-	heading, detail bw.Text
-	retry, models   bw.Button
-	catalogue       modelPanel
-	profiles        profilePanel
-	showProfiles    bw.Button
+type openingPanel struct {
+	guigui.DefaultWidget
+	root                                 *importer
+	popup                                bw.Popup
+	heading, detail                      bw.Text
+	project, retry, models, showProfiles bw.Button
+	divider                              bw.Divider
 }
 
 func newImport(ctx context.Context, paths []string) *importer {
 	v := &importer{ctx: ctx}
+	v.opening.root = v
+	v.opening.popup.SetOpen(true)
 	if len(paths) != 0 {
 		v.open(paths, nil)
 	}
@@ -62,6 +71,20 @@ func droppedPaths(files fs.FS) ([]string, error) {
 		paths[i] = file.AbsPath()
 	}
 	return paths, nil
+}
+
+func (v *importer) chooseProject() {
+	path, err := chooseFile("Open project", "")
+	switch {
+	case err != nil:
+		v.message = err.Error()
+	case path == "":
+		return
+	case !strings.EqualFold(filepath.Ext(path), ".jive"):
+		v.message = "Choose a .jive project or drop recordings into Studio."
+	default:
+		v.open([]string{path}, nil)
+	}
 }
 
 func (v *importer) open(paths []string, files fs.FS) {
@@ -90,7 +113,7 @@ func (v *importer) wait() {
 	if v.pending != nil {
 		<-v.pending
 	}
-	if v.child != nil {
+	if v.child.session != nil {
 		v.child.showPanel.video.stop()
 		v.child.exportPanel.preview.stop()
 		v.child.exportPanel.preview.workers.Wait()
@@ -102,12 +125,14 @@ func (v *importer) wait() {
 }
 
 func (v *importer) Tick(*guigui.Context, *guigui.WidgetBounds) error {
-	if v.catalogue.popup.IsOpen() || v.profiles.popup.IsOpen() || v.child != nil {
+	if v.catalogue.popup.IsOpen() || v.profiles.popup.IsOpen() || v.child.session != nil {
 		return nil
 	}
 	if v.pending == nil {
 		if files := ebiten.DroppedFiles(); files != nil {
 			v.open(nil, files)
+		} else if commandKey() && inpututil.IsKeyJustPressed(ebiten.KeyO) {
+			v.chooseProject()
 		} else if len(v.paths) > 1 && inpututil.IsKeyJustPressed(ebiten.KeyEnter) {
 			v.open(v.paths, nil)
 		}
@@ -118,6 +143,9 @@ func (v *importer) Tick(*guigui.Context, *guigui.WidgetBounds) error {
 		v.pending = nil
 		if r.err != nil {
 			v.paths, v.message = r.paths, "Could not open recordings: "+r.err.Error()
+			if len(r.paths) == 1 && strings.EqualFold(filepath.Ext(r.paths[0]), ".jive") {
+				v.message = "Could not open project: " + r.err.Error()
+			}
 			if errors.Is(r.err, transcription.ErrModelRequired) {
 				v.message = transcription.ErrModelRequired.Error()
 				v.catalogue.resume = func() { v.open(v.paths, nil) }
@@ -129,7 +157,8 @@ func (v *importer) Tick(*guigui.Context, *guigui.WidgetBounds) error {
 			return nil
 		}
 		r.editor.initPresenters()
-		v.child = &studio{editor: r.editor}
+		v.opening.popup.SetOpen(false)
+		v.child.editor = r.editor
 		v.child.showModels = v.showModels
 		v.child.showPanel.profiles = &v.profiles
 		v.child.initPublication()
@@ -140,17 +169,17 @@ func (v *importer) Tick(*guigui.Context, *guigui.WidgetBounds) error {
 		}
 		v.ticks++
 		if v.ticks%4 == 0 {
-			guigui.RequestRedraw(v)
+			guigui.RequestRedraw(&v.opening)
 		}
 	}
 	return nil
 }
 
 func (v *importer) WriteStateKey(_ *guigui.Context, k *guigui.StateKeyWriter) {
-	k.WriteBool(v.child != nil)
+	k.WriteBool(v.child.session != nil)
+	k.WriteBool(v.opening.popup.IsOpen())
 	k.WriteBool(v.catalogue.popup.IsOpen())
 	k.WriteBool(v.profiles.popup.IsOpen())
-	k.WriteBool(v.catalogue.details != "")
 	k.WriteBool(v.pending != nil)
 	k.WriteString(v.message)
 	k.WriteInt(len(v.paths))
@@ -160,11 +189,16 @@ func (v *importer) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	open := v.catalogue.popup.IsOpen() || v.profiles.popup.IsOpen()
 	// Build the project first. Its focus handler must be registered
 	// when Models takes focus, or the text input session keeps typing.
-	if v.child != nil {
-		a.AddWidget(v.child)
-		c.SetPassthrough(v.child, open)
-	} else {
-		v.buildOpening(c, a, open)
+	a.AddWidget(&v.child)
+	c.SetEnabled(&v.child, v.child.session != nil)
+	c.SetPassthrough(&v.child, open || v.opening.popup.IsOpen())
+	if p := &v.opening; p.popup.IsOpen() {
+		a.AddWidget(&p.popup)
+		p.popup.SetContent(p)
+		p.popup.SetTintColor(chrome)
+		p.popup.SetAnimated(false)
+		c.SetVisible(&p.popup, !open)
+		c.SetPassthrough(p, open)
 	}
 	if v.profiles.popup.IsOpen() {
 		p := &v.profiles
@@ -173,10 +207,10 @@ func (v *importer) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		p.popup.SetBackgroundDark(true)
 		p.popup.SetTintColor(chrome)
 		p.popup.OnClose(func(c *guigui.Context, _ bw.PopupCloseReason) {
-			if v.child != nil {
+			if v.child.session != nil {
 				c.SetFocused(&v.child.showPanel.pick.button, true)
 			} else {
-				c.SetFocused(&v.showProfiles, true)
+				c.SetFocused(&v.opening.showProfiles, true)
 			}
 		})
 	}
@@ -187,54 +221,54 @@ func (v *importer) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		p.popup.SetBackgroundDark(true)
 		p.popup.SetTintColor(chrome)
 		p.popup.OnClose(func(c *guigui.Context, _ bw.PopupCloseReason) {
-			if v.child != nil {
+			if v.child.session != nil {
 				c.SetFocused(&v.child.showPanel.models.button, true)
 			} else if v.pending == nil {
-				c.SetFocused(&v.models, true)
+				c.SetFocused(&v.opening.models, true)
 			}
 		})
 	}
 	return nil
 }
 
-func (v *importer) buildOpening(c *guigui.Context, a *guigui.ChildAdder, open bool) {
-	a.AddWidget(&v.heading)
-	a.AddWidget(&v.detail)
-	title, detail, colour := "Drop recordings or a project here", v.message, subtle
-	if v.pending == nil {
-		a.AddWidget(&v.models)
-		a.AddWidget(&v.showProfiles)
-		c.SetPassthrough(&v.showProfiles, open)
-		v.showProfiles.SetText("Show profiles…")
-		v.showProfiles.OnDown(func(*guigui.Context) { v.profiles.open(nil) })
-		c.SetPassthrough(&v.models, open)
-		v.models.SetText("Models…")
-		v.models.OnDown(func(*guigui.Context) { v.showModels() })
-	}
-	switch {
-	case v.pending != nil:
+func (p *openingPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
+	v := p.root
+	a.AddWidget(&p.heading)
+	a.AddWidget(&p.detail)
+	title, detail, colour := "Jive Studio", v.message, subtle
+	if v.pending != nil {
 		title = "Preparing review"
-	case v.message != "":
-		colour = amber
-		if open && v.catalogue.resume != nil {
-			title = "Import recordings"
+	} else {
+		a.AddWidget(&p.project)
+		p.project.SetText("Open project…")
+		p.project.SetIcon(icon(c, "folder"))
+		p.project.SetTintColor(voices[0])
+		p.project.OnDown(func(*guigui.Context) { v.chooseProject() })
+		a.AddWidget(&p.divider)
+		a.AddWidget(&p.models)
+		p.models.SetText("Models…")
+		p.models.OnDown(func(*guigui.Context) { v.showModels() })
+		a.AddWidget(&p.showProfiles)
+		p.showProfiles.SetText("Show profiles…")
+		p.showProfiles.OnDown(func(*guigui.Context) { v.profiles.open(nil) })
+		if detail == "" {
+			detail = "Drop a .jive project or one FLAC or WAV per presenter."
+		} else {
+			colour = amber
 		}
 		if len(v.paths) > 1 {
-			a.AddWidget(&v.retry)
-			c.SetPassthrough(&v.retry, open)
-			v.retry.SetText("Try again")
-			v.retry.OnDown(func(*guigui.Context) { v.open(v.paths, nil) })
+			a.AddWidget(&p.retry)
+			p.retry.SetText("Try again")
+			p.retry.OnDown(func(*guigui.Context) { v.open(v.paths, nil) })
 		}
-	default:
-		detail = "Choose one FLAC or WAV per presenter, or open a saved .jive project."
 	}
-	label(&v.heading, title, ink, 1.5, true)
-	label(&v.detail, detail, colour, 1, false)
-	v.heading.SetHorizontalAlign(bw.HorizontalAlignCenter)
-	v.detail.SetHorizontalAlign(bw.HorizontalAlignCenter)
-	v.detail.SetVerticalAlign(bw.VerticalAlignTop)
-	v.detail.SetMultiline(true)
-	v.detail.SetWrapMode(bw.WrapModeAnywhere)
+	label(&p.heading, title, ink, 1.5, true)
+	label(&p.detail, detail, colour, 1, false)
+	p.heading.SetHorizontalAlign(bw.HorizontalAlignCenter)
+	p.detail.SetHorizontalAlign(bw.HorizontalAlignCenter)
+	p.detail.SetMultiline(true)
+	p.detail.SetWrapMode(bw.WrapModeNormal)
+	return nil
 }
 
 func (v *importer) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.ChildLayouter) {
@@ -249,50 +283,54 @@ func (v *importer) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.C
 		at := b.Bounds().Min.Add(b.Bounds().Size().Sub(size).Div(2))
 		l.LayoutWidget(&v.catalogue.popup, image.Rectangle{Min: at, Max: at.Add(size)})
 	}
-	if v.child != nil {
-		l.LayoutWidget(v.child, b.Bounds())
-		return
+	l.LayoutWidget(&v.child, b.Bounds())
+	if p := &v.opening; p.popup.IsOpen() {
+		size := p.Measure(c, guigui.Constraints{})
+		at := b.Bounds().Min.Add(b.Bounds().Size().Sub(size).Div(2))
+		l.LayoutWidget(&p.popup, image.Rectangle{Min: at, Max: at.Add(size)})
 	}
+}
+
+func (p *openingPanel) Measure(c *guigui.Context, _ guigui.Constraints) image.Point {
 	u := bw.UnitSize(c)
-	mid := b.Bounds().Min.Add(b.Bounds().Size().Div(2))
-	half := min(11*u, b.Bounds().Dx()/2-u)
-	l.LayoutWidget(&v.heading, image.Rect(-half, -u/2, half, u).Add(v.openingHeader(b.Bounds(), u)))
-	height := min(6*u, v.detail.Measure(c, guigui.FixedWidthConstraints(2*half)).Y)
-	l.LayoutWidget(&v.detail, image.Rect(-half, u, half, u+height).Add(mid))
-	y := min(2*u+height, b.Bounds().Dy()/2-2*u)
-	if v.pending == nil {
-		x := -5 * u
-		if len(v.paths) > 1 {
-			x = -15 * u / 2
-			l.LayoutWidget(&v.retry, image.Rect(7*u/2, y, 15*u/2, y+5*u/4).Add(mid))
+	w := 18 * u
+	height := min(6*u, p.detail.Measure(c, guigui.FixedWidthConstraints(w-2*u)).Y)
+	h := 6*u + height
+	if p.root.pending == nil {
+		h += 5 * u
+	}
+	return image.Pt(w, h)
+}
+
+func (p *openingPanel) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.ChildLayouter) {
+	u, w, h := bw.UnitSize(c), b.Bounds().Dx(), b.Bounds().Dy()
+	mid := b.Bounds().Min.Add(image.Pt(w/2, 0))
+	l.LayoutWidget(&p.heading, image.Rect(-w/2, 3*u, w/2, 9*u/2).Add(mid))
+	end := h - u
+	if p.root.pending == nil {
+		end -= 5 * u
+		x := -7 * u / 2
+		if len(p.root.paths) > 1 {
+			x -= 9 * u / 4
+			l.LayoutWidget(&p.retry, image.Rect(x+15*u/2, end+u/2, x+23*u/2, end+2*u).Add(mid))
 		}
-		l.LayoutWidget(&v.models, image.Rect(x, y, x+4*u, y+5*u/4).Add(mid))
-		l.LayoutWidget(&v.showProfiles, image.Rect(x+9*u/2, y, x+10*u, y+5*u/4).Add(mid))
+		l.LayoutWidget(&p.project, image.Rect(x, end+u/2, x+7*u, end+2*u).Add(mid))
+		l.LayoutWidget(&p.divider, image.Rect(-w/2+u, h-3*u, w/2-u, h-3*u+1).Add(mid))
+		l.LayoutWidget(&p.models, image.Rect(-5*u, h-9*u/4, -u, h-u).Add(mid))
+		l.LayoutWidget(&p.showProfiles, image.Rect(-u/2, h-9*u/4, 5*u, h-u).Add(mid))
 	}
+	l.LayoutWidget(&p.detail, image.Rect(-w/2+u, 9*u/2, w/2-u, end).Add(mid))
 }
 
-// Keep the opening screen recognisable when Models covers the drop target.
-func (v *importer) openingHeader(bounds image.Rectangle, u int) image.Point {
-	mid := bounds.Min.Add(bounds.Size().Div(2))
-	if v.catalogue.popup.IsOpen() && v.catalogue.details == "" {
-		mid.Y = bounds.Min.Y + bounds.Dy()/4 - 3*u/2
-	}
-	return mid
-}
-
-func (v *importer) Draw(c *guigui.Context, b *guigui.WidgetBounds, dst *ebiten.Image) {
-	if v.child != nil {
-		return
-	}
-	dst.Fill(paper)
+func (p *openingPanel) Draw(c *guigui.Context, b *guigui.WidgetBounds, dst *ebiten.Image) {
 	u := bw.UnitSize(c)
-	mid := v.openingHeader(b.Bounds(), u)
+	mid := b.Bounds().Min.Add(image.Pt(b.Bounds().Dx()/2, 7*u/4))
 	for i, h := range []int{4, 8, 12, 7, 4} {
 		height := h * u / 6
-		if v.pending != nil {
-			height += int(float64(u) * math.Sin(float64(v.ticks)/10-float64(i)) / 2)
+		if p.root.pending != nil {
+			height += int(float64(u) * math.Sin(float64(p.root.ticks)/10-float64(i)) / 2)
 		}
-		x, y := mid.X+(i-2)*2*u/5-u/8, mid.Y-2*u-height/2
+		x, y := mid.X+(i-2)*2*u/5-u/8, mid.Y-height/2
 		vector.FillRect(dst, float32(x), float32(y), float32(u/4), float32(height), voices[i/2], false)
 	}
 }

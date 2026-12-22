@@ -31,6 +31,17 @@ waveforms at 1150 × 760 and 940 × 560. Use a copy of the project because
 Studio saves changes. Record what the producer could find, predict and
 undo. A screenshot cannot show whether a click changed the selection.
 
+### Opening a saved project
+
+22 December 2026. The drop target told Martin to open a project but
+offered no button. Studio now shows **Open project** in a dialogue over
+the inactive editor. On Linux x86-64, selecting the same disposable
+project in the file chooser produced a pixel-for-pixel match with the
+previous command-line launch at 1150 × 760 and 940 × 560. Cancelling
+restored the opening dialogue at both sizes. We also checked Ctrl+O,
+error recovery, drag and drop, Models and Show profiles. At 1640 × 940
+the dialogue stayed centred. Martin has not reviewed this change.
+
 ### Horizontal editor checks
 
 21 December 2026. We captured and inspected both layouts before

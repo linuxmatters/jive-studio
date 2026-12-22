@@ -23,6 +23,9 @@ as the references for everyday interactions. Judge the experience by doing
 a job: can the producer hear an overlap, mute one contribution and check
 the result without losing their place?
 
+- **Open an episode.** Show an opening dialogue over the inactive editor.
+  Give saved projects a visible **Open project** button. Accept a dropped
+  project or the presenter recordings anywhere in the window.
 - **Keep the conversation in view.** Use one editable document and a small,
   stable toolbar. Keep [horizontal waveforms](decisions/003-use-horizontal-waveforms.md)
   visible below the transcript. Remove Vertical and the layout switch.
