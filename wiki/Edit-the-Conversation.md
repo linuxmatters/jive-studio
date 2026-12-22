@@ -75,9 +75,17 @@ If a transcript cut would remove other timed speech outside your text selection,
 
 The cut shortcut stops at an overlap warning. Use the explicit **Cut all voices** button to confirm.
 
-A suggestion is not a requirement to edit. For example, listen to a long pause before shortening it. Leave deliberate pauses, laughter and ordinary breaths where they help the conversation.
+A suggestion is not a requirement to edit. Leave deliberate pauses, laughter and ordinary breaths where they help the conversation.
 
 Choose **Restore** beside an applied edit to reverse that edit. During playback, applying or restoring a marker edit replays the affected turn and then continues through the episode. When paused, the edit leaves playback paused. Choose **Review** to hear the edited turn once. For a removed turn or shortened pause, Review plays the speech on either side.
+
+### Shorten a pause
+
+Choose **Play** beside a Pause suggestion to hear the gap in context. Once the microphones are aligned, qualifying Pause suggestions offer **Shorten**. This removes the middle of the gap across all microphones and leaves at least 400 ms between the words.
+
+Studio checks gaps longer than one second and up to three seconds, compares pauses of the same kind and checks for quiet audio on each microphone. It withholds the action when there is insufficient evidence or the gap conflicts with programme boundaries, music or an existing edit.
+
+Shorten is a manual edit, not an automatic removal of pauses. Check that a quiet reply or other sound worth keeping has not been lost. Listen to the original and the result, since missing transcript words can hide speech from the checks.
 
 ## Mark the programme
 

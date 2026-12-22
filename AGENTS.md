@@ -23,13 +23,14 @@ Jive Studio is a private Linux Matters project for editing multi-presenter podca
 - When a discussion changes our understanding, update the relevant sections in place before handover.
   Keep `README.md` as the introduction. Update the producer guide in `wiki/` starting from `wiki/Home.md`.
   Use `docs/README.md` as the engineering index.
-  Update `docs/BRIEF.md` for product direction, workflows and open questions.
-  Update `docs/DESIGN.md` for technical design, proposals and trade-offs.
-  Preserve `docs/ORIGINAL-ASSESSMENT.md` as historical context, not current guidance.
-- Record findings in `docs/research/`. Update the existing study when a result changes the conclusion.
-  Put only agreed decisions in `docs/decisions/`.
-  Link to the relevant evidence and decisions from the brief or design rather than repeating them.
+  Put lasting product conclusions, workflows and open questions in `docs/BRIEF.md`.
+  Put technical conclusions, proposals and trade-offs in `docs/DESIGN.md`.
+  Record only agreed decisions in `docs/decisions/`. Link to them from the brief or design rather than repeating them.
+- Keep the public recognition benchmark procedure, attribution, licence and scoring rules in `docs/RECOGNITION-BENCHMARK.md`.
+  Put repeatable development checks in `wiki/Development.md` and release checks in `wiki/Releases.md`.
+  Leave superseded assessments and obsolete research protocols in private Git history, not in the working tree.
 - Track work and producer acceptance in the Linear project `Jive Studio`, not in per-task proposal or goal files.
+  Summarise the result, platform, commit and remaining checks on the relevant issue.
 - Keep the production editor in `internal/desktop` and shared review analysis in `internal/review`.
   Check consumers before removing code. Studio must not import development tools.
   To isolate desktop transcription, launch the same Studio executable as a child process with the private `--studio-worker` flag.
@@ -46,7 +47,7 @@ Jive Studio is a private Linux Matters project for editing multi-presenter podca
 ## Editor changes
 
 - Change one interaction at a time. Start with the producer's task, the reported problem and the expected behaviour.
-  Compare with the reviewed interactions and later agreed changes in `docs/research/guigui.md`.
+  Compare with the reviewed interactions and later agreed changes in `docs/DESIGN.md`.
 - Keep the transcript central and waveforms visible. Prefer existing Guigui widgets.
   Keep common desktop shortcuts. Do not add Vim bindings or permanent controls for experiments.
 - Compare the task before and after in the horizontal layout of a prepared project, not just the demo.

@@ -5,16 +5,11 @@ A project ties each word to its microphone, aligns the recordings and
 describes what to play. Preview and export use the same decisions.
 
 The [brief](BRIEF.md) defines the intended experience. The
-[producer manual](../wiki/Home.md) describes today's desktop.
-The [workspace review after 0ded105](research/guigui.md#workspace-review-after-0ded105)
-supersedes conflicting interaction requirements from WW-1089. See the
-[review history](BRIEF.md#review-history) for earlier requirements and
-the distinction between engineering checks and producer acceptance.
-
-We [chose to build in Go](decisions/001-build-jive-studio.md).
-The current toolkit, recogniser and media libraries are implementations,
-not permanent commitments. The [original assessment](ORIGINAL-ASSESSMENT.md#original-assessment)
-records the alternatives we started with.
+[producer manual](../wiki/Home.md) describes the desktop. This document
+records implementation contracts and the rationale for them. The
+[decision records](decisions/) explain architectural choices. Go is the
+chosen language, but the toolkit, recogniser and media libraries are not
+permanent commitments.
 
 ## Application and verification tools
 
@@ -30,19 +25,11 @@ scripts build only `cmd/jive-studio`.
 | Reference recognition and offline preparation | `tools/transcribe` |
 | Word timing and labelled samples | `tools/wordbench` |
 
-The editor owns the session reader, presenter names and transcript
-types. The pause action uses only the quiet
-middle of a gap that passes the context checks. Preserve the exact
-frame range, sync and programme bounds, evidence from every microphone,
-music and cut exclusions, and Restore. It must not run the automatic
-draft or shorten pauses on open.
-
-The [packaged worker check](research/desktop-runtime.md#apple-silicon-and-arm-linux)
-needs an independent command to compare against Studio's private
-worker mode. Both use the same recognition library. Neither the
-reference command nor the generator belongs in a desktop package.
-Keep test support shared with the editor accessible to its tests
-without importing tool code into the application.
+The editor owns the session reader and transcript types. Keep shared
+analysis in `internal/review`, and keep test support accessible without
+importing tool code into Studio. The independent recognition command
+and Studio's private worker use the same recognition library. Neither
+the reference command nor the generator belongs in desktop packages.
 
 Use the [development build](../wiki/Development.md#build-and-check-a-change)
 for routine work. Run benchmarks only on request, with explicit input
@@ -51,28 +38,34 @@ episode, a model download or an old `renders/` tree.
 
 ## Editing a conversation
 
-The [desktop design review](research/guigui.md#desktop-design-review)
-updates the [reviewed prototype](research/guigui.md#reference-for-editor-changes).
-See [Edit the conversation](../wiki/Edit-the-Conversation.md) for the current
-controls. At `e5fe701` these still used a project menu, now superseded by
-the workspace navigation.
+See [Edit the conversation](../wiki/Edit-the-Conversation.md) for the
+controls.
 
-### Proposed workspace navigation
+### Workspace navigation
 
-The [workspace implementation](../internal/desktop/workspaces.go)
-replaces the project menu with persistent destinations and a Save action.
-It stops the outgoing workspace's preview, but does not stop export jobs.
-The editor retains the current project and manual fold choices.
-The [earlier desktop checks](research/delivery.md#desktop-review-results)
-cover the original thirteen interactions. The [workspace checks](research/guigui.md#linux-workspace-checks-after-0ded105)
-compare the revised controls and separate Linux results from producer review.
+The [workspace implementation](../internal/desktop/workspaces.go) keeps
+four persistent destinations and a Save action. It stops the outgoing
+workspace's preview but does not stop export jobs. Segment navigation
+shares Order's ordered markers, including Start but skipping adverts.
+A jump pauses at the source anchor and reveals the corresponding passage.
 
-Martin preferred left-hand destinations and a persistent Save action after
-seeing the [right-hand layout](research/guigui.md#workspace-selector-placement).
-The [brief](BRIEF.md#desktop-experience) specifies the agreed controls.
-Segment navigation shares Order's ordered markers, including Start but
-skipping adverts. A jump pauses at the source anchor and reveals the
-corresponding passage.
+Keep workspace selectors on the left, followed by the document icon and
+Save, in fixed positions. Reserve the centre for playback and navigation
+in Edit and Order, and view selection in Export. Keep actions beside the
+items they change.
+
+- Use blue for selection, teal for the main action and amber for review.
+  Give blockers a stronger treatment and a direct repair. Label states
+  and warnings rather than relying on colour alone.
+- Draw pink clips and blue speech against the same horizontal scale.
+  Align labels, values and control edges, with more space between tasks
+  than within a group.
+- Pair familiar actions with recognisable glyphs. Use words for editorial
+  consequences and empty-state hints instead of permanent instructions.
+  Keep keyboard focus visible and shortcut hints local.
+- Preserve labels, waveform space and reachable actions at narrow widths.
+  At wide widths, expand content without separating related controls.
+  Keep selection, correction, suggestions and playback marks distinct.
 
 Workspace switches must preserve selection, scroll position, playhead,
 keyboard focus and the episode draft. They must not trigger recognition or
@@ -118,9 +111,8 @@ A marker locates a passage to check. It does not identify the right edit.
 Keep its range separate from the longer contextual preview. For a restart,
 store both attempts so either can play without selecting the conversation
 between them. For an overlap, show which other voices a shared cut would
-remove. The [read-only marker trial](research/marker-placement.md) and
-[prepared editor](research/prepared-review.md) use different detection
-and editing paths. Do not infer overlap from coincident word times alone.
+remove. Do not infer overlap from coincident word times alone. Suggestions can
+miss an event or misidentify its type, microphone or extent.
 
 After an edit, **Review** plays the edited mix from the start of the
 marker's transcript turn to its end. Use the clicked row, not the most
@@ -140,7 +132,7 @@ only when the selection identifies it.
 Route editing keys to the correction field while it has focus. Find
 matches in displayed wording, including earlier corrections, within each
 transcript turn. A batch replacement takes one undo step. Cancel changes
-nothing. See the [correction study](research/guigui.md#correcting-a-transcript).
+nothing. Corrections are limited to a single turn (up to 28 words).
 
 Keep corrections tied to original word references. For a phrase that
 changes the word count, preserve the original range on one microphone.
@@ -156,11 +148,11 @@ Use original lengths and sentence endings to group timed captions,
 so a longer replacement does not shift the next cue. Keep a corrected
 phrase together over its retained source range.
 
-The check uses timed words, not proof that no other voice is present.
-In the [cut safety trial](research/cut-safety.md), comparing levels
-rejected a quieter copy but also missed quiet replies. Both sound
-checks exceeded the confirmation limit on episode 98. Keep them out
-of Delete. Assess missed replies separately from misplaced word edges.
+The shared-cut warning uses timed words, not proof that no other voice is
+present. Comparing microphone levels cannot certify that a reply is absent.
+Additional energy checks interrupted editing while still missing quiet
+replies. Listen to the source and the join, since the result alone can
+conceal lost speech. Assess missed replies separately from word-edge errors.
 
 Save each cut separately as a half-open range of 22,050 Hz playback
 frames relative to sync. Derive playback, waveforms, seeking and preview
@@ -178,17 +170,9 @@ clock because a cut maps both ends of the passage to the same instant.
 
 The transcript shows what changed. The waveforms show what plays.
 A faint muted waveform looks like quiet speech. Drawing a removed interval
-would show a false gap or cover the sound now playing there. See the
-[prior-art checks](research/prior-art.md#checks-for-jive-studio) for
-overlapping edits, individual restoration and music cues.
+would show a false gap or cover the sound now playing there.
 
 ## Running order and transcript folds
-
-The desktop editor now supports the workflow from episode 98. See the
-[interaction checks](research/guigui.md#running-order-and-fold-checks)
-and [audio checks](research/episode-mix.md#running-order-and-adverts).
-Producer review is incomplete. Keep the existing
-[editing interactions](#editing-a-conversation) and horizontal waveforms.
 
 ### Fold excluded passages
 
@@ -259,32 +243,27 @@ the sting. Bring in speech at the sting's voice entry. Do not reuse any
 of the advert as quiet time for the sting. Reject duplicate markers of
 the same kind there. Preview either clip to hear the whole transition.
 
-At `0ded105` the [running order](https://github.com/linuxmatters/jive-studio/blob/0ded105/experiments/guigui/running_order.go) sorts indices
-by source position, not the stored markers themselves. Later segments
-inherit the default sting unless they have their own clip or the producer
-chooses **Detach clip**. **Use default** restores inheritance. An ad break
-never inherits music.
+The [running order](../internal/desktop/running_order.go) sorts indices
+by source position, not the stored markers. Later segments inherit the
+default sting unless they have their own clip or the producer chooses
+**Detach clip**. **Use default** restores inheritance. An ad break never
+inherits music. Show chapter starts in finished mix time and locate markers
+in source time. Keep marker movement separate from clip replacement.
 
-The [transition study](research/episode-mix.md#explaining-a-transition-in-order)
-maps the old actions to the refined controls, including legacy gap states.
-Show chapter starts in finished mix time and locate markers in source time.
-Keep marker movement separate from clip replacement.
-
-**Production review after f208b6a:** distinguish the end of the outgoing
-programme from the incoming voice anchor. For a new join, place the
-sting at the established end after edits and any shared advert. Preserve
-tails, quiet replies and unidentified sound. If the boundary is uncertain,
-show the retained interval for review rather than deleting it. Reuse the
-same reversible arrangement for playback, preview, chapters, captions
-and export. Never retime an existing mix just because Studio opened it.
+Distinguish the end of the outgoing programme from the incoming voice
+anchor. For a new join, place the sting at the established end after edits
+and any shared advert. Preserve tails, quiet replies and unidentified sound.
+If the boundary is uncertain, show the retained interval for review rather
+than deleting it. Reuse the same reversible arrangement for playback,
+preview, chapters, captions and export. Opening a project never retimes an
+existing mix.
 
 Resolve an unset entry to the clip's final boundary, not a guessed ducking
 point. Keep automatic end distinct from a confirmed end at the same frame.
 Preserve explicit alignments in native frames across overrides, reuse,
-save and offline handover. No incoming cue applies to an outro. See the
-[join checks](research/episode-mix.md#production-review-of-the-joins).
+save and offline handover. No incoming cue applies to an outro.
 
-**Implementation:** `Clip.Cue = -1` resolves to the native frame count.
+`Clip.Cue = -1` resolves to the native frame count.
 An explicit end stores that count. The MP3 measurement key uses the
 resolved cue so confirmation alone cannot invalidate the measurement.
 Order draws the music and retained speech against the same output range
@@ -302,27 +281,24 @@ Changing the incoming cue changes the overlap, not the outgoing end.
 **Restore: Shortened gap** or **Restore: Original gap** to clear the join
 and return to the previous setting, including legacy shortening.
 
-**Gap handling at f208b6a:** use the [marked segment](research/episode-mix.md#episode-98-segment-gaps)
-to find the preceding gap after edits. Preview from the outgoing speech,
-not just the two seconds before the clip. Count the sting up to voice entry,
-not its overlapping tail. Preserve the full advert and all music.
-The [transition arrangement](../internal/render/transition.go) looks for
-continuous quiet across the retained voices between timed speech and the
-clip. It checks measured levels, leaving margins around non-quiet sounds.
-Missing measurements and sound without timed words cannot establish quiet.
-At `f208b6a`, Running order reported available or shortened time and
-offered Preview, Shorten gap and Restore gap.
-The arrangement derives shortening from retained source intervals on each
-render, rather than saving a
-second cut. Changing a cue, moving a marker or reopening recalculates the
-same decision instead of subtracting the gap twice.
-
-At that revision new stings opted in to shortening. Existing markers
-keep that timing on open. Unassigned markers do not shorten audio.
+The [transition arrangement](../internal/render/transition.go) finds
+continuous quiet across the retained voices. Missing measurements and sound
+without timed words cannot establish quiet. Preview from outgoing speech
+through the incoming voice, rather than only the two seconds before the clip.
+The arrangement recalculates shortening from retained intervals, rather than
+saving a second cut. Changes to cues or markers and reopening the project
+must not subtract a gap twice. Unassigned markers do not shorten audio.
 
 See [project versions](#projects-and-recordings) for compatibility rules.
 
 ### Check the complete edit
+
+Change one interaction at a time. Compare the same task before and after
+on the same prepared material and starting state. Match the playhead,
+selection, sync and applied edits at 940 × 560, 1150 × 760 and 1640 × 940.
+Record what the producer can find, predict and undo. A screenshot does not
+prove an interaction behaves correctly. Engineering results and producer
+acceptance are separate.
 
 Open a disposable prepared project with a preamble containing sync,
 a multi-turn cut and an excluded ending. Check that all three start
@@ -339,26 +315,28 @@ and after folding and placing unassigned markers. The samples must match.
 
 ## Sync points and programme boundaries
 
-The revision after `b334f24` removed the setup view in favour of the
-transcript. Cut, mute and programme markers require a cue for each
+Cut, mute and programme markers require a cue for each
 microphone. Opening or dismissing a menu must not change the project or seek.
 
 Sync acts on the microphone of the word under the pointer, not the caret
 or first speaker in the selection. A track without timed words has no
 word to click for its initial cue.
 This remains an [open question](BRIEF.md#open-product-questions).
-Automatic count-in suggestions use the
-[rise into the vowel](research/sync-refinement.md). A manual choice uses
-the clicked word's start. Never recalculate saved points on opening.
+[Automatic count-in suggestions](../internal/review/sound.go) require one
+leader count-in and unambiguous evidence of a spoken "four" within one second of the
+leader's cue on each track. Within 250 ms of the word start, find a single rise from 50 ms of quiet
+below -60 dBFS into 200 ms of sustained sound at or above -60 dBFS with a
+peak of at least -23 dBFS. Use the first pair of consecutive 10 ms blocks
+within 12 dB of that peak to align the vowel rather than the variable
+initial consonant. Leave the cue unset without this evidence. A manual
+choice uses the clicked word's start. Never recalculate saved points on open.
 
 Store each point as a position in the source audio, independent of the
 word's spelling. Subtract that track's sync time from each source time to
-place it on the shared clock. The three instances of "four" now coincide
-at zero. Earlier audio has negative times and remains available for review.
+place it on the shared clock. The count-in cues coincide at zero. Earlier audio has negative times and remains available for review.
 Word corrections and later cuts must not move a sync point.
 
-The [desktop experiment](research/prepared-review.md#what-studio-saves)
-displays time from the earliest recording rather than showing negative
+The desktop displays time from the earliest recording rather than showing negative
 times. Add the latest source cue to the shared clock for display.
 Remember that origin if a cue is cleared. When sync changes, move the
 displayed programme boundaries by the change in origin. Correcting one
@@ -424,23 +402,33 @@ uses hard links. Desktop media export stages files and commits them through
 atomic rename or exchange operations instead. See
 [destination checks](#export-episode) for ownership rules.
 
-The [episode export](research/episode-export.md) checked that an edit could
-survive reopening, selective restoration and rendering. It did not check
-whether the producer wanted that edit. Compare the original and the join.
-If a join loses speech, check the word times before blaming the audio cut.
+Cancelled or failed preparation does not publish a partial session.
+Clearing a cue disables shared editing and export but retains existing edits.
+Reopening and selective restoration must preserve the original samples and
+boundaries. That check does not establish whether an edit sounds natural.
 
 ## Playback and lossless export
 
-The [Statigo trials](research/statigo-audio.md) established lossless
-decoding and export with both library profiles. The
-[converter comparison](research/resampler.md) favours standalone SoXR
-for analysis, playback and mixed rates. Render from the recordings,
-not the preview. Use the highest input rate and convert each absolute
-boundary once. Use one plan for cuts, mutes and ramps in preview and
-export. The [episode export results](research/episode-export.md) cover
-Linux x86-64. macOS packaging and playback still need testing.
+Render from the recordings, not the preview. The shared clock uses
+half-open ranges of 22,050 Hz frames. Use one plan for cuts, mutes and ramps
+in preview and export. Select the highest rate across the recordings and
+assigned music. Resample whole tracks before cutting, and convert absolute
+positions and source cues separately. Map an explicit end at the visible
+recording boundary to the physical decoded end, including padding, rather
+than a rounded duration. Apply one constant peak protection gain to both
+channels and polarities (at most unity), not loudness or intersample peak
+mastering. FLAC and WAV outputs use the same 24-bit master.
 
-At a jump between retained samples, apply the same [11-frame ramp](research/passage-joins.md)
+[SoXR](../internal/media/resample.go) 0.1.3 is statically linked without
+OpenMP. Use high-quality linear phase conversion on one thread. Equal-rate
+conversion passes the samples through. Convert signed absolute frame
+positions to the nearest sample, with halfway cases away from zero. Supply
+one extra output period of input silence before draining the filter and
+retain exactly the rounded output length. Linux trials found this converter
+faster than libsamplerate and with less aliasing than the tested SWR path.
+Compressed-format conversion uses the separate Encoder filter path.
+
+At a jump between retained samples, apply the same 11-frame ramp at 22,050 Hz (scaled to the render rate)
 on each microphone. Use only retained audio. Do not move an edge, shorten
 the programme further or fade the start or end of the recording. A mute
 does not start or end a ramp. If only a few frames remain between two
@@ -449,8 +437,7 @@ resulting peaks, including partial blocks at the edges of a waveform bar.
 
 ### Music and delivery
 
-The [episode mix trial](research/episode-mix.md) used generated music in
-both layouts. Start and End bound speech. Anchor a break to incoming speech
+Start and End bound speech. Anchor a break to incoming speech
 and align the voice entry in the pre-ducked sting to it. An edit earlier in
 the show must move both together.
 
@@ -468,25 +455,21 @@ Opening and saving must still work when a clip is missing or has changed.
 Reuse the previous project's roles, not a live link to its decisions.
 
 Average stereo presenters for speech, but preserve both music channels
-until the producer chooses a layout. At `b334f24`, a stereo clip selected
-stereo automatically. New projects now start in mono instead.
+until the producer chooses a layout. New projects start in mono.
 Preview the selected layout and render the master from the original
 recordings. Compare the generated examples with the show's real music
 before relying on the suggested voice entry.
 
-### Proposed show profile
+### Podcast profiles
 
-At `e5fe701`, the [renderer](../internal/render/episode.go) used the show
-name to select Linux Matters artwork and tags. A label is not a profile
-identity. The subsequent design separates three kinds of state:
+A show name is not a profile identity. Separate three kinds of state:
 
-- Application: a versioned built-in profile with fixed
-  [assets and templates](research/delivery.md#linux-matters-show-profile).
+- Application: a versioned built-in profile with fixed assets and templates.
   Portable user profiles contain reusable settings and assets, not episode
   data, local paths, model weights or unlock state.
 - Computer: activation persists in local settings across restarts and
-  upgrades, not in the project. The trial PIN prevents accidental use.
-  It cannot protect shipped assets. Confidential distribution would need
+  upgrades, not in the project. Activation prevents accidental use but
+  cannot protect shipped assets. Confidential distribution would need
   a separate trust boundary.
 - Project: the identifier, revision, editorial fields and actual choices.
   Suggest a match from recording filenames, but never activate it or
@@ -501,9 +484,6 @@ name clash. An imported profile cannot claim the built-in identity.
 The [profile store](../internal/profile/bundle.go) uses versioned
 `.jive-profile` bundles. Saved profile revisions retain their own assets,
 and the latest revision can be edited without changing existing projects.
-At `0ded105` the profile editor separated Details, Artwork, Music,
-Website and Video text. The later refinement changed the controls, now
-described in [Show and podcast profiles](../wiki/Show-and-Podcast-Profiles.md).
 Selecting or saving a revision does not change assigned music. Import does
 not activate a profile for an episode. Deleting a user profile removes the
 choice without losing revisions or assets required by saved episodes,
@@ -521,10 +501,8 @@ required profile is locked or unavailable, explain how to restore it
 without changing the saved project or silently exporting a different mix.
 
 Keep the publication date, time and zone separate from the recording
-date. The [production review](research/delivery.md#episode-details-and-publishing-controls)
-replaces the empty time and numeric zone picker with editable local
-defaults. Keep the draft separate from the confirmed instant. Preserve
-legacy fixed offsets rather than guessing a geographic zone.
+date. Offer editable local defaults. Keep the draft separate from the
+confirmed instant. Preserve legacy fixed offsets rather than guessing a geographic zone.
 On first import prefer embedded recording dates across the recordings.
 Only when none exist, use file modification dates. Keep conflicting
 dates for the producer to choose. For publication resolve the chosen
@@ -548,27 +526,22 @@ warnings and does not publish anything.
 
 ### Export episode
 
-See [Preview and export](../wiki/Preview-and-Export.md) for today's
-controls. The production review distinguishes blockers from warnings.
+See [Preview and export](../wiki/Preview-and-Export.md) for the controls.
+Distinguish blockers from warnings.
 An unavailable asset, invalid anchor or unresolved sync error blocks
 export. An automatic voice entry does not. Recheck readiness after repair
 without resetting selected files; distinguish temporary busy states.
 
-At `e5fe701` Studio listed the automatic PNG separately and refused existing
-destinations. The [export review](research/delivery.md#export-review-of-e5fe701)
-supersedes both choices. New projects default to mono. Preserve saved
-explicit layout and format choices, as well as legacy automatic layout
+New projects default to mono. Preserve saved explicit layout and format choices, as well as legacy automatic layout
 until the producer selects a layout. Explain obsolete standalone PNG,
 plain text and timestamp choices on reopen. A legacy PNG selection does not
 select MP4.
 
-The current file sidebar holds formats, filenames and states separately
+The file sidebar holds formats, filenames and states separately
 from the selected preview or publication editor. Destination accepts an
 editable path, a folder picker or a folder drop.
 Cover & tags lists the resolved metadata and programme chapter times,
-including format-specific omissions. See the
-[format comparison and preview rules](research/delivery.md#inspecting-outputs-after-0ded105)
-and [Linux output checks](research/delivery.md#linux-output-checks-after-0ded105).
+including format-specific omissions.
 Use the [preview player](../internal/desktop/export_player.go) to play
 the full current audio mix when MP4 is off. With MP4 selected, decode a
 verified current video export or label the temporary animation as a
@@ -599,10 +572,6 @@ including exports from older versions of Studio. A moved or externally
 modified output is not automatically trusted. The browser lists only verified
 outputs for the current destination and episode filename.
 
-**Progress:** the [live export study](research/delivery.md#live-export-progress)
-adapts Visualiser's progress layout and Encoder's format details for
-a common audio and video display.
-
 **Automatic encoder selection:** follow Visualiser's platform order.
 Test an H.264 encode through Statigo with the actual conversion
 and upload steps. On Linux, try NVENC, QSV, VA-API and Vulkan in that order.
@@ -626,15 +595,13 @@ The QuickTime chapter track moves the first named marker to zero.
 Warn if the file cannot store the names and times without loss.
 See [Formats and chapters](../wiki/Formats-and-Chapters.md) for the
 producer-facing format rules, including separate WebVTT and feed chapters
-and opt-in embedded captions. See the
-[format checks](research/delivery.md#where-chapters-and-captions-go) for
-the player and upload evidence.
+and opt-in embedded captions. Upload services and players may omit metadata.
 
 The [episode renderer](../internal/render/episode.go) uses one lossless
 master and one arrangement for the selected outputs. Compressed audio and
 video encode from a private WAV, not from another compressed output.
 Preserve stereo in the soundtrack, even if the spectrum uses mono.
-At `e5fe701`, matching recording filenames suggest Linux Matters and
+Matching recording filenames suggest Linux Matters and
 the episode number. A confirmed show, number, title, date and file
 selection travel with the project. The destination is local to the
 exporting computer. Keep unrelated projects free of Linux Matters branding.
@@ -647,18 +614,17 @@ word ranges and missing advert captions instead of manufacturing text.
 Keep a chapter name with its segment when the order changes. When named,
 the opening segment starts at zero. For later chapters use the bumper start after
 any shared advert, or the retained boundary without a bumper. Captions
-follow the voice, not the bumper. Recalculate both on export. See the
-[measured example and format rules](research/delivery.md#one-clock-for-every-output).
+follow the voice, not the bumper. Recalculate both on export.
 
 ### Statigo media integration
 
 Studio uses the [Statigo Go bindings](decisions/004-use-statigo-for-all-media.md)
 for all FFmpeg work. The shell, tests, Nix package and native builds use
 the same default 8.1.3.0 profile as Visualiser, without the `embedded`
-tag. The smaller profile covered lossless audio but not Studio's x264
-fallback. The [source map](research/delivery.md#reuse-the-export-code)
-and [Linux results](research/delivery.md#bindings-only-delivery) distinguish
-what we adapted from what we tested. Neither sibling is a dependency.
+tag. The smaller profile covered lossless audio but not Studio's x264 fallback.
+Check the actual linked library version, not just the Go module version.
+Adapt the media paths from Encoder and Visualiser without depending on
+those sibling repositories.
 
 - **Inspection.** Restrict recording inputs to local FLAC and WAV files.
   Inspect the finished MP3 separately, after the muxer closes. Check the
@@ -667,12 +633,16 @@ what we adapted from what we tested. Neither sibling is a dependency.
 - **Audio.** Encoder's packet loop reads Studio's private 24-bit WAV.
   Its filter graph supplies the codec's rate, format and channel layout.
   Write the profile cover as a packet. Drain the decoder, graph and
-  encoder, including a partial last frame, before closing the container.
+  encoder, including a partial last frame, before closing the container. Consume
+  borrowed native samples before the next decode call or copy them.
 - **Timing.** Derive chapters and captions from the finished arrangement.
   Copy FLAC packets without decoding them again. Write ordered Xiph tags,
   native chapters or late Nero chapters as the format requires. For MP4,
   split overlapping reviewed cues into intervals with all active voices.
-  Write those as timed UTF-8 samples, not as text painted on the video.
+  Statigo muxes `tx3g` but has no `mov_text` encoder, so write timed,
+  length-prefixed UTF-8 samples directly rather than painting text on the
+  video. Revalidate the native `AVChapter` allocation layout and pointer
+  table in [timeline.go](../internal/media/timeline.go) on binding updates.
 - **Video.** Feed Studio's drawings into Visualiser's colour conversion
   and H.264 encoder. Copy each channel of the master into its own AAC
   plane. Only the spectrum uses mono. Count samples and pictures separately,
@@ -682,7 +652,8 @@ what we adapted from what we tested. Neither sibling is a dependency.
 - **Playback.** Give each decoder a separately verified open file, not
   the destination path. Limit the demuxer to the MOV family and the
   `fd` protocol. On a seek, cancel the old workers and decode from an
-  earlier point. Discard preroll and AAC padding. Use the audio position
+  earlier point. Reset the decoder on seek, distinct from draining it at
+  end of input. Discard preroll and AAC padding. Use the audio position
   at 22,050 Hz to choose a picture from three reusable buffers. Keep the
   current mix and short sample independent of any earlier export.
 
@@ -697,16 +668,12 @@ and encoded packets rather than parsing a process log.
 Use generated signals and a disposable copy of a prepared episode.
 Compare with existing reference files read-only. Check decoded content
 and timing, not identical compressed bytes. Keep Linux results, Apple
-silicon results and producer acceptance separate. The [delivery checks](research/delivery.md#before-retiring-either-tool)
-remain necessary even when a build succeeds.
+silicon results and producer acceptance separate. Successful builds and
+worker checks do not establish desktop parity or independent handover.
 
 ## Desktop runtime
 
 Studio installs one executable and starts a second instance for recognition.
-The [runtime study](research/desktop-runtime.md) compares the candidate with
-`b6b2f57`. The [implementation issues](https://linear.app/wimpress/issue/WW-1105)
-track native checks separately from producer acceptance.
-
 For 0.1.0, allow only Ebitengine's Linux `glxinfo` probe as an external
 utility at runtime. Do not bundle it. This limit excludes build tools, development
 experiments or native calls to the operating system. System libraries,
@@ -715,21 +682,18 @@ utilities that the producer has to install.
 
 ### Desktop integration
 
-- **File selection.** The [Guigui example](research/desktop-runtime.md#native-file-dialogues)
-  uses `github.com/hajimehoshi/dialog`. The [local adaptation](../third_party/dialog)
-  runs GTK 3 on one locked thread and schedules an AppKit sheet on the
-  main queue. The importer applies one result at a time in `Tick`. Cancel
+- **File selection.** The [local adaptation](../third_party/dialog)
+  of `github.com/hajimehoshi/dialog` runs GTK 3 on one locked thread and
+  schedules an AppKit sheet on the main queue. The importer applies one result at a time in `Tick`. Cancel
   leaves the selection intact. An accepted empty path or failed GTK
   initialisation is an error. Save As still refuses to replace a file.
 - **Preferences.** Select conventional Control shortcuts on Linux and
   Command on macOS. Retain Studio's dark appearance. Check the first use
   of text fields and lists, not just startup. There is no need to read
   the desktop's Emacs key theme or replace one settings command with another.
-- **Graphics.** Keep Ebitengine unmodified. Debian and Nix supply
-  [the graphics probe](research/desktop-runtime.md#toolkit-probes-on-linux).
-  The Nix build puts its provider first on the desktop search path. The separate
-  [Ebitengine patch](https://linear.app/wimpress/issue/WW-1116) would
-  query GLFW directly. It does not block 0.1.0.
+- **Graphics.** Keep Ebitengine unmodified. Debian and Nix supply the
+  `glxinfo` graphics probe. The Nix build puts its provider first on the
+  desktop search path. A future upstream GLFW query can remove this probe.
 
 ### Recognition without a second installed programme
 
@@ -751,9 +715,9 @@ progress and waits for the child before retrying. Exit 3 requests model
 selection. A completed session becomes visible only after validation.
 An in-process call cannot interrupt native inference or contain a crash.
 
-**Offline operation is not enforced isolation.** Removing `offline` and
-`setpriv` removes the Linux kernel restriction on creating sockets.
-It does not permit recognition to send recordings or fetch missing weights.
+**Offline operation is not enforced isolation.** Studio does not impose a
+Linux kernel restriction on creating sockets. Recognition must not send
+recordings or fetch missing weights.
 Observe network attempts during imports, then repeat with network access
 denied externally. Keep the model downloader separate. Verify that
 handover works without weights or a connection.
@@ -766,19 +730,25 @@ counter and retain CPU retry, except on cancellation or missing weights.
 Visualiser's encoder probe tests video support, not recognition.
 With static backends, changing the library search path cannot select the
 CPU implementation. Disable Vulkan registration for the CPU worker and
-check [loader dependencies](research/desktop-runtime.md#gpu-selection-and-performance)
-separately.
+check loader dependencies separately.
 
 ### Packaging and compatibility
 
 [Native builds](../packaging/crispasr.sh) and [Nix](../nix/crispasr.nix)
 use the same pinned CrispASR 0.8.61, GGML and C2PA sources. Use CMake's
 static dependencies rather than a list of model archives maintained by
-hand. Linux omits OpenBLAS and OpenMP. The [comparison](research/prepared-compute.md)
-covers both catalogue models. Nix on x86-64 Linux adds Vulkan with a
-runtime lookup. Apple silicon targets embedded Metal shaders and system
-Accelerate. The [native Mac build](research/desktop-runtime.md#apple-silicon-and-arm-linux)
-verified the relocated worker, not the interactive editor.
+hand. Linux omits OpenBLAS and OpenMP. The static CPU and Vulkan builds
+produced the same words and edges as their respective earlier builds in
+Linux comparisons, with comparable CPU performance. Nix on x86-64 Linux
+adds Vulkan with a runtime lookup. Apple silicon packages target macOS 15
+and use embedded Metal shaders, system Accelerate and ad-hoc signing.
+Virtual Metal timing does not establish acceleration on physical hardware.
+
+Native Mac packaging and relocated worker checks have passed, including
+Launch Services invocation. Native ARM Linux checks establish startup and
+the CPU guard, not desktop or recognition parity. Physical Apple silicon
+import, playback, Finder, AppKit, shortcuts, hardware recognition and
+VideoToolbox encoding remain separate checks.
 
 Do not embed shared libraries for extraction at startup. The loader needs
 them before Go starts, and extraction reintroduces a launcher and writable
@@ -789,30 +759,24 @@ Install Studio directly at the former launcher paths. Keep the relative
 Debian symlink and the Mac bundle name. Nix supplies the GTK schemas,
 graphics probe and driver paths before the desktop starts. Respect
 explicit video driver paths and `TAILOR_NIXOS_DRIVERS=0`. Check relocation
-through paths with spaces. Follow the [runtime checks](research/desktop-runtime.md#repeat-the-inventory-and-validate-changes)
-and [delivery checks](research/delivery.md#bindings-only-delivery).
+through paths with spaces. Follow the [release checks](../wiki/Releases.md).
 
 ## Local transcription and timing
 
-The [transcription study](research/transcription.md) led to a
-[comparison of three models](research/transcription-trial.md#original-comparison-protocol).
-The Go engine uses CrispASR with different weights. Preparation supports
-both 2B and Nano in the
-[initial desktop catalogue](decisions/002-curate-the-desktop-model-catalogue.md).
-Recommend 2B initially and show Nano as the
-smaller, faster alternative. Keep three concerns separate:
+The Go engine uses CrispASR with two models in the
+[desktop catalogue](decisions/002-curate-the-desktop-model-catalogue.md).
+Recommend 2B initially and Nano as the smaller, faster alternative. Keep
+three concerns separate:
 
-- The catalogue records the source, revision, licence, size and advertised
-  languages of each model.
+- The catalogue records each model's source, revision, licence, size and
+  advertised languages.
 - The runtime returns words and timings. On fresh imports, `just run`
   reports the selected device and timings in the terminal. Only a non-zero
-  compute counter from the recogniser confirms GPU work. The Vulkan driver
-  selection applies to transcription, not the editor window.
-  The [compute comparison](research/prepared-compute.md)
-  used a [synthetic pair](research/prepared-pair.md), not a general speed test.
-- Compare recognition, both word edges and resource use on the same speech.
-  [Independent labels](research/timing-corpus.md) let us score the sound
-  of a word even when the spelling differs.
+  compute counter confirms recognition GPU work, independent of the editor's
+  rendering backend.
+- The [recognition benchmark](RECOGNITION-BENCHMARK.md) measures word
+  error and both word edges against independent reference labels. Assess
+  resource use on the same speech.
 
 The opening dialogue, file chooser, dropped projects and command line
 share one project reader. The pinned Guigui uses one application root.
@@ -824,8 +788,9 @@ model selection and import.
 
 **Setup:** model selection is not a condition of opening a project. The
 Nix package links CrispASR into Studio. On x86-64
-the CPU path requires AVX2, FMA and F16C, not AVX-512. Use Radeon Vulkan
-acceleration when available and otherwise fall back to CPU. Verify download
+the CPU path requires AVX2, FMA and F16C, not AVX-512. Linux ARM64 requires
+ASIMD dot product and scalar and vector half-precision floating point.
+Use Radeon Vulkan acceleration when available and otherwise fall back to CPU. Verify download
 size and checksum before making weights selectable. Remove only
 Studio-managed weights, never a transcript or project. Installed and
 development builds use the same `jive-studio` directory under the user's
@@ -837,74 +802,76 @@ directory. This redirects models and preparation caches, not show profiles.
 Apply a new selection to fresh preparations. Record the model revision,
 language and runtime used. Do not silently prepare an existing session
 again: the recording-based cache holds corrections and edits against
-the original words. See the [catalogue comparison](research/transcription-trial.md#model-choices-for-the-desktop).
-
-The [packaged import checks](research/transcription-trial.md#packaged-imports)
-cover Linux x86-64 with and without acceleration. The [producer
-workflow](BRIEF.md#a-producer-can-finish-an-episode) still needs a second
-presenter. The [native Apple silicon build](research/delivery.md#bindings-only-delivery)
-passed its package checks. Import, playback and export still need desktop checks.
+the original words. Retain cached analysis and unplaced words. Linux import
+checks cover CPU and acceleration; physical Mac interaction and independent
+producer handover remain outstanding.
 
 Transcribe each microphone locally. Identify the presenter by track.
 Store each word's source times separately from corrections. Keep overlapping
 contributions distinct. Unknown timing is not zero. Do not manufacture a
 word end from the next start. A pair of valid times can still span silence.
 
-| Evidence | Consequence |
-| --- | --- |
-| [Listening pilot and context trial](research/transcription-accuracy-trial.md) | All three models found a phrase but disagreed on its extent. A window change recovered the phrase and lost a reply elsewhere. |
-| [Recognition methods](research/transcription-accuracy.md) and [selective retries](research/prepared-variants.md) | Keep the original pass. Retrying, combining timings and acoustic refinement did not consistently improve both edges. Filtering duplicates also removed genuine speech. |
-| [Acoustic verification](research/acoustic-verification.md) and [fixed-text alignment](research/word-alignment.md) | A displaced phrase improved, but repetitions shrank to 20 ms. Agreement between methods cannot certify a cut. |
-| [Independent benchmark](research/prepared-benchmark.md) and [Whisper comparison](research/prepared-alternative.md) | Nano led initially, 2B on replication. The tested Whisper build did not justify a switch. |
-| [Sound events](research/prepared-events.md) | Detecting more labelled sounds caused more interruptions. Keep sound markers separate from editable words. Do not automatically mute an unexplained sound. |
+A homophone with the correct timing can select the intended sound. A missed
+word cannot. Keep unlabelled sound accessible from the waveform. Agreement
+between recognisers or aligners cannot certify the occurrence or both word
+edges. Changing context recovered some phrases but lost replies elsewhere.
+Retries, combining models and refining edges did not consistently improve
+both-edge accuracy. Duplicate filtering also removed genuine overlapping
+speech. Keep the original full-track pass rather than applying these
+changes automatically.
 
-## A reversible first cut
+[Speaker markers](../internal/review/speaker.go) require short, valid word
+ranges supported by measured sound on that microphone. Unsupported words
+break a repetition. Leave brief acknowledgements alone. Mark only sustained
+hesitations, immediate repetitions and longer repeated phrases with a gap
+before the restart. Preserve the ranges of both restart attempts.
+[Shared markers](../internal/review/conversation.go) require measured sound
+on both microphones and multiple distinct words on each for an overlap.
+Unlabelled sound interrupts a quiet gap but cannot establish overlapping
+speech. Pause markers locate unusually long measured gaps between audible
+words. The separate Shorten action applies stricter checks.
 
-**Research, not a desktop feature.** The [first-cut trial](research/first-cut.md)
-wrote ordinary edits to a separate project. The private decision log
-included rejected and uncertain candidates. They are not desktop markers.
-Reopening a project must not rerun the rules and reverse a producer's choices.
+In a 46-minute labelled sound study, broader detection rules found 68 of
+120 events instead of 8, but increased unmatched prompts from 1 to 42.
+The dialogues reused across speakers were not independent samples of each
+speaker. Event detection does not establish editorial relevance. Keep
+sound markers separate from editable words and do not automatically mute
+unexplained sound.
 
-Verify sync before considering a cut. Moving one microphone by 90 ms in
-episode 89 changed a decision from shorten to keep. Check all microphones
-even between words. A gap in recognition need not be silent. Leave uncertain
-audio alone.
+## Shortening pauses
 
-The [historical comparison](research/historical-edits.md#frozen-protocol)
-matched microphones to the release before reading the draft decisions.
-Only pause reductions passed qualification. A missing voice does not prove
-a mute. The method missed too many known speech cuts to score them.
-The [corpus record](research/historical-edits.md#corpus-preparation-and-provenance)
-distinguishes measured and inferred sync. Exclude `LMP-81s-*` demos,
-not episode 81. Use processed presenter tracks, not paired raw copies.
+The manual **Shorten** action applies a reversible cut to a qualifying
+Pause marker. [Pause analysis](../internal/review/pause.go) requires sync
+on all microphones and limits timed word intervals to programme bounds.
+Take their union before measuring gaps so overlapping speech is protected.
+Use separate samples for pauses within each speaker's speech and handovers.
 
-### Finding silence is not permission to shorten it
+- Collect gaps from 200 ms through 3 seconds only when both neighbouring
+  word edges are audible (at least -35 dBFS within 400 ms) and every
+  microphone measures below -50 dBFS in the gap, excluding 50 ms at each edge.
+- Consider candidates longer than 1 second only with at least eight
+  comparable pauses. Require a duration greater than `q3 + 1.5 × (q3 - q1)`,
+  where `q1` and `q3` are the first and third sample quartiles.
+- Retain at least 400 ms or `q3`, whichever is larger, distributed across
+  both edges. Require sound below -70 dBFS on every microphone throughout
+  the selected interior and for 150 ms on either side. Missing measurements
+  refuse the cut.
 
-1. **Find quiet audio.** The [processed recordings](research/processed-pauses.md)
-   support a simple threshold calculated from the programme. Leave noise
-   removal to Jive Vocals. A [controlled mix](research/silence-truncation.md)
-   exposed a risk to fades. Exclude known music from estimation and cuts.
-   [Per-microphone checks](research/adaptive-pauses.md) can expose cancellation
-   in the mix, but can also reject genuine gaps.
-2. **Choose what to shorten.** The simple check found quiet sound at all
-   102 selected historical midpoints, not every editorial opportunity.
-   The release combines manual edits and Audacity truncation. Only a mix
-   captured before and after the effect isolates its changes. A producer
-   must identify manual hesitation cuts.
-3. **Choose how much to leave.** [Handovers and within-turn pauses](research/conversational-timing.md)
-   have different typical lengths. That improved timing predictions but
-   did not select more historical reductions than taking the longest gaps
-   first. Neither result establishes what sounds natural.
+The [editor](../internal/desktop/pause.go) exposes Shorten only if the
+candidate lies strictly inside an unapplied Pause marker within programme
+bounds. Reject overlaps with existing cuts, nearby music (150 ms on either
+side in output time), and music errors. Apply the exact shared frame range
+as a separate ordinary edit, so Restore undoes that decision independently.
+The checks do not prove the absence of untranscribed speech.
 
-## Historical appendix
-
-The initial discussion of 19 December 2026 describes the starting point,
-not the current implementation or the work queue.
-
-### Original assessment
-
-Read the [complete, unchanged assessment](ORIGINAL-ASSESSMENT.md#original-assessment).
-
-### 1. What we can learn from Ducking
-
-Read the [Ducking assessment](ORIGINAL-ASSESSMENT.md#1-what-we-can-learn-from-ducking).
+Finding quiet audio does not establish which pauses should be shorter or
+how natural a result sounds. Studio accepts prepared recordings without a
+separate noise-removal stage. Linux Matters uses Jive Vocals for preparation.
+Per-microphone checks protect against
+cancellation but can reject genuine quiet passages. Never shorten all
+pauses by default. A historical release-to-source comparison could not
+distinguish manual edits from automatic mix truncation or infer speech
+cuts and mutes reliably. The automatic first-cut trials missed edits,
+and contextual timing did not establish naturalness. Automatic drafting
+remains a research direction, not a desktop feature. Opening a project must
+never repeat shortening decisions or reverse a producer's choices.

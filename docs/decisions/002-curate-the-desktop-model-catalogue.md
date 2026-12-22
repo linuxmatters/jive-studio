@@ -13,10 +13,12 @@ restarts and technical names. Record download size, speed and memory on
 named hardware. Distinguish tested languages from publisher claims.
 Published dictation grades alone do not establish suitability.
 
-The [desktop comparison](../research/transcription-trial.md#model-choices-for-the-desktop)
-supports offering a smaller, faster alternative. The timing results
+The desktop comparison supports offering a smaller, faster alternative.
+The timing results in the [recognition benchmark](../RECOGNITION-BENCHMARK.md)
 changed order on replication. They do not establish an accuracy winner.
 
 This decision concerns the initial producer choices. It does not choose
 a permanent default, runtime or hardware backend. Other models remain
-available for research without appearing in the desktop catalogue.
+candidates for research without appearing in the desktop catalogue. The
+retained [word benchmark](../../tools/wordbench/) runs inference with the
+desktop models only.

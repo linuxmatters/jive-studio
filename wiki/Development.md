@@ -34,6 +34,8 @@ nix build
 
 When testing the editor, use a disposable project with copies of the recordings and clips. Preserve relative paths and timestamps. Export to a separate folder. Compare the same task before and after at 940 × 560, 1150 × 760 and 1640 × 940. For example, mute one voice during an overlap, listen and restore it without losing your place.
 
+Use the same prepared material and starting state in the horizontal layout. Exercise the interaction, not just its appearance. Record engineering checks separately from producer acceptance.
+
 Keep recordings, transcripts, models, listening answers, rendered episodes and episode screenshots out of Git and issue reports. Use synthetic material for public examples.
 
 ## Verification tools
@@ -50,7 +52,7 @@ go run -tags espeak ./tools/fixtures "$work/pair" >"$work/turns.tsv"
 just run "$work/pair/"*.wav
 ```
 
-The [pair study](../docs/research/prepared-pair.md) explains the two sample rates and sync positions. Use **Download and use** in Studio to install a recognition model if needed.
+The fixture has two microphones: `fern.wav` at 48 kHz with its sync cue at 1.250 s, and `moss.wav` at 44.1 kHz with its cue at 2.100 s. Align both before placing shared programme markers. Check individual cue moves and restoration, and protect the interruption and retry when cutting an abandoned sentence. The generated turn timings are synthesiser events, not human speech annotations. Use **Download and use** in Studio to install a recognition model if needed.
 
 On Linux x86-64, the offline helper builds a reference transcriber with the pinned runtime and applies a socket filter. It needs cached Go dependencies and verified local Cohere 2B weights. It accepts an empty output directory and one or more input tracks, without running a previous trial.
 
@@ -72,7 +74,7 @@ BASH_ENV='' go build -tags "$JIVE_STUDIO_TAGS" -o "$work/" ./tools/transcribe ./
 
 ### Word timing benchmark
 
-Prepare the [labelled Map Task sample](../docs/research/timing-corpus.md) explicitly on Linux. The preparation script downloads and verifies the corpus, not the models. Use Studio to install both catalogue models before running this comparison. The benchmark keeps the inputs, manifest and recognition results in the supplied directory. Use a separate directory with the optional `replication` argument for the replication sample.
+Prepare the [labelled Map Task sample](../docs/RECOGNITION-BENCHMARK.md) explicitly on Linux. The preparation script downloads and verifies the corpus, not the models. Use Studio to install both catalogue models before running this comparison. The benchmark keeps the inputs, manifest and recognition results in the supplied directory. Use a separate directory with the optional `replication` argument for the replication sample.
 
 ```sh
 bash tools/wordbench/maptask/prepare.sh "$work/benchmark"
@@ -81,7 +83,7 @@ bash tools/wordbench/maptask/prepare.sh "$work/benchmark"
 "$work/wordbench" pairs "$work/benchmark" test cohere nano >"$work/pairs.jsonl"
 ```
 
-Use `dev` for the development split of the original sample. The replication sample has only the `test` split. To compare saved recognition results, use `score` without rerunning `infer`. See the [original scoring protocol](../docs/research/prepared-benchmark.md) for the comparison rules and their limitations.
+Use `dev` for the development split of the original sample. The replication sample has only the `test` split. To compare saved recognition results, use `score` without rerunning `infer`. The [benchmark reference](../docs/RECOGNITION-BENCHMARK.md) defines the scoring rules and their limitations.
 
 ### Tagged editor checks
 
@@ -92,14 +94,26 @@ go test -c -tags joinstudy -o "$work/joins" ./internal/desktop
 (cd "$work/pair" && "$work/joins" -test.run '^TestScriptedRestart$' -test.v)
 ```
 
-The `TestJoinStudy` check reads the cue table from standard input and the corresponding recordings from its working directory. See the [join study protocol](../docs/research/passage-joins.md#reproduce).
+### Optional historical checks
 
-The recognition check uses the `crispasr` build tag and `JIVE_STUDIO_RECORDINGS` for the directory of source recordings. `TestCutSafety` uses the `cutsafety` build tag and `JIVE_STUDIO_CORPUS` for the external prepared corpus. The development comparison also needs `JIVE_STUDIO_RECORDINGS` and `EP98_SESSION`. See the [cut safety protocol](../docs/research/cut-safety.md#reproduce-offline) for its inputs.
+These checks require specific external inputs. Neither the original episode recordings nor the complete prepared dialogue corpus is included in a clean checkout. The historical join cue table and full-dialogue extractor are in the private study history.
+
+- `TestJoinStudy` uses the `joinstudy` binary above. Supply one row per episode on standard input: episode number, three cue positions in milliseconds (in the microphone order in the test), then a status label. Its working directory must contain the corresponding processed FLAC recordings. It checks the retained audio around each join without a window, playback device or recogniser.
+- `TestCountIn` uses the `crispasr` build tag with `JIVE_STUDIO_RECORDINGS` set to the directory of the original processed recordings. It checks source-time selection for each locally installed catalogue model.
+- `TestCutSafety` uses the `cutsafety` build tag and `JIVE_STUDIO_CORPUS` for the external prepared corpus. `CUT_STUDY=reserved` covers Map Task dialogues q3 to q8. `CUT_STUDY=dev` covers q1 and q2, and also requires `JIVE_STUDIO_RECORDINGS` and `EP98_SESSION` for the original private development recordings and saved session identifier. Store its three transcript JSON files (`0.json`, `1.json` and `2.json`) under `sessions/$EP98_SESSION/` inside the corpus directory.
+
+The cut safety input contains the v2.2 annotation archive at `worddata/map.zip`, the full microphone WAVs at `events/<dialogue>.<g|f>.wav`, and the matching saved Cohere transcript JSON at each WAV path plus `.cohere.json`. The public word timing benchmark above supplies the annotation archive and checksummed short samples, not the full dialogues or their recognition results. Use the original full-dialogue extraction and saved results to reproduce the study. Once those inputs are available, run:
+
+```sh
+go test -tags cutsafety ./internal/desktop -run '^TestCutSafety$' -v
+```
+
+Set `CUT_STUDY` and `JIVE_STUDIO_CORPUS` as described above before invoking the test. The development comparison needs its additional inputs. An unavailable input or model can cause a check to skip, rather than pass.
 
 When verification finishes, remove only the temporary directory you created for the checks.
 
 ## Find the engineering records
 
-The [engineering index](../docs/README.md) links to the brief, technical design, decisions and research protocols. The studies describe particular revisions. Use the [manual](Home.md) for the current controls.
+The [engineering index](../docs/README.md) links to the brief, technical design, decisions and recognition benchmark. Use the [manual](Home.md) for the current controls.
 
 Edit the manual in `wiki/` in the source repository. Update [Home](Home.md) and the [sidebar](_Sidebar.md) when you add or rename a page. Use relative links so a checkout remains usable offline. See [Releases](Releases.md) for publication checks.

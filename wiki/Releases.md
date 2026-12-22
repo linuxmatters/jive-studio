@@ -55,11 +55,26 @@ identify a developer or provide notarisation.
 
 Move the extracted package to a path with spaces. Run `jive-studio/jive-studio --version`, the installed Debian command or `"Jive Studio.app/Contents/MacOS/Jive Studio" --version`. Expect `Version: 0.1.0`. Check the Linux application menu or Finder separately. The installed application has one executable. A second process of the same executable handles local recognition. The packages do not contain model weights or a directory of shared libraries.
 
-- On Linux, check `dpkg-deb -f package.deb Depends` and install with APT on a clean system. Check `readelf -d`, the installed notices and the [desktop trace procedure](../docs/research/desktop-runtime.md#repeat-the-inventory-and-validate-changes). Repeat with and without the graphics probe. Check the transcript, waveforms and preview on both paths.
-- On macOS, run `codesign --verify --deep --strict "Jive Studio.app"`. Inspect the executable with `otool -L -l`. Check actual loads and process attempts during startup and editing. Only system libraries and frameworks should load as dependencies. No external command should run.
+- On Linux, install with APT on a clean system. Check the installed notices and repeat the desktop checks with and without the graphics probe. Check the transcript, waveforms and preview on both paths.
+- On macOS, check actual loads and process attempts during startup and editing. Only system libraries and frameworks should load as dependencies. No external command should run.
 - Import disposable copies with verified local weights and an empty cache. Cancel, retry and save. Repeat with networking disabled outside Studio. Linux no longer enforces a socket filter. Open a copy of the prepared project without weights or a connection and check preview and export.
 
 Without media commands installed, export to a new folder and reopen progress during the job. Play the finished movie, jump to a chapter and listen through the outro. Verify the MP3 size and duration in Show Notes. On Apple silicon, also check the signature, Finder launch and VideoToolbox. A Nix evaluation does not test the app.
+
+### Trace the native desktop
+
+Verify the candidate checksums before extracting the packages into fresh directories. Inventory executable and library files, dynamic dependencies and search paths, including every bundled library.
+
+- Linux: inspect `dpkg-deb -f package.deb Depends`, `readelf -d jive-studio` and `ldd` on the trusted package executable. In the display session, launch Studio under `strace -f -yy -s 4096 -e trace=%process,%file`. Record failed file searches, process attempts and library loads as well as successful launches. Repeat with and without `glxinfo` to exercise GLX and EGL.
+- macOS: inspect `otool -L` and `otool -l` output and run `codesign --verify --deep --strict "Jive Studio.app"`. Where authorised, start `fs_usage -w -f exec -f pathname` before launching the app. Record actual loads and process attempts, including `posix_spawn` and `execve`. Check Finder launch as well as direct execution.
+
+Use a controlled, non-empty `PATH`. Verify that the observer detects a missing command, a failed absolute launch and a successful child process. A failed Go command lookup need not start a process. Treat lost events, missed controls or insufficient privileges as incomplete evidence.
+
+Trace file and directory selection, cancellation, errors, playback, editing, model availability, preparation and export. On Linux, the system graphics probe is expected. The recognition worker is another process of Studio itself. Observe network attempts with verified local weights, then deny network access externally and repeat. Check explicit model downloads separately. Verify the CPU fallback when the GPU is absent or unusable. Compare preparation with the same [synthetic pair](Development.md#synthetic-recordings-and-offline-preparation), including transcript timings, backend, wall time and peak memory use.
+
+Startup probes and direct dependencies alone do not establish desktop parity. Native build and worker checks do not replace interactive playback, file selection, shortcuts, hardware encoding and independent producer handover on the target desktop.
+
+Before retiring either standalone media tool, compare the same finished master, episode details and artwork on Linux and macOS. Check filenames, decoded duration, channel separation, tags, cover, thumbnail, long titles, animation and audio-video sync through the outro. Check software video encoding on a machine without a supported GPU, and complete an independent producer handover.
 
 ## Relink with a modified SoXR
 

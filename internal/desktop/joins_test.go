@@ -15,7 +15,7 @@ import (
 	"github.com/linuxmatters/jive-studio/internal/studypcm"
 )
 
-// TestJoinStudy is the offline comparison in docs/research/passage-joins.md.
+// TestJoinStudy is the offline comparison described in wiki/Development.md.
 // It needs no window, player, inference or session. Each trial is one cut.
 func TestJoinStudy(t *testing.T) {
 	lines := bufio.NewScanner(os.Stdin)

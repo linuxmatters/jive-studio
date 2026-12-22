@@ -12,6 +12,6 @@ multitrack workstation and collaboration differs from ours. Maintaining
 its Python application would also take us away from Go. This is a product
 decision, not a finding about ShareCut's audio quality.
 
-Use the [prior-art review](../research/prior-art.md) to choose techniques
-and tests. Reuse libraries where they fit. This decision does not select
-a GUI toolkit, transcription engine or audio library.
+The prior-art review informed the techniques and checks in the
+[technical design](../DESIGN.md). Reuse libraries where they fit. This
+decision does not select a GUI toolkit, transcription engine or audio library.

@@ -20,7 +20,7 @@ import (
 )
 
 // Offline study only. Use the saved full-length recordings and hypotheses.
-// See docs/research/cut-safety.md for the sampling rule and denominators.
+// See wiki/Development.md for the required inputs.
 func TestCutSafety(t *testing.T) {
 	corpus := os.Getenv("JIVE_STUDIO_CORPUS")
 	if corpus == "" {

@@ -7,8 +7,8 @@ Keep one application command, `cmd/jive-studio`. Put the editor in
 Studio must not import a demo, benchmark or fixture generator. The
 recogniser still runs as a second process of the same executable.
 
-The [desktop prototype](../research/guigui.md) became the editor.
-Its old directory name now suggests that it is safe to delete.
+The desktop prototype became the [editor](../../internal/desktop/).
+Its old experiments directory suggested that it was safe to delete.
 Conversely, the presence of a command under `cmd/` suggests that
 we distribute and support it. Only Studio fits that description.
 

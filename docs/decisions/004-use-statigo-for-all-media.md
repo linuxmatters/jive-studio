@@ -1,7 +1,6 @@
 # Reuse Encoder and Visualiser through the Statigo Go bindings
 
-Agreed 22 December 2026. This is the target architecture, not a report
-that the migration has finished.
+Agreed 22 December 2026. Implemented in Studio.
 
 Start with the Go implementations in **Jive Encoder** and **Jive
 Visualiser**. Adapt their working code to Studio. Use the
@@ -24,8 +23,7 @@ the necessary source and tests with attribution and licence notices.
 Do not import across repositories, require adjacent checkouts, run their
 commands, or retire either tool.
 
-This supersedes the separate FFmpeg tools described in the original
-[delivery study](../research/delivery.md#reuse-the-export-code) and the
+This supersedes the separate FFmpeg tools proposed for delivery and the
 first packaging attempt. A missing binding or codec is a gap to demonstrate
 and resolve, not a reason to introduce another executable. The exact
 Statigo profile and revision remain subject to [native verification](../DESIGN.md#statigo-media-integration).

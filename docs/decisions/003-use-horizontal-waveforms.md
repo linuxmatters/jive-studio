@@ -9,5 +9,5 @@ layout for audio edits and prefers its familiar, fixed time scale.
 Vertical let the producer drag across a long gap while the transcript
 scrolled. Preserve that task in the horizontal view. When a drag reaches
 either edge, move the time window without moving the first endpoint.
-Check the [same selections](../research/guigui.md#comparing-an-interaction)
-before and after removal.
+Check the same selections before and after future changes using the
+[interaction comparison procedure](../../wiki/Development.md#build-and-check-a-change).
