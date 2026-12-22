@@ -22,8 +22,8 @@ review:
 run *paths:
     #!/usr/bin/env bash
     set -eu
-    set -- go run ./cmd/jive-studio -- "$@"
-    if [[ ${JIVE_STUDIO_ROOT-} != "$PWD" || ! -x ${JIVE_STUDIO_TRANSCRIBE-} ]]; then
+    set -- bash just/project/build.sh run "$@"
+    if [[ ${JIVE_STUDIO_ROOT-} != "$PWD" || -z ${JIVE_STUDIO_TAGS-} ]]; then
         exec nix develop -c "$@"
     fi
     exec "$@"

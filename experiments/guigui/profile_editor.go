@@ -62,6 +62,7 @@ func (p *profilePanel) begin(ref profile.Ref) {
 	d.settings.Music = make(map[string]profile.Track, len(s.Music))
 	maps.Copy(d.settings.Music, s.Music)
 	d.clips.settings, d.clips.message = &d.settings, &p.message
+	d.clips.chooser = p.chooser
 	p.draft, p.message, p.success, p.focus = d, "", "", true
 }
 

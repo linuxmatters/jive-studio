@@ -667,6 +667,94 @@ and timing, not identical compressed bytes. Keep Linux results, Apple
 silicon results and producer acceptance separate. The [delivery checks](research/delivery.md#before-retiring-either-tool)
 remain necessary even when a build succeeds.
 
+## Desktop runtime
+
+Studio installs one executable and starts a second instance for recognition.
+The [runtime study](research/desktop-runtime.md) compares the candidate with
+`b6b2f57`. The [implementation issues](https://linear.app/wimpress/issue/WW-1105)
+track native checks separately from producer acceptance.
+
+For 0.1.0, allow only Ebitengine's Linux `glxinfo` probe as an external
+utility at runtime. Do not bundle it. This limit excludes build tools, development
+experiments or native calls to the operating system. System libraries,
+desktop services, drivers and the app's own recognition process are not
+utilities that the producer has to install.
+
+### Desktop integration
+
+- **File selection.** The [Guigui example](research/desktop-runtime.md#native-file-dialogues)
+  uses `github.com/hajimehoshi/dialog`. The [local adaptation](../third_party/dialog)
+  runs GTK 3 on one locked thread and schedules an AppKit sheet on the
+  main queue. The importer applies one result at a time in `Tick`. Cancel
+  leaves the selection intact. An accepted empty path or failed GTK
+  initialisation is an error. Save As still refuses to replace a file.
+- **Preferences.** Select conventional Control shortcuts on Linux and
+  Command on macOS. Retain Studio's dark appearance. Check the first use
+  of text fields and lists, not just startup. There is no need to read
+  the desktop's Emacs key theme or replace one settings command with another.
+- **Graphics.** Keep Ebitengine unmodified. Debian and Nix supply
+  [the graphics probe](research/desktop-runtime.md#toolkit-probes-on-linux).
+  The Nix build puts its provider first on the desktop search path. The separate
+  [Ebitengine patch](https://linear.app/wimpress/issue/WW-1116) would
+  query GLFW directly. It does not block 0.1.0.
+
+### Recognition without a second installed programme
+
+[Command](../internal/transcription/runtime.go) uses `os.Executable` and
+`exec.CommandContext`, never a project path or an environment override.
+Studio dispatches `--studio-worker` before parsing desktop options. It
+accepts only `check`, `gpu` and `prepare`. The child inherits the thread
+limits and device settings from `Cmd.Env`. It needs no display. Guigui's
+clipboard emulation prevents background polling of the system clipboard.
+Research commands stay in [cmd/transcribe](../cmd/transcribe).
+
+The worker checks CPU features before calling the native recogniser.
+It reads verified weights and writes one transcript per track into a
+temporary session. [Preparation](../internal/review/cache.go) drains
+progress and waits for the child before retrying. Exit 3 requests model
+selection. A completed session becomes visible only after validation.
+An in-process call cannot interrupt native inference or contain a crash.
+
+**Offline operation is not enforced isolation.** Removing `offline` and
+`setpriv` removes the Linux kernel restriction on creating sockets.
+It does not permit recognition to send recordings or fetch missing weights.
+Observe network attempts during imports, then repeat with network access
+denied externally. Keep the model downloader separate. Verify that
+handover works without weights or a connection.
+
+For Nix on Linux x86-64, query the Vulkan loader from the worker rather
+than parsing diagnostic output. Respect driver overrides and the existing
+single Radeon device rule. Keep driver and thread settings out of the
+editor. A device name does not prove GPU computation. Check the compute
+counter and retain CPU retry, except on cancellation or missing weights.
+Visualiser's encoder probe tests video support, not recognition.
+With static backends, changing the library search path cannot select the
+CPU implementation. Disable Vulkan registration for the CPU worker and
+check [loader dependencies](research/desktop-runtime.md#gpu-selection-and-performance)
+separately.
+
+### Packaging and compatibility
+
+[Native builds](../packaging/crispasr.sh) and [Nix](../nix/crispasr.nix)
+use the same pinned CrispASR 0.8.61, GGML and C2PA sources. Use CMake's
+static dependencies rather than a list of model archives maintained by
+hand. Linux omits OpenBLAS and OpenMP. The [comparison](research/prepared-compute.md)
+covers both catalogue models. Nix on x86-64 Linux adds Vulkan with a
+runtime lookup. Apple silicon targets embedded Metal shaders and system
+Accelerate. The Mac build still needs native verification.
+
+Do not embed shared libraries for extraction at startup. The loader needs
+them before Go starts, and extraction reintroduces a launcher and writable
+library paths. Keep model weights downloadable. Retain application assets,
+desktop entries, icons, signatures and notices alongside the executable.
+
+Install Studio directly at the former launcher paths. Keep the relative
+Debian symlink and the Mac bundle name. Nix supplies the GTK schemas,
+graphics probe and driver paths before the desktop starts. Respect
+explicit video driver paths and `TAILOR_NIXOS_DRIVERS=0`. Check relocation
+through paths with spaces. Follow the [runtime checks](research/desktop-runtime.md#repeat-the-inventory-and-validate-changes)
+and [delivery checks](research/delivery.md#bindings-only-delivery).
+
 ## Local transcription and timing
 
 The [transcription study](research/transcription.md) led to a
@@ -698,7 +786,7 @@ position on close. See [Getting started](../wiki/Getting-Started.md) for
 model selection and import.
 
 **Setup:** model selection is not a condition of opening a project. The
-Nix package includes CrispASR and the transcription helper. On x86-64
+Nix package links CrispASR into Studio. On x86-64
 the CPU path requires AVX2, FMA and F16C, not AVX-512. Use Radeon Vulkan
 acceleration when available and otherwise fall back to CPU. Verify download
 size and checksum before making weights selectable. Remove only

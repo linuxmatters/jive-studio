@@ -30,12 +30,11 @@
         system:
         let
           pkgs = import nixpkgs { inherit system; };
-          soxrStatic = self.packages.${system}.default.soxr;
+          studio = self.packages.${system}.default;
         in
         {
           default = pkgs.mkShell {
             shellHook = import ./nix/hooks.nix { inherit pkgs; } + ''
-              ${self.packages.${system}.default.videoDrivers}
               if [[ -f go.mod && ! -L third_party ]] && grep -Fxq 'module github.com/linuxmatters/jive-studio' go.mod; then
                 export JIVE_STUDIO_ROOT="$PWD"
                 mkdir -p third_party
@@ -48,9 +47,12 @@
               fi
             '';
             JIVE_STUDIO_VULKAN_LIB = pkgs.lib.optionalString pkgs.stdenv.hostPlatform.isLinux "${pkgs.vulkan-loader}/lib";
-            JIVE_STUDIO_TRANSCRIBE = self.packages.${system}.default.transcribe;
+            JIVE_STUDIO_TAGS = pkgs.lib.concatStringsSep "," studio.tags;
+            JIVE_STUDIO_LDFLAGS = toString studio.desktopFlags;
+            JIVE_STUDIO_CRISPASR = studio.crispasr;
             # Go caches cgo objects even when pkg-config starts returning a different library.
-            CGO_LDFLAGS = "-L${soxrStatic}/lib";
+            CGO_LDFLAGS = "-L${studio.soxr}/lib";
+            NIX_LDFLAGS = studio.NIX_LDFLAGS;
             packages =
               with pkgs;
               [
@@ -58,14 +60,14 @@
                 gh
                 just
                 pkg-config
-                soxrStatic
+                studio.soxr
               ]
               ++ (pkgs.lib.optionals pkgs.stdenv.hostPlatform.isLinux [
                 python3
                 util-linux
                 vulkan-loader
                 vulkan-tools
-                zenity
+                vulkan-headers
               ])
               ++ import ./nix/loader.nix { inherit pkgs; };
           };

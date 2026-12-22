@@ -136,7 +136,7 @@ func (p *modelPanel) choose(m transcription.Model) {
 	p.received.Store(0)
 	p.status, p.retry, p.confirm = "", "", ""
 	go func() {
-		err := transcription.CheckRuntime()
+		err := transcription.CheckRuntime(ctx)
 		if err == nil {
 			err = m.Select(ctx, p.dir, p)
 		}

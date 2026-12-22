@@ -74,6 +74,6 @@ func windows(ctx context.Context, modelID, out string, clips []clip) error {
 		}
 	}
 	fmt.Printf("inference=%s total=%s\n", inference, time.Since(start))
-	reportDevice(os.Stdout)
+	transcription.ReportDevice(os.Stdout)
 	return nil
 }

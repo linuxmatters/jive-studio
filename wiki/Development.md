@@ -12,7 +12,7 @@ just --list
 just run
 ```
 
-The shell provides Go with CGO, SoXR and the transcription helper. It links the pinned Statigo source, headers and default static library under `third_party/`. Use the same profile for development, tests and packages. Do not set `-tags=embedded` or install media commands. See the [media library decision](../docs/decisions/004-use-statigo-for-all-media.md).
+The shell provides Go with CGO, SoXR and static CrispASR. Use `just run` or `just build` to include recognition. A plain `go build ./cmd/jive-studio` omits it. It links the pinned Statigo source, headers and default static library under `third_party/`. Use the same profile for development, tests and packages. Do not set `-tags=embedded` or install media commands. See the [media library decision](../docs/decisions/004-use-statigo-for-all-media.md).
 
 For a synthetic conversation with three voices, make the eSpeak NG 1.52 library and headers available to `pkg-config` as `espeak-ng`. Then run `just prototype` inside the shell. Only the synthetic demo and transcription pair need this library. The demo shares the desktop editor in `experiments/guigui`. It does not test model downloads, importing your recordings or producing a complete episode.
 
@@ -25,7 +25,7 @@ just test
 just lint
 ```
 
-The version check tests the executable, not the installed runtime. To check the package with its transcription helper and media libraries, build it from the same checkout:
+The version check tests the executable, not the installed runtime. To check the installed desktop and recognition process, build it from the same checkout:
 
 ```sh
 nix build

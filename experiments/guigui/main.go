@@ -76,6 +76,7 @@ const (
 type studio struct {
 	guigui.DefaultWidget
 	editor
+	chooser                       fileChooser
 	title, elapsed, episode, hint bw.Text
 	messageTip, elapsedTip        bw.TooltipArea
 	workspaces                    bw.SegmentedControl[editorMode]
@@ -183,6 +184,9 @@ func (r *studio) demo() bool {
 }
 
 func (r *studio) Build(c *guigui.Context, a *guigui.ChildAdder) error {
+	if runtime.GOOS == "linux" {
+		c.SetPreferredKeyBindingMode(guigui.KeyBindingModeControlDefault)
+	}
 	mod, jumpKey := "Ctrl+", "Alt+"
 	if runtime.GOOS == "darwin" {
 		mod, jumpKey = "Command+", "Command+Option+"

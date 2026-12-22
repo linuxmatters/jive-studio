@@ -73,24 +73,18 @@ func (art *profileArt) build(p *profilePanel, c *guigui.Context, a *guigui.Child
 		label(&r.summary, text, colour, 1, false)
 		r.summary.SetEllipsisString("…")
 		r.choose.add(c, a, "folder", "Choose…", "Choose a file for "+f.name, true, func() {
-			path, err := chooseFile("Choose "+f.name, "")
-			if err != nil {
-				p.message = err.Error()
-				return
-			}
-			if path == "" {
-				return
-			}
-			data, err := profile.ReadAsset(path)
-			if err == nil && i < 3 {
-				err = profile.ValidatePNG(f.name, data)
-			}
-			if err != nil {
-				p.message = err.Error()
-				return
-			}
-			*f.data, r.file, p.message = data, filepath.Base(path), ""
-			art.title = ""
+			p.chooser.file("Choose "+f.name, "", &p.message, func(path string) {
+				data, err := profile.ReadAsset(path)
+				if err == nil && i < 3 {
+					err = profile.ValidatePNG(f.name, data)
+				}
+				if err != nil {
+					p.message = err.Error()
+					return
+				}
+				*f.data, r.file, p.message = data, filepath.Base(path), ""
+				art.title = ""
+			})
 		})
 		r.clear.add(c, a, "remove", "", "Remove "+f.name+" from this draft", *f.data != nil, func() {
 			*f.data, r.file, p.message = nil, "", ""

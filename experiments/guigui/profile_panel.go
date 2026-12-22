@@ -25,6 +25,7 @@ type profileChoice struct {
 type profilePanel struct {
 	guigui.DefaultWidget
 	popup                                      bw.Popup
+	chooser                                    *fileChooser
 	show                                       *showPanel
 	list                                       bw.List[profileChoice]
 	title, name, detail, note, episode, status bw.Text
@@ -150,10 +151,7 @@ func (p *profilePanel) useProfile(ref profile.Ref) {
 }
 
 func (p *profilePanel) importProfile() {
-	path, err := chooseFile("Import show profile", "")
-	if err != nil {
-		p.message = err.Error()
-	} else if path != "" {
+	p.chooser.file("Import show profile", "", &p.message, func(path string) {
 		saved, err := profile.Import(context.Background(), path)
 		if err != nil {
 			p.message = err.Error()
@@ -163,7 +161,7 @@ func (p *profilePanel) importProfile() {
 		p.reload(saved.Ref)
 		p.success = "Profile imported."
 		p.refresh()
-	}
+	})
 }
 
 func (p *profilePanel) exportProfile(choice profileChoice) {
@@ -176,16 +174,13 @@ func (p *profilePanel) exportProfile(choice profileChoice) {
 	if choice.previous {
 		name += fmt.Sprintf("-%.8s", choice.Revision)
 	}
-	path, err := chooseFile("Export show profile", name+".jive-profile")
-	if err == nil && path != "" {
-		err = writeNewFile(path, data)
-		if err == nil {
+	p.chooser.file("Export show profile", name+".jive-profile", &p.message, func(path string) {
+		if err := writeNewFile(path, data); err != nil {
+			p.message = err.Error()
+		} else {
 			p.message, p.success = "", "Exported "+filepath.Base(path)
 		}
-	}
-	if err != nil {
-		p.message = err.Error()
-	}
+	})
 }
 
 func (p *profilePanel) back() {
@@ -202,6 +197,9 @@ func (p *profilePanel) back() {
 }
 
 func (p *profilePanel) Tick(c *guigui.Context, _ *guigui.WidgetBounds) error {
+	if c.Passthrough(p) {
+		return nil
+	}
 	switch {
 	case p.focus:
 		item, _ := p.list.SelectedItem()

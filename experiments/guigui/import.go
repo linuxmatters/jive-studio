@@ -50,6 +50,7 @@ type openingPanel struct {
 
 func newImport(ctx context.Context, paths []string) *importer {
 	v := &importer{ctx: ctx}
+	v.profiles.chooser = &v.child.chooser
 	v.opening.root = v
 	v.opening.popup.SetOpen(true)
 	if len(paths) != 0 {
@@ -75,17 +76,13 @@ func droppedPaths(files fs.FS) ([]string, error) {
 }
 
 func (v *importer) chooseProject() {
-	path, err := chooseFile("Open project", "")
-	switch {
-	case err != nil:
-		v.message = err.Error()
-	case path == "":
-		return
-	case !strings.EqualFold(filepath.Ext(path), ".jive"):
-		v.message = "Choose a .jive project or drop recordings into Studio."
-	default:
+	v.child.chooser.file("Open project", "", &v.message, func(path string) {
+		if !strings.EqualFold(filepath.Ext(path), ".jive") {
+			v.message = "Choose a .jive project or drop recordings into Studio."
+			return
+		}
 		v.open([]string{path}, nil)
-	}
+	})
 }
 
 func (v *importer) open(paths []string, files fs.FS) {
@@ -126,6 +123,15 @@ func (v *importer) wait() {
 }
 
 func (v *importer) Tick(*guigui.Context, *guigui.WidgetBounds) error {
+	if ch := &v.child.chooser; ch.pending != nil {
+		select {
+		case apply := <-ch.pending:
+			ch.pending = nil
+			apply()
+		default:
+		}
+		return nil
+	}
 	if v.catalogue.popup.IsOpen() || v.profiles.popup.IsOpen() || v.child.session != nil {
 		return nil
 	}
@@ -177,6 +183,7 @@ func (v *importer) Tick(*guigui.Context, *guigui.WidgetBounds) error {
 }
 
 func (v *importer) WriteStateKey(_ *guigui.Context, k *guigui.StateKeyWriter) {
+	k.WriteBool(v.child.chooser.pending != nil)
 	k.WriteBool(v.child.session != nil)
 	k.WriteBool(v.opening.popup.IsOpen())
 	k.WriteBool(v.catalogue.popup.IsOpen())
@@ -187,6 +194,7 @@ func (v *importer) WriteStateKey(_ *guigui.Context, k *guigui.StateKeyWriter) {
 }
 
 func (v *importer) Build(c *guigui.Context, a *guigui.ChildAdder) error {
+	c.SetPassthrough(v, v.child.chooser.pending != nil)
 	open := v.catalogue.popup.IsOpen() || v.profiles.popup.IsOpen()
 	// Build the project first. Its focus handler must be registered
 	// when Models takes focus, or the text input session keeps typing.

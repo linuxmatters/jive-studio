@@ -25,6 +25,7 @@ controls and proposals have since changed.
 
 - [Prior art](research/prior-art.md): other approaches to multi-presenter editing.
 - [Guigui](research/guigui.md): interface experiments, producer reviews and desktop comparison protocol.
+- [Desktop runtime](research/desktop-runtime.md): package contents, commands and measured dependencies behind the [single executable design](DESIGN.md#desktop-runtime).
 
 ### Recognition and timing
 

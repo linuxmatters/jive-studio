@@ -120,23 +120,17 @@ func (p *websitePanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	p.status.SetWrapMode(bw.WrapModeNormal)
 	if !p.source.Verified {
 		p.locate.add(c, a, "folder", "Locate MP3…", "Measure an existing MP3 without allowing replacement or deletion", p.root.exporting == nil, func() {
-			path, err := chooseMP3()
-			if err == nil && path == "" {
-				return
-			}
-			if err == nil {
+			p.root.chooser.file("Locate MP3", "", &p.root.notice, func(path string) {
 				ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 				defer cancel()
-				var m review.MP3Measurement
-				m, err = render.MeasureMP3(ctx, &s, path)
-				if err == nil {
+				m, err := render.MeasureMP3(ctx, &s, path)
+				if err != nil {
+					p.root.notice = "Cannot measure MP3: " + err.Error()
+				} else {
 					draft.details.MP3 = m
 					draft.change()
 				}
-			}
-			if err != nil {
-				p.root.notice = "Cannot measure MP3: " + err.Error()
-			}
+			})
 		})
 	}
 	if pub.MP3.Bytes == 0 {
@@ -209,18 +203,13 @@ func (p *websitePanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		if n, err := strconv.Atoi(name); err != nil || n <= 0 {
 			name = "episode"
 		}
-		path, err := chooseFile("Save Show Notes", name+".md")
-		if err == nil && path == "" {
-			return
-		}
-		if err == nil {
-			err = writeNewFile(path, []byte(p.editor.Value()))
-		}
-		if err != nil {
-			p.root.notice = "Cannot save draft: " + err.Error()
-		} else {
-			p.root.notice = "Saved " + filepath.Base(path)
-		}
+		p.root.chooser.file("Save Show Notes", name+".md", &p.root.notice, func(path string) {
+			if err := writeNewFile(path, []byte(p.editor.Value())); err != nil {
+				p.root.notice = "Cannot save draft: " + err.Error()
+			} else {
+				p.root.notice = "Saved " + filepath.Base(path)
+			}
+		})
 	})
 	return nil
 }

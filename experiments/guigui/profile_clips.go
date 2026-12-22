@@ -24,6 +24,7 @@ import (
 type profileClipEditor struct {
 	guigui.DefaultWidget
 	settings                               *profile.Settings
+	chooser                                *fileChooser
 	message                                *string
 	role                                   string
 	list                                   bw.List[string]
@@ -85,26 +86,20 @@ func (w *profileClipEditor) load(role string, track profile.Track) bool {
 
 func (w *profileClipEditor) chooseClip(role string) {
 	w.pause()
-	path, err := chooseFile("Choose "+w.settings.ClipName(role), "")
-	if err != nil {
-		*w.message = err.Error()
-		return
-	}
-	if path == "" {
-		return
-	}
-	data, err := profile.ReadAsset(path)
-	if err != nil {
-		*w.message = err.Error()
-		return
-	}
-	track := w.settings.Music[role]
-	if !bytes.Equal(track.Audio, data) {
-		track = profile.Track{Audio: data, Name: track.Name}
-	}
-	if w.load(role, track) {
-		w.settings.Music[role] = track
-	}
+	w.chooser.file("Choose "+w.settings.ClipName(role), "", w.message, func(path string) {
+		data, err := profile.ReadAsset(path)
+		if err != nil {
+			*w.message = err.Error()
+			return
+		}
+		track := w.settings.Music[role]
+		if !bytes.Equal(track.Audio, data) {
+			track = profile.Track{Audio: data, Name: track.Name}
+		}
+		if w.load(role, track) {
+			w.settings.Music[role] = track
+		}
+	})
 }
 
 func (w *profileClipEditor) voiceEntry() int {

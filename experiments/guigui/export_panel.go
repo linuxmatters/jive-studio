@@ -612,12 +612,7 @@ func (p *exportPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		p.setDestination(value)
 	})
 	p.choose.add(c, a, "folder", "Choose…", "Choose export destination", true, func() {
-		path, err := chooseFolder()
-		if err != nil {
-			r.notice = err.Error()
-		} else if path != "" {
-			p.pickDestination(path)
-		}
+		r.chooser.choosePath("Choose export destination", "", true, &r.notice, p.pickDestination)
 	})
 	p.explain(a, blockers, p.exportWarnings(&s))
 	n := len(p.details.Outputs)
@@ -932,7 +927,7 @@ func (p *exportPanel) stopCopy() {
 	}
 }
 
-func (p *exportPanel) Tick(_ *guigui.Context, _ *guigui.WidgetBounds) error {
+func (p *exportPanel) Tick(c *guigui.Context, _ *guigui.WidgetBounds) error {
 	r := p.root
 	if r.mode != exportingMix {
 		return nil
@@ -946,7 +941,7 @@ func (p *exportPanel) Tick(_ *guigui.Context, _ *guigui.WidgetBounds) error {
 	if r.exporting == nil && p.browser.plan == nil && p.browser.deleting == nil && time.Now().After(p.browser.nextCheck) {
 		p.refreshFiles()
 	}
-	if dropped := ebiten.DroppedFiles(); dropped != nil && r.exporting == nil && !p.browser.open {
+	if dropped := ebiten.DroppedFiles(); dropped != nil && !c.Passthrough(p) && r.exporting == nil && !p.browser.open {
 		entries, err := fs.ReadDir(dropped, ".")
 		if err == nil && len(entries) == 1 && entries[0].IsDir() {
 			if file, ok := entries[0].(ebiten.AbsPather); ok {

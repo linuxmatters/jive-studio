@@ -11,22 +11,58 @@ import (
 	"golang.org/x/sys/cpu"
 )
 
+const (
+	WorkerFlag = "--studio-worker"
+	radeonICD  = "/run/opengl-driver/share/vulkan/icd.d/radeon_icd.x86_64.json"
+)
+
 // Command never searches the project directory or PATH for the recogniser.
-func Command(ctx context.Context, args ...string) *exec.Cmd {
-	path := os.Getenv("JIVE_STUDIO_TRANSCRIBE")
-	if !filepath.IsAbs(path) {
-		path = ""
+func Command(ctx context.Context, gpu string, args ...string) (*exec.Cmd, error) {
+	path, err := os.Executable()
+	if err != nil {
+		return nil, err
 	}
-	// #nosec G702 -- Only the launcher's absolute helper path is executable. Recordings are arguments.
-	return exec.CommandContext(ctx, path, args...)
+	if !filepath.IsAbs(path) {
+		return nil, errors.New("the Studio executable path is not absolute")
+	}
+	// #nosec G702 -- os.Executable returns Studio's absolute path. Recordings are arguments.
+	cmd := exec.CommandContext(ctx, path, append([]string{WorkerFlag}, args...)...)
+	cmd.Env = append(cmd.Environ(),
+		"OMP_NUM_THREADS=8", "OPENBLAS_NUM_THREADS=1", "JIVE_STUDIO_ASR_GPU="+gpu,
+		// Guigui starts polling the system clipboard before main unless it is emulated.
+		"GUIGUI_DEBUG=emulateclipboard", "GUIGUI_DEBUG_CLIPBOARD_TEXT=", "DISPLAY=", "WAYLAND_DISPLAY=",
+	)
+	if gpu != "" || args[0] == "gpu" {
+		cmd.Env = append(cmd.Env, "VK_DRIVER_FILES="+radeonICD)
+	} else {
+		cmd.Env = append(cmd.Env, "GGML_DISABLE_VULKAN=1")
+	}
+	return cmd, nil
 }
 
-// CheckRuntime checks the CPU path before offering a model download.
-func CheckRuntime() error {
+func checkCPU() error {
 	if runtime.GOARCH == "amd64" && (!cpu.X86.HasAVX2 || !cpu.X86.HasFMA || !cpu.X86.HasF16C) {
 		return errors.New("local transcription needs AVX2, FMA and F16C on this processor. You can still open prepared projects")
 	}
-	if Command(context.Background(), "check").Run() != nil {
+	if runtime.GOOS == "linux" && runtime.GOARCH == "arm64" && (!cpu.ARM64.HasASIMDDP || !cpu.ARM64.HasFPHP || !cpu.ARM64.HasASIMDHP) {
+		return errors.New("local transcription needs Arm dot product and FP16 instructions. You can still open prepared projects")
+	}
+	return nil
+}
+
+// CheckRuntime checks the CPU path before offering a model download.
+func CheckRuntime(ctx context.Context) error {
+	if err := checkCPU(); err != nil {
+		return err
+	}
+	cmd, err := Command(ctx, "", "check")
+	if err != nil {
+		return err
+	}
+	if cmd.Run() != nil {
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
 		return errors.New("local transcription is unavailable. Install the Studio package or open a prepared project")
 	}
 	return nil

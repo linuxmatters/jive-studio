@@ -17,7 +17,7 @@ Jive Studio is a private Linux Matters project for editing multi-presenter podca
   Link to the relevant evidence and decisions from the brief or design rather than repeating them.
 - Track work and producer acceptance in the Linear project `Jive Studio`, not in per-task proposal or goal files.
 - Check consumers before removing experiments. Studio imports `experiments/guigui`.
-  Desktop preparation uses the installed `jive-studio-transcribe` helper via `JIVE_STUDIO_TRANSCRIBE`.
+  To isolate desktop transcription, launch the same Studio executable as a child process with the private `--studio-worker` flag.
   Keep `experiments/transcription/prepare.sh` for transcription research.
 - Treat separate presenter tracks and stings as one conversation. Preserve the source recordings when applying edits.
 - Prefer a clear default over another switch.

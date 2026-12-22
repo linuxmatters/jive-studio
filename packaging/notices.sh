@@ -5,13 +5,13 @@ out=${1:?usage: bash packaging/notices.sh DESTINATION CRISP_NOTICES}
 crisp=${2:?missing CrispASR notices directory}
 mkdir -p "$out"/{crispasr,go}
 cp packaging/notices/* "$out/"
-cp "$crisp"/{LICENSE,THIRD_PARTY_NOTICES.txt} "$out/crispasr/"
+cp packaging/crispasr.sources "$crisp"/LICENSE* "$crisp"/THIRD_PARTY_NOTICES.txt "$out/crispasr/"
 goroot=$(go env GOROOT)
 licence=$goroot/LICENSE
 # Nix omits the root licence but keeps the same Go licence in x/sys.
 [[ -f $licence ]] || licence=$goroot/src/vendor/golang.org/x/sys/LICENSE
 cp "$licence" "$out/go/"
-go list -tags=crispasr -deps -f '{{with .Module}}{{if not .Main}}{{.Path}} {{.Dir}}{{end}}{{end}}' ./cmd/jive-studio ./cmd/transcribe |
+go list -tags=crispasr -deps -f '{{with .Module}}{{if not .Main}}{{.Path}} {{.Dir}}{{end}}{{end}}' ./cmd/jive-studio |
     sort -u | while read -r module dir; do
         dir=${dir:-vendor/$module}
         for file in "$dir"/LICENSE* "$dir"/COPYING*; do
@@ -26,3 +26,4 @@ for notice in LICENSE internal/encoder/NOTICE.md internal/profile/CREDITS.md \
     mkdir -p "$out/$(dirname "$notice")"
     cp "$notice" "$out/$notice"
 done
+find "$out" -type f -exec chmod 644 {} +

@@ -37,169 +37,89 @@ let
       "-DCMAKE_POSITION_INDEPENDENT_CODE=ON"
     ];
   });
-  runtime = import ./lib/go-ebitengine-runtime.nix { inherit pkgs; };
   inherit (pkgs.stdenv.hostPlatform) isLinux system;
-  # Adapted from Jive Visualiser 69d8c1a. Statigo loads GPU drivers at runtime.
-  vaDrivers =
-    "/run/opengl-driver/lib/dri"
-    + pkgs.lib.optionalString (system == "x86_64-linux") ":${pkgs.intel-media-driver}/lib/dri";
-  videoDrivers = pkgs.lib.optionalString isLinux ''
-    if [[ -d /run/opengl-driver/lib && ''${TAILOR_NIXOS_DRIVERS-} != 0 ]]; then
-      export LD_LIBRARY_PATH="''${LD_LIBRARY_PATH:+$LD_LIBRARY_PATH:}/run/opengl-driver/lib:${pkgs.vulkan-loader}/lib"
-      export LIBVA_DRIVERS_PATH="''${LIBVA_DRIVERS_PATH-${vaDrivers}}"
-      ${pkgs.lib.optionalString (system == "x86_64-linux") ''
-        export ONEVPL_SEARCH_PATH="''${ONEVPL_SEARCH_PATH-${pkgs.vpl-gpu-rt}/lib}"
-      ''}
-    fi
+  radv = system == "x86_64-linux";
+  crispasr = import ./crispasr.nix { inherit pkgs; };
+  runtime = import ./lib/go-ebitengine-runtime.nix { inherit pkgs; } ++ [
+    pkgs.gtk3
+    pkgs.vulkan-loader
+  ];
+  desktopFlags =
+    pkgs.lib.optionals isLinux [
+      "-X main.mesaBin=${pkgs.mesa-demos}/bin"
+      "-X main.gtkData=${pkgs.gtk3}/share/gsettings-schemas/${pkgs.gtk3.name}:${pkgs.adwaita-icon-theme}/share"
+      "-X main.vaDrivers=/run/opengl-driver/lib/dri${pkgs.lib.optionalString radv ":${pkgs.intel-media-driver}/lib/dri"}"
+    ]
+    ++ pkgs.lib.optional radv "-X main.vplDrivers=${pkgs.vpl-gpu-rt}/lib";
+in
+pkgs.buildGoModule {
+  pname = "jive-studio";
+  inherit version;
+  src = self;
+  # go mod vendor omits Statigo's C headers and static library.
+  proxyVendor = true;
+  vendorHash = "sha256-/ZMs4wI2eIpv/rs0gIbdoG29UC3pwJJ6lwTta+i9R4Y=";
+  postPatch = ''
+    mkdir -p third_party
+    ln -sfnT ${ffmpeg-statigo} third_party/ffmpeg-statigo
   '';
-  crispasr =
-    platform: hash:
-    pkgs.stdenv.mkDerivation rec {
-      pname = "libcrispasr-${platform}";
-      version = "0.8.61";
-      src = pkgs.fetchurl {
-        url = "https://github.com/CrispStrobe/CrispASR/releases/download/v${version}/${pname}.tar.gz";
-        inherit hash;
-      };
-      nativeBuildInputs = pkgs.lib.optional isLinux pkgs.autoPatchelfHook;
-      buildInputs =
-        pkgs.lib.optional isLinux pkgs.stdenv.cc.cc.lib
-        ++ pkgs.lib.optional (platform == "linux-x86_64-vulkan") pkgs.vulkan-loader;
-      installPhase = ''
-        mkdir -p "$out/share/doc/crispasr"
-        cp -r include lib "$out/"
-        cp LICENSE THIRD_PARTY_NOTICES.txt "$out/share/doc/crispasr/"
-      '';
-    };
-  cpu =
-    {
-      x86_64-linux = crispasr "linux-x86_64" "sha256-AaQWsreTMPbh6CyG3/sBE7yk8C3KpBslZYFbjgkBUFw=";
-      aarch64-linux = crispasr "linux-arm64" "sha256-6ivHUUQK3r2WmMIUB5QgCzC6XDE3t2CWnp4yM5UyDY8=";
-      aarch64-darwin = crispasr "macos-arm64" "sha256-toHc1sgRl98ant7i+DMbCUxESh4GpF8ML6Jlu/7etzg=";
-    }
-    .${system};
-  gpu = crispasr "linux-x86_64-vulkan" "sha256-4TNwpXoBIlVYKvIzFGy6Q/hrJqDaEWmNeAFQqvim+rE=";
-  # Deny socket(2) in the Linux recogniser, not in the model downloader.
-  offline = pkgs.runCommand "offline.bpf" { } ''
-    ${pkgs.python3}/bin/python - "$out" <<'PY'
-    import struct, sys
-    with open(sys.argv[1], "xb") as f:
-        for insn in [(32,0,0,0), (21,0,1,${
-          if GOARCH == "amd64" then "41" else "198"
-        }), (6,0,0,0x50001), (6,0,0,0x7fff0000)]:
-            f.write(struct.pack("HBBI", *insn))
-    PY
+  subPackages = [ "cmd/jive-studio" ];
+  tags = [ "crispasr" ] ++ pkgs.lib.optional radv "radv";
+  nativeBuildInputs = [
+    pkgs.pkg-config
+  ]
+  ++ pkgs.lib.optionals isLinux [
+    pkgs.copyDesktopItems
+    pkgs.addDriverRunpath
+  ];
+  buildInputs = [
+    soxr
+    crispasr
+  ]
+  ++ pkgs.lib.optional radv pkgs.vulkan-headers;
+  preBuild = ''
+    export CGO_LDFLAGS="$(<${crispasr}/lib/ldflags)"
   '';
-  common = {
-    inherit version;
-    src = self;
-    # go mod vendor omits Statigo's C headers and static library.
-    proxyVendor = true;
-    vendorHash = "sha256-/ZMs4wI2eIpv/rs0gIbdoG29UC3pwJJ6lwTta+i9R4Y=";
-    postPatch = ''
-      mkdir -p third_party
-      ln -sfnT ${ffmpeg-statigo} third_party/ffmpeg-statigo
-    '';
+  passthru = {
+    inherit
+      ffmpeg-statigo
+      soxr
+      crispasr
+      desktopFlags
+      ;
   };
-  recogniser = pkgs.buildGoModule (
-    common
-    // {
-      pname = "jive-studio-transcribe";
-      src = pkgs.lib.fileset.toSource {
-        root = ../.;
-        fileset = pkgs.lib.fileset.unions [
-          ../go.mod
-          ../go.sum
-          ../cmd/transcribe
-          ../internal/media
-          ../internal/transcription
-        ];
-      };
-      subPackages = [ "cmd/transcribe" ];
-      tags = [ "crispasr" ];
-      nativeBuildInputs = [ pkgs.pkg-config ];
-      buildInputs = [
-        soxr
-        cpu
+  desktopItems = pkgs.lib.optional isLinux (
+    pkgs.makeDesktopItem {
+      name = "jive-studio";
+      desktopName = "Jive Studio";
+      icon = "jive-studio";
+      startupWMClass = "jive-studio";
+      exec = "jive-studio %F";
+      categories = [
+        "AudioVideo"
+        "Audio"
+        "AudioVideoEditing"
       ];
-      env.NIX_LDFLAGS = "-rpath ${cpu}/lib" + pkgs.lib.optionalString isLinux " --enable-new-dtags";
     }
   );
-  transcribe = pkgs.writeShellScript "jive-studio-transcribe" ''
-    set -eu
-    export OMP_NUM_THREADS=8 OPENBLAS_NUM_THREADS=1
+  postInstall = ''
     ${pkgs.lib.optionalString isLinux ''
-      offline=(${pkgs.util-linux}/bin/setpriv --no-new-privs --seccomp-filter ${offline})
+      install -Dm644 pages/icon.svg "$out/share/icons/hicolor/scalable/apps/jive-studio.svg"
     ''}
-    ${pkgs.lib.optionalString (system == "x86_64-linux") ''
-      icd=/run/opengl-driver/share/vulkan/icd.d/radeon_icd.x86_64.json
-      if [[ $1 == gpu ]]; then
-        if [[ -r "$icd" && ":''${VK_DRIVER_FILES-$icd}:" == *":$icd:"* ]] &&
-          devices=$(VK_DRIVER_FILES="$icd" "''${offline[@]}" ${pkgs.coreutils}/bin/env -u DISPLAY -u WAYLAND_DISPLAY ${pkgs.vulkan-tools}/bin/vulkaninfo --summary 2>/dev/null) &&
-          [[ $devices == *DRIVER_ID_MESA_RADV* ]]; then
-          ${pkgs.gawk}/bin/awk -F ' = ' '/deviceName/ { name=$2; n++ } END { if (n == 1) print name }' <<<"$devices"
-        fi
-        exit 0
-      fi
-      if [[ -n "''${JIVE_STUDIO_ASR_GPU-}" && $1 == prepare ]]; then
-        export VK_DRIVER_FILES="$icd" LD_LIBRARY_PATH="${gpu}/lib"
-      fi
-    ''}
-    [[ $1 != gpu ]] || exit 0
-    exec ${pkgs.lib.optionalString isLinux ''"''${offline[@]}"''} ${recogniser}/bin/transcribe "$@"
+    bash packaging/notices.sh "$out/share/doc/jive-studio" ${crispasr}/share/doc/crispasr
+    cp ${soxr.src} "$out/share/doc/jive-studio/${soxr.src.name}"
   '';
-in
-pkgs.buildGoModule (
-  common
-  // {
-    pname = "jive-studio";
-    subPackages = [ "cmd/jive-studio" ];
-    nativeBuildInputs = [
-      pkgs.pkg-config
-      pkgs.makeWrapper
-    ]
-    ++ pkgs.lib.optional isLinux pkgs.copyDesktopItems;
-    buildInputs = [ soxr ];
-    passthru = {
-      inherit
-        ffmpeg-statigo
-        soxr
-        transcribe
-        videoDrivers
-        ;
-    };
-    desktopItems = pkgs.lib.optional isLinux (
-      pkgs.makeDesktopItem {
-        name = "jive-studio";
-        desktopName = "Jive Studio";
-        icon = "jive-studio";
-        startupWMClass = "jive-studio";
-        exec = "jive-studio %F";
-        categories = [
-          "AudioVideo"
-          "Audio"
-          "AudioVideoEditing"
-        ];
-      }
-    );
-    postInstall = ''
-      ${pkgs.lib.optionalString isLinux ''
-        install -Dm644 pages/icon.svg "$out/share/icons/hicolor/scalable/apps/jive-studio.svg"
-      ''}
-      wrapProgram "$out/bin/jive-studio" \
-        --set JIVE_STUDIO_TRANSCRIBE ${transcribe} \
-        ${pkgs.lib.optionalString isLinux "--prefix PATH : ${pkgs.zenity}/bin --run ${pkgs.lib.escapeShellArg videoDrivers}"}
-      bash packaging/notices.sh "$out/share/doc/jive-studio" ${cpu}/share/doc/crispasr
-      cp ${soxr.src} "$out/share/doc/jive-studio/${soxr.src.name}"
-    '';
-    # Ebitengine loads these libraries at runtime, so keep them on the search path.
-    env.NIX_LDFLAGS = pkgs.lib.optionalString pkgs.stdenv.hostPlatform.isLinux "-rpath ${pkgs.lib.makeLibraryPath runtime}";
-    dontPatchELF = true;
-    meta.mainProgram = "jive-studio";
-    ldflags = [
-      "-s"
-      "-w"
-      "-X main.version=${version}"
-    ];
-  }
-)
+  # Studio loads GTK, graphics and audio libraries at runtime.
+  env.NIX_LDFLAGS = pkgs.lib.optionalString isLinux "-rpath ${pkgs.lib.makeLibraryPath runtime}";
+  dontPatchELF = true;
+  postFixup = pkgs.lib.optionalString isLinux ''
+    addDriverRunpath "$out/bin/jive-studio"
+  '';
+  meta.mainProgram = "jive-studio";
+  ldflags = [
+    "-s"
+    "-w"
+    "-X main.version=${version}"
+  ]
+  ++ desktopFlags;
+}

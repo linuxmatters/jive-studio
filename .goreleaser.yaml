@@ -29,7 +29,8 @@ release:
 
     ## Install
 
-    - **Linux x86-64** (Ubuntu 24.04, Debian 13 or equivalent): install the downloaded `.deb` with `sudo apt install ./jive-studio-{{ .Version }}-linux-amd64.deb`. For other distributions with glibc 2.39 or later, install Zenity, extract the `.tar.gz` and run `./jive-studio/jive-studio`.
+    - **Linux x86-64** (Ubuntu 24.04, Debian 13 or equivalent): install the downloaded `.deb` with `sudo apt install ./jive-studio-{{ .Version }}-linux-amd64.deb`. APT installs GTK 3, EGL and `mesa-utils` for `glxinfo`.
+    - **Other Linux distributions** (x86-64, glibc 2.39 or later): install GTK 3 with its settings schemas, ALSA, X11, GL, EGL and your distribution's package for `glxinfo`. Extract the `.tar.gz` and run `./jive-studio/jive-studio`.
     - **macOS on Apple silicon**: unzip the download and drag **Jive Studio** to Applications. The app is ad-hoc signed, not notarised. If macOS blocks the first launch, verify the download, then use **System Settings > Privacy & Security > Open Anyway**.
 
     Open a saved project or use **Transcription models…** to download a model before importing recordings. On Linux, local transcription requires AVX2, FMA and F16C. Use a copy of your project and a separate export folder for testing.

@@ -60,7 +60,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends cmake pkg-config libasound2-dev libgl1-mesa-dev xorg-dev xvfb xauth zenity
+          sudo apt-get install -y --no-install-recommends cmake pkg-config libasound2-dev libgl1-mesa-dev libegl1 xorg-dev xvfb xauth mesa-utils libgtk-3-0t64 strace python3 binutils
       - name: Install macOS dependencies
         if: runner.os == 'macOS'
         run: brew install cmake pkgconf
@@ -74,9 +74,7 @@ jobs:
       - name: Test 🧪
         run: |
           go vet ./...
-          # Only the transcription fixture needs a command on PATH.
           mkdir build/test-bin
-          ln -s "$(command -v bash)" build/test-bin/bash
           test_exec="env PATH=$PWD/build/test-bin"
           if [[ "$RUNNER_OS" == Linux ]]; then
             xvfb-run -a go test -exec "$test_exec" -cover -covermode=atomic ./...

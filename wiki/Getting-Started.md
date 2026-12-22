@@ -12,7 +12,7 @@ With Nix installed and flakes enabled, run this command from the repository root
 nix profile add .
 ```
 
-Open Jive Studio from the Linux application launcher or run `jive-studio`. The package includes the media libraries and a separate transcription helper. You do not need to install media commands or have a graphics processor for video encoding. Download a transcription model in Studio to prepare new recordings.
+Open Jive Studio from the Linux application launcher or run `jive-studio`. Studio includes the media libraries and runs a second copy of itself to transcribe recordings. You do not need to install media commands or have a graphics processor for video encoding. Download a transcription model in Studio to prepare new recordings.
 
 To try Studio without installing the package, install Nix and Just, then run from the repository root:
 
@@ -48,7 +48,9 @@ Selecting a different model affects new preparation, not saved projects or previ
 3. In Edit, align the same spoken cue on each recording. Studio needs a sync point on every microphone before you can cut, mute or mark the programme. Follow [Align the recordings](Edit-the-Conversation.md) for the controls.
 4. Choose **Save** to create a `.jive` project beside the first recording. See [Save and hand over a project](Project-Handover.md) for the files you need to keep.
 
-Recognition runs locally on the CPU, with Radeon Vulkan acceleration available on supported systems. On x86-64, recognition requires AVX2, FMA and F16C, not AVX-512. You can still open a prepared project on a computer without those CPU instructions.
+Recognition runs locally. The Linux tarball and Debian package use the CPU. The x86-64 Linux Nix package can also use a supported Radeon Vulkan device. On x86-64, recognition requires AVX2, FMA and F16C, not AVX-512. On ARM64 Linux it needs dot product and half-precision floating point instructions. You can still open a prepared project on a computer without those CPU instructions.
+
+With a verified model, you can import recordings offline. Studio only downloads a model when you ask. Linux packages no longer use a kernel socket filter to enforce this. If you need network isolation, disconnect before importing.
 
 ## Open an existing project
 

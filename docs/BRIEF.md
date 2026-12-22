@@ -292,6 +292,19 @@ Offer both Linux Matters bumpers in Order. Never alternate them automatically.
 
 ## A producer can finish an episode
 
+The purpose of 0.1.0 is to put an installable candidate in the hands of
+the co-hosts. Their desktop and listening checks are part of the trial,
+not prerequisites for receiving it. A passing build is not producer
+acceptance or approval for wider distribution.
+
+The [desktop runtime](DESIGN.md#desktop-runtime) uses the same executable
+for the editor and a separate recognition process. For 0.1.0 the Linux packages
+provide Ebitengine's graphics probe through the package manager. The tarball
+lists this dependency separately.
+
+A producer should be able to cancel local transcription
+without losing an edit. Downloading a model is a separate, explicit action.
+
 Judge the next round by what another presenter can do without the
 developer's help. Start from the installed application, not a development
 shell. Keep the existing manual editing workflow available throughout.

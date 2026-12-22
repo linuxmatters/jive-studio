@@ -1,14 +1,46 @@
 package review
 
 import (
+	"context"
+	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/linuxmatters/jive-studio/internal/media"
+	"github.com/linuxmatters/jive-studio/internal/transcription"
 )
 
-func preparedRecordings(t *testing.T) (root, a, b string) {
+func TestMain(m *testing.M) {
+	if len(os.Args) < 2 || os.Args[1] != transcription.WorkerFlag {
+		os.Exit(m.Run())
+	}
+	mode := os.Getenv("STUDIO_TEST_WORKER")
+	if mode == "unavailable" {
+		os.Exit(1)
+	}
+	if os.Args[2] != "prepare" {
+		return
+	}
+	for i := range os.Args[5:] {
+		data := fmt.Sprintf(`{"Track":"mic.wav","Preparation":{"Model":"%s"},"DurationMS":1000,"Words":[{"Text":"%d","StartMS":20,"EndMS":100},{"Text":"untimed"},{"Text":"cafe","StartMS":200,"EndMS":600}]}`, os.Args[3], i)
+		// #nosec G703 -- OpenSession passes the test's private preparation directory.
+		if err := os.WriteFile(filepath.Join(os.Args[4], fmt.Sprintf("%d.json", i)), []byte(data), 0o600); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		fmt.Println(i)
+		if mode == "interrupt" {
+			<-time.After(10 * time.Second)
+			os.Exit(1)
+		}
+	}
+}
+
+func recordings(t *testing.T) (root, a, b string) {
 	t.Helper()
 	root = t.TempDir()
 	file := func(name string) string {
@@ -19,16 +51,6 @@ func preparedRecordings(t *testing.T) (root, a, b string) {
 		}
 		return path
 	}
-	script := file("transcribe")
-	t.Setenv("JIVE_STUDIO_TRANSCRIBE", script)
-	if err := os.WriteFile(script, []byte(`#!/usr/bin/env bash
-[[ $1 == prepare ]] || exit 0
-for i in 0 1; do
-    printf '{"Track":"mic.wav","Preparation":{"Model":"%s"},"DurationMS":1000,"Words":[{"Text":"%d","StartMS":20,"EndMS":100},{"Text":"untimed"},{"Text":"cafe","StartMS":200,"EndMS":600}]}' "$2" "$i" > "$3/$i.json"
-done
-`), 0o700); err != nil {
-		t.Fatal(err)
-	}
 	a, b = file("a/mic.wav"), file("b/mic.wav")
 	for i, path := range []string{a, b} {
 		pcm := make([]int32, 44100)
@@ -37,11 +59,41 @@ done
 			t.Fatal(err)
 		}
 	}
+	return root, a, b
+}
+
+func preparedRecordings(t *testing.T) (root, a, b string) {
+	t.Helper()
+	root, a, b = recordings(t)
 	if _, err := OpenSession(t.Context(), root, []string{a, b}, nil); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("JIVE_STUDIO_TRANSCRIBE", "")
+	t.Setenv("STUDIO_TEST_WORKER", "unavailable")
 	return root, a, b
+}
+
+func TestInterruptedImportDoesNotPublishPartialSession(t *testing.T) {
+	root, a, b := recordings(t)
+	paths := []string{a, b}
+	t.Setenv("STUDIO_TEST_WORKER", "interrupt")
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	_, err := OpenSession(ctx, root, paths, func(progress string) {
+		if strings.HasPrefix(progress, "Transcribed 1/") {
+			cancel()
+		}
+	})
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("interrupt after the first track: %v", err)
+	}
+	files, err := os.ReadDir(filepath.Join(root, "renders", "prepared", "sessions"))
+	if err != nil || len(files) != 0 {
+		t.Fatalf("interrupted preparation left a partial session: %v, %v", files, err)
+	}
+	t.Setenv("STUDIO_TEST_WORKER", "")
+	if _, err := OpenSession(t.Context(), root, paths, nil); err != nil {
+		t.Fatal(err)
+	}
 }
 
 func TestModelChoiceAppliesOnlyToFreshImports(t *testing.T) {
@@ -61,7 +113,7 @@ func TestModelChoiceAppliesOnlyToFreshImports(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, "models", "active"), []byte("nano"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("JIVE_STUDIO_TRANSCRIBE", filepath.Join(root, "transcribe"))
+	t.Setenv("STUDIO_TEST_WORKER", "")
 	dir := filepath.Join(root, "c")
 	if err := os.Mkdir(dir, 0o700); err != nil {
 		t.Fatal(err)

@@ -320,13 +320,12 @@ func recordingKey(ctx context.Context, paths []string) (string, []string, error)
 }
 
 func transcribe(ctx context.Context, root, dir string, paths []string, progress func(string)) error {
-	if err := transcription.CheckRuntime(); err != nil {
+	if err := transcription.CheckRuntime(ctx); err != nil {
 		return err
 	}
 	model := transcription.Selected(filepath.Join(root, "models"))
 	progress("Preparing transcription")
-	gpu, _ := transcription.Command(ctx, "gpu").Output()
-	if name := strings.TrimSpace(string(gpu)); name != "" {
+	if name := transcription.GPU(ctx); name != "" {
 		err := recognise(ctx, root, dir, paths, model.ID, name, progress)
 		if err == nil || errors.Is(err, transcription.ErrModelRequired) || ctx.Err() != nil {
 			return err
@@ -337,9 +336,11 @@ func transcribe(ctx context.Context, root, dir string, paths []string, progress 
 }
 
 func recognise(ctx context.Context, root, dir string, paths []string, model, gpu string, progress func(string)) error {
-	cmd := transcription.Command(ctx, append([]string{"prepare", model, dir}, paths...)...)
+	cmd, err := transcription.Command(ctx, gpu, append([]string{"prepare", model, dir}, paths...)...)
+	if err != nil {
+		return err
+	}
 	cmd.Dir = root
-	cmd.Env = append(cmd.Environ(), "JIVE_STUDIO_ASR_GPU="+gpu)
 	var diagnostics strings.Builder
 	cmd.Stderr = &diagnostics
 	out, err := cmd.StdoutPipe()
@@ -366,6 +367,10 @@ func recognise(ctx context.Context, root, dir string, paths []string, model, gpu
 	}
 	if cmd.ProcessState.ExitCode() == 3 {
 		return transcription.ErrModelRequired
+	}
+	// A native crash leaves a register dump, not a useful error message.
+	if err != nil && cmd.ProcessState.ExitCode() != 1 {
+		return fmt.Errorf("the recogniser stopped unexpectedly (%w). Try again", err)
 	}
 	// Keep the recogniser's detailed logs and recording names out of the terminal.
 	msg := strings.TrimSpace(diagnostics.String())

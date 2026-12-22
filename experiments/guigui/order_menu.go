@@ -156,16 +156,12 @@ func (p *musicPanel) pickClip(project bool) {
 	if project {
 		title = "Choose a .jive project to reuse its intro, shared bumper and outro"
 	}
-	path, err := chooseFile(title, "")
-	switch {
-	case err != nil:
-		r.notice = err.Error()
-	case path == "":
-		return
-	case project != strings.EqualFold(filepath.Ext(path), ".jive"):
+	r.chooser.file(title, "", &r.notice, func(path string) {
 		// Picking a single file must never replace the whole show's music.
-		r.notice = title
-	default:
+		if project != strings.EqualFold(filepath.Ext(path), ".jive") {
+			r.notice = title
+			return
+		}
 		p.drop(r, path)
-	}
+	})
 }
