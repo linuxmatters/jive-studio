@@ -26,19 +26,21 @@ type importResult struct {
 
 type importer struct {
 	guigui.DefaultWidget
-	ctx       context.Context
-	dark      <-chan bool // The Linux desktop's preference. Nil elsewhere.
-	pending   <-chan importResult
-	progress  atomic.Pointer[string]
-	paths     []string
-	message   string
-	ticks     int
-	child     studio
-	opening   openingPanel
-	catalogue modelPanel
-	profiles  profilePanel
-	quit      tool
-	leaving   quitPanel
+	ctx        context.Context
+	dark       <-chan bool // The Linux desktop's preference. Nil elsewhere.
+	pending    <-chan importResult
+	progress   atomic.Pointer[string]
+	paths      []string
+	message    string
+	ticks      int
+	child      studio
+	opening    openingPanel
+	catalogue  modelPanel
+	profiles   profilePanel
+	quit       tool
+	help       helpPanel
+	helpButton tool
+	leaving    quitPanel
 }
 
 type openingPanel struct {
@@ -151,6 +153,13 @@ func (v *importer) Tick(c *guigui.Context, _ *guigui.WidgetBounds) error {
 	if v.catalogue.popup.IsOpen() || v.profiles.popup.IsOpen() || v.leaving.popup.IsOpen() {
 		return nil
 	}
+	open := v.help.popup.IsOpen()
+	if inpututil.IsKeyJustPressed(ebiten.KeyF1) || open && inpututil.IsKeyJustPressed(ebiten.KeyEscape) {
+		v.toggleHelp()
+	}
+	if open {
+		return nil
+	}
 	if commandKey() && inpututil.IsKeyJustPressed(ebiten.KeyQ) && !v.child.points.blocked() {
 		v.leaving.request()
 		return nil
@@ -211,6 +220,7 @@ func (v *importer) WriteStateKey(_ *guigui.Context, k *guigui.StateKeyWriter) {
 	k.WriteBool(v.catalogue.popup.IsOpen())
 	k.WriteBool(v.profiles.popup.IsOpen())
 	k.WriteBool(v.leaving.popup.IsOpen())
+	k.WriteBool(v.help.popup.IsOpen())
 	k.WriteBool(v.pending != nil)
 	k.WriteString(v.message)
 	k.WriteInt(len(v.paths))
@@ -219,13 +229,14 @@ func (v *importer) WriteStateKey(_ *guigui.Context, k *guigui.StateKeyWriter) {
 func (v *importer) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	usePalette(c.ColorMode())
 	c.SetPassthrough(v, v.child.chooser.pending != nil)
-	open := v.catalogue.popup.IsOpen() || v.profiles.popup.IsOpen() || v.leaving.popup.IsOpen()
+	open := v.catalogue.popup.IsOpen() || v.profiles.popup.IsOpen() || v.leaving.popup.IsOpen() || v.help.popup.IsOpen()
 	// Build the project first. Its focus handler must be registered
 	// when Models takes focus, or the text input session keeps typing.
 	a.AddWidget(&v.child)
 	c.SetEnabled(&v.child, v.child.session != nil)
 	c.SetPassthrough(&v.child, open || v.opening.popup.IsOpen())
 	v.buildQuit(c, a)
+	v.buildHelp(c, a)
 	if p := &v.opening; p.popup.IsOpen() {
 		a.AddWidget(&p.popup)
 		p.popup.SetContent(p)
@@ -327,9 +338,16 @@ func (v *importer) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.C
 	}
 	l.LayoutWidget(&v.child, b.Bounds())
 	bar := toolbarBounds(c, b.Bounds())
-	bar.Min.X = bar.Max.X - quitSpace(c, v.child.compact)
-	bar.Max.X = bar.Min.X + bar.Dy()
+	width, gap, margin := endTools(c, v.child.compact)
+	bar.Max.X -= margin
+	bar.Min.X = bar.Max.X - width
 	v.quit.place(l, bar)
+	v.helpButton.place(l, bar.Sub(image.Pt(width+gap, 0)))
+	if v.help.popup.IsOpen() {
+		size := v.help.Measure(c, guigui.Constraints{})
+		at := image.Pt(bar.Max.X-size.X, bar.Max.Y+bw.UnitSize(c)/2)
+		l.LayoutWidget(&v.help.popup, image.Rectangle{Min: at, Max: at.Add(size)})
+	}
 	if v.leaving.popup.IsOpen() {
 		size := v.leaving.Measure(c, guigui.Constraints{})
 		at := b.Bounds().Min.Add(b.Bounds().Size().Sub(size).Div(2))

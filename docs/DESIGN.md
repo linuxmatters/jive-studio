@@ -89,6 +89,12 @@ items they change.
 - Pair familiar actions with recognisable glyphs. Use words for editorial
   consequences and empty-state hints instead of permanent instructions.
   Keep keyboard focus visible and shortcut hints local.
+- Explain the current workspace on one card, opened by **Help** beside
+  **Quit** or by <kbd>F1</kbd>: its purpose, up to four steps and up to eight
+  shortcuts. It must fit the smallest window without scrolling. Cut words
+  rather than letting it grow. Never open it automatically. Help also keeps a
+  stray click on **Magic Edit** away from **Quit**. To make room, show **Save**
+  as an icon in the default window as well as in narrower ones.
 - Preserve labels, waveform space and reachable actions at narrow widths.
   Give the waveforms in Edit a fifth of the window height, because a fixed
   height stayed small in a large window.

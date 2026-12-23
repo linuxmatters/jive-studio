@@ -75,6 +75,7 @@ var (
 		"advert":    "\uf0a1",
 		"ignore":    "\uf070",
 		"show":      "\uf06e",
+		"help":      "\uf059",
 	}
 )
 

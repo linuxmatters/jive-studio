@@ -139,11 +139,26 @@ func (v *importer) buildQuit(c *guigui.Context, a *guigui.ChildAdder) {
 	}
 }
 
-// quitSpace is the width that the toolbar leaves for the button.
-func quitSpace(c *guigui.Context, compact bool) int {
-	margin := bw.UnitSize(c) / 2
+// endTools gives the size of Help and Quit at the right end of the toolbar.
+func endTools(c *guigui.Context, compact bool) (width, gap, margin int) {
+	u := bw.UnitSize(c)
 	if compact {
-		margin /= 2
+		return toolWidth(c, compact), u / 8, u / 4
 	}
-	return toolbarHeight(c) + margin
+	return toolWidth(c, compact), u / 4, u / 2
+}
+
+// quitSpace is the width that the toolbar leaves for Help and Quit.
+func quitSpace(c *guigui.Context, compact bool) int {
+	width, gap, margin := endTools(c, compact)
+	return 2*width + gap + margin
+}
+
+// toolWidth is the width of a button with only an icon. The narrowest
+// toolbar has no room for square buttons.
+func toolWidth(c *guigui.Context, compact bool) int {
+	if compact {
+		return toolbarHeight(c) - bw.UnitSize(c)/8
+	}
+	return toolbarHeight(c)
 }

@@ -82,7 +82,7 @@ type studio struct {
 	resumeInput                 bool
 	lastSize                    image.Point
 	lastText                    int
-	compact                     bool
+	compact, tight              bool // Too narrow for icons beside labels, and for the word Save.
 	legend                      guigui.WidgetSlice[*bw.Text]
 	showModels                  func()
 	showPanel                   showPanel
@@ -142,10 +142,7 @@ func (r *studio) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	if runtime.GOOS == "linux" {
 		c.SetPreferredKeyBindingMode(guigui.KeyBindingModeControlDefault)
 	}
-	mod, jumpKey := "Ctrl+", "Alt+"
-	if runtime.GOOS == "darwin" {
-		mod, jumpKey = "Command+", "Command+Option+"
-	}
+	mod, jumpKey := shortcutKeys()
 
 	if r.mode == arrangingMusic {
 		r.musicPanel.configure(r)
@@ -382,6 +379,7 @@ func (r *studio) Draw(c *guigui.Context, b *guigui.WidgetBounds, dst *ebiten.Ima
 func (r *studio) WriteStateKey(_ *guigui.Context, k *guigui.StateKeyWriter) {
 	k.WriteBool(r.player != nil)
 	k.WriteBool(r.compact)
+	k.WriteBool(r.tight)
 	k.WriteInt(r.now)
 	k.WriteInt(r.out)
 	k.WriteInt(int(r.mode))
@@ -400,6 +398,14 @@ func (r *studio) WriteStateKey(_ *guigui.Context, k *guigui.StateKeyWriter) {
 	k.WriteBool(r.resetText)
 	k.WriteInt(r.generation)
 	k.WriteInt(r.page.size)
+}
+
+// shortcutKeys names the modifiers for commands and for jumps.
+func shortcutKeys() (command, jump string) {
+	if runtime.GOOS == "darwin" {
+		return "Command+", "Command+Option+"
+	}
+	return "Ctrl+", "Alt+"
 }
 
 func commandKey() bool {
@@ -526,14 +532,19 @@ func (r *studio) shortcuts(c *guigui.Context) {
 	}
 }
 
+func (r *studio) fit(c *guigui.Context, width int) {
+	u := bw.UnitSize(c)
+	r.compact, r.tight = width < 42*u, width < 44*u
+}
+
 func (r *studio) Tick(c *guigui.Context, bounds *guigui.WidgetBounds) error {
 	if r.player == nil {
-		r.compact = bounds.Bounds().Dx() < 42*bw.UnitSize(c)
+		r.fit(c, bounds.Bounds().Dx())
 		return nil
 	}
 	if size := bounds.Bounds().Size(); r.lastSize != size || r.lastText != r.page.size {
 		r.lastSize, r.lastText = size, r.page.size
-		r.compact = size.X < 42*bw.UnitSize(c)
+		r.fit(c, size.X)
 		r.reveal = !r.page.folded(r.currentRow)
 	}
 	select {

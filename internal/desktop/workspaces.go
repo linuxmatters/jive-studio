@@ -38,7 +38,7 @@ func (r *studio) buildToolbar(c *guigui.Context, a *guigui.ChildAdder, mod strin
 		r.switchWorkspace(item.Value)
 	})
 	save := "Save"
-	if r.compact {
+	if r.tight {
 		save = ""
 	}
 	r.save.add(c, a, "save", save, "Save project  "+mod+"S", r.session != nil, r.saveProject)
@@ -62,17 +62,20 @@ func (r *studio) buildToolbar(c *guigui.Context, a *guigui.ChildAdder, mod strin
 }
 
 func (r *studio) layoutToolbar(c *guigui.Context, l *guigui.ChildLayouter, bar image.Rectangle) {
-	u, size := bw.UnitSize(c), bar.Dy()
+	u, size := bw.UnitSize(c), toolWidth(c, r.compact)
 	margin, gap, x := u/2, u/4, 2*u
 	tabs, save, step := 17*u/2, 3*u, 3*u/4
 	mute, cut := 9*u/2, 5*u
+	if r.tight {
+		save = size
+	}
 	if r.compact {
 		margin, gap, x = u/4, u/8, u/4
-		tabs, save = 31*u/4, size
+		tabs = 31 * u / 4
 		mute, cut = 11*u/3, 4*u
 	}
 	box := func(x, width int) image.Rectangle {
-		return image.Rect(x, 0, x+width, size).Add(bar.Min)
+		return image.Rect(x, 0, x+width, bar.Dy()).Add(bar.Min)
 	}
 	l.LayoutWidget(&r.workspaces, box(x, tabs))
 	x += tabs + margin
@@ -107,7 +110,7 @@ func (r *studio) layoutToolbar(c *guigui.Context, l *guigui.ChildLayouter, bar i
 	// Keep both counts labelled without taking a line from the transcript.
 	height := 7 * u / 8
 	for i, n := range []*navigator{&r.markerNav, &r.segmentNav} {
-		y := bar.Min.Y + size/2 + u/12 + (i-1)*height
+		y := bar.Min.Y + bar.Dy()/2 + u/12 + (i-1)*height
 		row := image.Rect(bar.Min.X+x, y, bar.Min.X+x+step, y+height)
 		n.placeStep(l, 0, row)
 		l.LayoutWidget(&n.count, image.Rect(row.Max.X, y, row.Max.X+4*u, y+height))
