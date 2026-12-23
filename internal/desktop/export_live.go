@@ -23,7 +23,6 @@ type liveExport struct {
 	last             time.Time
 	elapsed          time.Duration
 	speed            float64
-	trace            []float64
 	height, velocity [32]float64
 	picture          *ebiten.Image
 	uploaded         *image.RGBA
@@ -35,7 +34,6 @@ func (l *liveExport) update(p media.Progress) {
 	now := time.Now()
 	dt := now.Sub(l.last)
 	if p.Started != l.progress.Started || p.Stage != l.progress.Stage {
-		l.trace = l.trace[:0]
 		l.speed = 0
 		l.height, l.velocity = [32]float64{}, [32]float64{}
 		l.progress = media.Progress{}
@@ -45,13 +43,6 @@ func (l *liveExport) update(p media.Progress) {
 	l.last, l.elapsed = now, now.Sub(p.Started)
 	if p.Position > 0 && l.elapsed > 0 {
 		l.speed = float64(p.Position) / float64(l.elapsed)
-		if p.Position != l.progress.Position {
-			if len(l.trace) == 12 {
-				copy(l.trace, l.trace[1:])
-				l.trace = l.trace[:11]
-			}
-			l.trace = append(l.trace, l.speed)
-		}
 	}
 	l.progress = p
 	if p.Stage == "Rendering" {
@@ -154,7 +145,7 @@ func (l *liveExport) Draw(ctx *guigui.Context, b *guigui.WidgetBounds, dst *ebit
 		}
 	}
 	l.bar(c, r, y+3*u/2)
-	l.gauges(c, r, [4]string{passClock(elapsed) + " / " + total, speed, size, left})
+	c.gauges(r, [4]string{passClock(elapsed) + " / " + total, speed, size, left})
 
 	y += 5 * u
 	if frames == "" {
@@ -204,10 +195,10 @@ func (l *liveExport) bar(c liveCanvas, r image.Rectangle, y int) {
 	fillGradient(c.dst, float32(x), float32(top), float32(h), w, lo, hi)
 }
 
-func (l *liveExport) gauges(c liveCanvas, r image.Rectangle, values [4]string) {
+func (c liveCanvas) gauges(r image.Rectangle, values [4]string) {
 	u := c.u
 	y, h, gap := r.Min.Y+2*u+u/6, 9*u/4, u/3
-	edge := [...]int{0, 28, 58, 78, 100}
+	edge := [...]int{0, 28, 52, 76, 100}
 	for i, title := range []string{"Elapsed / total", "Speed", "File size", "Remaining"} {
 		x := r.Min.X + (r.Dx()+gap)*edge[i]/100
 		right := r.Min.X + (r.Dx()+gap)*edge[i+1]/100 - gap
@@ -217,21 +208,6 @@ func (l *liveExport) gauges(c liveCanvas, r image.Rectangle, values [4]string) {
 		c.gaugeIcon(i, x+2*u/3, y+2*u/3)
 		c.write(title, x+6*u/5, y+2*u/3, 1, theme.ink, text.AlignStart)
 		c.write(values[i], x+u/3, y+8*u/5, 1.16, theme.ink, text.AlignStart)
-		if i == 1 && len(l.trace) > 0 {
-			// Reserve four units for the digits and padding even on a fast mix.
-			width := min(3*u, box.Dx()-4*u)
-			low, high := slices.Min(l.trace), slices.Max(l.trace)
-			for j, speed := range l.trace {
-				v := 0.5
-				if high > low {
-					v = (speed - low) / (high - low)
-				}
-				height := max(2, int(v*float64(u)))
-				n := len(l.trace) - j
-				x0, x1 := right-u/3-n*width/12, right-u/3-(n-1)*width/12
-				vector.FillRect(c.dst, float32(x0), float32(y+19*u/10-height), float32(x1-x0-1), float32(height), theme.gradient(1), false)
-			}
-		}
 	}
 }
 
