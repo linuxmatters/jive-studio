@@ -32,7 +32,7 @@ func TestProfileMusicKeepsAssignmentsWithoutBranding(t *testing.T) {
 	if err := s.Music.Check(ctx); err != nil {
 		t.Fatal(err)
 	}
-	s.Music.Intro.Cue, other.Cue = 67001, other.Frames
+	s.Music.Intro.Cue, s.Music.Sting.Cue, other.Cue = 67001, -1, other.Frames
 	if err := s.Save(); err != nil {
 		t.Fatal(err)
 	}
