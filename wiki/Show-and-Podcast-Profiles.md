@@ -12,9 +12,9 @@ Studio names each presenter from the part of the filename that differs. For exam
 
 1. In Show, choose **Podcast profiles…**.
 2. Select the profile you want.
-3. Choose **Use profile** to apply the selected revision to this episode.
+3. Choose **Use profile** to apply it to this episode.
 
-A new project starts with the profile you last chose on this computer. Choose **No profile** for an unbranded episode. Changing the profile does not change the assigned clips in Order.
+A new project starts with the profile you last chose on this computer. Choose **No profile** for an unbranded episode. Changing to another profile does not change the assigned clips in Order.
 
 Studio has no built-in profiles. Create your own, or choose **Import…** to install a `.jive-profile` bundle from a co-host.
 
@@ -42,18 +42,26 @@ For an intro or bumper, drag the voice entry point in the waveform or enter its 
 
 These cues are defaults for new clip assignments. Adjust an individual episode's transitions later in [Order](Order-the-Programme.md).
 
-## Revise or delete a profile
+## Change or delete a profile
 
-Select the latest revision in Podcast profiles and choose **Edit…**. Saving changes creates a revision without changing existing episodes. To apply the new revision to an existing episode, choose **Use profile**. Clips already assigned keep their original revision until you change them in Order.
+Select a profile in Podcast profiles and choose **Edit…**. The list shows each profile once, with the date and time of its last change.
 
-The profile list identifies the revision **In use** and revisions used by **Clips**. You can select earlier revisions and export them. To remove a profile from the available choices, select its latest revision, choose **Delete profile…** and confirm.
+Each project has its own copy of its profile, so changing or deleting a profile never changes an existing episode. To delete one from this computer, choose **Delete profile…** and confirm.
 
-Studio retains the revisions and assets that saved projects need, even after deletion. When you open an episode that uses a deleted profile, its referenced revisions appear as **Episode only** in Podcast profiles. You can export these revisions for handover.
+## Update an episode to the latest profile
+
+When this computer has a newer version of the episode's profile, Show offers **Update profile**. It replaces the artwork, templates and profile clips together. It does not change audio files that you assigned yourself, or text that you have already edited for the episode.
+
+New clips can move a transition. After an update, listen to each transition in [Order](Order-the-Programme.md). You cannot undo an update.
+
+If a co-host's project uses a profile that you do not have, choose **Add to my profiles** in Show to use it for your own episodes.
 
 ## Share a profile
 
-Select a profile revision in Podcast profiles and choose **Export…** to save a `.jive-profile` bundle. This contains the profile's settings and assets, not episodes, presenter recordings or model settings. Choose a new filename in a folder that supports hard links.
+Select a profile in Podcast profiles and choose **Export…** to save a `.jive-profile` bundle. This contains the profile's settings and assets, not episodes, presenter recordings or model settings. Choose a new filename in a folder that supports hard links.
 
-On the other computer, open **Podcast profiles…** and choose **Import…** to install the bundle. Importing does not apply the profile to an open episode. If you intend to share a complete edit, follow [Save and hand over a project](Project-Handover.md) to include every required revision.
+On the other computer, open **Podcast profiles…** and choose **Import…**. Importing does not change an open episode. If the file is not newer than the installed version, Studio shows both dates and asks before replacing it.
+
+To share an episode, [send the project file](Project-Handover.md). It already includes the profile.
 
 Once a profile is ready, [prepare the publication text](Publication-Text.md) with the episode details and its templates.

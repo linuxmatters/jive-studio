@@ -3,7 +3,6 @@ package desktop
 import (
 	"context"
 	"image"
-	"maps"
 	"strings"
 
 	"github.com/guigui-gui/guigui"
@@ -51,17 +50,20 @@ func (f *profileField) add(a *guigui.ChildAdder, caption, placeholder string, va
 	f.input.OnValueChanged(func(_ *guigui.Context, text string, _ bool) { *value = text })
 }
 
-// Copy the map, then replace whole tracks and cue pointers. The open
-// episode can share the resolved profile and all its assets.
-func (p *profilePanel) begin(ref profile.Ref) {
-	s, err := profile.Resolve(ref)
+func (p *profilePanel) begin(id string) {
+	var s profile.Settings
+	var err error
+	if id != "" {
+		s, err = profile.Load(context.Background(), id)
+	}
 	if err != nil {
 		p.message = err.Error()
 		return
 	}
+	if s.Music == nil {
+		s.Music = make(map[string]profile.Track)
+	}
 	d := &profileEditor{settings: s}
-	d.settings.Music = make(map[string]profile.Track, len(s.Music))
-	maps.Copy(d.settings.Music, s.Music)
 	d.clips.settings, d.clips.message = &d.settings, &p.message
 	d.clips.chooser = p.chooser
 	p.draft, p.message, p.success, p.focus = d, "", "", true
@@ -86,7 +88,7 @@ func (d *profileEditor) store(p *profilePanel) {
 		return
 	}
 	p.draft, p.message, p.success = nil, "", "Profile saved. Existing episodes keep their settings."
-	p.reload(saved.Ref)
+	p.reload(saved.ID)
 }
 
 func (d *profileEditor) build(p *profilePanel, c *guigui.Context, a *guigui.ChildAdder) {

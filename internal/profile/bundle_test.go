@@ -24,7 +24,7 @@ func freshComputer(t *testing.T) {
 	t.Setenv("AppData", dir)
 }
 
-func TestPortableRevisions(t *testing.T) {
+func TestPortableProfile(t *testing.T) {
 	freshComputer(t)
 	ctx := t.Context()
 	source := filepath.Join(t.TempDir(), "intro.wav")
@@ -56,86 +56,54 @@ func TestPortableRevisions(t *testing.T) {
 	next.Music[next.NewBumper()] = profile.Track{Audio: audio, Name: "News"}
 	next.Music["bumper-10"] = profile.Track{Audio: audio, Name: "Questions", Cue: &cue}
 	second, err := profile.Save(ctx, next)
-	if err != nil || first.ID != second.ID || first.Revision == second.Revision {
-		t.Fatalf("edit did not create a revision: %v", err)
+	if err != nil || first.ID != second.ID || first.Revision == second.Revision || second.Updated.IsZero() {
+		t.Fatalf("edit did not change the version: %v", err)
 	}
 	if _, err := profile.Save(ctx, first); err == nil {
 		t.Fatal("stale edit replaced the current profile")
 	}
-	var paths []string
-	for _, s := range []profile.Settings{first, second} {
-		raw, err := profile.Export(s.Ref)
-		if err != nil || bytes.Contains(raw, []byte(source)) {
-			t.Fatalf("export is not self-contained: %v", err)
-		}
-		path := filepath.Join(t.TempDir(), "show.jive-profile")
-		if err := os.WriteFile(path, raw, 0o600); err != nil {
-			t.Fatal(err)
-		}
-		paths = append(paths, path)
+	if list, err := profile.List(); err != nil || len(list) != 1 || list[0].Ref != second.Ref {
+		t.Fatalf("listed more than the latest version: %v", err)
+	}
+	raw, err := second.Encode()
+	if err != nil || bytes.Contains(raw, []byte(source)) {
+		t.Fatalf("export is not self-contained: %v", err)
+	}
+	path := filepath.Join(t.TempDir(), "show.jive-profile")
+	if err := os.WriteFile(path, raw, 0o600); err != nil {
+		t.Fatal(err)
 	}
 	if err := os.Remove(source); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := profile.Import(ctx, paths[0]); err != nil {
-		t.Fatal(err)
-	}
-	list, err := profile.List()
-	if err != nil || len(list) != 1 || list[0].Ref != second.Ref {
-		t.Fatalf("importing an earlier revision rolled back the edited profile: %v", err)
-	}
-	if _, err := profile.Export(list[0].Ref); err != nil {
-		t.Fatal(err)
-	}
-	next = second
-	next.Website = "Another edit"
-	if _, err := profile.Save(ctx, next); err != nil {
-		t.Fatalf("importing an earlier revision blocked editing: %v", err)
-	}
+
+	freshComputer(t)
 	t.Setenv("PATH", "")
-	for _, order := range [][2]int{{0, 1}, {1, 0}} {
-		freshComputer(t)
-		if _, err := profile.Resolve(first.Ref); err == nil {
-			t.Fatal("profile leaked across computers")
-		}
-		for _, i := range order {
-			if _, err := profile.Import(ctx, paths[i]); err != nil {
-				t.Fatal(err)
-			}
-		}
-		revisions := []profile.Settings{first, second}
-		current, err := profile.List()
-		if err != nil || len(current) != 1 || current[0].Ref != revisions[order[1]].Ref {
-			t.Fatalf("picker lost the last new revision: %v", err)
-		}
-		earlier, err := profile.Earlier()
-		if err != nil || len(earlier) != 1 || earlier[0].Ref != revisions[order[0]].Ref {
-			t.Fatalf("picker lost the previously installed revision: %v", err)
-		}
-		if err := profile.Delete(earlier[0].Ref); err == nil {
-			t.Fatal("stale deletion hid the current revision")
-		}
-		if err := profile.Delete(current[0].Ref); err != nil {
-			t.Fatal(err)
-		}
-		for _, list := range []func() ([]profile.Settings, error){profile.List, profile.Earlier} {
-			if choices, err := list(); err != nil || len(choices) != 0 {
-				t.Fatalf("deleted profile remained in the picker: %v", err)
-			}
-		}
-		for _, want := range revisions {
-			if got, err := profile.Resolve(want.Ref); err != nil || !reflect.DeepEqual(got, want) {
-				t.Fatalf("handover or deletion lost the episode's settings or assets: %v", err)
-			}
-		}
-		restored, err := profile.Import(ctx, paths[1])
-		if err != nil || !slices.Equal(restored.Bumpers(), []string{"bumper-1", "bumper-2", "bumper-10"}) ||
-			restored.ClipName("bumper-10") != "Questions" {
-			t.Fatalf("lost named bumpers on reimport: %v", err)
-		}
-		if saved, err := profile.Save(ctx, restored); err != nil || saved.Ref != second.Ref {
-			t.Fatalf("could not reuse the restored revision: %v", err)
-		}
+	if _, err := profile.Load(ctx, first.ID); err == nil {
+		t.Fatal("profile leaked across computers")
+	}
+	incoming, err := profile.Read(ctx, path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := profile.Install(incoming); err != nil {
+		t.Fatal(err)
+	}
+	restored, err := profile.Load(ctx, second.ID)
+	if err != nil || !reflect.DeepEqual(restored, second) {
+		t.Fatalf("handover lost the settings or assets: %v", err)
+	}
+	if !slices.Equal(restored.Bumpers(), []string{"bumper-1", "bumper-2", "bumper-10"}) || restored.ClipName("bumper-10") != "Questions" {
+		t.Fatal("lost named bumpers on import")
+	}
+	if saved, err := profile.Save(ctx, restored); err != nil || saved.Ref != second.Ref || !saved.Updated.Equal(second.Updated) {
+		t.Fatalf("saving without a change made a new version: %v", err)
+	}
+	if err := profile.Delete(second.ID); err != nil {
+		t.Fatal(err)
+	}
+	if list, err := profile.List(); err != nil || len(list) != 0 {
+		t.Fatalf("deleted profile remained in the list: %v", err)
 	}
 }
 
@@ -146,7 +114,7 @@ func TestImportCannotReplaceProfiles(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	raw, err := profile.Export(incoming.Ref)
+	raw, err := incoming.Encode()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -161,7 +129,7 @@ func TestImportCannotReplaceProfiles(t *testing.T) {
 		if err := os.WriteFile(path, data, 0o600); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := profile.Import(ctx, path); err == nil {
+		if _, err := profile.Read(ctx, path); err == nil {
 			t.Errorf("accepted %s", name)
 		}
 	}
@@ -172,7 +140,11 @@ func TestImportCannotReplaceProfiles(t *testing.T) {
 	if err := os.WriteFile(path, raw, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := profile.Import(ctx, path); err == nil {
+	unrelated, err := profile.Read(ctx, path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := profile.Install(unrelated); err == nil {
 		t.Fatal("accepted an unrelated profile with the same name")
 	}
 	list, err := profile.List()

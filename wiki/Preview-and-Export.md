@@ -28,11 +28,10 @@ If the export button is unavailable, check the **Required** reasons above Destin
 
 | Problem | What to do |
 | --- | --- |
-| Missing or locked profile | Open Podcast profiles and restore access to the required revision. See [Show and podcast profiles](Show-and-Podcast-Profiles.md). |
 | Invalid episode number or recording date | Correct the fields in Episode. |
-| Missing recording | Restore the original recording to the reported path and choose **Check again**. |
+| Missing recording, before the first save | Restore the original recording to the reported path and choose **Check again**. |
 | Missing sync cue or no retained programme audio | Return to [Edit](Edit-the-Conversation.md) and set the cues or restore audio. |
-| Missing clip, invalid join or marker | Return to [Order](Order-the-Programme.md) to repair the transition. |
+| Invalid join or marker | Return to [Order](Order-the-Programme.md) to repair the transition. |
 | Feed chapters selected without valid named chapters | Name a chapter, move the marker or restore its incoming passage in Order. |
 | Invalid destination or no selected format | Correct the folder path and select at least one format. |
 
@@ -69,6 +68,6 @@ Check the result of each file when the job finishes. A failed encode does not in
 
 **Exported files** lists verified outputs with their sizes and modification dates and times, even after reopening Studio. Choose **Delete…** beside a file and confirm to remove an eligible output.
 
-Studio protects source recordings, assigned clips and projects. It does not follow file links or accept a matching filename as proof of ownership. Files exported before Studio recorded ownership, files changed outside Studio and copies without a matching local ownership record are protected collisions. Studio cannot replace or delete them. Choose a separate destination to export without disturbing these files.
+Studio protects source recordings and projects. It does not follow file links or accept a matching filename as proof of ownership. Files exported before Studio recorded ownership, files changed outside Studio and copies without a matching local ownership record are protected collisions. Studio cannot replace or delete them. Choose a separate destination to export without disturbing these files.
 
 When the media are ready, [prepare the publication text](Publication-Text.md).

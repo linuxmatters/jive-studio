@@ -3,17 +3,20 @@
 package profile
 
 import (
-	"fmt"
 	"os"
 	"path/filepath"
+	"time"
 )
 
+// Ref identifies one version of a profile. Revision is a hash of its contents.
+// Never show it, because the date means more to a producer.
 type Ref struct {
 	ID, Revision string
 }
 
 type Settings struct {
 	Ref
+	Updated                               time.Time `json:",omitzero"` // UTC. Zero in files from before profiles had dates.
 	Name, Hosts                           string
 	Prefix, Artist, Album, Comment        string
 	TextColour, BarColour                 string
@@ -31,18 +34,10 @@ func directory() (string, error) {
 	return filepath.Join(dir, "jive-studio", "profiles"), nil
 }
 
-// Resolve returns shared, read-only assets for the exact revision in the project.
-func Resolve(ref Ref) (Settings, error) {
-	if ref == (Ref{}) {
-		return Settings{}, nil
+// Version tells two copies of a profile apart on screen.
+func (s Settings) Version() string {
+	if s.Updated.IsZero() {
+		return "Last change unknown"
 	}
-	dir, err := directory()
-	if err != nil {
-		return Settings{}, err
-	}
-	s, err := resolveUser(dir, ref)
-	if err != nil {
-		return Settings{}, fmt.Errorf("restore profile %s (revision %s) in Show: %w", ref.ID, ref.Revision, err)
-	}
-	return s, nil
+	return "Updated " + s.Updated.Local().Format("2 Jan 2006, 15:04")
 }

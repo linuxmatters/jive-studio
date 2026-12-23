@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"cmp"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -178,19 +179,51 @@ func OpenProfileClip(ctx context.Context, show profile.Settings, role string) (*
 	if !ok {
 		return nil, fmt.Errorf("missing %s in %s", role, show.Name)
 	}
-	c := &Clip{Title: show.Name, Profile: show.ID, Role: role, Cue: -1, data: track.Audio}
+	c := &Clip{Title: show.Name, Profile: show.ID, Role: role, data: track.Audio}
 	if profile.BumperNumber(role) != 0 {
 		c.Title = show.ClipName(role)
 	}
 	if err := c.measure(ctx); err != nil {
 		return nil, err
 	}
-	if role == "outro" {
-		c.Cue = c.Frames
-	} else if track.Cue != nil {
-		c.Cue = *track.Cue
-	}
+	c.Cue = show.VoiceEntry(role, c.Frames)
 	return c, nil
+}
+
+// WithProfile replaces the clips that an older version of the same profile
+// supplied. A clip that the new version no longer has stays in the episode.
+// Share the replaced map between calls, so that every undo step gets the same
+// clips.
+func (m Music) WithProfile(ctx context.Context, from, to profile.Settings, replaced map[*Clip]*Clip) (Music, error) {
+	replace := func(c **Clip) error {
+		old := *c
+		if old == nil || old.Role == "" || old.Profile != to.ID {
+			return nil
+		}
+		if _, ok := to.Music[old.Role]; !ok {
+			return nil
+		}
+		next, ok := replaced[old]
+		if !ok {
+			var err error
+			if next, err = OpenProfileClip(ctx, to, old.Role); err != nil {
+				return err
+			}
+			// A voice entry that the producer moved still fits the same audio.
+			if next.SHA256 == old.SHA256 && old.Cue != from.VoiceEntry(old.Role, old.Frames) {
+				next.Cue = old.Cue
+			}
+			replaced[old] = next
+		}
+		*c = next
+		return nil
+	}
+	m.Breaks = slices.Clone(m.Breaks)
+	err := errors.Join(replace(&m.Intro), replace(&m.Sting), replace(&m.Outro))
+	for i := range m.Breaks {
+		err = errors.Join(err, replace(&m.Breaks[i].Clip))
+	}
+	return m, err
 }
 
 func (c *Clip) Decode(ctx context.Context) ([][]float32, int, error) {

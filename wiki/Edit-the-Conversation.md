@@ -1,6 +1,6 @@
 # Edit the conversation
 
-Open **Edit** to listen, correct the transcript and remove unwanted audio. Studio keeps the original recordings and stores your editing decisions separately in the project.
+Open **Edit** to listen, correct the transcript and remove unwanted audio. Studio never changes the original recordings. The project holds a copy of the audio and your editing decisions.
 
 ## Align the microphones
 

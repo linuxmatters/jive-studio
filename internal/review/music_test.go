@@ -70,7 +70,7 @@ func TestProjectKeepsItsProfile(t *testing.T) {
 	for _, step := range []func(){
 		func() {},
 		func() {
-			if err := profile.Delete(changed.Ref); err != nil {
+			if err := profile.Delete(changed.ID); err != nil {
 				t.Fatal(err)
 			}
 		},

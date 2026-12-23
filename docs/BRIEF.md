@@ -188,7 +188,7 @@ speech or lose the producer's place.
 
 ## One project file
 
-Agreed on 23 December 2026, not built yet. The [design](DESIGN.md#one-project-file)
+Agreed on 23 December 2026. The [design](DESIGN.md#one-project-file)
 holds the technical plan.
 
 Save one `.jive` file, and share that same file. It holds the recordings,
@@ -221,13 +221,13 @@ import the same file to share its template.
 
 Let producers create, edit, export and import their own profiles, with
 named bumpers, visual voice entry points and colour pickers alongside hex
-values. Deleting a profile must not break projects that use its revisions.
+values. Deleting a profile must not break projects that use it.
 Offer every bumper in the profile without alternating them automatically.
 
-Agreed on 23 December 2026, not built yet: list each profile once, at its
-latest version, and never show revision codes. Set the version from the date
-and time of the last change. Each project keeps its own copy of the profile,
-so changing or deleting an installed profile cannot affect an episode. See
+Agreed on 23 December 2026: list each profile once, at its latest version,
+and never show revision codes. Set the version from the date and time of the
+last change. Each project keeps its own copy of the profile, so changing or
+deleting an installed profile cannot affect an episode. See
 [simpler profiles](DESIGN.md#simpler-profiles).
 
 ## Delivery
@@ -284,9 +284,9 @@ Start with the installed application, not a development shell.
    overlapping speech, mute one voice, listen and restore the edit without
    losing place. Mark segments before assigning clips. Check a transition
    with and without an advert.
-3. Save and reopen on a second machine with the project, recordings and
-   assigned clips. Import the required profile revisions. With no network or recognition model,
-   finish the episode with the same edits, cues, chapter names and branding.
+3. Save, then reopen on a second machine with only the `.jive` file. With no
+   network or recognition model, finish the episode with the same edits, cues,
+   chapter names and branding.
 4. Check the profile and recordings in Show. In Export, enter episode
    details, inspect artwork, tags, chapters, preview, output names and
    destination. Produce the files together, finish Show Notes and copy

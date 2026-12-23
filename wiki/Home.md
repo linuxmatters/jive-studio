@@ -5,7 +5,7 @@ Jive Studio turns separate microphone recordings into a finished podcast. Your e
 ## Where are you starting?
 
 - **I have recordings.** [Prepare your first episode](Getting-Started.md). You need one FLAC or WAV file per presenter. You can start without a podcast profile.
-- **I have a project.** [Open the saved `.jive` file](Getting-Started.md#open-an-existing-project). If someone sent it to you, [check the recordings, clips and profile revisions](Project-Handover.md#gather-files-for-handover) first.
+- **I have a project.** [Open the saved `.jive` file](Getting-Started.md#open-an-existing-project). It holds the audio, clips and profile, so [you need nothing else](Project-Handover.md).
 - **I cannot export.** [Follow the repair links in Export](Preview-and-Export.md#repair-problems-before-export). A warning alone does not stop an export.
 
 ## Produce an episode

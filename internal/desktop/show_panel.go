@@ -2,14 +2,18 @@ package desktop
 
 import (
 	"cmp"
-	"fmt"
+	"context"
+	"errors"
 	"image"
+	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/guigui-gui/guigui"
 	bw "github.com/guigui-gui/guigui/basicwidget"
 	"github.com/linuxmatters/jive-studio/internal/profile"
+	"github.com/linuxmatters/jive-studio/internal/review"
 )
 
 type showPanel struct {
@@ -20,15 +24,16 @@ type showPanel struct {
 	website                         websitePanel
 	video                           videoPanel
 	picker                          releasePicker
-	details, pick, models           tool
+	details, pick, sync, models     tool
 	project, heading, profileName   bw.Text
-	revision, clips, templates      bw.Text
+	version, clips, templates       bw.Text
 	projectTip, profileTip, clipTip exportTip
 	art                             bw.Image
 	dividers                        [3]bw.Divider
 	recordings, computer, local     bw.Text
 	scroll                          bw.Panel
 	sources                         recordingList
+	canSync                         bool
 }
 
 func (p *showPanel) focusedInput(c *guigui.Context) *bw.TextInput {
@@ -48,17 +53,98 @@ func (p *showPanel) focusedInput(c *guigui.Context) *bw.TextInput {
 	return nil
 }
 
+func applyProfile(pub *review.Publication, settings profile.Settings) {
+	if pub.Hosts == pub.Profile.Hosts {
+		pub.Hosts = settings.Hosts
+	}
+	pub.Profile, pub.Show = settings, settings.Name
+}
+
 func (p *showPanel) selectProfile(settings profile.Settings) {
 	draft := &p.root.exportPanel
-	pub := &draft.details
-	if settings.Ref != pub.Profile.Ref {
-		if pub.Hosts == pub.Profile.Hosts {
-			pub.Hosts = settings.Hosts
-		}
-		pub.Profile, pub.Show = settings, settings.Name
+	if settings.Ref != draft.details.Profile.Ref {
+		applyProfile(&draft.details, settings)
 		draft.change()
 	}
 	draft.preview.thumbnail = nil
+}
+
+// UpdateProfile moves the episode to another version of its profile. Save the
+// branding, templates and clips together, so that it never mixes versions.
+// Undo keeps the new clips for the same reason.
+func (p *showPanel) updateProfile(settings profile.Settings) error {
+	r := p.root
+	draft := &r.exportPanel
+	from, replaced := draft.details.Profile, make(map[*review.Clip]*review.Clip)
+	var err error
+	update := func(m review.Music) review.Music {
+		next, failed := m.WithProfile(context.Background(), from, settings, replaced)
+		err = errors.Join(err, failed)
+		return next
+	}
+	next := *r.session
+	next.Music = update(next.Music)
+	undo, redo := slices.Clone(r.editUndo), slices.Clone(r.editRedo)
+	for _, steps := range [][]decisions{undo, redo} {
+		for i := range steps {
+			steps[i].music = update(steps[i].music)
+		}
+	}
+	if err != nil {
+		return err
+	}
+	pub := draft.details
+	if next.Publication != nil {
+		pub = *next.Publication // Leave an unfinished draft for the next save.
+	}
+	applyProfile(&pub, settings)
+	next.Publication = &pub
+	if err := next.CheckBounds(r.length); err != nil {
+		return err
+	}
+	if err := next.Save(); err != nil {
+		return err
+	}
+	applyProfile(&draft.details, settings)
+	draft.preview.thumbnail = nil
+	r.session, r.editUndo, r.editRedo = &next, undo, redo
+	r.remixInPlace(r.player.Position())
+	r.notice = "Profile updated"
+	if len(replaced) != 0 {
+		r.notice += ". Check the transitions in Order"
+	}
+	return nil
+}
+
+// SyncAction offers to bring the episode and the installed profile together.
+func (p *showPanel) syncAction(c *guigui.Context, a *guigui.ChildAdder) bool {
+	r := p.root
+	settings := r.exportPanel.details.Profile
+	installed, err := profile.Installed(settings.ID)
+	switch {
+	case errors.Is(err, os.ErrNotExist):
+		p.sync.add(c, a, "", "Add to my profiles", "Keep this episode's profile on this computer, for new episodes", true, func() {
+			if err := profile.Install(settings); err != nil {
+				r.notice = err.Error()
+				return
+			}
+			r.notice = "Added " + settings.Name + " to your profiles"
+		})
+	case err == nil && installed.Revision != settings.Revision && installed.Updated.After(settings.Updated):
+		p.sync.add(c, a, "", "Update profile", "Use the version on this computer.   "+installed.Version(), true, func() {
+			latest, err := profile.Load(context.Background(), settings.ID)
+			if err == nil {
+				err = p.updateProfile(latest)
+			}
+			if err != nil {
+				r.notice = err.Error()
+			}
+		})
+		p.sync.tint(c, theme.accent.fill)
+	default:
+		return false
+	}
+	return true
 }
 
 func (p *showPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
@@ -68,7 +154,7 @@ func (p *showPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		scale = 1.2
 	}
 	for _, text := range []*bw.Text{
-		&p.project, &p.heading, &p.profileName, &p.revision,
+		&p.project, &p.heading, &p.profileName, &p.version,
 		&p.clips, &p.templates, &p.recordings, &p.computer, &p.local,
 	} {
 		a.AddWidget(text)
@@ -84,15 +170,15 @@ func (p *showPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 
 	pub := r.exportPanel.details
 	settings := pub.Profile
-	name, revision, clips, templates := "No profile", "", "", ""
+	name, version, clips, templates := "No profile", "", "", ""
 	if pub.Profile.ID != "" {
-		revision = fmt.Sprintf("Revision %.8s", pub.Profile.Revision)
+		version = settings.Version()
 	}
 	switch settings.ID {
 	case "":
 		p.art.SetImage(nil)
 		if pub.Show != "" {
-			revision = "Saved show name: " + pub.Show
+			version = "Saved show name: " + pub.Show
 		}
 	default:
 		name = settings.Name
@@ -117,7 +203,7 @@ func (p *showPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		}
 		cover, coverErr := r.exportPanel.cover.coverImage(pub)
 		if coverErr != nil {
-			revision += "  ·  Cannot load cover: " + coverErr.Error()
+			version += "  ·  Cannot load cover: " + coverErr.Error()
 		}
 		p.art.SetImage(cover)
 	}
@@ -126,16 +212,17 @@ func (p *showPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	}
 	label(&p.heading, "Podcast profile", theme.subtle, 1, false)
 	label(&p.profileName, name, theme.ink, scale, true)
-	label(&p.revision, revision, theme.subtle, 1, false)
+	label(&p.version, version, theme.subtle, 1, false)
 	label(&p.clips, clips, theme.ink, 1, false)
 	label(&p.templates, templates, theme.subtle, 1, false)
 	a.AddWidget(&p.profileTip.area)
-	p.profileTip.set(c, name+"  "+pub.Profile.Revision)
+	p.profileTip.set(c, name+"  "+version)
 	if clips != "" {
 		a.AddWidget(&p.clipTip.area)
 		p.clipTip.set(c, clips)
 	}
 	p.pick.add(c, a, "microphone", profilesTitle+"…", "Choose the profile for this episode", true, func() { p.profiles.open(p) })
+	p.canSync = settings.ID != "" && p.syncAction(c, a)
 
 	label(&p.recordings, "Recordings", theme.ink, 1.1, true)
 	a.AddWidget(&p.scroll)
@@ -184,13 +271,17 @@ func (p *showPanel) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.
 	name := rect(x, y+u, end-x, u)
 	l.LayoutWidget(&p.profileName, name)
 	l.LayoutWidget(&p.profileTip.area, name)
-	l.LayoutWidget(&p.revision, rect(x, y+9*u/4, w-x, u))
-	clips := rect(x, y+13*u/4, w-x, u)
+	end = w
+	if p.canSync {
+		end = right(&p.sync, y+gap+size) - gap
+	}
+	l.LayoutWidget(&p.version, rect(x, y+9*u/4, end-x, u))
+	clips := rect(x, y+13*u/4, end-x, u)
 	l.LayoutWidget(&p.clips, clips)
 	if p.clips.Value() != "" {
 		l.LayoutWidget(&p.clipTip.area, clips)
 	}
-	l.LayoutWidget(&p.templates, rect(x, y+17*u/4, w-x, u))
+	l.LayoutWidget(&p.templates, rect(x, y+17*u/4, end-x, u))
 	y += side + gap
 	l.LayoutWidget(&p.dividers[1], rect(0, y, w, 1))
 

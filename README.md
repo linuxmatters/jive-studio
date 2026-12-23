@@ -85,7 +85,7 @@ See [Getting started](wiki/Getting-Started.md) for system requirements and model
    Choose **Download and use** if Studio asks for a transcription model.
 2. With two or more recordings, open **Edit** and find a count-in or another spoken cue that they share.
    Right-click the matching word on each microphone and choose **Set sync for** that presenter.
-3. Choose **Save**. Studio creates a `.jive` project beside the first recording.
+3. Choose **Save**. Studio creates one `.jive` project beside the first recording. It holds the whole episode, including the audio.
 4. Select a few words from one presenter. Choose **Mute**, listen with **Play** beside it,
    then choose **Restore** to bring the voice back.
 5. Open **Export** to inspect the filenames and preview the programme.

@@ -9,7 +9,7 @@ Start by marking the programme in [Edit](Edit-the-Conversation.md#mark-the-progr
 The **Programme** list displays segments and adverts in listening order. Select a row and open the clip lane menu above its waveform.
 
 - Choose an available profile clip for the intro, segment bumper or outro. Each advert needs its own audio file.
-- Choose **Choose audio file…** or **Replace with audio file…** to assign a FLAC or WAV file. You can also drop a sound file onto the panel.
+- Choose **Choose audio file…** or **Replace with audio file…** to assign a FLAC or WAV file. You can also drop a sound file onto the panel. The project keeps its own copy.
 - Choose **Reuse music from project…** to copy the intro, shared bumper and outro assignments from a previous `.jive` project. This does not copy adverts, segment markers or individual segment overrides.
 - Choose **Detach clip** to keep the marker but remove its assigned audio.
 

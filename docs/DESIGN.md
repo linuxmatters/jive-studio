@@ -489,35 +489,20 @@ One point per track corrects different start times, not clock drift.
 
 ## Projects and recordings
 
-[Preparation](../internal/review/cache.go) caches the transcript and
-measurements separately from editorial choices. A [saved project](../internal/review/project.go)
-stores the original words, corrections, sound levels, sync points, bounds,
-edits and music settings. Save references to the media using relative
-paths and verify their contents before reuse. A saved project can open
-without running the recogniser. Moving the project requires moving its
-media with it.
+[Preparation](../internal/review/cache.go) caches the transcript, the
+measurements and the first edits on this computer. The first save copies
+everything into one [project file](#one-project-file). From then on, Studio
+reads and writes only that file. Opening it needs no recogniser, no network
+and none of the original files.
 
-Read project formats 1 to 7 and local sessions, and always write format 7.
-Earlier readers reject it rather than misreading or discarding an edit.
-Treat earlier sting breaks as segment transitions and preserve positions,
-clip overrides and audio.
-Version 3 supports ad breaks and segments without a sting. Version 4
-supports prepared tracks, phrase corrections, named chapters, gap choices
-and recognition provenance. Keep the installed model separate from the
-record of how the original words were produced.
+Studio does not read projects from before the single file, or edits in an old
+preparation cache. It does reuse the transcripts in an old cache. Opening a
+project does not infer a recording date from the timestamps of its copies.
+Keep the installed model separate from the record of how the original words
+were produced.
 
-Version 5 stores publication settings and profile clip references. Projects
-that refer to the former built-in Linux Matters profile keep their edits, but
-the producer must choose a profile and assign the music again. Version 6 protects automatic entries, outgoing joins, unresolved source
-dates and geographic publication zones. Opening a project does not infer
-a recording date from the timestamps of its copies.
-
-Version 7 counts frames at 44,100 Hz. Opening an earlier format doubles its
-22,050 Hz cues, programme bounds, cuts and segment anchors, which is exact.
-Clips keep frames at their own rate. Word times still round to an even
-frame, so a converted cut matches the word or marker it came from. See the
-[handover guide](../wiki/Project-Handover.md) for the media and profile revision
-requirements.
+Count edits in frames at 44,100 Hz. Clips keep frames at their own rate. Word
+times round to an even frame, so that a cut at a word matches that word.
 
 The first project save uses a hard link to avoid overwriting an existing
 file. New profile bundles and Show Notes files use the same protection.
@@ -533,8 +518,6 @@ boundaries. That check does not establish whether an edit sounds natural.
 
 ### One project file
 
-Agreed direction, not built. Until it lands, the format above applies.
-
 **Decision:** make `.jive` a SQLite database that holds everything the
 episode needs. Studio saves after every edit, so the container must change a
 small part of a large file safely. SQLite does that. A ZIP must be rewritten
@@ -543,29 +526,33 @@ DuckDB has no pure Go driver, adds about 78 MB of C++ and is built for
 analysis. A separate working file and sharing bundle would keep saves small,
 but gives the producer two file types to understand.
 
-These measurements come from episode 98, with three 36-minute recordings:
+These measurements come from episode 98, with three 36-minute recordings, on
+the same computer:
 
-| Measure | Result |
-| --- | --- |
-| Open the project | 2.1 to 2.2 s |
-| Decode the recordings in turn, as now | 1.5 s |
-| Decode the recordings in parallel | 0.6 s |
-| Parse the project | under 0.1 s |
-| Save one edit | 34 to 51 ms |
-| Project file | 7.4 MB, of which 96% is waveform levels |
-| Whole episode in SQLite | about 110 MB |
-| Pure Go SQLite driver | about 5 MB in the binary |
+| Measure | Separate files and JSON | One project file |
+| --- | --- | --- |
+| Open the project | 2.4 s | 1.1 s |
+| Peak memory while opening | 1.6 GB | 2.4 GB |
+| Save one edit, median | 33 ms | 1.8 ms |
+| Save one edit, slowest | 41 ms | 3.5 ms |
+| First save | not measured | 0.2 s |
+| Project file | 7.4 MB, without audio | 104 MB, with everything |
 
-The format does not limit opening time. Decoding does.
+Opening is faster because Studio decodes the recordings in parallel, which
+also uses the extra memory. The format does not limit opening time.
+
+**Contents:** the [project store](../internal/review/store.go) defines them.
 
 **Contents:**
 
 - Copy FLAC recordings byte for byte. Encode 16-bit and 24-bit WAV to FLAC
   without loss. FLAC cannot hold 32-bit float exactly, so convert it to
-  24-bit and warn if a peak clips.
+  24-bit and warn if a peak clips. Convert recordings during preparation, which
+  runs in the background, so that the first save only copies.
 - Store audio in blocks of about 1 MiB. SQLite limits one value to
   1,000,000,000 bytes by default, and a long recording can pass that.
-- Store the assigned clips and one copy of the podcast profile.
+- Store the assigned clips and one copy of the podcast profile. Store music
+  that the profile already holds only once.
 - Store the waveform levels once, as 16-bit hundredths of a decibel, not in
   the part that each edit rewrites.
 - Record the format in SQLite's `application_id` and `user_version`, and
@@ -582,11 +569,10 @@ The format does not limit opening time. Decoding does.
   remain between saves. Refuse to open a project that another Studio has open.
 - Tell producers to edit a local copy, not one in a synced folder or on a
   network drive. Audacity uses SQLite projects and gives the same advice.
+- If the open project is renamed, replaced or changed by something else, refuse
+  to save rather than write to the wrong file.
 - Decode recordings in parallel, but limit how many run at once. Each decoded
   36-minute track needs about 380 MB until it becomes 16-bit playback audio.
-
-**Old projects:** breaking them is acceptable. Convert a copy of the one real
-project once, with code that does not ship in Studio.
 
 **Proof before the change:** all three checks passed on a copy of episode 98
 on 23 December 2026. Each SQLite sync caused one flush on the test drive, so
@@ -661,9 +647,8 @@ adding a microphone to sync, transcription or automatic editing.
 Save breaks relative to sync and voice cues in the clip's original frames.
 Keep the original word index for breaks set in the transcript. If a cut,
 mute or sync change invalidates an assigned marker, keep it for repair
-and stop export. Check clip contents for playback, export and reuse.
-Opening and saving must still work when a clip is missing or has changed.
-Reuse the previous project's roles, not a live link to its decisions.
+and stop export. The project holds each clip, so that it cannot go
+missing. Reuse the previous project's roles, not a live link to its decisions.
 
 Average stereo presenters for speech, but preserve both music channels
 until the producer chooses a layout. New projects start in mono.
@@ -677,11 +662,10 @@ A show name is not a profile identity. Separate two kinds of state:
 
 - Computer: the installed profiles. Each holds reusable settings and assets,
   not episode data, local paths or model weights.
-- Project: the identifier, revision, editorial fields and actual choices.
-  Start a new import with the profile last chosen on this computer, at its
-  latest revision, or with none if it is deleted. Never
-  reapply defaults on open. Raise `formatVersion` and extend
-  `frameEdits.migrate` when introducing incompatible fields.
+- Project: its own copy of the profile, the editorial fields and the actual
+  choices. Start a new import with the profile last chosen on this computer, or
+  with none if it is deleted. Never reapply defaults on open. Raise
+  `formatVersion` when introducing incompatible fields.
 
 Studio has no built-in profile. The Linux Matters profile was once part of
 the binary, behind a PIN, with its own rules for tags, filenames and
@@ -695,24 +679,15 @@ voice cues. Validate names, references and content before import.
 Reject paths outside the bundle and do not overwrite a profile on a
 name clash.
 
-The [profile store](../internal/profile/bundle.go) uses versioned
-`.jive-profile` bundles. Saved profile revisions retain their own assets,
-and the latest revision can be edited without changing existing projects.
-Selecting or saving a revision does not change assigned music. Import does
-not activate a profile for an episode. Deleting a user profile removes the
-choice without losing revisions or assets required by saved episodes,
-including episodes not currently open. Profile defaults apply only to new
-assignments; episode overrides retain their own native-frame cue.
+The [profile store](../internal/profile/bundle.go) keeps one version of each
+profile. Selecting or saving a profile does not change assigned music, and
+import does not activate a profile for an episode. Profile defaults apply only
+to new assignments. Episode overrides retain their own native-frame cue.
 
 The [profile roles](../internal/profile/music.go), bundle validation,
 project references and Order chooser use the same numbered bumper keys.
 The display name is separate. Renaming a bumper or removing its neighbour
-does not renumber it. Old `bumper-1` and `bumper-2` references still
-resolve against their saved revisions. Never alternate automatically.
-Resolve profile music by stable role, revision and content hash, not a machine-specific
-path. Keep producer-supplied clips relative to the project. If the
-required profile is unavailable, explain how to restore it
-without changing the saved project or silently exporting a different mix.
+does not renumber it. Never alternate automatically.
 
 Keep the publication date, time and zone separate from the recording
 date. Offer editable local defaults. Keep the draft separate from the
@@ -745,27 +720,35 @@ warnings and does not publish anything.
 
 ### Simpler profiles
 
-Agreed direction, not built. It depends on [one project file](#one-project-file),
-because installed revisions exist only to serve projects that refer to them.
+A project once referred to installed revisions, so the list filled with
+revision codes, earlier versions and **Episode only** entries that no producer
+could tell apart. Each project now has its own copy, so those revisions have no
+purpose.
 
-- Keep one installed version of each profile. Remove the earlier revisions,
-  the deleted marker and the **Episode only** entries.
+- Keep one installed version of each profile.
 - Show the version as the date and time of the last change, such as "Updated
   23 Dec 2026, 18:35". Set it on each save that changes something. A date
   alone fails when a producer saves twice in a day. Store it in UTC and
   show local time.
 - Keep the content hash to tell whether two copies are identical. Never show it.
-- Give each project one copy of its profile. Read branding and profile clips
-  from that copy, never from the installed profile.
+- Read branding and profile clips from the project's copy, never from the
+  installed profile.
+- Deleting a profile removes its files. It cannot affect a project.
 
-Proposed details, for the producer to confirm on screen:
+These details are built, but Martin has not reviewed them:
 
 - Offer **Update profile** in Show when the installed version is newer. It
-  replaces branding, text and profile clips together, so an episode never
-  mixes versions. New clips can move transitions, so ask the producer to check
-  Order.
+  replaces branding, templates and profile clips in one save, so an episode
+  never mixes versions. New clips can move transitions, so ask the producer to
+  check Order. Keep a voice entry that the producer moved if the clip's audio is
+  the same. Keep a clip that the new version no longer has.
+- **Undo** after an update keeps the new clips. Restoring the old ones would mix
+  versions again.
+- **Use profile** does the same as an update when the episode already uses
+  another version of that profile.
 - Offer **Add to my profiles** when the project's profile is not installed.
-- Ask before importing an older `.jive-profile` over a newer one.
+- Ask before importing a `.jive-profile` that is not newer than the installed
+  version, and show both dates.
 
 ### Export episode
 
@@ -803,7 +786,7 @@ A matching filename alone does not authorise deletion.
 including the automatic thumbnail. List collisions once. Offer Replace,
 Skip existing or Cancel. Confirm deletion separately. Identify every
 affected file and recheck it before acting. Protect source recordings,
-assigned clips, projects and unrelated files. Never follow a link to
+projects and unrelated files. Never follow a link to
 replace or delete its target. Stage each replacement before committing
 it. Keep the previous file on failure and preserve the no-overwrite
 behaviour for new or changed targets.

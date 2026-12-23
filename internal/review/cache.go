@@ -96,7 +96,7 @@ func OpenSession(ctx context.Context, root string, paths []string, progress func
 	// Only new imports start in mono. A zero in a saved mix follows the clips.
 	s.Music.Channels = 1
 	p := s.initialPublication(true)
-	p.Profile = profile.Last()
+	p.Profile = profile.Last(ctx)
 	p.Show, p.Hosts = p.Profile.Name, p.Profile.Hosts
 	s.Publication = &p
 	if err := s.initialise(); err != nil {

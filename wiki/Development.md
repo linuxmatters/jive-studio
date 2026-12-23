@@ -32,7 +32,7 @@ nix build
 ./result/bin/jive-studio
 ```
 
-When testing the editor, use a disposable project with copies of the recordings and clips. Preserve relative paths and timestamps. Export to a separate folder. Compare the same task before and after at 940 × 560, 1150 × 760 and 1640 × 940. For example, mute one voice during an overlap, listen and restore it without losing your place.
+When testing the editor, use a copy of a `.jive` project. Export to a separate folder. Compare the same task before and after at 940 × 560, 1150 × 760 and 1640 × 940. For example, mute one voice during an overlap, listen and restore it without losing your place.
 
 Use the same prepared material and starting state in the horizontal layout. Exercise the interaction, not just its appearance. Record engineering checks separately from producer acceptance.
 

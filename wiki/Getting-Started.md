@@ -69,7 +69,7 @@ When using the development launcher, you can pass the filename:
 just run /path/to/episode.jive
 ```
 
-Reopen the saved project, not the individual recordings. A saved project needs the original recordings and assigned media, but no transcription model or network connection.
+Reopen the saved project, not the individual recordings. The project holds the audio, so it does not need the original recordings, a transcription model or a network connection.
 
 ## Find your way around
 

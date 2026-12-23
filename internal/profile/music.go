@@ -68,6 +68,18 @@ func (s Settings) ClipName(role string) string {
 	return "Bumper " + strings.TrimPrefix(role, "bumper-")
 }
 
+// VoiceEntry is where the next presenter starts by default, in native frames.
+// -1 asks the producer.
+func (s Settings) VoiceEntry(role string, frames int) int {
+	if role == "outro" {
+		return frames
+	}
+	if cue := s.Music[role].Cue; cue != nil {
+		return *cue
+	}
+	return -1
+}
+
 // Decode uses the same restricted decoder as project recordings.
 func (t Track) Decode(ctx context.Context) ([][]float32, int, error) {
 	return media.DecodeProfileMusic(ctx, media.Memory{Label: "profile clip", Data: t.Audio})

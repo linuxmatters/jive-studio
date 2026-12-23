@@ -2,7 +2,6 @@ package desktop
 
 import (
 	"context"
-	"fmt"
 	"image"
 	"path/filepath"
 
@@ -15,26 +14,20 @@ import (
 
 const profilesTitle = "Podcast profiles"
 
-type profileChoice struct {
-	profile.Ref
-	name        string
-	previous    bool
-	episodeOnly bool
-}
-
 type profilePanel struct {
 	guigui.DefaultWidget
 	popup                                      bw.Popup
 	chooser                                    *fileChooser
 	root                                       *studio
 	show                                       *showPanel
-	list                                       bw.List[profileChoice]
+	list                                       bw.List[string]
+	installed                                  []profile.Settings
 	title, name, detail, note, episode, status bw.Text
 	use, clear, close                          tool
 	create, edit, load, export                 tool
 	remove, cancel, confirm                    tool
-	deleting                                   profileChoice
-	current                                    profile.Ref
+	deleting, incoming                         profile.Settings // Waiting for an answer.
+	current                                    profile.Settings
 	message, success                           string
 	focus                                      bool
 	draft                                      *profileEditor
@@ -42,95 +35,99 @@ type profilePanel struct {
 
 func (p *profilePanel) open(show *showPanel) {
 	p.show, p.message, p.success = show, "", ""
-	p.current = profile.Ref{}
+	p.current = profile.Settings{}
 	if show != nil {
-		p.current = show.root.exportPanel.details.Profile.Ref
+		p.current = show.root.exportPanel.details.Profile
 	}
-	p.reload(p.current)
+	p.reload(p.current.ID)
 	p.popup.SetOpen(true)
 }
 
-// Keep the episode's own copy available for handover.
-func (p *profilePanel) reload(selected profile.Ref) {
-	var items []bw.ListItem[profileChoice]
+func (p *profilePanel) reload(selected string) {
+	var err error
+	if p.installed, err = profile.List(); err != nil {
+		p.message = err.Error()
+	}
+	var items []bw.ListItem[string]
 	index := 0
-	episode := "No profile"
-	installed := p.current.ID == ""
-	add := func(choice profileChoice) {
-		name := choice.name
-		if choice.Ref == p.current {
-			episode = fmt.Sprintf("%s  ·  %.8s", name, choice.Revision)
+	for i, s := range p.installed {
+		name := s.Name
+		if s.Ref == p.current.Ref {
 			name += "   ·   In use"
-			installed = true
 		}
-		if choice.episodeOnly {
-			name = "Episode only   ·   " + choice.name
-		} else if choice.previous {
-			name = fmt.Sprintf("%.8s   ·   %s", choice.Revision, name)
+		if s.ID == selected {
+			index = i
 		}
-		if choice.Ref == selected {
-			index = len(items)
-		}
-		items = append(items, bw.ListItem[profileChoice]{Text: name, Value: choice})
-	}
-	users, err := profile.List()
-	for _, user := range users {
-		add(profileChoice{Ref: user.Ref, name: user.Name})
-	}
-	if err == nil {
-		var previous []profile.Settings
-		previous, err = profile.Earlier()
-		for _, user := range previous {
-			add(profileChoice{Ref: user.Ref, name: user.Name, previous: true})
-		}
-	}
-	// Deleting removes a profile from the available choices, but a
-	// producer handing over this project must still be able to export it.
-	if !installed {
-		add(profileChoice{Ref: p.current, name: p.show.root.exportPanel.details.Profile.Name, previous: true, episodeOnly: true})
+		items = append(items, bw.ListItem[string]{Text: name, Value: s.ID})
 	}
 	p.list.SetItems(items)
 	p.list.SelectItemByIndex(index)
 	p.list.EnsureItemVisibleByIndex(index)
-	if err != nil {
-		p.message = err.Error()
+	episode := "No profile"
+	if p.current.ID != "" {
+		episode = p.current.Name + "   ·   " + p.current.Version()
 	}
 	label(&p.episode, "This episode:   "+episode, theme.subtle, 1, false)
 	p.episode.SetEllipsisString("…")
 	p.focus = true
 }
 
-func (p *profilePanel) useProfile(ref profile.Ref) {
-	settings, err := profile.Resolve(ref)
+func (p *profilePanel) choice() (profile.Settings, bool) {
+	if i := p.list.SelectedItemIndex(); i >= 0 && i < len(p.installed) {
+		return p.installed[i], true
+	}
+	return profile.Settings{}, false
+}
+
+func (p *profilePanel) useProfile(id string) {
+	var settings profile.Settings
+	var err error
+	if id != "" {
+		settings, err = profile.Load(context.Background(), id)
+	}
+	if err == nil && id != "" && id == p.current.ID {
+		err = p.show.updateProfile(settings)
+	} else if err == nil {
+		p.show.selectProfile(settings)
+	}
 	if err != nil {
 		p.message = err.Error()
 		return
 	}
-	p.show.selectProfile(settings)
 	p.popup.SetOpen(false)
-	if err := profile.Remember(ref); err != nil {
+	if err := profile.Remember(id); err != nil {
 		p.show.root.notice = "New projects will not start with this profile: " + err.Error()
 	}
 }
 
 func (p *profilePanel) importProfile() {
 	p.chooser.file("Import show profile", "", &p.message, func(path string) {
-		saved, err := profile.Import(context.Background(), path)
+		s, err := profile.Read(context.Background(), path)
 		if err != nil {
 			p.message = err.Error()
 			return
 		}
-		p.message = ""
-		p.reload(saved.Ref)
-		p.success = "Profile imported."
+		old, err := profile.Installed(s.ID)
+		if err == nil && old.Revision != s.Revision && !s.Updated.After(old.Updated) {
+			p.incoming, p.message, p.success, p.focus = s, "", "", true
+			return
+		}
+		p.install(s)
 	})
 }
 
-func (p *profilePanel) exportProfile(choice profileChoice) {
-	settings, err := profile.Resolve(choice.Ref)
-	if choice.episodeOnly {
-		settings, err = p.show.root.exportPanel.details.Profile, nil
+func (p *profilePanel) install(s profile.Settings) {
+	if err := profile.Install(s); err != nil {
+		p.message, p.success = err.Error(), ""
+		return
 	}
+	p.message = ""
+	p.reload(s.ID)
+	p.success = "Profile imported."
+}
+
+func (p *profilePanel) exportProfile(choice profile.Settings) {
+	settings, err := profile.Load(context.Background(), choice.ID)
 	var data []byte
 	if err == nil {
 		data, err = settings.Encode()
@@ -139,11 +136,7 @@ func (p *profilePanel) exportProfile(choice profileChoice) {
 		p.message = err.Error()
 		return
 	}
-	name := choice.name
-	if choice.previous {
-		name += fmt.Sprintf("-%.8s", choice.Revision)
-	}
-	p.chooser.file("Export show profile", name+".jive-profile", &p.message, func(path string) {
+	p.chooser.file("Export show profile", choice.Name+".jive-profile", &p.message, func(path string) {
 		if err := writeNewFile(path, data); err != nil {
 			p.message = err.Error()
 		} else {
@@ -152,9 +145,12 @@ func (p *profilePanel) exportProfile(choice profileChoice) {
 	})
 }
 
+// Asking reports whether the panel shows one question in place of the list.
+func (p *profilePanel) asking() bool { return p.deleting.ID != "" || p.incoming.ID != "" }
+
 func (p *profilePanel) back() {
-	if p.deleting.ID != "" {
-		p.deleting, p.focus = profileChoice{}, true
+	if p.asking() {
+		p.deleting, p.incoming, p.focus = profile.Settings{}, profile.Settings{}, true
 		return
 	}
 	if p.draft != nil {
@@ -172,7 +168,7 @@ func (p *profilePanel) Tick(c *guigui.Context, _ *guigui.WidgetBounds) error {
 	switch {
 	case p.focus:
 		switch {
-		case p.deleting.ID != "":
+		case p.asking():
 			c.SetFocused(&p.cancel.button, true)
 		case p.draft != nil:
 			c.SetFocused(&p.draft.name.input, true)
@@ -199,22 +195,21 @@ func (p *profilePanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	p.title.SetEllipsisString("…")
 	switch {
 	case p.deleting.ID != "":
-		label(&p.title, "Delete profile?", theme.ink, 1.35, true)
-		a.AddWidget(&p.name)
-		label(&p.name, p.deleting.name, theme.ink, 1.15, true)
-		label(&p.status, "Remove this profile from the list on this computer.\nSaved episodes keep their settings, artwork and clips.", theme.subtle, 1, false)
-		p.cancel.add(c, a, "", "Cancel", "Keep this profile", true, p.back)
-		p.confirm.add(c, a, "remove", "Delete profile", "Remove this profile from the list", true, func() {
-			err := profile.Delete(p.deleting.Ref)
-			p.back()
-			if err != nil {
-				p.message = err.Error()
-				return
-			}
-			p.reload(p.current)
-			p.success = "Profile deleted. Saved episodes keep their settings."
-		})
-		p.confirm.tint(c, theme.warning.fill)
+		s := p.deleting
+		p.ask(c, a, "Delete profile?", s.Name, "Remove this profile from this computer.\nSaved projects keep their own copy.",
+			"remove", "Delete profile", "Remove this profile from this computer", func() {
+				if err := profile.Delete(s.ID); err != nil {
+					p.message = err.Error()
+					return
+				}
+				p.reload(p.current.ID)
+				p.success = "Profile deleted. Saved projects keep their own copy."
+			})
+	case p.incoming.ID != "":
+		s := p.incoming
+		old, _ := profile.Installed(s.ID)
+		p.ask(c, a, "Replace the installed profile?", s.Name, "Installed:   "+old.Version()+"\nThis file:   "+s.Version(),
+			"", "Replace profile", "Lose the installed version", func() { p.install(s) })
 	case p.draft != nil:
 		p.draft.build(p, c, a)
 	default:
@@ -230,51 +225,53 @@ func (p *profilePanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	return nil
 }
 
+func (p *profilePanel) ask(c *guigui.Context, a *guigui.ChildAdder, title, name, detail, glyph, action, tip string, apply func()) {
+	label(&p.title, title, theme.ink, 1.35, true)
+	a.AddWidget(&p.name)
+	label(&p.name, name, theme.ink, 1.15, true)
+	label(&p.status, detail, theme.subtle, 1, false)
+	p.cancel.add(c, a, "", "Cancel", "Change nothing", true, p.back)
+	p.confirm.add(c, a, glyph, action, tip, true, func() {
+		p.back()
+		apply()
+	})
+	p.confirm.tint(c, theme.warning.fill)
+}
+
 func (p *profilePanel) buildChoices(c *guigui.Context, a *guigui.ChildAdder) {
 	label(&p.title, profilesTitle, theme.ink, 1.35, true)
-	p.create.add(c, a, "", "New profile…", "Set up a podcast profile", true, func() { p.begin(profile.Ref{}) })
+	p.create.add(c, a, "", "New profile…", "Set up a podcast profile", true, func() { p.begin("") })
 	p.load.add(c, a, "", "Import…", "Install a portable show profile", true, p.importProfile)
 	p.close.add(c, a, "", "Close", "Return without choosing another profile", true, p.back)
 	a.AddWidget(&p.list)
 	p.list.OnItemSelected(func(*guigui.Context, int) { p.message, p.success = "", "" })
-	item, selected := p.list.SelectedItem()
-	choice := item.Value
+	choice, selected := p.choice()
 	a.AddWidget(&p.name)
 	a.AddWidget(&p.detail)
 	a.AddWidget(&p.note)
-	label(&p.name, choice.name, theme.ink, 1.15, true)
 	p.name.SetEllipsisString("…")
-	kind, note := "Your profile", "Share settings, templates and assets."
-	if choice.episodeOnly {
-		kind, note = "Episode only", "Export this revision for handover."
-	} else if choice.previous {
-		kind, note = "Earlier version", "Select the latest revision to edit."
-	}
-	switch {
-	case !selected:
-		label(&p.name, "No profiles yet", theme.ink, 1.15, true)
-		note = "Create a profile, or import one that a co-host shared."
-	case !choice.previous:
-		p.edit.add(c, a, "", "Edit…", "Edit the latest revision", true, func() { p.begin(choice.Ref) })
-		p.remove.add(c, a, "remove", "Delete profile…", "Remove this profile from the list", true, func() {
+	name, detail, note := "No profiles yet", "", "Create a profile, or import one that a co-host shared."
+	if selected {
+		name, detail, note = choice.Name, choice.Version(), "Share settings, templates and assets."
+		p.edit.add(c, a, "", "Edit…", "Edit this profile", true, func() { p.begin(choice.ID) })
+		p.export.add(c, a, "", "Export…", "Save this profile without episode data", true, func() { p.exportProfile(choice) })
+		p.remove.add(c, a, "remove", "Delete profile…", "Remove this profile from this computer", true, func() {
 			p.deleting, p.message, p.success, p.focus = choice, "", "", true
 		})
-		fallthrough
-	default:
-		p.export.add(c, a, "", "Export…", "Save this revision without episode data", true, func() { p.exportProfile(choice) })
 	}
-	detail := ""
-	if selected {
-		detail = fmt.Sprintf("%s   ·   Revision %.8s", kind, choice.Revision)
-	}
+	label(&p.name, name, theme.ink, 1.15, true)
 	label(&p.detail, detail, theme.accent.text, 1, false)
 	label(&p.note, note, theme.subtle, 1, false)
 	label(&p.status, "New and imported profiles do not change existing episodes.", theme.subtle, 1, false)
 	if p.show != nil {
 		a.AddWidget(&p.episode)
-		p.clear.add(c, a, "", "No profile", "Remove branding but keep all assigned clips", p.current.ID != "", func() { p.useProfile(profile.Ref{}) })
-		canUse := selected && choice.Ref != p.current && !choice.episodeOnly
-		p.use.add(c, a, "", "Use profile", "Apply this revision without changing assigned clips", canUse, func() { p.useProfile(choice.Ref) })
+		p.clear.add(c, a, "", "No profile", "Remove branding but keep all assigned clips", p.current.ID != "", func() { p.useProfile("") })
+		tip := "Apply this profile without changing assigned clips"
+		if choice.ID == p.current.ID {
+			tip = "Replace the branding, templates and profile clips in this episode"
+		}
+		canUse := selected && choice.Ref != p.current.Ref
+		p.use.add(c, a, "", "Use profile", tip, canUse, func() { p.useProfile(choice.ID) })
 		p.use.tint(c, theme.accent.fill)
 	}
 }
@@ -282,7 +279,7 @@ func (p *profilePanel) buildChoices(c *guigui.Context, a *guigui.ChildAdder) {
 func (p *profilePanel) Measure(c *guigui.Context, _ guigui.Constraints) image.Point {
 	u := bw.UnitSize(c)
 	switch {
-	case p.deleting.ID != "":
+	case p.asking():
 		return image.Pt(19*u, 9*u)
 	case p.draft != nil:
 		return image.Pt(33*u, 18*u)
@@ -302,7 +299,7 @@ func (p *profilePanel) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guig
 	}
 	w := body.Dx()
 	row := func(x, y, width int) image.Rectangle { return image.Rect(x, y, x+width, y+5*u/4).Add(body.Min) }
-	if p.deleting.ID != "" {
+	if p.asking() {
 		l.LayoutWidget(&p.title, row(0, 0, w))
 		l.LayoutWidget(&p.name, row(0, 3*u/2, w))
 		l.LayoutWidget(&p.status, image.Rect(0, 3*u, w, 5*u).Add(body.Min))
@@ -319,13 +316,10 @@ func (p *profilePanel) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guig
 	l.LayoutWidget(&p.name, row(x, 2*u, w-x))
 	l.LayoutWidget(&p.detail, row(x, 3*u, w-x))
 	l.LayoutWidget(&p.note, row(x, 4*u, w-x))
-	if item, ok := p.list.SelectedItem(); ok {
-		if !item.Value.previous {
-			p.edit.place(l, row(x, 11*u/2, 3*u))
-			p.remove.place(l, row(x+8*u, 11*u/2, 13*u/2))
-			x += 7 * u / 2
-		}
-		p.export.place(l, row(x, 11*u/2, 4*u))
+	if _, ok := p.choice(); ok {
+		p.edit.place(l, row(x, 11*u/2, 3*u))
+		p.export.place(l, row(x+7*u/2, 11*u/2, 4*u))
+		p.remove.place(l, row(x+8*u, 11*u/2, 13*u/2))
 	}
 	l.LayoutWidget(&p.status, image.Rect(0, 7*u, w, 35*u/4).Add(body.Min))
 	if p.show != nil {
