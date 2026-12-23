@@ -281,14 +281,14 @@ preview, chapters, captions and export. Opening a project never retimes an
 existing mix.
 
 [Set each clip's level](../internal/render/music.go) from the speech, not a
-volume control. One gain puts the loudest three seconds 6.5 dB below the
+volume control. One gain puts the loudest three seconds 5 dB below the
 average speech, both as plain RMS. Never turn a clip up. Leave adverts at
 their supplied level. Average the whole recordings and ignore silence, so an
-edit cannot move the music. For the built-in clips this gives -7.4 to -8.5 dB
+edit cannot move the music. For the built-in clips this gives -5.9 to -7.0 dB
 in episode 98. Episode 80 used -8 dB by hand, episodes 91 and 94 used -7.5 dB,
-and episode 96 used -2.5 dB. The producer has not yet confirmed the level by
-listening. Plain RMS came within 0.4 to 1.2 dB of LUFS on nine voice
-recordings, so a loudness meter adds nothing here.
+and episode 96 used -2.5 dB. The first setting, 6.5 dB below, matched episode 80
+but sounded slightly too quiet. The producer accepted 5 dB by listening. Plain RMS came within 0.4 to 1.2 dB of LUFS
+on nine voice recordings, so a loudness meter adds nothing here.
 
 Resolve an unset entry to the clip's final boundary, not a guessed ducking
 point. Keep automatic end distinct from a confirmed end at the same frame.

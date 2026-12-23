@@ -334,8 +334,8 @@ func LoadMusic(ctx context.Context, s *review.Session, placements []Placement, r
 }
 
 // Music sits this far below the speech, measured over its loudest three
-// seconds. It reproduces the level set by hand for a finished episode.
-const musicBelowSpeech = 6.5 // dB
+// seconds. Episodes 80, 91 and 94, mixed by hand, sat about 6 dB below.
+const musicBelowSpeech = 5.0 // dB. Keep the decimal point: 5/10 is zero.
 
 // speechPower averages whole recordings, so an edit never moves the music.
 // Leave out the silence while others talk, as a loudness meter does.
