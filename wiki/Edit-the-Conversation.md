@@ -46,7 +46,7 @@ Correcting a transcription mistake changes the wording, not the audio. Studio re
 
 Enter the replacement and review the matching passages in the episode. Choose **Replace** (or press <kbd>Enter</kbd>) for the selected match, or **Replace all** for every match. Press <kbd>Esc</kbd> or choose **Cancel** to leave the wording unchanged. Undo a batch in one step. Right-clicking selected words offers only correction and sync for the clicked microphone. On an unselected word, only sync appears.
 
-A muted purple background marks corrections. Restoring the original wording removes the highlight. You can copy transcript text, but cannot paste new speech into it. Copied text and exported captions contain no highlighting.
+A green background marks corrections. Restoring the original wording removes the highlight. You can copy transcript text, but cannot paste new speech into it. Copied text and exported captions contain no highlighting.
 
 > [!NOTE]
 > Use the Correct text dialogue when shortening a phrase. Pressing <kbd>Delete</kbd> on selected words in the main transcript removes audio, subject to the overlap check. Deleting characters within the correction field changes text only.

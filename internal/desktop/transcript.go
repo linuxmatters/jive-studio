@@ -301,7 +301,7 @@ func (p *transcript) styleWords(styles *bw.TextStyles, i int, selection edit) bo
 		if (j == 0 || p.spans[i][j-1] != s) && p.text[s.start:s.end] != w.Text {
 			if changed := p.correctionSpan(i, j); changed.start < changed.end {
 				mark := p.visibleSpan(changed)
-				styles.SetBackgroundColorInRange(mark.start, mark.end, theme.raised)
+				styles.SetBackgroundColorInRange(mark.start, mark.end, theme.accent.wash)
 			}
 		}
 		s = p.visibleSpan(s)

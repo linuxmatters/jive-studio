@@ -58,8 +58,8 @@ Save, in fixed positions. Reserve the centre for playback and navigation
 in Edit and Order, and view selection in Export. Keep actions beside the
 items they change.
 
-- Use blue for selection, green for the main action and success, and
-  yellow for review. Give blockers a stronger treatment and a direct
+- Use blue for selection, green for the main action, success and corrected
+  words, and yellow for review. Give blockers a stronger treatment and a direct
   repair. Label states and warnings rather than relying on colour alone.
 - Take every colour that Studio chooses from one
   [palette](../internal/desktop/palette.go): Catppuccin Mocha in dark

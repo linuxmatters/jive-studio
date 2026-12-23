@@ -17,9 +17,9 @@ type tone struct {
 // Every colour Studio chooses for itself. Guigui colours its own widgets.
 type palette struct {
 	paper, chrome color.RGBA // Workspace. Top bar, waveforms and side panels.
-	raised, line  color.RGBA // Hover and corrected text. Dividers and tracks.
+	raised, line  color.RGBA // Hover. Dividers and tracks.
 	ink, subtle   color.RGBA
-	accent        tone // The primary action and success.
+	accent        tone // The primary action, success and corrected text.
 	sync, start   tone
 	end, music    tone
 	warning       tone // Review markers too.
