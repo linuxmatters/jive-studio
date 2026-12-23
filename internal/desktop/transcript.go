@@ -40,6 +40,8 @@ type transcript struct {
 	dividers        guigui.WidgetSlice[*segmentDivider]
 	rows            guigui.WidgetSlice[*row]
 	inline          []inlineMarker
+	corrected       []correctedText
+	originals       guigui.WidgetSlice[*bw.TooltipArea]
 	speech          bw.Text
 	focusSpeech     bool
 	view            transcriptView
@@ -50,6 +52,11 @@ type transcript struct {
 	size            int // Index into textSizes.
 	playLine        int
 	manualScroll    bool
+}
+
+type correctedText struct {
+	visible  span
+	original string
 }
 
 type segmentDivider struct {
@@ -148,6 +155,7 @@ func (p *transcript) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	p.built = p.inView
 	p.transition = p.transitionName()
 	p.inline = p.inlineMarkers(p.inline)
+	p.corrected = p.corrected[:0]
 	p.segmentLabels(a)
 	p.boundaryLabels(a)
 	for i := p.built.start; i < p.built.end; i++ {
@@ -210,6 +218,12 @@ func (p *transcript) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		}
 	}
 	t.SetOverrideStyles(&styles, false)
+	// Set the length once. Shrinking it would discard a tooltip in use.
+	p.originals.SetLen(len(p.corrected))
+	for i, tip := range p.originals.All() {
+		a.AddWidget(tip)
+		tip.SetText("Originally \"" + p.corrected[i].original + "\"")
+	}
 	return nil
 }
 
@@ -288,6 +302,16 @@ func (p *transcript) correctionSpan(i, j int) span {
 	return s
 }
 
+// Give the whole original phrase, because an inserted word has none.
+func (p *transcript) original(i, j int) string {
+	row, words := p.spans[i], p.turns[i].Words
+	text := words[j].Text
+	for k := j + 1; k < len(row) && row[k] == row[j]; k++ {
+		text += " " + words[k].Text
+	}
+	return text
+}
+
 func (p *transcript) styleWords(styles *bw.TextStyles, i int, selection edit) bool {
 	turn := p.turns[i]
 	overlap := false
@@ -306,6 +330,7 @@ func (p *transcript) styleWords(styles *bw.TextStyles, i int, selection edit) bo
 			if changed := p.correctionSpan(i, j); changed.start < changed.end {
 				mark := p.visibleSpan(changed)
 				styles.SetBackgroundColorInRange(mark.start, mark.end, theme.accent.wash)
+				p.corrected = append(p.corrected, correctedText{mark, p.original(i, j)})
 			}
 		}
 		s = p.visibleSpan(s)
@@ -728,6 +753,16 @@ func (p *transcript) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui
 	}
 	for _, d := range p.dividers.All() {
 		placeDivider(d)
+	}
+	for i, m := range p.corrected {
+		// A phrase can wrap, so limit the tooltip to its own words.
+		boxes := p.speech.AppendBoundsOfTextRange(nil, c, p.textBounds, m.visible.start, m.visible.end)
+		var all image.Rectangle
+		for _, box := range boxes {
+			all = all.Union(box)
+		}
+		p.originals.At(i).SetHitAreas(boxes)
+		l.LayoutWidget(p.originals.At(i), all)
 	}
 	for i := p.built.start; i < p.built.end; i++ {
 		r := p.rows.At(i)
