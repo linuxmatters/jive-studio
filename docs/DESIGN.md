@@ -197,6 +197,8 @@ words need none, because their own style shows the edit.
 Put cut words on red with a strikethrough, because a line alone is hard to
 find at a glance. Red without the line warns about words at risk. Join
 neighbouring cut words into one bar.
+Put muted words on yellow in italics, because grey italics alone looked like
+plain text. Keep the normal text colour: grey on yellow is too faint to read.
 Offer Restore on a right-click of a cut or muted word, because the word is
 where a producer looks for it. Reverse one edit, never a whole row: a row is
 a display unit that can mix deliberate and automatic edits.

@@ -318,7 +318,8 @@ func (p *transcript) styleWords(styles *bw.TextStyles, i int, selection edit) bo
 		cue = p.cueSample(turn.Speaker)
 		start, end = p.programme()
 	}
-	cutEnd := len(p.text) // The end of the previous word, if it was cut.
+	// The end of the previous word, if it was cut or muted.
+	cutEnd, muteEnd := len(p.text), len(p.text)
 	for j, w := range turn.Words {
 		s := p.spans[i][j]
 		if s.start == s.end {
@@ -372,16 +373,19 @@ func (p *transcript) styleWords(styles *bw.TextStyles, i int, selection edit) bo
 		switch {
 		case !p.audible(i, w.Start, w.End):
 			cut := p.duration(edit{w.Start, w.End, turn.Speaker}) == 0
-			styles.SetColorInRange(s.start, s.end, theme.subtle)
 			styles.SetStrikethroughInRange(s.start, s.end, cut)
 			styles.SetItalicInRange(s.start, s.end, !cut)
+			// Join neighbouring words, so that a phrase reads as one edit.
 			if cut {
 				styles.SetColorInRange(s.start, s.end, theme.struck)
-				// Join neighbouring words, so that a phrase reads as one cut.
 				styles.SetBackgroundColorInRange(min(s.start, cutEnd), s.end, theme.end.wash)
-				cutEnd = s.end
-				continue
+				cutEnd, muteEnd = s.end, len(p.text)
+			} else {
+				styles.SetColorInRange(s.start, s.end, theme.ink)
+				styles.SetBackgroundColorInRange(min(s.start, muteEnd), s.end, theme.warning.wash)
+				cutEnd, muteEnd = len(p.text), s.end
 			}
+			continue
 		case hit && p.window.end > p.window.start:
 			styles.SetBackgroundColorInRange(s.start, s.end, theme.sync.wash)
 			styles.SetColorInRange(s.start, s.end, theme.ink)
@@ -392,7 +396,7 @@ func (p *transcript) styleWords(styles *bw.TextStyles, i int, selection edit) bo
 			styles.SetBackgroundColorInRange(s.start, s.end, theme.presenter(turn.Speaker).text)
 			styles.SetColorInRange(s.start, s.end, theme.paper)
 		}
-		cutEnd = len(p.text)
+		cutEnd, muteEnd = len(p.text), len(p.text)
 	}
 	return overlap
 }

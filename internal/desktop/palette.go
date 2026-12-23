@@ -23,7 +23,7 @@ type palette struct {
 	accent        tone       // The primary action, success and corrected text.
 	sync, start   tone
 	end, music    tone
-	warning       tone // Review markers too.
+	warning       tone // Muted words and review markers too.
 	candidate     tone
 	presenters    [6]tone // By track order. A presenter colour only ever means a person.
 	stops         [3]color.RGBA
