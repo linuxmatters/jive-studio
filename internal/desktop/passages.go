@@ -92,7 +92,7 @@ func (e *editor) markerAction(m marker) (action, risk string, target edit) {
 		return "Restore", "", m.edit
 	}
 	if m.title == "Pause" {
-		if a, ok := e.pauseCut(m); ok {
+		if a, _, ok := e.pauseCut(m); ok {
 			return "Shorten", e.cutRisk(a, true), a
 		}
 		return

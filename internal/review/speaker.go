@@ -8,7 +8,7 @@ import (
 type heardWord struct {
 	key        string
 	start, end int64
-	stop       bool
+	stop, tail bool // Sentence end, or any closing punctuation.
 }
 
 // SpeakerMarkers finds review candidates on each microphone independently.
@@ -35,6 +35,7 @@ func SpeakerMarkers(tracks []Track) []Marker {
 				words[i] = heardWord{
 					key:   strings.ToLower(strings.TrimFunc(w.Text, unicode.IsPunct)),
 					start: start, end: end, stop: strings.ContainsAny(w.Text, ".?!"),
+					tail: strings.ContainsAny(w.Text, ",.?!"),
 				}
 			}
 		}
@@ -48,7 +49,12 @@ func SpeakerMarkers(tracks []Track) []Marker {
 			case "um", "uh", "er", "erm":
 				kind = "Hesitation"
 			default:
-				kind, length, repeat = repeatedPhrase(words[i:])
+				// Punctuation separates the filler from "do you know the way".
+				if w.key == "you" && i+1 < len(words) && words[i+1].key == "know" && words[i+1].tail {
+					kind, length = "Hesitation", 2
+				} else {
+					kind, length, repeat = repeatedPhrase(words[i:])
+				}
 			}
 			if kind == "" {
 				continue

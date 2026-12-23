@@ -619,6 +619,9 @@ func (p *transcript) markerTools(c *guigui.Context, a *guigui.ChildAdder, r *row
 		}
 	case m.title == "Pause":
 		description = "Remove the middle of the pause"
+		if _, faint, _ := p.pauseCut(m.marker); faint {
+			description += ". Listen first: it contains faint sound"
+		}
 	}
 	r.action.add(c, a, glyph, action, description, true, func() {
 		if risk != "" && !confirm {

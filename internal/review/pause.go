@@ -3,7 +3,11 @@ package review
 import "slices"
 
 // PauseCut is the quiet middle of a pause in absolute, aligned source frames.
-type PauseCut struct{ Start, End int }
+// Faint sound can be a breath or a quiet word missing from the transcript.
+type PauseCut struct {
+	Start, End int
+	Faint      bool
+}
 
 // Cover every 10 ms block touched, even with a fractional block of padding.
 func levels(t Track, a, b int) []float64 {
@@ -16,8 +20,8 @@ func levels(t Track, a, b int) []float64 {
 	return t.Sound.Levels[from:to]
 }
 
-// PauseCuts suggests cuts using each speaker's usual pauses and a separate
-// sample for handovers. The editor checks music and existing edits.
+// PauseCuts shortens each Pause marker to that speaker's usual pause, with a
+// separate sample for handovers. The editor checks music and existing edits.
 func (s *Session) PauseCuts() []PauseCut {
 	if !s.Synced() {
 		return nil
@@ -66,7 +70,6 @@ func (s *Session) PauseCuts() []PauseCut {
 	// Take the union before measuring gaps. A short interjection can finish
 	// while a longer word is still in progress on another microphone.
 	samples := make(map[int][]int)
-	var gaps []span
 	var last span
 	for _, w := range words {
 		length := w.start - last.end
@@ -80,9 +83,6 @@ func (s *Session) PauseCuts() []PauseCut {
 				quiet(g.start+Frame(50), g.end-Frame(50), -50)
 			if clear {
 				samples[g.speaker] = append(samples[g.speaker], length)
-				if length > Frame(1000) {
-					gaps = append(gaps, g)
-				}
 			}
 		}
 		if w.end > last.end {
@@ -94,21 +94,30 @@ func (s *Session) PauseCuts() []PauseCut {
 	}
 
 	var cuts []PauseCut
-	for _, g := range gaps {
-		durations := samples[g.speaker]
-		if len(durations) < 8 {
+	for _, m := range s.Markers {
+		from, to := Frame(m.StartMS), Frame(m.EndMS)
+		if m.Kind != "Pause" || from < lo || to > hi {
 			continue
 		}
-		q1, q3 := durations[len(durations)/4], durations[3*len(durations)/4]
-		if g.end-g.start <= q3+3*(q3-q1)/2 {
+		next := slices.IndexFunc(words, func(w span) bool { return w.start >= (from+to)/2 })
+		if next < 1 {
 			continue
 		}
-		remain := max(Frame(400), q3)
-		start, end := g.start+remain/2, g.end-(remain-remain/2)
-		// Leave 60 ms clear even if a microphone moves by 90 ms.
-		if quiet(start-Frame(150), end+Frame(150), -70) {
-			cuts = append(cuts, PauseCut{start, end})
+		speaker := words[next].speaker
+		if slices.MaxFunc(words[:next], func(a, b span) int { return a.end - b.end }).speaker != speaker {
+			speaker = -1
 		}
+		remain := Frame(400)
+		if durations := samples[speaker]; len(durations) >= 8 {
+			remain = max(remain, durations[len(durations)/2])
+		}
+		start, end := from+remain/2, to-(remain-remain/2)
+		// A timed word can be too quiet to interrupt the marker.
+		if start >= end || slices.ContainsFunc(words, func(w span) bool { return w.start < end && w.end > start }) {
+			continue
+		}
+		// Look 150 ms beyond the cut in case a microphone moves by 90 ms.
+		cuts = append(cuts, PauseCut{start, end, !quiet(start-Frame(150), end+Frame(150), -70)})
 	}
 	return cuts
 }

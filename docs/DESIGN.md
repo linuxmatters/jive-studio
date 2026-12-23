@@ -874,7 +874,7 @@ changes automatically.
 [Speaker markers](../internal/review/speaker.go) require short, valid word
 ranges supported by measured sound on that microphone. Unsupported words
 break a repetition. Mark every transcribed `um`, `uh`, `er` and `erm`,
-however short. Mark one to three words repeated within a second, except
+however short, and "you know" when punctuation follows it. Mark one to three words repeated within a second, except
 brief acknowledgements and emphasis such as "very, very". Mark a longer
 repeated phrase only with a gap before the restart. Preserve the ranges of
 both restart attempts. Never cut a marked word automatically.
@@ -882,7 +882,7 @@ both restart attempts. Never cut a marked word automatically.
 on both microphones and multiple distinct words on each for an overlap.
 Unlabelled sound interrupts a quiet gap but cannot establish overlapping
 speech. Pause markers locate unusually long measured gaps between audible
-words. The separate Shorten action applies stricter checks.
+words.
 
 In a 46-minute labelled sound study, broader detection rules found 68 of
 120 events instead of 8, but increased unmatched prompts from 1 to 42.
@@ -895,34 +895,40 @@ The filler and repetition rules follow a producer's finished edit of a
 33-minute episode. The earlier rules required 400 ms of sound for a filler
 and a comma for a repeated word. They marked 42 places, and the producer cut
 41. The current rules mark 101, and the producer cut 85. Of the 59 new
-places, the producer had cut 44 without a marker. The same edit gave no
+places, the producer had cut 44 without a marker. "You know" adds 22 places,
+of which the producer cut 15. No other two-word filler came close: "sort of"
+was cut 4 times in 11. The same edit gave no
 reason to change the other rules. The producer cut none of the 12 shorter
 restarts and 15 of the 17 marked pauses. This is one episode and one
 producer, so repeat the comparison before changing the rules again.
 
 ## Shortening pauses
 
-The manual **Shorten** action applies a reversible cut to a qualifying
-Pause marker. [Pause analysis](../internal/review/pause.go) requires sync
-on all microphones and limits timed word intervals to programme bounds.
+The manual **Shorten** action applies a reversible cut to a Pause marker.
+[Pause analysis](../internal/review/pause.go) requires sync on all
+microphones and limits timed word intervals to programme bounds.
 Take their union before measuring gaps so overlapping speech is protected.
 Use separate samples for pauses within each speaker's speech and handovers.
 
 - Collect gaps from 200 ms through 3 seconds only when both neighbouring
   word edges are audible (at least -35 dBFS within 400 ms) and every
   microphone measures below -50 dBFS in the gap, excluding 50 ms at each edge.
-- Consider candidates longer than 1 second only with at least eight
-  comparable pauses. Require a duration greater than `q3 + 1.5 × (q3 - q1)`,
-  where `q1` and `q3` are the first and third sample quartiles.
-- Retain at least 400 ms or `q3`, whichever is larger, distributed across
-  both edges. Require sound below -70 dBFS on every microphone throughout
-  the selected interior and for 150 ms on either side. Missing measurements
-  refuse the cut.
+- Offer a cut for every Pause marker within programme bounds. Retain 400 ms
+  or the median of at least eight comparable pauses, whichever is larger,
+  distributed across both edges.
+- Refuse the cut if a timed word on any microphone overlaps it.
+- Warn, but still offer the cut, when any microphone reaches -70 dBFS inside
+  it or for 150 ms on either side, or has no measurement there. The sound
+  can be a breath or a quiet word missing from the transcript.
 
-The [editor](../internal/desktop/pause.go) exposes Shorten only if the
-candidate lies strictly inside an unapplied Pause marker within programme
-bounds. Reject overlaps with existing cuts, nearby music (150 ms on either
-side in output time), and music errors. Apply the exact shared frame range
+An earlier version refused faint sound and required a longer pause than the
+marker did. In the finished edit above it offered 4 of the 17 marked pauses,
+although the producer cut 15. It also retained the third quartile, which
+removed only 50 ms from one pause. The median retains 400 to 760 ms there.
+
+The [editor](../internal/desktop/pause.go) exposes Shorten only on an
+unapplied Pause marker. Reject overlaps with existing cuts, nearby music
+(150 ms on either side in output time), and music errors. Apply the exact shared frame range
 as a separate ordinary edit, so Restore undoes that decision independently.
 The checks do not prove the absence of untranscribed speech.
 

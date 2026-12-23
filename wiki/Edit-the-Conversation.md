@@ -81,9 +81,9 @@ Choose **Restore** beside an applied edit to reverse that edit. During playback,
 
 ### Shorten a pause
 
-Choose **Play** beside a Pause suggestion to hear the gap in context. Once the microphones are aligned, qualifying Pause suggestions offer **Shorten**. This removes the middle of the gap across all microphones and leaves at least 400 ms between the words.
+Choose **Play** beside a Pause suggestion to hear the gap in context. Once the microphones are aligned, Pause suggestions offer **Shorten**. This removes the middle of the gap across all microphones and leaves at least 400 ms between the words.
 
-Studio checks gaps longer than one second and up to three seconds, compares pauses of the same kind and checks for quiet audio on each microphone. It withholds the action when there is insufficient evidence or the gap conflicts with programme boundaries, music or an existing edit.
+Studio keeps a gap close to the usual pause for that speaker, or for a change of speaker. It withholds the action when the gap conflicts with a timed word, programme boundaries, music or an existing edit. The Shorten tooltip says when the gap contains faint sound, such as a breath or a quiet word. Play the gap before you shorten it.
 
 Shorten is a manual edit, not an automatic removal of pauses. Check that a quiet reply or other sound worth keeping has not been lost. Listen to the original and the result, since missing transcript words can hide speech from the checks.
 
