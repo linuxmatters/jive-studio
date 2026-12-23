@@ -581,6 +581,13 @@ func (p *transcript) markerTools(c *guigui.Context, a *guigui.ChildAdder, r *row
 			tip += "  Enter"
 		}
 	}
+	// The action names most markers, so an icon is enough beside it.
+	if action != "" {
+		if !m.applied && m.title != "Pause" {
+			tip = title + ". " + tip
+		}
+		title = ""
+	}
 	r.cue.add(c, a, glyph, title, tip, true, func() {
 		p.preview(m.index, m.second)
 		p.reveal = false // Only a keyboard jump should centre the other attempt.
@@ -639,7 +646,7 @@ func (p *transcript) textRect(c *guigui.Context, width int) image.Rectangle {
 	u := bw.UnitSize(c)
 	x := max(u, (width-41*u)/2)
 	left := x + 11*u/2
-	right := width - x - 45*u/4
+	right := width - x - 8*u
 	h := p.speech.Measure(c, guigui.FixedWidthConstraints(right-left)).Y
 	return image.Rect(left, u/3, right, u/3+h)
 }
@@ -759,14 +766,14 @@ func (p *transcript) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui
 		}
 		switch {
 		case len(r.indices) > 0:
-			x := right - 9*u/2
+			// Keep Play in one column and the counter still between markers.
+			x := right - 6*u
 			if r.hasAction {
 				r.action.place(l, box(x, 9*u/2))
+				r.cue.place(l, box(right-5*u/4, 5*u/4))
+			} else {
+				r.cue.place(l, box(right-9*u/2, 9*u/2))
 			}
-			if r.hasAction || len(r.indices) > 1 {
-				x -= 9*u/2 + u/4
-			}
-			r.cue.place(l, box(x, 9*u/2))
 			if len(r.indices) > 1 {
 				bounds := box(x-3*u/2, 5*u/4)
 				l.LayoutWidget(&r.count, bounds)

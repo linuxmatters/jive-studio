@@ -148,7 +148,11 @@ between them. For an overlap, show which other voices a shared cut would
 remove. Do not infer overlap from coincident word times alone. Suggestions can
 miss an event or misidentify its type, microphone or extent.
 
-After an edit, **Review** plays the edited mix from the start of the
+Put a marker's action first and **Play** last, as an icon at the right edge.
+The icons form one column and leave more width for the transcript. The
+tooltip names the marker. Without an action, the button keeps that name.
+
+After an edit, **Play** plays the edited mix from the start of the
 marker's transcript turn to its end. Use the clicked row, not the most
 recent speaker at the playhead. If the turn has gone or the marker sits
 on a pause, include speech either side. During playback, a successful

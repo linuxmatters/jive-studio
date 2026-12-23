@@ -16,7 +16,7 @@ Click a presenter name beside the waveforms to locate their cue. Jumping to the 
 
 The transcript timecodes identify positions in the source recordings. Click a timecode to seek. During playback, the elapsed display shows programme time and total duration within the programme, and source time outside it. Hover over the display for exact times.
 
-- Use the marker arrows to jump between suggestions and edits. Choose **Play** beside a suggestion to listen before deciding whether to act.
+- Use the marker arrows to jump between suggestions and edits. Choose **Play**, the icon at the right of a suggestion, to listen before deciding whether to act. Its tooltip names the suggestion.
 - Use the separate segment arrows to jump to programme segments. They include Segment 1 and segments without clips, skip advert markers and pause at the destination. The segment counter shows your position and the total number of segments.
 - During playback, the spoken line stays near the middle of the transcript where space permits. Scroll to read elsewhere. Following resumes when the spoken line returns to the centre or you resume playback.
 
@@ -82,7 +82,7 @@ The cut shortcut stops at an overlap warning. Use the explicit **Cut all voices*
 
 A suggestion is not a requirement to edit. Leave deliberate pauses, laughter and ordinary breaths where they help the conversation.
 
-Choose **Restore** beside an applied edit to reverse that edit. During playback, applying or restoring a marker edit replays the affected turn and then continues through the episode. When paused, the edit leaves playback paused. Choose **Review** to hear the edited turn once. For a removed turn or shortened pause, Review plays the speech on either side.
+Choose **Restore** beside an applied edit to reverse that edit. During playback, applying or restoring a marker edit replays the affected turn and then continues through the episode. When paused, the edit leaves playback paused. Choose **Play** beside the edit to hear the edited turn once. For a removed turn or shortened pause, Play covers the speech on either side.
 
 ### Edit the suggestions automatically
 
@@ -117,7 +117,7 @@ On opening a project, Studio collapses eligible preambles, all-microphone cuts a
 
 Expanding the text does not bring back suggestions for excluded speech. Studio skips suggestions that cross Start, End or a shared cut. Both attempts of a restart must remain audible. You can still jump to Sync to check the alignment.
 
-If a shared cut covers smaller edits, use **Review** or **Restore** on the outer cut. Restoring it reveals the smaller edits without undoing them. Moving or clearing Start or End also brings back markers for speech you include again.
+If a shared cut covers smaller edits, use **Play** or **Restore** on the outer cut. Restoring it reveals the smaller edits without undoing them. Moving or clearing Start or End also brings back markers for speech you include again.
 
 Folding changes the view only. Switching workspaces preserves your choices. Reopening the project collapses eligible passages again.
 

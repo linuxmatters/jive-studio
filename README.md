@@ -86,7 +86,7 @@ See [Getting started](wiki/Getting-Started.md) for system requirements and model
 2. In **Edit**, find a count-in or another spoken cue shared by all the recordings.
    Right-click the matching word on each microphone and choose **Set sync for** that presenter.
 3. Choose **Save**. Studio creates a `.jive` project beside the first recording.
-4. Select a few words from one presenter. Choose **Mute**, listen with **Review**,
+4. Select a few words from one presenter. Choose **Mute**, listen with **Play** beside it,
    then choose **Restore** to bring the voice back.
 5. Open **Export** to inspect the filenames and preview the programme.
    For the full audio mix, untick MP4, choose **Preview** and press **Play**.
