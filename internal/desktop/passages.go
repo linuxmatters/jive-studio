@@ -24,36 +24,47 @@ func (e *editor) applyPassages(pos int) {
 	e.player.Pause()
 	e.endPreview()
 	e.reviewIndex = -1
-	e.markers = nil
-	if e.session.Synced() {
-		for _, c := range e.session.Cuts {
-			start := c.StartFrame + e.session.OriginFrame
-			end := c.EndFrame + e.session.OriginFrame
-			a := edit{Start: start, End: end, Speaker: c.MuteTrack - 1}
-			row, title := e.cutRow(a), "Cut"
-			if a.Speaker >= 0 {
-				title = "Mute"
-			}
-			e.markers = append(e.markers, marker{a, row, title, true})
-		}
-	}
 	e.remix(pos)
-	for _, m := range e.suggestions {
-		if e.duration(m.edit) == 0 || m.title == "Overlap" && !e.canMute(m.edit) {
+	e.selectTime(e.player.Position(), e.player.Position(), e.selectedTrack)
+}
+
+// The transcript, waveform and marker arrows share this list. Expanding a
+// fold reveals the text, not suggestions for speech outside the programme.
+func (e *editor) reviewMarkers(edits []edit) []marker {
+	lo, hi := e.programme()
+	var markers []marker
+	for _, a := range edits {
+		// Keep Restore for an edit that still affects the programme. A larger
+		// shared cut hides smaller edits until the producer restores it.
+		if a.End <= lo || a.Start >= hi || slices.ContainsFunc(edits, func(c edit) bool {
+			return c.Speaker < 0 && c.Start <= a.Start && c.End >= a.End &&
+				(c.Start < a.Start || c.End > a.End)
+		}) {
 			continue
 		}
-		if m.title == "Pause" && e.duration(m.edit) < m.End-m.Start {
-			continue // The cut already has its own preview and Restore.
+		title := "Cut"
+		if a.Speaker >= 0 {
+			title = "Mute"
+		}
+		markers = append(markers, marker{a, e.cutRow(a), title, true})
+	}
+	retained := func(a edit) bool {
+		return a.Start >= lo && a.End <= hi && e.duration(a) == a.End-a.Start &&
+			(a.Speaker < 0 || e.canMute(a))
+	}
+	for _, m := range e.suggestions {
+		if m.title != "Sync" && !retained(m.edit) {
+			continue
 		}
 		if m.title == "Restart" {
-			if repeat, ok := e.repeatMarker(m); !ok || e.duration(repeat.edit) == 0 {
+			if repeat, ok := e.repeatMarker(m); !ok || !retained(repeat.edit) {
 				continue // There is no longer a pair to compare.
 			}
 		}
-		e.markers = append(e.markers, m)
+		markers = append(markers, m)
 	}
-	slices.SortStableFunc(e.markers, func(a, b marker) int { return cmp.Compare(a.Start, b.Start) })
-	e.selectTime(e.player.Position(), e.player.Position(), e.selectedTrack)
+	slices.SortStableFunc(markers, func(a, b marker) int { return cmp.Compare(a.Start, b.Start) })
+	return markers
 }
 
 // Keep Restore next to the original action, even if another turn starts
@@ -192,13 +203,20 @@ func (e *editor) remixInPlace(pos int) {
 	inClip := e.player.MusicOnly(out)
 	row, track, word := e.currentRow, e.selectedTrack, e.wordEnd
 	from, to, attempt := e.from, e.to, e.secondAttempt
+	previous := e.markers
 	e.remix(pos)
 	if inClip && e.player.MusicOnly(out) && e.player.SourceTime(out) == pos {
 		// A source time alone cannot identify a position inside an advert.
 		e.player.SeekOutput(out)
 	}
 	e.currentRow, e.selectedTrack, e.wordEnd = row, track, word
-	e.from, e.to, e.secondAttempt, e.resetText = from, to, attempt, true
+	e.from, e.to, e.resetText = from, to, true
+	if e.reviewIndex >= 0 {
+		e.reviewIndex = slices.Index(e.markers, previous[e.reviewIndex])
+		if e.reviewIndex >= 0 {
+			e.secondAttempt = attempt
+		}
+	}
 }
 
 func (e *editor) changePassage(a edit, restore bool) bool {

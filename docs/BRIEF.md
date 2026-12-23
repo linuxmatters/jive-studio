@@ -180,8 +180,10 @@ Collapse the preamble, excluded ending and cuts across all microphones
 when opening or reopening a project. Let the producer expand or collapse
 each passage and retain those choices when switching workspaces. Show
 the reason for the fold and its duration. Expanding a passage reveals
-the text and controls, not the removed audio. Never fold retained speech
-or lose the producer's place.
+the text without restoring audio or suggestions for excluded speech.
+Keep Sync available and let the producer review and restore the outer
+cut before showing the smaller edits it covers. Never fold retained
+speech or lose the producer's place.
 
 ## Podcast profiles
 

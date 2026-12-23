@@ -108,9 +108,13 @@ When Start or End is unset, the respective recording edge bounds the programme. 
 
 ## Expand a folded passage
 
-On opening a project, Studio collapses eligible preambles, all-microphone cuts and excluded endings. Click the triangle beside a folded passage to reveal the text and its editing controls. Click again to collapse it. The fold explains why the passage is absent and its duration.
+On opening a project, Studio collapses eligible preambles, all-microphone cuts and excluded endings. Click the triangle beside a folded passage to reveal the text. Click again to collapse it. The fold explains why the passage is absent and its duration.
 
-Switching workspaces preserves these choices. Reopening the project collapses eligible passages again. Folding changes the view only. Choose **Restore** beside a cut to bring its audio back.
+Expanding the text does not bring back suggestions for excluded speech. Studio skips suggestions that cross Start, End or a shared cut. Both attempts of a restart must remain audible. You can still jump to Sync to check the alignment.
+
+If a shared cut covers smaller edits, use **Review** or **Restore** on the outer cut. Restoring it reveals the smaller edits without undoing them. Moving or clearing Start or End also brings back markers for speech you include again.
+
+Folding changes the view only. Switching workspaces preserves your choices. Reopening the project collapses eligible passages again.
 
 ## Save your work
 

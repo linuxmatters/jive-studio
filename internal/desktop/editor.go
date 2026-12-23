@@ -62,20 +62,20 @@ func (e *editor) correct(value string, a, b int) {
 
 func (e *editor) remix(position int) {
 	var edits []edit
-	for _, m := range e.markers {
-		if m.applied {
-			edits = append(edits, m.edit)
-		}
-	}
 	e.musicIssue = ""
-	if e.session != nil && e.session.Synced() {
-		if err := e.player.ApplySession(edits, e.session); err != nil {
+	if s := e.session; s != nil && s.Synced() {
+		// Playback needs every saved edit, including those hidden from review.
+		for _, c := range s.Cuts {
+			edits = append(edits, edit{c.StartFrame + s.OriginFrame, c.EndFrame + s.OriginFrame, c.MuteTrack - 1})
+		}
+		if err := e.player.ApplySession(edits, s); err != nil {
 			e.musicIssue = err.Error()
 		}
 	} else {
-		e.player.Apply(edits)
+		e.player.Apply(nil)
 	}
 	e.contributions(edits)
+	e.markers = e.reviewMarkers(edits)
 	e.player.Seek(position)
 	e.followPlayback(e.player.Position())
 	e.endPreview()
