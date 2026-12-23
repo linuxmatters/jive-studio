@@ -230,9 +230,11 @@ func (r *studio) manualTools(c *guigui.Context, a *guigui.ChildAdder, mod string
 	}
 	cut, tip := "Cut audio", "Remove time from all tracks  "+mod+"K"
 	var tint color.Color
-	if risk := r.atRisk(s); canCut && risk != "" {
-		cut, tip = "Cut all voices", "Confirm removing speech from "+risk
-		tint = theme.warning.fill
+	if canCut {
+		tint = theme.end.fill
+		if risk := r.atRisk(s); risk != "" {
+			cut, tip = "Cut all voices", "Confirm removing speech from "+risk
+		}
 	}
 	r.cut.add(c, a, "cut", cut, tip, canCut, func() { r.cutAudio(true) })
 	r.cut.tint(c, tint)
@@ -244,7 +246,7 @@ func (r *studio) manualTools(c *guigui.Context, a *guigui.ChildAdder, mod string
 		if len([]rune(r.presenters[s.Speaker])) <= 7 {
 			name += " " + r.presenters[s.Speaker]
 		}
-		tint = theme.presenter(s.Speaker).fill
+		tint = theme.warning.fill
 	}
 	r.mute.add(c, a, "mute", name, tip+"  "+mod+"L", canMute, r.muteAudio)
 	r.mute.tint(c, tint)

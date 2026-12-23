@@ -180,6 +180,10 @@ range, require confirmation that the cut removes all voices. A waveform
 selection already includes every microphone. A mute targets one microphone
 only when the selection identifies it.
 
+Colour the toolbar's **Cut audio** red and **Mute** yellow while a selection
+enables them, to match the edits that they make. **Cut all voices** stays red,
+because yellow now means a mute. Its label and the red words show the risk.
+
 Route editing keys to the correction field while it has focus. Find
 matches in displayed wording, including earlier corrections, within each
 transcript turn. A batch replacement takes one undo step. Cancel changes
