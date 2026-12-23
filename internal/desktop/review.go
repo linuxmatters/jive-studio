@@ -7,6 +7,7 @@ import (
 	"math"
 	"slices"
 	"strings"
+	"sync"
 
 	"github.com/linuxmatters/jive-studio/internal/media"
 	"github.com/linuxmatters/jive-studio/internal/review"
@@ -43,17 +44,15 @@ func projectReview(ctx context.Context, ep review.Episode, previous *editor) (ed
 		capacity = max(capacity, t.PaddingFrames+n)
 	}
 	reuseMix := previous != nil && previous.length == capacity && len(previous.player.edits) == 0
+	if previous == nil {
+		if err := decodeTracks(ctx, ep.Tracks, tracks, e.sourceLengths, capacity); err != nil {
+			return e, err
+		}
+	}
 	for i, t := range ep.Tracks {
 		e.presenters = append(e.presenters, t.Name)
 		padding := t.PaddingFrames
-		if previous == nil {
-			tracks[i] = make([]int16, capacity)
-			n, err := reviewAudio(ctx, t, tracks[i][padding:])
-			if err != nil {
-				return e, err
-			}
-			e.sourceLengths[i] = n
-		} else {
+		if previous != nil {
 			e.sourceLengths[i] = previous.sourceLengths[i]
 			src := previous.player.tracks[i]
 			from := previous.session.Tracks[i].PaddingFrames
@@ -129,6 +128,33 @@ func projectReview(ctx context.Context, ep review.Episode, previous *editor) (ed
 	}
 	e.player = newPlayback(tracks)
 	return e, nil
+}
+
+// A decoded hour needs about 640 MB until it becomes 16-bit audio, so limit
+// how many recordings decode at once. Three covers most shows in one pass.
+const maxDecodes = 3
+
+func decodeTracks(ctx context.Context, tracks []review.Track, dst [][]int16, lengths []int, capacity int) error {
+	ctx, cancel := context.WithCancelCause(ctx)
+	defer cancel(nil)
+	slots := make(chan struct{}, maxDecodes)
+	var decoding sync.WaitGroup
+	for i, t := range tracks {
+		decoding.Go(func() {
+			slots <- struct{}{}
+			defer func() { <-slots }()
+			if ctx.Err() != nil {
+				return
+			}
+			dst[i] = make([]int16, capacity)
+			var err error
+			if lengths[i], err = reviewAudio(ctx, t, dst[i][t.PaddingFrames:]); err != nil {
+				cancel(err) // The first failure stops the other recordings.
+			}
+		})
+	}
+	decoding.Wait()
+	return context.Cause(ctx)
 }
 
 func reviewAudio(ctx context.Context, t review.Track, dst []int16) (int, error) {
