@@ -196,10 +196,9 @@ func master(ctx context.Context, s *review.Session, report func(media.Progress))
 				for _, i := range p.Speakers {
 					t := &tracks[i]
 					if j := src - t.padding; j >= 0 && j < len(t.samples) {
-						voice += float64(t.samples[j])
+						voice += float64(t.samples[j]) * p.Gain(src, i)
 					}
 				}
-				voice *= p.Gain(src)
 			}
 			left, right := AddMusic(voice, mix.Clips, music, out, channels)
 			pcm[out*channels] = sample(left)

@@ -192,7 +192,7 @@ func (w *waveform) peak(track, from, to int) float32 {
 			break
 		}
 		if slices.Contains(part.Speakers, track) {
-			peak = max(peak, passagePeak(part, w.player.tracks[track], src, src+count))
+			peak = max(peak, passagePeak(part, track, w.player.tracks[track], src, src+count))
 		}
 		from += count
 	}

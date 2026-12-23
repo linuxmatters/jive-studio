@@ -40,12 +40,12 @@ type mix struct {
 	channels   int
 }
 
-func passagePeak(p render.Passage, samples []int16, from, to int) float32 {
-	if p.Gain(from) < 1 || p.Gain(to-1) < 1 {
+func passagePeak(p render.Passage, speaker int, samples []int16, from, to int) float32 {
+	if p.Gain(from, speaker) < 1 || p.Gain(to-1, speaker) < 1 {
 		var peak float32
 		for i := from; i < to; i++ {
 			s := int(samples[i])
-			peak = max(peak, float32(max(s, -s))*float32(p.Gain(i)))
+			peak = max(peak, float32(max(s, -s))*float32(p.Gain(i, speaker)))
 		}
 		return peak / 32768
 	}
@@ -153,7 +153,7 @@ func (p *playback) cachePeaks(frames int) {
 					n := min(part.End-src, peakBlock-out%peakBlock)
 					// A block can span several edits.
 					block := out / peakBlock
-					peaks[block] = max(peaks[block], passagePeak(part, p.tracks[speaker], src, src+n))
+					peaks[block] = max(peaks[block], passagePeak(part, speaker, p.tracks[speaker], src, src+n))
 					src += n
 					out += n
 				}
@@ -187,12 +187,11 @@ func (p *playback) applyEdits(edits []edit) int {
 
 func (m *mix) sample(part render.Passage, out int) (float64, float64) {
 	src := part.Start + out - part.Output
-	sum := 0
+	var voice float64
 	for _, speaker := range part.Speakers {
-		sum += int(m.tracks[speaker][src])
+		voice += float64(m.tracks[speaker][src]) * part.Gain(src, speaker)
 	}
-	voice := float64(sum) / 32768 * part.Gain(src)
-	return render.AddMusic(voice, m.placements, m.music, out, m.channels)
+	return render.AddMusic(voice/32768, m.placements, m.music, out, m.channels)
 }
 
 // Each player reads one stereo float32 frame at a time.

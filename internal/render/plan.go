@@ -18,11 +18,17 @@ type Edit struct {
 type Passage struct {
 	Start, End, Output int
 	Speakers           []int
-	left, right, ramp  int // Limits of the continuous run, including through mutes.
+	left, right, ramp  int   // Limits of the continuous run, including through mutes.
+	voices             []run // Limits that mutes set on each track.
 }
 
-func (p Passage) Gain(src int) float64 {
-	distance := min(p.ramp+1, src-p.left+1, p.right-src)
+type run struct{ left, right int }
+
+// Gain ramps every voice beside a cut, but beside a mute only the voice
+// that stops or returns.
+func (p Passage) Gain(src, speaker int) float64 {
+	voice := p.voices[speaker]
+	distance := min(p.ramp+1, src-max(p.left, voice.left)+1, min(p.right, voice.right)-src)
 	return float64(distance) / float64(p.ramp+1)
 }
 
@@ -51,7 +57,7 @@ func Plan(n, tracks, rate int, edits []Edit) ([]Passage, int) {
 	start, output := 0, 0
 	for _, e := range edges {
 		if start < e.at && active[0] == 0 {
-			part := Passage{Start: start, End: e.at, Output: output, ramp: ramp}
+			part := Passage{Start: start, End: e.at, Output: output, ramp: ramp, voices: make([]run, tracks)}
 			for i := range tracks {
 				if active[i+1] == 0 {
 					part.Speakers = append(part.Speakers, i)
@@ -64,7 +70,7 @@ func Plan(n, tracks, rate int, edits []Edit) ([]Passage, int) {
 		start = e.at
 	}
 	// A mute can split a ramp. Only a jump in source time starts a new
-	// run. Extend the outer edges so one-sided trims have no ramp.
+	// run for every voice. Extend the outer edges so one-sided trims have no ramp.
 	for i := 0; i < len(parts); {
 		j := i + 1
 		for j < len(parts) && parts[j-1].End == parts[j].Start {
@@ -79,6 +85,28 @@ func Plan(n, tracks, rate int, edits []Edit) ([]Passage, int) {
 		}
 		for ; i < j; i++ {
 			parts[i].left, parts[i].right = left, right
+		}
+	}
+	for speaker := range tracks {
+		for i := range parts {
+			left := parts[i].Start - ramp
+			if i > 0 && parts[i-1].End == parts[i].Start {
+				left = parts[i].Start
+				if slices.Contains(parts[i-1].Speakers, speaker) {
+					left = parts[i-1].voices[speaker].left
+				}
+			}
+			parts[i].voices[speaker].left = left
+		}
+		for i := len(parts) - 1; i >= 0; i-- {
+			right := parts[i].End + ramp
+			if i < len(parts)-1 && parts[i].End == parts[i+1].Start {
+				right = parts[i].End
+				if slices.Contains(parts[i+1].Speakers, speaker) {
+					right = parts[i+1].voices[speaker].right
+				}
+			}
+			parts[i].voices[speaker].right = right
 		}
 	}
 	parts = append(parts, Passage{Start: n, End: n, Output: output})

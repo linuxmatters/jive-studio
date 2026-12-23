@@ -553,7 +553,9 @@ Compressed-format conversion uses the separate Encoder filter path.
 At a jump between retained samples, apply the same 22-frame ramp at
 44,100 Hz (scaled to the render rate) on each microphone. Use only
 retained audio. Do not move an edge, shorten the programme further or fade the start or end of the recording. A mute
-does not start or end a ramp. If only a few frames remain between two
+ramps only the voice that stops or returns, so the other voices keep their
+level. Without that ramp, 5 of the 15 mute edges in episode 98 started a
+voice above -50 dBFS, which can click. If only a few frames remain between two
 cuts, use the nearer ramp rather than multiplying both gains. Show the
 resulting peaks, including partial blocks at the edges of a waveform bar.
 
