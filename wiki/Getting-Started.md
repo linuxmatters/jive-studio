@@ -14,6 +14,8 @@ nix profile add .
 
 Open Jive Studio from the Linux application launcher or run `jive-studio`. Studio includes the media libraries and runs a second copy of itself to transcribe recordings. You do not need to install media commands or have a graphics processor for video encoding. Download a transcription model in Studio to prepare new recordings.
 
+Studio follows your system's light or dark setting, including changes while it is open. On Linux, it stays dark if the desktop does not report a preference.
+
 To try Studio without installing the package, install Nix and Just, then run from the repository root:
 
 ```sh

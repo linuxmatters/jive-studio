@@ -724,7 +724,12 @@ utilities that the producer has to install.
   leaves the selection intact. An accepted empty path or failed GTK
   initialisation is an error. Save As still refuses to replace a file.
 - **Preferences.** Select conventional Control shortcuts on Linux and
-  Command on macOS. Retain Studio's dark appearance. Check the first use
+  Command on macOS. Follow the system's light or dark preference while
+  Studio is open, without a switch of its own. On Linux
+  [read it](../internal/appearance/appearance.go) from the desktop portal
+  over D-Bus in pure Go, because Studio should not call other programs.
+  Stay dark when there is no portal or preference. On macOS Ebitengine
+  asks AppKit in the same process. Check the first use
   of text fields and lists, not just startup. There is no need to read
   the desktop's Emacs key theme or replace one settings command with another.
 - **Graphics.** Keep Ebitengine unmodified. Debian and Nix supply the

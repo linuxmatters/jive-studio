@@ -27,6 +27,7 @@ type importResult struct {
 type importer struct {
 	guigui.DefaultWidget
 	ctx       context.Context
+	dark      <-chan bool // The Linux desktop's preference. Nil elsewhere.
 	pending   <-chan importResult
 	progress  atomic.Pointer[string]
 	paths     []string
@@ -122,7 +123,16 @@ func (v *importer) wait() {
 	}
 }
 
-func (v *importer) Tick(*guigui.Context, *guigui.WidgetBounds) error {
+func (v *importer) Tick(c *guigui.Context, _ *guigui.WidgetBounds) error {
+	select {
+	case dark := <-v.dark:
+		mode := ebiten.ColorModeLight
+		if dark {
+			mode = ebiten.ColorModeDark
+		}
+		c.SetPreferredColorMode(mode)
+	default:
+	}
 	if ch := &v.child.chooser; ch.pending != nil {
 		select {
 		case apply := <-ch.pending:

@@ -13,6 +13,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/hajimehoshi/ebiten/v2/vector"
+	"github.com/linuxmatters/jive-studio/internal/appearance"
 )
 
 func label(t *bw.Text, value string, clr color.Color, scale float64, bold bool) {
@@ -122,7 +123,12 @@ func Run(paths []string) (err error) {
 			err = errors.Join(err, loader.child.flushCorrections())
 		}
 	}()
-	ebiten.SetPreferredColorMode(ebiten.ColorModeDark)
+	if runtime.GOOS == "linux" {
+		// Without a preference Guigui runs gsettings to find the mode. Start
+		// dark and let the desktop portal change it. macOS needs neither.
+		ebiten.SetPreferredColorMode(ebiten.ColorModeDark)
+		loader.dark = appearance.Watch(ctx)
+	}
 	return guigui.Run(loader, &guigui.RunOptions{
 		Title:          "Jive Studio",
 		RunGameOptions: &ebiten.RunGameOptions{X11ClassName: "jive-studio", X11InstanceName: "jive-studio"},
