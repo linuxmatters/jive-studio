@@ -64,7 +64,8 @@ type exportPanel struct {
 
 type outputRow struct {
 	guigui.DefaultWidget
-	running            bool
+	running, writing   bool
+	written            float64
 	check              bw.Checkbox
 	name, file, status bw.Text
 	tip                exportTip
@@ -176,9 +177,12 @@ type exportJob struct {
 	failure, folder, layout string
 	pub                     review.Publication
 	mp3Key                  string
-	live                    media.Progress
+	live                    map[string]media.Progress
 	active                  string
 }
+
+// The large display follows the slowest file that is still being written.
+var slowestFirst = []string{".mp4", ".opus", ".m4a", ".mp3", ".flac"}
 
 func (j *exportJob) report(result render.Result) {
 	j.mu.Lock()
@@ -186,24 +190,42 @@ func (j *exportJob) report(result render.Result) {
 	if result.Live.Stage != "" {
 		// Repainting and sampling the latest measurement belong to the UI
 		// clock. Do not rebuild the widget tree for each audio block.
-		j.live = result.Live
+		j.live[result.Suffix] = result.Live
 		return
 	}
-	if !result.Skipped {
-		j.active = result.Suffix
-		if result.Suffix != "" && result.Progress == 0 && result.Err == nil {
-			j.live = media.Progress{Stage: "Preparing " + outputNames[result.Suffix], Started: time.Now()}
-		}
+	if result.Suffix != "" && result.Progress == 0 && result.Err == nil && !result.Skipped {
+		j.live[result.Suffix] = media.Progress{Stage: "Preparing " + outputNames[result.Suffix], Started: time.Now()}
 	}
 	j.files[result.Suffix] = result
+	for _, ext := range slowestFirst {
+		if f, started := j.files[ext]; started && f.Progress == 0 && f.Err == nil && !f.Skipped {
+			j.active = ext
+			break
+		}
+	}
 	j.revision++
 }
 
 func (p *exportPanel) advance() {
 	p.job.mu.Lock()
-	live := p.job.live
+	live := maps.Clone(p.job.live)
+	active := p.job.active
 	p.job.mu.Unlock()
-	p.live.update(live)
+	p.live.update(live[active])
+	extensions := render.Files(p.job.pub.Outputs)
+	for i, row := range p.outputs.All() {
+		if !row.running || i >= len(extensions) {
+			break
+		}
+		written := 0.0
+		if now := live[extensions[i]]; now.Stage != "Analysing" {
+			written = min(now.Fraction(), 0.999)
+		}
+		if row.written != written {
+			row.written = written
+			guigui.RequestRedraw(row)
+		}
+	}
 }
 
 type exportReason struct {
@@ -479,7 +501,7 @@ func (p *exportPanel) run(plan *render.ExportPlan, action render.CollisionAction
 		files:  make(map[string]render.Result),
 		mp3Key: s.MP3Key(),
 		folder: p.destination, pub: *s.Publication, layout: "Mono",
-		live: media.Progress{Stage: "Preparing master", Started: time.Now(), Channels: s.Music.OutputChannels()},
+		live: map[string]media.Progress{"": {Stage: "Preparing master", Started: time.Now(), Channels: s.Music.OutputChannels()}},
 	}
 	if s.Music.OutputChannels() == 2 {
 		job.layout = "Stereo"
@@ -683,6 +705,7 @@ func (p *exportPanel) running(c *guigui.Context, a *guigui.ChildAdder) {
 		file := base + ext
 		result, started := files[ext]
 		state, tint := fileStatus(result, started, true)
+		row.writing = started && result.Progress == 0 && result.Err == nil && !result.Skipped
 		if ext == ".png" {
 			file = "↳  " + file
 		}
@@ -815,6 +838,19 @@ func (o *outputRow) Build(_ *guigui.Context, a *guigui.ChildAdder) error {
 	a.AddWidget(&o.status)
 	a.AddWidget(&o.tip.area)
 	return nil
+}
+
+// A finished, skipped or failed file shows only its status.
+func (o *outputRow) Draw(c *guigui.Context, b *guigui.WidgetBounds, dst *ebiten.Image) {
+	if !o.running || !o.writing {
+		return
+	}
+	u := bw.UnitSize(c)
+	r, h := b.Bounds(), max(2, u/10)
+	// Sit close under the filename, clear of the next row.
+	x, y, w := float32(r.Min.X), float32(r.Max.Y-h-u/6), r.Dx()
+	vector.FillRect(dst, x, y, float32(w), float32(h), theme.line, false)
+	fillGradient(dst, x, y, float32(h), w, 0, int(float64(w)*o.written))
 }
 
 func (o *outputRow) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.ChildLayouter) {

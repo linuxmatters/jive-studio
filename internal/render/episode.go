@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/linuxmatters/jive-studio/internal/encoder"
@@ -230,30 +231,45 @@ func (plan *ExportPlan) Export(ctx context.Context, s *review.Session, captions 
 		mix.samples = nil
 	}
 	report(Result{Progress: 1})
-	for _, f := range pending {
-		if err := ctx.Err(); err != nil {
-			return err
-		}
-		ext := f.Suffix
-		r := Result{Suffix: ext}
-		report(r)
-		path := filepath.Join(stage, "mix"+ext)
-		r.Err = mix.write(ctx, s, p, wav, path, captions, &r, report)
-		if r.Err == nil {
-			r.Err = f.commit(ctx, s, path, &r)
-			r.Replaced = r.Err == nil && f.exists
-		}
-		if ext == ".flac" {
-			mix.samples = nil // The remaining encoders read the private WAV.
-		}
-		if r.Err != nil {
-			failures = append(failures, fmt.Errorf("%s: %w", ext, r.Err))
-		} else {
-			r.Progress = 1
-		}
+	// Each audio encoder keeps one core busy, and the video leaves cores idle,
+	// so write every file at the same time.
+	var (
+		files             sync.WaitGroup
+		reporting, saving sync.Mutex
+	)
+	errs := make([]error, len(pending))
+	publish := func(r Result) {
+		reporting.Lock()
+		defer reporting.Unlock()
 		report(r)
 	}
-	return errors.Join(failures...)
+	for i, f := range pending {
+		files.Go(func() {
+			ext := f.Suffix
+			r := Result{Suffix: ext}
+			publish(r)
+			path := filepath.Join(stage, "mix"+ext)
+			r.Err = mix.write(ctx, s, p, wav, path, captions, &r, publish)
+			if r.Err == nil {
+				// All files share one record of verified exports.
+				saving.Lock()
+				r.Err = f.commit(ctx, s, path, &r)
+				saving.Unlock()
+				r.Replaced = r.Err == nil && f.exists
+			}
+			if ext == ".flac" {
+				mix.samples = nil // The other encoders read the private WAV.
+			}
+			if r.Err != nil {
+				errs[i] = fmt.Errorf("%s: %w", ext, r.Err)
+			} else {
+				r.Progress = 1
+			}
+			publish(r)
+		})
+	}
+	files.Wait()
+	return errors.Join(append(failures, errs...)...)
 }
 
 func needsWAV(ext string) bool {

@@ -57,7 +57,9 @@ In a full preview, drag the playhead to seek, or use **Next chapter**, Pause and
 
 Choose **Export N formats** to save the choices and start the job. Studio checks for existing paths, including the thumbnail, before mixing. If paths collide, choose **Replace**, **Skip existing** or **Cancel**. Studio always skips protected files, even when you choose Replace.
 
-The progress display shows the actual codec, encoder and device, elapsed time, speed, size and estimated time remaining. Audio progress counts processed samples. Video progress counts encoded pictures and shows the current image and spectrum. Studio tries hardware H.264 encoding automatically and falls back to software if no hardware path works. A file error stops that output instead of switching encoders.
+Studio prepares the mix once, then writes all the selected files at the same time. Each unfinished file in the list has its own progress bar.
+
+The large progress display follows the video, or the slowest audio format when there is no MP4. It shows the actual codec, encoder and device, elapsed time, speed, size and estimated time remaining. Audio progress counts processed samples. Video progress counts encoded pictures and shows the current image and spectrum. Studio tries hardware H.264 encoding automatically and falls back to software if no hardware path works. A file error stops that output instead of switching encoders.
 
 While the job runs, you can move to Show, Edit or Order and return to Export. You can also edit Episode or Show Notes, or copy the Video Description. Choose **Progress** to return to the running job. Changes to the next draft do not affect the export already in progress.
 

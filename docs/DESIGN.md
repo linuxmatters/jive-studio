@@ -746,6 +746,11 @@ and opt-in embedded captions. Upload services and players may omit metadata.
 The [episode renderer](../internal/render/episode.go) uses one lossless
 master and one arrangement for the selected outputs. Compressed audio and
 video encode from a private WAV, not from another compressed output.
+Write all the files at the same time. Each audio encoder keeps about one
+core busy and the video leaves cores idle, even with four cores and no
+hardware encoder. Making the video wait took longer in every trial. There
+are only four audio encoders, so do not count cores. Commit finished files one
+at a time, because they share one record of verified exports.
 Preserve stereo in the soundtrack, even if the spectrum uses mono.
 Suggest the episode number from the start that every recording filename
 shares, but not from a date. A confirmed show, number, title, date and file
