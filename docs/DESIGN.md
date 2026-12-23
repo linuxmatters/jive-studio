@@ -420,9 +420,11 @@ in preview and export. Select the highest rate across the recordings and
 assigned music. Resample whole tracks before cutting, and convert absolute
 positions and source cues separately. Map an explicit end at the visible
 recording boundary to the physical decoded end, including padding, rather
-than a rounded duration. Apply one constant peak protection gain to both
-channels and polarities (at most unity), not loudness or intersample peak
-mastering. FLAC and WAV outputs use the same 24-bit master.
+than a rounded duration. Measure peaks over the retained programme,
+including the intro and outro. Apply one constant gain to both channels
+and polarities (at most unity), not loudness or intersample peak mastering.
+Protect excluded audio separately when auditioning it, so a sync clap
+cannot lower the programme level. FLAC and WAV use the same 24-bit master.
 
 [SoXR](../internal/media/resample.go) 0.1.3 is statically linked without
 OpenMP. Use high-quality linear phase conversion on one thread. Equal-rate

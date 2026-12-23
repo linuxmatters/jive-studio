@@ -15,7 +15,7 @@ func (e *editor) attachSession(s *review.Session) {
 	if len(s.Corrections) > 0 {
 		e.document = newDocument(e.turns, s.Corrections...)
 	}
-	if len(s.Cuts) > 0 || !s.Music.IsZero() {
+	if len(s.Cuts) > 0 || !s.Music.IsZero() || s.StartFrame != nil || s.EndFrame != nil {
 		e.applyPassages(0)
 	}
 }

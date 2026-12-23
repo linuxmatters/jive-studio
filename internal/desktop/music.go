@@ -66,12 +66,7 @@ func (e *editor) seekMix(out int) {
 }
 
 func (e *editor) mixBounds() (int, int) {
-	start, end := e.programme()
-	lo, hi := e.player.OutputTime(start), e.player.OutputTime(end)
-	for _, p := range e.player.placements {
-		lo = min(lo, p.Output)
-	}
-	return lo, hi
+	return e.player.programme.start, e.player.programme.end
 }
 
 func (r *studio) jumpMusic(index int) {

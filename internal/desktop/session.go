@@ -69,8 +69,12 @@ func (e *editor) repeatMarker(first marker) (marker, bool) {
 }
 
 func (e *editor) programme() (int, int) {
-	start, end := 0, e.length
-	if s := e.session; s != nil && s.Synced() {
+	return programmeBounds(e.session, e.length)
+}
+
+func programmeBounds(s *review.Session, length int) (int, int) {
+	start, end := 0, length
+	if s != nil && s.Synced() {
 		if s.StartFrame != nil {
 			start = *s.StartFrame
 		}
@@ -181,9 +185,7 @@ func (r *studio) placeBoundary(start, clear bool, frame int) {
 	r.player.Pause()
 	r.endPreview()
 	r.session = &next
-	if !next.Music.IsZero() {
-		r.remixInPlace(r.player.Position())
-	}
+	r.remixInPlace(r.player.Position())
 	r.saveCountdown = 0
 	r.generation++
 	r.notice = ""

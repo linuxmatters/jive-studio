@@ -31,7 +31,7 @@ func TestMuteDoesNotInterruptAnotherVoiceAtAJoin(t *testing.T) {
 	for i := range tracks[0] {
 		tracks[0][i], tracks[1][i] = 1200, 600
 	}
-	p := newPlayback(tracks, 32768)
+	p := newPlayback(tracks)
 	p.Apply([]edit{{67, 80, -1}, {83, 86, 1}})
 	var audio [8]byte
 	// The fourth retained frame after the cut is the first muted frame.
@@ -49,7 +49,7 @@ func TestWaveformExcludesPeakFromNeighbouringBar(t *testing.T) {
 	track := make([]int16, 500)
 	track[100], track[364] = 30000, 30000
 	track[250] = 500
-	w := waveform{editor: &editor{player: newPlayback([][]int16{track}, 32768)}}
+	w := waveform{editor: &editor{player: newPlayback([][]int16{track})}}
 	if w.peak(0, 101, 364) != 500.0/32768 {
 		t.Fatal("a partial cache block included samples outside the visible interval")
 	}

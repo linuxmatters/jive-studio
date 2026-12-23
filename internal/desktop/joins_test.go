@@ -82,7 +82,7 @@ func TestScriptedRestart(t *testing.T) {
 		}
 	}
 	for mic, x := range tracks {
-		p := newPlayback([][]int16{x}, 32768)
+		p := newPlayback([][]int16{x})
 		p.Apply([]edit{{start, end, -1}})
 		const frames = length - (end - start)
 		if p.stream.Size() != 8*frames {
@@ -231,7 +231,7 @@ func absInt(v int) int { return max(v, -v) }
 
 func scoreJoin(t *testing.T, ep int, x [][]int16, peak int, c trialCut) {
 	const side = 220
-	p := playback{mix: mix{tracks: x, peak: peak}}
+	p := playback{mix: mix{tracks: x, programme: span{0, len(x[0])}, gain: 32768.0 / float64(peak)}}
 	if p.applyEdits([]edit{{c.lo, c.hi, -1}}) != len(x[0])-c.hi+c.lo {
 		t.Fatal("duration")
 	}
@@ -260,11 +260,11 @@ func scoreJoin(t *testing.T, ep int, x [][]int16, peak int, c trialCut) {
 				} else {
 					v = int(x[mic][src])
 				}
-				gain := float32(1)
+				gain := 1.0
 				if width > 0 {
-					gain = min(gain, float32(max(-j, j+1))/float32(width+1))
+					gain = min(gain, float64(max(-j, j+1))/float64(width+1))
 				}
-				y := (float32(v) / float32(scale)) * gain
+				y := float32(float64(v) * gain * (1 / float64(scale)))
 				if mic == 3 && width == 11 {
 					at := (j + side) * 8
 					for _, off := range []int{at, at + 4} {

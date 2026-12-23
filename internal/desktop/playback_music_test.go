@@ -8,8 +8,59 @@ import (
 	"testing"
 
 	"github.com/linuxmatters/jive-studio/internal/media"
+	"github.com/linuxmatters/jive-studio/internal/render"
 	"github.com/linuxmatters/jive-studio/internal/review"
 )
+
+func TestExcludedPeaksDoNotLowerProgrammePlayback(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "intro.wav")
+	if err := media.Encode(t.Context(), path, []int32{1 << 30, 0}, playbackRate); err != nil {
+		t.Fatal(err)
+	}
+	clip, err := review.OpenClip(t.Context(), path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	clip.Cue = 1
+	// Both excluded peaks share a waveform block with the retained speech.
+	track := []int16{24576, 8192, 8192, -24576}
+	p := newPlayback([][]int16{track, track})
+	for _, intro := range []*review.Clip{nil, clip} {
+		s := review.Session{StartFrame: new(1), EndFrame: new(3), Music: review.Music{Intro: intro}}
+		if err := p.ApplySession(nil, &s); err != nil {
+			t.Fatal(err)
+		}
+		for i, want := range []float32{1, 0.5, 0.5, -1} {
+			var frame [8]byte
+			if _, err := p.stream.ReadAt(frame[:], int64(p.OutputTime(i))*8); err != nil {
+				t.Fatal(err)
+			}
+			if got := math.Float32frombits(binary.LittleEndian.Uint32(frame[:])); got != want {
+				t.Errorf("music=%t, source frame %d: got %g, want %g", intro != nil, i, got, want)
+			}
+		}
+	}
+}
+
+func TestAudioPreviewProtectsPeakAtTrimmedJoin(t *testing.T) {
+	// The cut ramps the first retained sample in Edit. At the start of the
+	// exported programme there is no preceding speech, so there is no ramp.
+	track := make([]int16, 64)
+	track[32] = 24576
+	r := &studio{}
+	r.player = newPlayback([][]int16{track, track})
+	r.player.Apply([]edit{{16, 32, -1}})
+	v := exportPreview{root: r}
+	v.arrangement.Parts, v.arrangement.Frames = render.Plan(len(track), 2, playbackRate, []render.Edit{{Start: 0, End: 32, Speaker: -1}})
+	v.bind(review.Session{}, false)
+	var frame [8]byte
+	if _, err := v.mix.ReadAt(frame[:], 0); err != nil {
+		t.Fatal(err)
+	}
+	if got := math.Float32frombits(binary.LittleEndian.Uint32(frame[:])); got != 1 {
+		t.Fatalf("first preview sample = %g, want 1", got)
+	}
+}
 
 func TestMusicPreviewKeepsBreakTarget(t *testing.T) {
 	open := restartProject(t)
@@ -143,7 +194,7 @@ func TestMusicPreviewKeepsInsertedFramesAndLinkedGain(t *testing.T) {
 	s.Tracks = []review.Track{{Sound: review.Sound{Levels: []float64{-80, 0, -80}}}}
 	track := make([]int16, speech)
 	track[0], track[speech-1] = 24576, 12288
-	p := newPlayback([][]int16{track}, 32768)
+	p := newPlayback([][]int16{track})
 	for _, channels := range []int{2, 1} {
 		s.Music.Channels = channels
 		if err := p.ApplySession(nil, &s); err != nil {

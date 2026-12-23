@@ -127,17 +127,7 @@ func projectReview(ctx context.Context, ep review.Episode, previous *editor) (ed
 		e.player = previous.player
 		return e, nil
 	}
-	// Sum at one gain for the whole episode. Avoid clipping coincident voices
-	// without changing their balance or processing individual samples.
-	peak := 32768
-	for i := range tracks[0] {
-		sum := 0
-		for _, samples := range tracks {
-			sum += int(samples[i])
-		}
-		peak = max(peak, sum, -sum)
-	}
-	e.player = newPlayback(tracks, peak)
+	e.player = newPlayback(tracks)
 	return e, nil
 }
 

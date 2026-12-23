@@ -31,13 +31,14 @@ type playback struct {
 }
 
 type mix struct {
-	tracks     [][]int16
-	peak       int
-	parts      []render.Passage
-	placements []render.Placement
-	music      [][][]float32
-	channels   int
-	gain       float64
+	tracks       [][]int16
+	programme    span // Output frames, including the intro and outro.
+	parts        []render.Passage
+	placements   []render.Placement
+	music        [][][]float32
+	channels     int
+	gain         float64
+	auditionGain float64
 }
 
 func passagePeak(p render.Passage, samples []int16, from, to int) float32 {
@@ -56,12 +57,11 @@ func passagePeak(p render.Passage, samples []int16, from, to int) float32 {
 	return float32(max(-int(low), int(high))) / 32768
 }
 
-func newPlayback(tracks [][]int16, peak int) *playback {
+func newPlayback(tracks [][]int16) *playback {
 	if audio.CurrentContext() == nil {
 		audio.NewContext(playbackRate)
 	}
-	p := &playback{mix: mix{tracks: tracks, peak: peak}}
-	p.peaks = make([][]float32, len(tracks))
+	p := &playback{mix: mix{tracks: tracks}}
 	p.Apply(nil)
 	return p
 }
@@ -72,58 +72,25 @@ func (p *playback) Apply(edits []edit) {
 
 // Keep speech editable when a clip cannot be loaded or a break needs repair.
 func (p *playback) ApplySession(edits []edit, s *review.Session) error {
-	var err error
-	if s != nil {
-		err = s.Music.Check(context.Background())
-	}
-	withMusic := s != nil && err == nil && render.MusicRate(s.Music) > 0
 	position, output := 0, 0
 	if p.player != nil {
 		p.player.PauseAndStopReading()
-		if !withMusic && len(p.music) == 0 && slices.Equal(edits, p.edits) {
-			return err
-		}
 		output = p.OutputPosition()
 		position = p.SourceTime(output)
 	}
-	p.edits = slices.Clone(edits)
-	frames := p.applyEdits(edits)
-	p.placements, p.music, p.musicPeaks = nil, nil, nil
-	if withMusic {
-		var a render.Arrangement
-		a, err = render.Arrange(s, p.parts, playbackRate)
-		if err == nil {
-			var music [][][]float32
-			music, err = render.LoadMusic(context.Background(), a.Clips, playbackRate)
-			if err == nil {
-				p.parts, frames = a.Parts, a.Frames
-				p.placements, p.music = a.Clips, music
-				p.channels = s.Music.OutputChannels()
-			}
-		}
+	// Moving Start or End without music needs new gain, not new waveforms.
+	var err error
+	hasMusic := s != nil && !s.Music.IsZero()
+	if p.player == nil || hasMusic || len(p.music) != 0 || !slices.Equal(edits, p.edits) {
+		err = p.rebuild(edits, s)
 	}
-	blocks := (frames + peakBlock - 1) / peakBlock
-	for i, peaks := range p.peaks {
-		p.peaks[i] = slices.Grow(peaks[:0], blocks)[:blocks]
-		clear(p.peaks[i])
+	start, end := programmeBounds(s, len(p.tracks[0]))
+	p.programme = span{p.OutputTime(start), p.OutputTime(end)}
+	for _, clip := range p.placements {
+		p.programme.start = min(p.programme.start, clip.Output)
 	}
-	for _, part := range p.parts {
-		for _, speaker := range part.Speakers {
-			peaks := p.peaks[speaker]
-			for src, out := part.Start, part.Output; src < part.End; {
-				n := min(part.End-src, peakBlock-out%peakBlock)
-				// A block can span several edits.
-				block := out / peakBlock
-				peaks[block] = max(peaks[block], passagePeak(part, p.tracks[speaker], src, src+n))
-				src += n
-				out += n
-			}
-		}
-	}
-	if len(p.music) != 0 {
-		p.musicPeaks = make([]float32, blocks)
-		p.gain = p.musicGain(frames)
-	}
+	frames := p.parts[len(p.parts)-1].Output
+	p.setGain(frames)
 	stream := io.NewSectionReader(p.mix, 0, int64(frames)*8)
 	if p.player == nil {
 		p.stream = stream
@@ -143,6 +110,67 @@ func (p *playback) ApplySession(edits []edit, s *review.Session) error {
 	return err
 }
 
+func (p *playback) rebuild(edits []edit, s *review.Session) error {
+	p.edits = slices.Clone(edits)
+	frames := p.applyEdits(edits)
+	p.placements, p.music = nil, nil
+	var err error
+	if s != nil {
+		err = s.Music.Check(context.Background())
+	}
+	if s != nil && err == nil && render.MusicRate(s.Music) > 0 {
+		var a render.Arrangement
+		a, err = render.Arrange(s, p.parts, playbackRate)
+		if err == nil {
+			var music [][][]float32
+			music, err = render.LoadMusic(context.Background(), a.Clips, playbackRate)
+			if err == nil {
+				p.parts, frames = a.Parts, a.Frames
+				p.placements, p.music = a.Clips, music
+				p.channels = s.Music.OutputChannels()
+			}
+		}
+	}
+	p.cachePeaks(frames)
+	return err
+}
+
+func (p *playback) cachePeaks(frames int) {
+	blocks := (frames + peakBlock - 1) / peakBlock
+	if p.peaks == nil {
+		p.peaks = make([][]float32, len(p.tracks))
+	}
+	for i, peaks := range p.peaks {
+		p.peaks[i] = slices.Grow(peaks[:0], blocks)[:blocks]
+		clear(p.peaks[i])
+	}
+	for _, part := range p.parts {
+		for _, speaker := range part.Speakers {
+			peaks := p.peaks[speaker]
+			for src, out := part.Start, part.Output; src < part.End; {
+				n := min(part.End-src, peakBlock-out%peakBlock)
+				// A block can span several edits.
+				block := out / peakBlock
+				peaks[block] = max(peaks[block], passagePeak(part, p.tracks[speaker], src, src+n))
+				src += n
+				out += n
+			}
+		}
+	}
+	p.musicPeaks = nil
+	if len(p.music) != 0 {
+		p.musicPeaks = make([]float32, blocks)
+	}
+	for i, placement := range p.placements {
+		for j := range p.music[i][0] {
+			out := placement.Output + j
+			left, right := render.AddMusic(0, p.placements, p.music, out, p.channels)
+			block := out / peakBlock
+			p.musicPeaks[block] = max(p.musicPeaks[block], float32(math.Abs(left)), float32(math.Abs(right)))
+		}
+	}
+}
+
 func (p *playback) applyEdits(edits []edit) int {
 	decisions := make([]render.Edit, len(edits))
 	for i, e := range edits {
@@ -159,29 +187,19 @@ func (m *mix) sample(part render.Passage, out int) (float64, float64) {
 	for _, speaker := range part.Speakers {
 		sum += int(m.tracks[speaker][src])
 	}
-	if len(m.music) == 0 {
-		value := float32(min(m.peak, max(-m.peak, sum))) / float32(m.peak)
-		voice := float64(value * float32(part.Gain(src)))
-		return voice, voice
-	}
 	voice := float64(sum) / 32768 * part.Gain(src)
 	return render.AddMusic(voice, m.placements, m.music, out, m.channels)
 }
 
-func (p *playback) musicGain(frames int) float64 {
-	for i, placement := range p.placements {
-		for j := range p.music[i][0] {
-			out := placement.Output + j
-			left, right := render.AddMusic(0, p.placements, p.music, out, p.channels)
-			block := out / peakBlock
-			p.musicPeaks[block] = max(p.musicPeaks[block], float32(math.Abs(left)), float32(math.Abs(right)))
-		}
-	}
+func (p *playback) setGain(frames int) {
 	// Skip blocks that cannot clip even if every peak coincides. Allow one
 	// preview sample step per lane for rounding in the waveform cache.
-	peak := 1.0
-	for block, music := range p.musicPeaks {
-		bound := float64(music) + float64(len(p.peaks)+1)/32768
+	peak, outside := 1.0, 1.0
+	for block := range p.peaks[0] {
+		bound := float64(len(p.peaks)+1) / 32768
+		if len(p.musicPeaks) != 0 {
+			bound += float64(p.musicPeaks[block])
+		}
 		for _, peaks := range p.peaks {
 			bound += float64(peaks[block])
 		}
@@ -193,11 +211,18 @@ func (p *playback) musicGain(frames int) float64 {
 			part := p.partAt(out)
 			for end := min(stop, part.Output+part.End-part.Start); out < end; out++ {
 				left, right := p.sample(part, out)
-				peak = max(peak, math.Abs(left), math.Abs(right))
+				if out < p.programme.start || out >= p.programme.end {
+					outside = max(outside, math.Abs(left), math.Abs(right))
+				} else {
+					peak = max(peak, math.Abs(left), math.Abs(right))
+				}
 			}
 		}
 	}
-	return 1 / peak
+	// A selected count-in must still be safe to audition, but its peak
+	// must never attenuate the programme.
+	p.gain = 1 / peak
+	p.auditionGain = 1 / max(peak, outside)
 }
 
 // Each player reads one stereo float32 frame at a time.
@@ -213,11 +238,12 @@ func (m mix) ReadAt(dst []byte, offset int64) (int, error) {
 		part := m.partAt(out)
 		for end := part.Output + part.End - part.Start; out < end && n < len(dst); out++ {
 			left, right := m.sample(part, out)
-			if len(m.music) != 0 {
-				left, right = left*m.gain, right*m.gain
+			gain := m.gain
+			if out < m.programme.start || out >= m.programme.end {
+				gain = m.auditionGain
 			}
-			binary.LittleEndian.PutUint32(frame[:], math.Float32bits(float32(left)))
-			binary.LittleEndian.PutUint32(frame[4:], math.Float32bits(float32(right)))
+			binary.LittleEndian.PutUint32(frame[:], math.Float32bits(float32(left*gain)))
+			binary.LittleEndian.PutUint32(frame[4:], math.Float32bits(float32(right*gain)))
 			n += copy(dst[n:], frame[(offset+int64(n))%8:])
 		}
 	}
