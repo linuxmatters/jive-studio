@@ -154,7 +154,7 @@ func master(ctx context.Context, s *review.Session, report func(media.Progress))
 	if err != nil {
 		return nil, err
 	}
-	music, err := LoadMusic(ctx, mix.Clips, rate)
+	music, err := LoadMusic(ctx, s, mix.Clips, rate)
 	if err != nil {
 		return nil, err
 	}

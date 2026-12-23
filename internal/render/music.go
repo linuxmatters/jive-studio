@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"slices"
 
 	"github.com/linuxmatters/jive-studio/internal/media"
@@ -294,13 +295,16 @@ func quietBefore(s *review.Session, anchor int, speakers []int, splitGates []flo
 	return quiet, nil
 }
 
-// LoadMusic keeps the two sides separate even for mono audition.
-func LoadMusic(ctx context.Context, placements []Placement, rate int) ([][][]float32, error) {
+// LoadMusic keeps the two sides separate even for mono audition. It sets
+// each clip below the speech, but plays adverts as supplied.
+func LoadMusic(ctx context.Context, s *review.Session, placements []Placement, rate int) ([][][]float32, error) {
 	result := make([][][]float32, len(placements))
+	advert := func(p Placement) bool { return p.Break >= 0 && s.Music.Breaks[p.Break].Advert }
+	speech := speechPower(s)
 	for i, p := range placements {
 		c := p.Clip
 		for j, old := range placements[:i] {
-			if *old.Clip == *c {
+			if *old.Clip == *c && advert(old) == advert(p) {
 				result[i] = result[j]
 				break
 			}
@@ -315,6 +319,9 @@ func LoadMusic(ctx context.Context, placements []Placement, rate int) ([][][]flo
 		if hz != c.Rate || len(samples) != c.Channels || len(samples[0]) != c.Frames {
 			return nil, fmt.Errorf("music format changed: %s", c.Name())
 		}
+		if !advert(p) {
+			levelMusic(samples, hz, speech)
+		}
 		for ch, x := range samples {
 			samples[ch], err = media.Resample(ctx, x, hz, rate)
 			if err != nil {
@@ -324,6 +331,54 @@ func LoadMusic(ctx context.Context, placements []Placement, rate int) ([][][]flo
 		result[i] = samples
 	}
 	return result, nil
+}
+
+// Music sits this far below the speech, measured over its loudest three
+// seconds. It reproduces the level set by hand for a finished episode.
+const musicBelowSpeech = 6.5 // dB
+
+// speechPower averages whole recordings, so an edit never moves the music.
+// Leave out the silence while others talk, as a loudness meter does.
+func speechPower(s *review.Session) float64 {
+	mean := func(gate float64) float64 {
+		sum, n := 0.0, 0
+		for _, t := range s.Tracks {
+			for _, level := range t.Sound.Levels {
+				if level > gate {
+					sum += math.Pow(10, level/10)
+					n++
+				}
+			}
+		}
+		return sum / float64(max(n, 1))
+	}
+	return mean(10*math.Log10(mean(-70)) - 10)
+}
+
+// levelMusic applies one gain to the whole clip and never turns it up.
+func levelMusic(samples [][]float32, rate int, speech float64) {
+	window := min(3*rate, len(samples[0]))
+	var sum, loudest float64
+	for i := range samples[0] {
+		for _, x := range samples {
+			sum += float64(x[i]) * float64(x[i])
+			if i >= window {
+				sum -= float64(x[i-window]) * float64(x[i-window])
+			}
+		}
+		loudest = max(loudest, sum)
+	}
+	loudest /= float64(window * len(samples))
+	target := speech * math.Pow(10, -musicBelowSpeech/10)
+	if speech == 0 || loudest <= target {
+		return
+	}
+	gain := float32(math.Sqrt(target / loudest))
+	for _, x := range samples {
+		for i := range x {
+			x[i] *= gain
+		}
+	}
 }
 
 // AddMusic folds only the music down for mono. The centred speech is

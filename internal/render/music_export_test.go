@@ -1,6 +1,7 @@
 package render_test
 
 import (
+	"math"
 	"path/filepath"
 	"slices"
 	"testing"
@@ -307,4 +308,32 @@ func TestExportFinishesPaddedSpeechBeforeTheOutro(t *testing.T) {
 	want := make([]int32, 2015)
 	want[1010], want[2014] = 2468, 2468
 	checkExport(t, s, filepath.Join(dir, "end"), 48000, want)
+}
+
+// Listeners complained that full-level music drowned the speech.
+func TestMusicSitsBelowSpeechButAdvertsDoNot(t *testing.T) {
+	const rate = 44100
+	loud := make([]int32, 4*rate)
+	for i := range loud {
+		loud[i] = 1 << 30 // Half of full scale, -6 dBFS.
+	}
+	path := filepath.Join(t.TempDir(), "clip.flac")
+	if err := media.Encode(t.Context(), path, loud, rate); err != nil {
+		t.Fatal(err)
+	}
+	clip, err := review.OpenClip(t.Context(), path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := &review.Session{Music: review.Music{Breaks: []review.Break{{Advert: true, Clip: clip}}}}
+	// The silence while the other presenter talks must not lower the target.
+	s.Tracks = []review.Track{{Sound: review.Sound{Levels: []float64{-20, -120, -120}}}}
+	music, err := render.LoadMusic(t.Context(), s, []render.Placement{{Clip: clip, Break: 0}, {Clip: clip, Break: -1}}, rate)
+	if err != nil {
+		t.Fatal(err)
+	}
+	level := func(i int) float64 { return 20 * math.Log10(float64(music[i][0][rate])) }
+	if math.Abs(level(0)+6.02) > 0.01 || math.Abs(level(1)+26.5) > 0.01 {
+		t.Fatalf("advert at %.2f dBFS and music at %.2f, want -6.02 and -26.50", level(0), level(1))
+	}
 }

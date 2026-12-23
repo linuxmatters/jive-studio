@@ -124,7 +124,7 @@ func (p *playback) rebuild(edits []edit, s *review.Session) error {
 		a, err = render.Arrange(s, p.parts, playbackRate)
 		if err == nil {
 			var music [][][]float32
-			music, err = render.LoadMusic(context.Background(), a.Clips, playbackRate)
+			music, err = render.LoadMusic(context.Background(), s, a.Clips, playbackRate)
 			if err == nil {
 				p.parts, frames = a.Parts, a.Frames
 				p.placements, p.music = a.Clips, music

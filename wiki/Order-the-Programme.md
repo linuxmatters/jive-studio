@@ -15,6 +15,8 @@ The **Programme** list displays segments and adverts in listening order. Select 
 
 Studio preserves shared bumper assignments from saved projects. To return a segment to its shared bumper, choose **Use default** when available. Choose **Edit shared bumper** to change the clip for all segments that inherit it. Replacing the clip on one segment creates an override. Detaching the clip opts the segment out of shared music until you choose Use default again. Studio does not alternate bumpers automatically.
 
+Studio sets the level of each intro, bumper and outro automatically, so that music sits slightly below the speech. It turns loud clips down and never turns quiet clips up. Preview and export use the same level. Adverts play at their original level.
+
 ## Understand a transition
 
 The **In mix** column shows the chapter or advert time in the programme, not its time in the recording. Earlier cuts, added music and adverts affect this time. Choose **Show in Edit** to find the corresponding point in the transcript.
