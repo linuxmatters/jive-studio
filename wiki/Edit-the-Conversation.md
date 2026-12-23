@@ -84,6 +84,8 @@ The cut shortcut stops at an overlap warning. Use the explicit **Cut all voices*
 
 A suggestion is not a requirement to edit. Leave deliberate pauses, laughter and ordinary breaths where they help the conversation.
 
+To dismiss a suggestion, right-click its words, its pause line or its buttons and choose, for example, **Ignore this repetition**. Its marker disappears, the marker arrows skip it and Auto edit leaves it alone, even after you reopen the project. Ignoring a restart dismisses both attempts. To bring a suggestion back, undo, or right-click the same words or pause line and choose **Show this repetition again**.
+
 Choose **Restore** beside an applied edit to reverse that edit. Its tooltip gives the words or the time that it brings back. During playback, applying or restoring a marker edit replays the affected turn and then continues through the episode. When paused, the edit leaves playback paused. You can also right-click a cut or muted word and choose **Restore** to reverse the edit that covers it. When a turn has several markers, click a marked word while paused to point the buttons at its edit. Choose **Play** beside the edit to hear the edited turn once. For a removed turn or shortened pause, Play covers the speech on either side.
 
 ### Edit the suggestions automatically
@@ -92,7 +94,7 @@ Choose **Auto edit**, the wand beside the marker arrows, to cut the marked fille
 
 Auto edit leaves overlaps and restarts for you to decide. It skips any cut that would remove another presenter's words, and anything outside the programme, so set Start and End first. Undo reverses the whole step.
 
-You can choose Auto edit again later. It does not repeat an edit that you restored. It can apply a suggestion that you never acted on.
+You can choose Auto edit again later. It does not repeat an edit that you restored. It can apply a suggestion that you never acted on, so choose **Ignore** for any that you want to keep.
 
 ### Shorten a pause
 

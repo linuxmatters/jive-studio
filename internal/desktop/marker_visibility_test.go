@@ -76,3 +76,21 @@ func TestRestoreOuterCutRevealsNestedEdits(t *testing.T) {
 		t.Fatalf("restoring the outer cut changed the nested edits: got %v, want %v", got, edits)
 	}
 }
+
+func TestIgnoredSuggestionStaysHiddenAfterReopening(t *testing.T) {
+	open := restartProject(t)
+	e := open()
+	e.preview(1, false)
+	e.player.Pause()
+	e.ignoreMarker(e.markers[1], true)
+	checkMarkerTitles(t, e.markers, "Sync", "Overlap")
+	if next := e.adjacentMarker(1); next != 1 {
+		t.Fatalf("next marker %d skipped the overlap", next)
+	}
+	e = open()
+	checkMarkerTitles(t, e.markers, "Sync", "Overlap")
+	e.ignoreMarker(e.ignored[0], false)
+	checkMarkerTitles(t, e.markers, "Sync", "Restart", "Overlap")
+	e.history(false)
+	checkMarkerTitles(t, e.markers, "Sync", "Overlap")
+}

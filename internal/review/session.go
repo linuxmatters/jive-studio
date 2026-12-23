@@ -56,6 +56,14 @@ func CorrectionIndex(corrections []Correction) map[[2]int]Correction {
 	return index
 }
 
+// Ignored is a suggestion that the producer dismissed. Frames count from the
+// origin, and Track is one-based, or zero for every microphone.
+type Ignored struct {
+	Kind                 string
+	StartFrame, EndFrame int
+	Track                int `json:",omitempty"`
+}
+
 // Session keeps source cues independent of the shared programme boundaries.
 // A nil cue is unset. Zero is a valid point at the start of a recording.
 type Session struct {
@@ -65,6 +73,7 @@ type Session struct {
 	StartFrame, EndFrame *int
 	Cuts                 []Cut
 	Kept                 []Cut // Restored passages, which automatic edits leave alone.
+	Ignored              []Ignored
 	Corrections          []Correction
 	Music                Music
 	Publication          *Publication

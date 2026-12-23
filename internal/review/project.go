@@ -169,7 +169,7 @@ func OpenProject(ctx context.Context, path string) (*Session, error) {
 	}
 	s := &Session{
 		Title: p.Title, CueFrames: p.CueFrames, StartFrame: p.StartFrame, EndFrame: p.EndFrame,
-		Cuts: p.FrameCuts, Kept: p.Kept, Corrections: p.Corrections, Music: p.Music, projectPath: path, projectHash: hash,
+		Cuts: p.FrameCuts, Kept: p.Kept, Ignored: p.Ignored, Corrections: p.Corrections, Music: p.Music, projectPath: path, projectHash: hash,
 	}
 	s.OriginFrame = p.OriginFrame
 	s.Publication = p.Publication

@@ -17,7 +17,7 @@ func (e *editor) attachSession(s *review.Session) {
 	if len(s.Corrections) > 0 {
 		e.document = newDocument(e.turns, s.Corrections...)
 	}
-	if len(s.Cuts) > 0 || !s.Music.IsZero() || s.StartFrame != nil || s.EndFrame != nil {
+	if len(s.Cuts) > 0 || len(s.Ignored) > 0 || !s.Music.IsZero() || s.StartFrame != nil || s.EndFrame != nil {
 		e.applyPassages(0)
 	}
 }
@@ -32,9 +32,8 @@ func (e *editor) applyPassages(pos int) {
 
 // The transcript, waveform and marker arrows share this list. Expanding a
 // fold reveals the text, not suggestions for speech outside the programme.
-func (e *editor) reviewMarkers(edits []edit) []marker {
+func (e *editor) reviewMarkers(edits []edit) (markers, ignored []marker) {
 	lo, hi := e.programme()
-	var markers []marker
 	for _, a := range edits {
 		// Keep Restore for an edit that still affects the programme. A larger
 		// shared cut hides smaller edits until the producer restores it.
@@ -63,10 +62,61 @@ func (e *editor) reviewMarkers(edits []edit) []marker {
 				continue // There is no longer a pair to compare.
 			}
 		}
+		if s := e.session; s != nil && slices.ContainsFunc(s.Ignored, func(v review.Ignored) bool { return m.matches(v, s.OriginFrame) }) {
+			ignored = append(ignored, m)
+			continue
+		}
 		markers = append(markers, m)
 	}
 	slices.SortStableFunc(markers, func(a, b marker) int { return cmp.Compare(a.Start, b.Start) })
-	return markers
+	return markers, ignored
+}
+
+// Compare the middle, because a small sync adjustment can move the marker.
+func (m marker) matches(v review.Ignored, origin int) bool {
+	middle := origin + (v.StartFrame+v.EndFrame)/2
+	return v.Kind == m.title && v.Track == m.Speaker+1 && middle >= m.Start && middle < m.End
+}
+
+func (e *editor) ignoreMarker(m marker, ignore bool) {
+	origin := e.session.OriginFrame
+	prior := e.decisions()
+	next := prior
+	if ignore {
+		next.ignored = append(slices.Clone(prior.ignored),
+			review.Ignored{Kind: m.title, StartFrame: m.Start - origin, EndFrame: m.End - origin, Track: m.Speaker + 1})
+	} else {
+		next.ignored = slices.DeleteFunc(slices.Clone(prior.ignored), func(v review.Ignored) bool { return m.matches(v, origin) })
+	}
+	if e.saveInPlace(next) {
+		e.editUndo, e.editRedo = append(e.editUndo, prior), nil
+	}
+}
+
+// Ignoring a marker changes no audio, so keep playback and the selection.
+func (e *editor) refreshMarkers() {
+	previous, index := e.markers, e.reviewIndex
+	e.markers, e.ignored = e.reviewMarkers(e.savedEdits())
+	if p := e.previewing; p != nil {
+		e.previewing = nil
+		if i := slices.Index(e.markers, *p); i >= 0 {
+			e.previewing = &e.markers[i]
+		}
+	}
+	if index < 0 {
+		return
+	}
+	m := previous[index]
+	e.reviewIndex = slices.Index(e.markers, m)
+	if e.reviewIndex >= 0 {
+		return
+	}
+	e.secondAttempt = span{}
+	if !e.player.Playing() {
+		// A preview stops after the marker. Return, so that the next marker
+		// is not skipped.
+		e.seek(m.Start, m.row, e.caretAt(m.Start, m.Speaker))
+	}
 }
 
 // Keep Restore next to the original action, even if another turn starts
@@ -235,17 +285,18 @@ type decisions struct {
 	corrections []review.Correction
 	music       review.Music
 	kept        []review.Cut
+	ignored     []review.Ignored
 }
 
 func (e *editor) decisions() decisions {
-	return decisions{e.session.Cuts, e.session.Corrections, e.session.Music, e.session.Kept}
+	return decisions{e.session.Cuts, e.session.Corrections, e.session.Music, e.session.Kept, e.session.Ignored}
 }
 
 // Write first. A failed save must not change playback or consume an undo.
 func (e *editor) saveDecisions(d decisions, pos int) bool {
 	next := *e.session
 	next.Cuts, next.Corrections = d.cuts, d.corrections
-	next.Music, next.Kept = d.music, d.kept
+	next.Music, next.Kept, next.Ignored = d.music, d.kept, d.ignored
 	if err := next.CheckBounds(e.length); err != nil {
 		e.notice = err.Error()
 		return false
@@ -263,6 +314,7 @@ func (e *editor) saveDecisions(d decisions, pos int) bool {
 			a.Title, b.Title = "", ""
 			return a == b
 		})
+	ignoredChanged := !slices.Equal(e.session.Ignored, d.ignored)
 	e.session, e.saveCountdown, e.typing = &next, 0, false
 	switch {
 	case cutsChanged:
@@ -278,6 +330,8 @@ func (e *editor) saveDecisions(d decisions, pos int) bool {
 		} else {
 			e.selectTime(pos, pos, e.selectedTrack)
 		}
+	case ignoredChanged:
+		e.refreshMarkers()
 	}
 	return true
 }
@@ -323,7 +377,7 @@ func (e *editor) changePassage(a edit, restore bool) bool {
 		cuts = append(cuts, c)
 	}
 	prior := e.decisions()
-	if !e.saveDecisions(decisions{cuts, s.Corrections, s.Music, kept}, a.Start) {
+	if !e.saveDecisions(decisions{cuts, s.Corrections, s.Music, kept, s.Ignored}, a.Start) {
 		return false
 	}
 	e.editUndo = append(e.editUndo, prior)

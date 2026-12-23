@@ -23,6 +23,7 @@ type editor struct {
 	pauseSession       *review.Session
 	pauseCuts          []review.PauseCut
 	suggestions        []marker
+	ignored            []marker
 	editUndo, editRedo []decisions
 	saveCountdown      int
 	presenters         []string
@@ -60,14 +61,23 @@ func (e *editor) correct(value string, a, b int) {
 	}
 }
 
-func (e *editor) remix(position int) {
+// Playback needs every saved edit, including those hidden from review.
+func (e *editor) savedEdits() []edit {
+	s := e.session
+	if s == nil || !s.Synced() {
+		return nil
+	}
 	var edits []edit
+	for _, c := range s.Cuts {
+		edits = append(edits, edit{c.StartFrame + s.OriginFrame, c.EndFrame + s.OriginFrame, c.MuteTrack - 1})
+	}
+	return edits
+}
+
+func (e *editor) remix(position int) {
+	edits := e.savedEdits()
 	e.musicIssue = ""
 	if s := e.session; s != nil && s.Synced() {
-		// Playback needs every saved edit, including those hidden from review.
-		for _, c := range s.Cuts {
-			edits = append(edits, edit{c.StartFrame + s.OriginFrame, c.EndFrame + s.OriginFrame, c.MuteTrack - 1})
-		}
 		if err := e.player.ApplySession(edits, s); err != nil {
 			e.musicIssue = err.Error()
 		}
@@ -75,7 +85,7 @@ func (e *editor) remix(position int) {
 		e.player.Apply(nil)
 	}
 	e.contributions(edits)
-	e.markers = e.reviewMarkers(edits)
+	e.markers, e.ignored = e.reviewMarkers(edits)
 	e.player.Seek(position)
 	e.followPlayback(e.player.Position())
 	e.endPreview()

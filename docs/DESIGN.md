@@ -1047,6 +1047,14 @@ runs it only on request, never when a project opens.
   marker that contains one, so a second press never reverses a Restore. Compare
   by range, because the length of a shortened pause can change with the
   programme bounds. Undo is not a Restore, so it adds nothing to `Kept`.
+- Let the producer ignore a suggestion, for deliberate repetition or a cut that
+  would break the cadence. Save it in the project as `Ignored`, by kind,
+  microphone and range. It leaves the transcript, the marker arrows and Auto
+  edit. Keep this separate from `Kept`: after a Restore the suggestion returns,
+  because the producer may want to cut the other attempt.
+- Offer Ignore in the right-click menu of the words, the pause line and the
+  marker's buttons, not as a third button in every row. The same words or pause
+  line offer to show it again.
 
 On the finished episode above, starting without its edits, Auto edit applies
 141 cuts. The producer had also cut 116 of those places. The other 25 are the

@@ -3,6 +3,7 @@ package desktop
 import (
 	"fmt"
 	"image"
+	"strings"
 
 	"github.com/guigui-gui/guigui"
 	bw "github.com/guigui-gui/guigui/basicwidget"
@@ -27,6 +28,7 @@ type pointKind int
 const (
 	noPoint pointKind = iota
 	transcriptWord
+	markerButtons
 	turnTimecode
 	syncHandle
 	startLabel
@@ -42,6 +44,7 @@ type pointTarget struct {
 	audio             marker // The selection or word that Cut and Mute change.
 	canCut, canMute   bool
 	risk              string // Other voices that Cut removes.
+	reviews, ignored  []marker
 }
 
 func (m *pointMenu) blocked() bool { return m.popup.IsOpen() || m.correct.popup.IsOpen() }
@@ -55,7 +58,7 @@ func (m *pointMenu) build(_ *guigui.Context, a *guigui.ChildAdder, r *studio) {
 	t, size := m.target, r.page.size
 	var selected phrase
 	switch t.kind {
-	case transcriptWord:
+	case transcriptWord, markerButtons:
 		var items []bw.PopupMenuItem[int]
 		var glyphs []string
 		var actions []func()
@@ -78,12 +81,20 @@ func (m *pointMenu) build(_ *guigui.Context, a *guigui.ChildAdder, r *studio) {
 		if t.canMute {
 			add("mute", "Mute "+r.presenters[t.audio.Speaker], synced, func() { r.applyMarker(t.audio, t.audio.edit) })
 		}
+		for _, m := range t.reviews {
+			add("ignore", "Ignore this "+strings.ToLower(m.title), synced, func() { r.ignoreMarker(m, true) })
+		}
+		for _, m := range t.ignored {
+			add("show", "Show this "+strings.ToLower(m.title)+" again", synced, func() { r.ignoreMarker(m, false) })
+		}
 		if t.selected {
 			var valid bool
 			selected, valid = r.selectedPhrase()
 			add("edit", "Correct text", valid, func() { m.pending = valid })
 		}
-		add("sync", "Set sync for "+r.presenters[t.track], true, func() { r.setCueAt(t.track, false, t.start) })
+		if t.kind == transcriptWord {
+			add("sync", "Set sync for "+r.presenters[t.track], true, func() { r.setCueAt(t.track, false, t.start) })
+		}
 		m.rows.show(&m.popup, size, glyphs, items...)
 		m.popup.OnItemSelected(func(_ *guigui.Context, i int) { actions[i]() })
 	case turnTimecode:
@@ -202,6 +213,41 @@ func (e *editor) offerEdits(t *pointTarget, word span) {
 	}
 }
 
+// The suggestions that style this word, in either attempt of a restart.
+func (e *editor) markersOn(markers []marker, speaker int, w word) []marker {
+	var found []marker
+	on := func(a edit) bool { return a.Start < w.End && a.End > w.Start }
+	for _, m := range markers {
+		if m.applied || m.title == "Sync" || m.title == "Pause" ||
+			m.Speaker >= 0 && m.Speaker != speaker && m.title != "Overlap" {
+			continue
+		}
+		if repeat, ok := e.repeatMarker(m); on(m.edit) || ok && on(repeat.edit) {
+			found = append(found, m)
+		}
+	}
+	return found
+}
+
+// A pause has no words, and after Play the pointer is on a marker's buttons.
+func (r *studio) markerPoint(i int, row *row) pointTarget {
+	t := pointTarget{kind: markerButtons}
+	if len(row.indices) > 0 {
+		if m := r.markers[r.page.inline[row.indices[row.current]].index]; !m.applied && m.title != "Sync" {
+			t.reviews = []marker{m}
+		}
+	}
+	for _, m := range r.ignored {
+		if m.title == "Pause" && m.row == i {
+			t.ignored = append(t.ignored, m)
+		}
+	}
+	if len(t.reviews)+len(t.ignored) == 0 {
+		return pointTarget{}
+	}
+	return t
+}
+
 // Resolve the target now, but leave the caret, selection and
 // playhead alone. A command can target a different turn from the caret.
 func (r *studio) pointAt(c *guigui.Context, cursor image.Point) pointTarget {
@@ -224,8 +270,11 @@ func (r *studio) pointAt(c *guigui.Context, cursor image.Point) pointTarget {
 	for i := p.built.start; i < p.built.end; i++ {
 		row := p.rows.At(i)
 		turn := r.turns[i]
-		if turn.Speaker < 0 || p.folded(i) {
+		if p.folded(i) || cursor.Y < row.stampBounds.Min.Y || cursor.Y >= row.stampBounds.Min.Y+row.bounds.Dy() {
 			continue
+		}
+		if turn.Speaker < 0 || cursor.X >= p.textBounds.Max.X {
+			return r.markerPoint(i, row)
 		}
 		if cursor.In(row.stampBounds) && (i != p.currentRow || p.transition == "") {
 			for _, box := range row.stamp.AppendBoundsOfTextRange(nil, c, row.stampBounds, 0, len(row.stamp.Value())) {
@@ -234,7 +283,7 @@ func (r *studio) pointAt(c *guigui.Context, cursor image.Point) pointTarget {
 				}
 			}
 		}
-		if !cursor.In(p.textBounds) || cursor.Y < row.stampBounds.Min.Y || cursor.Y >= row.stampBounds.Min.Y+row.bounds.Dy() {
+		if !cursor.In(p.textBounds) {
 			continue
 		}
 		for j, s := range r.spans[i] {
@@ -246,6 +295,8 @@ func (r *studio) pointAt(c *guigui.Context, cursor image.Point) pointTarget {
 					t := pointTarget{kind: transcriptWord, track: turn.Speaker, start: w.Start, selected: selected}
 					t.restore, _ = r.editAt(i, j)
 					r.offerEdits(&t, r.spans[i][j])
+					t.reviews = r.markersOn(r.markers, turn.Speaker, w)
+					t.ignored = r.markersOn(r.ignored, turn.Speaker, w)
 					return t
 				}
 			}
