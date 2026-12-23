@@ -408,14 +408,15 @@ func (e *editor) realign(s *review.Session) bool {
 
 // Every edit keeps its distance from the sync point. Moving that point would
 // put them all on other words, so lock it after the first one.
-func (e *editor) syncLocked() bool {
+func (e *editor) syncLocked() bool { return e.syncLockable() && !e.syncUnlocked }
+
+func (e *editor) syncLockable() bool {
 	s := e.session
-	return s.Synced() && !e.syncUnlocked &&
-		(len(s.Cuts) > 0 || len(s.Music.Breaks) > 0 || s.StartFrame != nil || s.EndFrame != nil)
+	return s.Synced() && (len(s.Cuts) > 0 || len(s.Music.Breaks) > 0 || s.StartFrame != nil || s.EndFrame != nil)
 }
 
-func (e *editor) unlockSync() {
-	e.syncUnlocked = true
+func (e *editor) lockSync(lock bool) {
+	e.syncUnlocked = !lock
 	e.generation++
 }
 

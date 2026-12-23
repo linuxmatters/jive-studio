@@ -3,6 +3,7 @@ package desktop
 import (
 	"fmt"
 	"image"
+	"slices"
 	"strings"
 
 	"github.com/guigui-gui/guigui"
@@ -120,12 +121,22 @@ func (m *pointMenu) build(_ *guigui.Context, a *guigui.ChildAdder, r *studio) {
 	case syncHandle:
 		if r.syncLocked() {
 			m.rows.show(&m.popup, size, []string{"sync"}, bw.PopupMenuItem[int]{Text: "Unlock sync"})
-			m.popup.OnItemSelected(func(_ *guigui.Context, _ int) { r.unlockSync() })
+			m.popup.OnItemSelected(func(_ *guigui.Context, _ int) { r.lockSync(false) })
 			break
 		}
-		m.rows.show(&m.popup, size, []string{"remove"}, bw.PopupMenuItem[int]{Text: "Clear sync for " + r.presenters[t.track]})
-		m.popup.OnItemSelected(func(_ *guigui.Context, _ int) {
-			r.setCueAt(t.track, true, r.player.Position())
+		items := []bw.PopupMenuItem[int]{{Text: "Clear sync for " + r.presenters[t.track]}}
+		glyphs := []string{"remove"}
+		if r.syncLockable() {
+			items = slices.Insert(items, 0, bw.PopupMenuItem[int]{Text: "Lock sync"})
+			glyphs = []string{"sync", "remove"}
+		}
+		m.rows.show(&m.popup, size, glyphs, items...)
+		m.popup.OnItemSelected(func(_ *guigui.Context, i int) {
+			if i < len(items)-1 {
+				r.lockSync(true)
+			} else {
+				r.setCueAt(t.track, true, r.player.Position())
+			}
 		})
 	case startLabel, endLabel:
 		action := "Clear Start"

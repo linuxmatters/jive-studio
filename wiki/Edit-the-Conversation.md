@@ -14,7 +14,7 @@ Set a common sync cue before cutting, muting or placing programme markers. **Syn
 
 The handles always line up once every microphone has a cue. To check the alignment, compare where the voices get loud, not the handles.
 
-Your first cut, mute, segment, Start or End locks sync, because moving it would put every edit on other words. The handles turn grey and the sync commands disappear. If you find a misalignment later, right-click a handle and choose **Unlock sync**. Sync locks again after your next edit. Undo reverses a sync change.
+Your first cut, mute, segment, Start or End locks sync, because moving it would put every edit on other words. The handles turn grey and the sync commands disappear. If you find a misalignment later, right-click a handle and choose **Unlock sync**. Choose **Lock sync** there when you finish, or let your next edit lock it. Undo reverses a sync change.
 
 Click a presenter name beside the waveforms to locate their cue. Jumping to the Sync marker also reveals a folded count-in. A microphone with no timed words cannot receive its first cue in the current editor. If Studio reports this, check the source recording and its preparation. See [Getting started](Getting-Started.md).
 

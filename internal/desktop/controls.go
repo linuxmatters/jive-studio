@@ -142,7 +142,7 @@ func (r *studio) sessionTools(a *guigui.ChildAdder) {
 		} else {
 			hint = "Already cut   ·   Use Restore beside the cut"
 		}
-	case r.syncUnlocked:
+	case r.syncUnlocked && r.syncLockable():
 		hint, colour = "Sync unlocked   ·   Moving it moves every edit to other words", theme.warning.text
 	case !inProgramme:
 		hint = "Outside programme"

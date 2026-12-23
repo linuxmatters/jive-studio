@@ -460,7 +460,8 @@ microphone must not move the programme on the other microphones.
 Edits keep their distance from the shared cue, so moving a cue puts them on
 other words. Lock sync after the first cut, mute, segment, Start or End.
 Derive the lock from the edits rather than storing a setting. Show the
-handles in grey and offer only **Unlock sync**, until the next edit. Text
+handles in grey and offer only **Unlock sync**. **Lock sync** or the next edit
+locks it again. Text
 corrections belong to words, so they do not lock it. Undo covers sync, Start
 and End, in the order that the producer changed them.
 Keep cues and programme boundaries in playback frames. Convert each word
