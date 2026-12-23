@@ -59,7 +59,6 @@ var (
 		"check":     "\uf00c",
 		"cancel":    "\uf00d",
 		"cover":     "\uf51f",
-		"thumbnail": "\uf03e",
 		"stop":      "\uf04d",
 		"folder":    "\uf07c",
 		"audio":     "\uf1c7",

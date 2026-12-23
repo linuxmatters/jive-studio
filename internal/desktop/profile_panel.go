@@ -134,7 +134,6 @@ func (p *profilePanel) activate() {
 func (p *profilePanel) refresh() {
 	if p.show != nil {
 		p.show.video.stop()
-		p.show.root.exportPanel.preview.cover = nil
 		p.show.root.remixInPlace(p.show.root.player.Position())
 		p.show.root.exportPanel.preview.thumbnail = nil
 	}

@@ -3,7 +3,6 @@ package desktop
 import (
 	"image"
 	"path/filepath"
-	"slices"
 
 	"github.com/guigui-gui/guigui"
 	bw "github.com/guigui-gui/guigui/basicwidget"
@@ -128,7 +127,6 @@ var exportDestinations = [...]struct {
 }{
 	{episodeTab, "Episode", "document"},
 	{coverTab, "Cover & tags", "cover"},
-	{thumbnailTab, "Thumbnail", "thumbnail"},
 	{videoTab, "Preview", "play"},
 	{notesTab, "Show Notes", "edit"},
 	{descriptionTab, "Video Description", "video"},
@@ -158,9 +156,6 @@ func (r *studio) buildExportViews(c *guigui.Context, a *guigui.ChildAdder) {
 	a.AddWidget(&r.publicationDivider)
 	r.publicationDivider.SetTintColor(subtle)
 	for i, item := range exportDestinations {
-		if item.tab == thumbnailTab && !slices.Contains(p.details.Outputs, ".mp4") {
-			continue
-		}
 		b := &r.exportViews[i]
 		a.AddWidget(b)
 		progress := r.exporting != nil && item.tab == videoTab
@@ -195,19 +190,13 @@ func (r *studio) layoutExportViews(c *guigui.Context, l *guigui.ChildLayouter, b
 	gap := u / 8
 	var widths [len(exportDestinations)]int
 	total := u/2 - gap
-	for i, item := range exportDestinations {
-		if item.tab == thumbnailTab && !slices.Contains(r.exportPanel.details.Outputs, ".mp4") {
-			continue
-		}
+	for i := range exportDestinations {
 		widths[i] = r.exportViews[i].Measure(c, guigui.Constraints{}).X
 		total += widths[i] + gap
 	}
 	x := bar.Min.X + max(0, (bar.Dx()-total)/2)
 	excess := max(0, total-bar.Dx())
 	for i, w := range widths {
-		if w == 0 {
-			continue
-		}
 		if exportDestinations[i].tab == notesTab {
 			d := x + (u/2-gap)/2
 			l.LayoutWidget(&r.publicationDivider, image.Rect(d, bar.Min.Y+u/5, d+max(1, u/24), bar.Max.Y-u/5))

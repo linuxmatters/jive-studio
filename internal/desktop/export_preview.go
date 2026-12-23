@@ -17,7 +17,6 @@ import (
 
 const (
 	coverTab = iota
-	thumbnailTab
 	videoTab
 )
 
@@ -29,13 +28,31 @@ type exportPreview struct {
 	revision                                       int
 	arrangement                                    render.Arrangement
 	image                                          bw.Image
-	cover, thumbnail                               *ebiten.Image
-	thumbnailTitle, thumbnailShow, thumbnailNumber string
-	profile                                        profile.Ref
+	thumbnail                                      *ebiten.Image
+	thumbnailKey                                   thumbnailKey
 	heading, source, show, title, chapter, message bw.Text
 	restart, play, next                            tool
 	timeline                                       previewTimeline
 	origin                                         string
+}
+
+type thumbnailKey struct {
+	profile             profile.Ref
+	show, title, number string
+}
+
+// Cover & tags and the short sample share one rendered thumbnail.
+func (v *exportPreview) thumbnailImage(pub review.Publication) (*ebiten.Image, error) {
+	key := thumbnailKey{pub.Profile, pub.Show, pub.Title, pub.Number}
+	if v.thumbnail != nil && v.thumbnailKey == key {
+		return v.thumbnail, nil
+	}
+	img, err := render.Thumbnail(pub)
+	if err != nil {
+		return nil, err
+	}
+	v.thumbnail, v.thumbnailKey = ebiten.NewImageFromImage(img), key
+	return v.thumbnail, nil
 }
 
 func (v *exportPreview) bind(s review.Session, video bool) {
@@ -80,81 +97,70 @@ func (v *exportPreview) bind(s review.Session, video bool) {
 
 func (v *exportPreview) configure(c *guigui.Context, a *guigui.ChildAdder, s review.Session, canPlay, video bool, profileErr error) {
 	pub := *s.Publication
-	if pub.Profile != v.profile {
-		v.profile, v.cover, v.thumbnail = pub.Profile, nil, nil
-	}
 	a.AddWidget(&v.heading)
 	a.AddWidget(&v.source)
 	a.AddWidget(&v.message)
 	v.source.SetHorizontalAlign(bw.HorizontalAlignEnd)
 	v.message.SetHorizontalAlign(bw.HorizontalAlignCenter)
-	if v.tab == videoTab && (!v.bound || v.video != video || video && v.revision != v.root.exportPanel.browser.revision) {
+	if !v.bound || v.video != video || video && v.revision != v.root.exportPanel.browser.revision {
 		v.stop()
 		v.bind(s, video)
 	}
-	heading := "Thumbnail"
-	sample := video && v.tab == videoTab && v.movie.Path == "" && v.clip == nil
-	if v.tab == thumbnailTab || sample {
-		if profileErr != nil {
-			v.issue = profileErr.Error()
-		} else if v.thumbnail == nil || v.thumbnailShow != pub.Show || v.thumbnailTitle != pub.Title || v.thumbnailNumber != pub.Number {
-			img, err := render.Thumbnail(pub)
-			if err != nil {
-				v.issue = err.Error()
-			} else {
-				v.thumbnail = ebiten.NewImageFromImage(img)
-				v.thumbnailTitle, v.thumbnailShow, v.thumbnailNumber = pub.Title, pub.Show, pub.Number
-			}
+	sample := video && v.movie.Path == "" && v.clip == nil
+	if sample {
+		var img *ebiten.Image
+		err := profileErr
+		if err == nil {
+			img, err = v.thumbnailImage(pub)
 		}
-		v.image.SetImage(v.thumbnail)
+		if err != nil {
+			v.issue = err.Error()
+		}
+		v.image.SetImage(img)
 	}
-	if v.tab == thumbnailTab {
-		v.origin = ""
+	heading := "Audio preview"
+	if video {
+		heading = "Short sample"
+		if v.movie.Path != "" {
+			heading = "Video preview"
+		}
+		if !sample {
+			v.image.SetImage(v.frame)
+		}
 	} else {
-		heading = "Audio preview"
-		if video {
-			heading = "Short sample"
-			if v.movie.Path != "" {
-				heading = "Video preview"
-			}
-			if !sample {
-				v.image.SetImage(v.frame)
-			}
-		} else {
-			v.cover, _ = v.root.exportPanel.cover.coverImage(pub)
-			v.image.SetImage(v.cover)
-			show := pub.Show
-			if pub.Number != "" {
-				show = strings.TrimSpace(show + " · Episode " + pub.Number)
-				show = strings.TrimPrefix(show, "· ")
-			}
-			a.AddWidget(&v.show)
-			a.AddWidget(&v.title)
-			label(&v.show, show, subtle, 1, false)
-			label(&v.title, pub.Title, ink, 1.25, true)
-			canPlay = v.duration > 0 && len(v.mix.music) == len(v.mix.placements) && len(v.root.exportPanel.programmeIssues) == 0
+		cover, _ := v.root.exportPanel.cover.coverImage(pub)
+		v.image.SetImage(cover)
+		show := pub.Show
+		if pub.Number != "" {
+			show = strings.TrimSpace(show + " · Episode " + pub.Number)
+			show = strings.TrimPrefix(show, "· ")
 		}
-		a.AddWidget(&v.timeline)
-		a.AddWidget(&v.chapter)
-		i := v.timeline.chapter()
-		chapter := ""
-		if i >= 0 && v.issue == "" {
-			chapter = v.timeline.chapters[i].Title
-		}
-		label(&v.chapter, chapter, syncColour, 1, false)
-		glyph, action := "play", "Play"
-		if v.loading != nil {
-			glyph, action = "cancel", "Cancel"
-		} else if v.playing {
-			glyph, action = "pause", "Pause"
-		}
-		v.play.add(c, a, glyph, action, action, canPlay || v.playing || v.loading != nil, func() { v.toggle(s) })
-		v.play.button.SetTintColor(voices[0])
-		v.restart.add(c, a, "beginning", "", "Restart", v.duration > 0, func() { v.seek(0) })
-		v.next.add(c, a, "next", "Next chapter", "Next chapter", i+1 < len(v.timeline.chapters), func() {
-			v.seek(time.Duration(v.timeline.chapters[i+1].Start * float64(time.Second)))
-		})
+		a.AddWidget(&v.show)
+		a.AddWidget(&v.title)
+		label(&v.show, show, subtle, 1, false)
+		label(&v.title, pub.Title, ink, 1.25, true)
+		canPlay = v.duration > 0 && len(v.mix.music) == len(v.mix.placements) && len(v.root.exportPanel.programmeIssues) == 0
 	}
+	a.AddWidget(&v.timeline)
+	a.AddWidget(&v.chapter)
+	i := v.timeline.chapter()
+	chapter := ""
+	if i >= 0 && v.issue == "" {
+		chapter = v.timeline.chapters[i].Title
+	}
+	label(&v.chapter, chapter, syncColour, 1, false)
+	glyph, action := "play", "Play"
+	if v.loading != nil {
+		glyph, action = "cancel", "Cancel"
+	} else if v.playing {
+		glyph, action = "pause", "Pause"
+	}
+	v.play.add(c, a, glyph, action, action, canPlay || v.playing || v.loading != nil, func() { v.toggle(s) })
+	v.play.button.SetTintColor(voices[0])
+	v.restart.add(c, a, "beginning", "", "Restart", v.duration > 0, func() { v.seek(0) })
+	v.next.add(c, a, "next", "Next chapter", "Next chapter", i+1 < len(v.timeline.chapters), func() {
+		v.seek(time.Duration(v.timeline.chapters[i+1].Start * float64(time.Second)))
+	})
 	label(&v.heading, heading, ink, 1.3, true)
 	label(&v.source, v.origin, subtle, 1, false)
 	message, colour := v.issue, amber
@@ -184,14 +190,6 @@ func (v *exportPreview) layout(c *guigui.Context, l *guigui.ChildLayouter, r ima
 	l.LayoutWidget(&v.heading, box(x, y, 7*u, u))
 	l.LayoutWidget(&v.source, box(x+7*u, y, w-7*u, u))
 	y += 3 * u / 2
-	if v.tab == thumbnailTab {
-		h := min(r.Max.Y-y, w*9/16)
-		l.LayoutWidget(&v.message, box(x, y, w, h))
-		if v.image.HasImage() {
-			l.LayoutWidget(&v.image, box(x, y, w, h))
-		}
-		return
-	}
 	size := bw.LineHeight(c) + 2*bw.RoundedCornerRadius(c)
 	available := r.Max.Y - y - size - 2*u
 	if v.video {

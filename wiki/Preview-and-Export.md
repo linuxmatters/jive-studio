@@ -40,7 +40,7 @@ If the export button is unavailable, check the **Required** reasons above Destin
 
 ## Inspect and preview the programme
 
-Check the filenames and status of the selected formats. Open **Cover & tags** to inspect the artwork, resolved episode tags, chapter names and programme positions. The format list shows which metadata each selected media format embeds. Choose **Thumbnail** to inspect the PNG that accompanies MP4.
+Check the filenames and status of the selected formats. Open **Cover & tags** to inspect the artwork, resolved episode tags, chapter names and programme positions. The format list shows which metadata each selected media format embeds. With MP4 selected, the page also shows the PNG thumbnail that accompanies it.
 
 Choose **Preview**, check the source label and press **Play**.
 
@@ -49,7 +49,7 @@ Choose **Preview**, check the source label and press **Play**.
 | Current MP4 | Studio verifies and plays the existing, full exported video. |
 | Current edit | Without a current MP4, Studio renders a short sample of up to eight seconds. |
 | Earlier or unverified MP4 | Studio identifies the existing file and offers a short sample of the current edit, not playback of the old file. |
-| Current mix | When MP4 is unticked, Studio plays the full current audio mix, even without a rendered file. Thumbnail and embedded caption controls are hidden. |
+| Current mix | When MP4 is unticked, Studio plays the full current audio mix, even without a rendered file. The thumbnail and embedded caption controls are hidden. |
 
 In a full preview, drag the playhead to seek, or use **Next chapter**, Pause and Restart. The preview follows the finished programme's timing, including music and adverts. The movie follows the audio clock. You can seek between keyframes and play through the final partial picture.
 

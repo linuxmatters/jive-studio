@@ -568,7 +568,7 @@ func (p *exportPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	case coverTab:
 		a.AddWidget(&p.cover)
 		p.cover.root, p.cover.canPlay, p.cover.profileErr = r, canPlay, profileErr
-	case thumbnailTab, videoTab:
+	case videoTab:
 		p.preview.root = r
 		p.preview.configure(c, a, s, canPlay, video, profileErr)
 	}
@@ -712,9 +712,6 @@ func (p *exportPanel) files(c *guigui.Context, base string, blockers []exportRea
 				p.details.Outputs = slices.DeleteFunc(p.details.Outputs, func(s string) bool { return s == ext })
 				if ext == ".mp4" {
 					p.embed = false
-					if p.preview.tab == thumbnailTab {
-						p.selectView(coverTab)
-					}
 				}
 			}
 		})
@@ -864,7 +861,7 @@ func (p *exportPanel) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigu
 			l.LayoutWidget(&r.showPanel.episode, left)
 		case coverTab:
 			l.LayoutWidget(&p.cover, left)
-		case thumbnailTab, videoTab:
+		case videoTab:
 			p.preview.layout(c, l, left)
 		}
 	}

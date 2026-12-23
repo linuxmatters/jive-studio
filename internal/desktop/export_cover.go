@@ -62,6 +62,9 @@ type coverPage struct {
 	guigui.DefaultWidget
 	panel                                *coverPanel
 	heading, dimensions, chapters, media bw.Text
+	thumbnail, thumbnailNote             bw.Text
+	thumbnailArt                         bw.Image
+	video                                bool
 	edit                                 tool
 	art                                  bw.Image
 	tags, formats                        [6]coverField
@@ -123,6 +126,22 @@ func (v *coverPage) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		f.value.SetMultiline(true)
 		f.value.SetWrapMode(bw.WrapModeNormal)
 		f.value.SetSelectable(true)
+	}
+
+	v.video = slices.Contains(pub.Outputs, ".mp4")
+	if v.video {
+		a.AddWidget(&v.thumbnail)
+		a.AddWidget(&v.thumbnailNote)
+		label(&v.thumbnail, "Thumbnail", ink, 1.18, true)
+		img, err := e.preview.thumbnailImage(pub)
+		v.thumbnailArt.SetImage(img)
+		if err != nil {
+			label(&v.thumbnailNote, err.Error(), amber, 1, false)
+		} else {
+			a.AddWidget(&v.thumbnailArt)
+			size := img.Bounds().Size()
+			label(&v.thumbnailNote, fmt.Sprintf("PNG · %d × %d", size.X, size.Y), subtle, 0.93, false)
+		}
 	}
 
 	a.AddWidget(&v.chapters)
@@ -281,6 +300,23 @@ func (v *coverPage) layout(c *guigui.Context, width int, origin image.Point, l *
 		y += h
 	}
 	y = max(y, bottom) + 2*gap/3
+	if v.video {
+		if l != nil {
+			l.LayoutWidget(&v.thumbnail, box(0, y, w, size))
+		}
+		y += size
+		if v.thumbnailArt.HasImage() {
+			art := w * 3 / 5
+			if l != nil {
+				l.LayoutWidget(&v.thumbnailArt, box(0, y, art, art*9/16))
+			}
+			y += art * 9 / 16
+		}
+		if l != nil {
+			l.LayoutWidget(&v.thumbnailNote, box(0, y, w, u))
+		}
+		y += u + 2*gap/3
+	}
 	if l != nil {
 		l.LayoutWidget(&v.chapters, box(0, y, w-6*u, size))
 		v.panel.root.exportPanel.copyTimes.place(l, box(w-6*u, y, 6*u, size))

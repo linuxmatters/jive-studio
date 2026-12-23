@@ -553,7 +553,8 @@ The file sidebar holds formats, filenames and states separately
 from the selected preview or publication editor. Destination accepts an
 editable path, a folder picker or a folder drop.
 Cover & tags lists the resolved metadata and programme chapter times,
-including format-specific omissions.
+including format-specific omissions. With MP4 selected it also shows the
+thumbnail, so all the artwork is in one view.
 Use the [preview player](../internal/desktop/export_player.go) to play
 the full current audio mix when MP4 is off. With MP4 selected, decode a
 verified current video export or label the temporary animation as a
