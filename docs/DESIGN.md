@@ -89,9 +89,9 @@ items they change.
 - Pair familiar actions with recognisable glyphs. Use words for editorial
   consequences and empty-state hints instead of permanent instructions.
   Keep keyboard focus visible and shortcut hints local.
-- Explain the current workspace on one card, opened by **Help** beside
-  **Quit** or by <kbd>F1</kbd>: its purpose, up to four steps and up to eight
-  shortcuts. It must fit the smallest window without scrolling. Cut words
+- Explain the current workspace, or the route through Studio from the opening
+  window, on one card. **Help** beside **Quit** opens it, as does
+  <kbd>F1</kbd>. Give the purpose, up to four steps and up to eight shortcuts. It must fit the smallest window without scrolling. Cut words
   rather than letting it grow. Never open it automatically. Help also keeps a
   stray click on **Magic Edit** away from **Quit**. To make room, show **Save**
   as an icon in the default window as well as in narrower ones.

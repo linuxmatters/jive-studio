@@ -153,14 +153,11 @@ func (v *importer) Tick(c *guigui.Context, _ *guigui.WidgetBounds) error {
 	if v.catalogue.popup.IsOpen() || v.profiles.popup.IsOpen() || v.leaving.popup.IsOpen() {
 		return nil
 	}
-	open := v.help.popup.IsOpen()
-	if inpututil.IsKeyJustPressed(ebiten.KeyF1) || open && inpututil.IsKeyJustPressed(ebiten.KeyEscape) {
+	if inpututil.IsKeyJustPressed(ebiten.KeyF1) || v.help.popup.IsOpen() && inpututil.IsKeyJustPressed(ebiten.KeyEscape) {
 		v.toggleHelp()
 	}
-	if open {
-		return nil
-	}
 	if commandKey() && inpututil.IsKeyJustPressed(ebiten.KeyQ) && !v.child.points.blocked() {
+		v.help.popup.SetOpen(false)
 		v.leaving.request()
 		return nil
 	}
@@ -180,6 +177,7 @@ func (v *importer) Tick(c *guigui.Context, _ *guigui.WidgetBounds) error {
 	select {
 	case r := <-v.pending:
 		v.pending = nil
+		v.help.popup.SetOpen(false) // The card explains the screen that is about to change.
 		if r.err != nil {
 			v.paths, v.message = r.paths, "Could not open recordings: "+r.err.Error()
 			if len(r.paths) == 1 && strings.EqualFold(filepath.Ext(r.paths[0]), ".jive") {
@@ -229,23 +227,24 @@ func (v *importer) WriteStateKey(_ *guigui.Context, k *guigui.StateKeyWriter) {
 func (v *importer) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	usePalette(c.ColorMode())
 	c.SetPassthrough(v, v.child.chooser.pending != nil)
-	open := v.catalogue.popup.IsOpen() || v.profiles.popup.IsOpen() || v.leaving.popup.IsOpen() || v.help.popup.IsOpen()
+	covered := v.catalogue.popup.IsOpen() || v.profiles.popup.IsOpen() || v.leaving.popup.IsOpen()
+	open := covered || v.help.popup.IsOpen()
 	// Build the project first. Its focus handler must be registered
 	// when Models takes focus, or the text input session keeps typing.
 	a.AddWidget(&v.child)
 	c.SetEnabled(&v.child, v.child.session != nil)
 	c.SetPassthrough(&v.child, open || v.opening.popup.IsOpen())
 	v.buildQuit(c, a)
-	v.buildHelp(c, a)
 	if p := &v.opening; p.popup.IsOpen() {
 		a.AddWidget(&p.popup)
 		p.popup.SetContent(p)
 		p.popup.SetTintColor(theme.chrome)
 		p.popup.SetAnimated(false)
 		p.popup.SetModal(false) // Quit stays available.
-		c.SetVisible(&p.popup, !open)
+		c.SetVisible(&p.popup, !covered)
 		c.SetPassthrough(p, open)
 	}
+	v.buildHelp(c, a)
 	if v.profiles.popup.IsOpen() {
 		p := &v.profiles
 		a.AddWidget(&p.popup)

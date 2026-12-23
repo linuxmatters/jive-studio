@@ -80,6 +80,8 @@ The toolbar has four workspaces. Switch between them as you work:
 - [Order](Order-the-Programme.md): arrange music, adverts and chapters.
 - [Export](Preview-and-Export.md): enter episode details, preview the mix and prepare publication files.
 
+For a short summary of the current workspace and its main shortcuts, choose the question mark at the top right or press <kbd>F1</kbd>.
+
 **Save** stays immediately after Export. The window title and Show identify your project by its filename.
 
 The red power button at the far right quits Studio, as does <kbd>Ctrl</kbd>+<kbd>Q</kbd> (<kbd>Command</kbd>+<kbd>Q</kbd> on macOS). Studio asks first when episode details are unsaved or an export is running. An export continues after the window closes, until its files are finished.

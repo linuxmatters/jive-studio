@@ -17,10 +17,57 @@ type helpCard struct {
 	keys           [][2]string
 }
 
-func (r *studio) helpCard() (helpCard, bool) {
+func (r *studio) helpCard() helpCard {
 	mod, jump := shortcutKeys()
-	if r.session == nil || r.mode != editing {
-		return helpCard{}, false
+	save, back := [2]string{mod + "S", "Save"}, [2]string{"Esc", "Back to Edit"}
+	switch {
+	case r.session == nil:
+		return helpCard{
+			title:   "Jive Studio",
+			purpose: "Edit a podcast through its transcript.",
+			steps: []string{
+				"Drop one FLAC or WAV per presenter, or open a project.",
+				"Show: choose the podcast profile.",
+				"Edit: sync the microphones, then cut, mute and correct.",
+				"Order: place the music and name the chapters. Then export.",
+			},
+			keys: [][2]string{{mod + "O", "Open a project"}},
+		}
+	case r.mode == editingShow:
+		return helpCard{
+			title:   "Show",
+			purpose: "Check the recordings and choose the podcast profile.",
+			steps: []string{
+				"Check that every presenter has the right recording.",
+				"Choose a profile for the artwork, music and templates.",
+				"Open Episode details to add the number, title and summary.",
+			},
+			keys: [][2]string{save, back},
+		}
+	case r.mode == arrangingMusic:
+		return helpCard{
+			title:   "Order",
+			purpose: "Place the music and name the chapters.",
+			steps: []string{
+				"Set Start, End and segments in Edit first.",
+				"Select a row, then choose or drop its clip.",
+				"Drag the voice entry point to where speech should start.",
+				"Play each transition, then name its chapter.",
+			},
+			keys: [][2]string{{"Space", "Play or pause the transition"}, {mod + "Z", "Undo"}, save, back},
+		}
+	case r.mode == exportingMix:
+		return helpCard{
+			title:   "Export",
+			purpose: "Check the episode and create the files.",
+			steps: []string{
+				"Fill in Episode, then check Cover & tags.",
+				"Use Preview to listen before you export.",
+				"Choose the formats and destination, then export.",
+				"Copy the text from Show Notes and Video Description.",
+			},
+			keys: [][2]string{{"Space", "Play or pause the preview"}, save, back},
+		}
 	}
 	return helpCard{
 		title:   "Edit",
@@ -40,7 +87,7 @@ func (r *studio) helpCard() (helpCard, bool) {
 			{mod + "K / L", "Cut or mute"},
 			{mod + "Z", "Undo"},
 		},
-	}, true
+	}
 }
 
 type helpPanel struct {
@@ -50,6 +97,7 @@ type helpPanel struct {
 	title, purpose, colours       bw.Text
 	numbers, steps, keys, actions guigui.WidgetSlice[*bw.Text]
 	divider                       bw.Divider
+	focus                         bool
 }
 
 func (p *helpPanel) Build(_ *guigui.Context, a *guigui.ChildAdder) error {
@@ -171,26 +219,36 @@ func (p *helpPanel) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.
 	p.arrange(c, b.Bounds().Dx()-2*u, func(w guigui.Widget, r image.Rectangle) { l.LayoutWidget(w, r.Add(at)) })
 }
 
+// Take focus from the text behind the card, or it would accept typing.
+func (p *helpPanel) Tick(c *guigui.Context, _ *guigui.WidgetBounds) error {
+	if p.focus {
+		c.SetFocused(p, true)
+		p.focus = false
+	}
+	return nil
+}
+
 func (v *importer) toggleHelp() {
+	r := &v.child
 	if v.help.popup.IsOpen() {
 		v.help.popup.SetOpen(false)
 		return
 	}
-	if card, ok := v.child.helpCard(); ok && !v.child.points.blocked() {
-		v.help.card = card
-		v.help.popup.SetOpen(true)
+	if r.points.blocked() || r.musicPanel.menu.IsOpen() || r.showPanel.picker.popup.IsOpen() {
+		return
 	}
+	v.help.card, v.help.focus = r.helpCard(), true
+	v.help.popup.SetOpen(true)
 }
 
 func (v *importer) buildHelp(c *guigui.Context, a *guigui.ChildAdder) {
-	if _, ok := v.child.helpCard(); ok {
-		v.helpButton.add(c, a, "help", "", "Help  F1", true, v.toggleHelp)
-	}
+	v.helpButton.add(c, a, "help", "", "Help  F1", true, v.toggleHelp)
 	if p := &v.help; p.popup.IsOpen() {
 		a.AddWidget(&p.popup)
 		p.popup.SetContent(p)
 		p.popup.SetCloseByClickingOutside(true)
 		p.popup.SetAnimated(false)
 		p.popup.SetTintColor(theme.chrome)
+		p.popup.OnClose(func(*guigui.Context, bw.PopupCloseReason) { v.child.page.focusSpeech = true })
 	}
 }
