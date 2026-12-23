@@ -320,6 +320,7 @@ func (p *transcript) styleWords(styles *bw.TextStyles, i int, selection edit) bo
 		cue = p.cueSample(turn.Speaker)
 		start, end = p.programme()
 	}
+	cutEnd := len(p.text) // The end of the previous word, if it was cut.
 	for j, w := range turn.Words {
 		s := p.spans[i][j]
 		if s.start == s.end {
@@ -376,6 +377,13 @@ func (p *transcript) styleWords(styles *bw.TextStyles, i int, selection edit) bo
 			styles.SetColorInRange(s.start, s.end, theme.subtle)
 			styles.SetStrikethroughInRange(s.start, s.end, cut)
 			styles.SetItalicInRange(s.start, s.end, !cut)
+			if cut {
+				styles.SetColorInRange(s.start, s.end, theme.struck)
+				// Join neighbouring words, so that a phrase reads as one cut.
+				styles.SetBackgroundColorInRange(min(s.start, cutEnd), s.end, theme.end.wash)
+				cutEnd = s.end
+				continue
+			}
 		case hit && p.window.end > p.window.start:
 			styles.SetBackgroundColorInRange(s.start, s.end, theme.sync.wash)
 			styles.SetColorInRange(s.start, s.end, theme.ink)
@@ -386,6 +394,7 @@ func (p *transcript) styleWords(styles *bw.TextStyles, i int, selection edit) bo
 			styles.SetBackgroundColorInRange(s.start, s.end, theme.presenter(turn.Speaker).text)
 			styles.SetColorInRange(s.start, s.end, theme.paper)
 		}
+		cutEnd = len(p.text)
 	}
 	return overlap
 }

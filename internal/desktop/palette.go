@@ -19,7 +19,8 @@ type palette struct {
 	paper, chrome color.RGBA // Workspace. Top bar, waveforms and side panels.
 	raised, line  color.RGBA // Hover. Dividers and tracks.
 	ink, subtle   color.RGBA
-	accent        tone // The primary action, success and corrected text.
+	struck        color.RGBA // Cut words, on the wash of end.
+	accent        tone       // The primary action, success and corrected text.
 	sync, start   tone
 	end, music    tone
 	warning       tone // Review markers too.
@@ -119,6 +120,7 @@ func catppuccin(p palette) palette {
 		// Ink keeps 4.5:1 on a quarter of any accent in either flavour.
 		t.wash = blend(p.paper, official, 0.25)
 	}
+	p.struck = darken(p.subtle, p.end.wash, 4.5)
 	// A progress bar lies on its track, not on chrome.
 	for i, stop := range p.stops {
 		p.stops[i] = darken(stop, p.line, 3)
