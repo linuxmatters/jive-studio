@@ -105,6 +105,7 @@ func (p *transcript) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	t.SetLineHeight(float64(p.lineHeight(u)))
 	var style bw.TextStyle
 	style.SetColor(theme.ink)
+	style.SetFontFamily(speechFont)
 	t.SetBaseStyle(&style)
 	p.projectText()
 	if p.resetText || t.Value() != p.view.value {

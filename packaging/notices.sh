@@ -22,7 +22,8 @@ go list -tags=crispasr -deps -f '{{with .Module}}{{if not .Main}}{{.Path}} {{.Di
         done
     done
 for notice in LICENSE internal/encoder/NOTICE.md internal/profile/CREDITS.md \
-    internal/video/{README.md,assets/OFL.txt} internal/desktop/icons/{README.md,OFL.txt}; do
+    internal/video/{README.md,assets/OFL.txt} internal/desktop/icons/{README.md,OFL.txt} \
+    internal/desktop/fonts/{README,WorkSans-OFL,FiraCode-OFL}.*; do
     mkdir -p "$out/$(dirname "$notice")"
     cp "$notice" "$out/$notice"
 done

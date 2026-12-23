@@ -76,6 +76,10 @@ items they change.
 - Draw pink clips and blue speech against the same horizontal scale.
   Align labels, values and control edges, with more space between tasks
   than within a group.
+- Embed Work Sans for the interface and Fira Code for publication text, so
+  that every computer shows the same layout. Do not offer a font setting. A
+  system font could break a layout, and one clear default is simpler.
+  Profile fonts apply only to cover art, thumbnails and videos.
 - Pair familiar actions with recognisable glyphs. Use words for editorial
   consequences and empty-state hints instead of permanent instructions.
   Keep keyboard focus visible and shortcut hints local.

@@ -101,7 +101,7 @@ type liveCanvas struct {
 }
 
 func (c liveCanvas) write(value string, x, y int, scale float64, clr color.RGBA, align text.Align) int {
-	face := &text.GoTextFace{Source: bw.DefaultFaceSourceEntry().FaceSource, Size: float64(c.u) * scale / 2}
+	face := &text.GoTextFace{Source: interfaceFace, Size: float64(c.u) * scale / 2}
 	face.SetFeature(text.MustParseTag("tnum"), 1)
 	if scale > 1 {
 		face.SetVariation(text.MustParseTag("wght"), 650)
