@@ -1042,6 +1042,8 @@ together, so the producer can proof and polish in one pass and restore the
 edits that harm the cadence. The [editor](../internal/desktop/autoedit.go)
 runs it only on request, never when a project opens.
 
+- Place the button after **Cut audio**, away from the small marker arrows,
+  where a stray click could apply every suggestion.
 - Leave overlaps and restarts alone, because each needs a choice.
 - Skip a cut that would remove another presenter's words, touch an existing
   edit or fall outside the programme.

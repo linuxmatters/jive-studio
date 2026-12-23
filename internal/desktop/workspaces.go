@@ -115,10 +115,10 @@ func (r *studio) layoutToolbar(c *guigui.Context, l *guigui.ChildLayouter, bar i
 	}
 	// Reserve space for both longer overlap labels even with no selection.
 	x += 2*step + 4*u + gap
-	r.auto.place(l, box(x, size))
-	x += size + gap
 	r.mute.place(l, box(x, mute))
-	r.cut.place(l, box(x+mute+gap, cut))
+	x += mute + gap
+	r.cut.place(l, box(x, cut))
+	r.auto.place(l, box(x+cut+margin, size))
 }
 
 const (

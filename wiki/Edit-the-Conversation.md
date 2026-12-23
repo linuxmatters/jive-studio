@@ -90,7 +90,7 @@ Choose **Restore** beside an applied edit to reverse that edit. Its tooltip give
 
 ### Edit the suggestions automatically
 
-Choose **Auto edit**, the wand beside the marker arrows, to cut the marked fillers and repeats and shorten the marked pauses in one step. Then listen through and choose **Restore** beside any edit that spoils the cadence.
+Choose **Auto edit**, the wand after **Cut audio**, to cut the marked fillers and repeats and shorten the marked pauses in one step. Then listen through and choose **Restore** beside any edit that spoils the cadence.
 
 Auto edit leaves overlaps and restarts for you to decide. It skips any cut that would remove another presenter's words, and anything outside the programme, so set Start and End first. Undo reverses the whole step.
 
