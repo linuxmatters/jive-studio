@@ -70,6 +70,7 @@ func (p *episodePanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 
 	field(&p.title, "Title", "Episode title without the number", &pub.Title)
 	field(&p.summary, "Summary", "Plain text for the feed and video", &pub.Summary)
+	monospace(&p.summary.input)
 	p.summary.input.SetMultiline(true)
 	p.summary.input.SetVerticalAlign(bw.VerticalAlignTop)
 	p.summary.input.SetWrapMode(bw.WrapModeNormal)
