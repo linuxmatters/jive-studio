@@ -38,9 +38,7 @@ Jive Studio is a private Linux Matters project for editing multi-presenter podca
 - Treat separate presenter tracks and stings as one conversation. Preserve the source recordings when applying edits.
 - Prefer a clear default over another switch.
 - Leave recording, the user interface toolkit, speech recognition and Vocals integration open until the project records a decision.
-  Use `../jive-vocals` as a reference, not a dependency.
-- For media work, start by reading and reusing the Go implementations in `../jive-encoder` and `../jive-visualiser`.
-  Adapt the code in Studio without adding dependencies on the sibling repositories.
+- For media work, start by reading the Go implementations in `../jive-encoder`, `../jive-visualiser` and `../jive-vocals`.
   Use only the [ffmpeg-statigo Go bindings](docs/DESIGN.md#statigo-media-integration) for FFmpeg work.
   Do not run `ffmpeg`, `ffprobe`, `lame` or other media commands, even in tests or packaging.
 

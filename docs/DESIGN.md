@@ -648,11 +648,12 @@ for all FFmpeg work. The shell, tests, Nix package and native builds use
 the same default 8.1.3.0 profile as Visualiser, without the `embedded`
 tag. The smaller profile covered lossless audio but not Studio's x264 fallback.
 Check the actual linked library version, not just the Go module version.
-Adapt the media paths from Jive Encoder and Jive Visualiser without depending
-on those sibling repositories. Their Go packages are internal to their modules.
-Reuse the necessary source and tests with attribution and licence notices,
-retaining Studio's mixer, artwork, text code and native SoXR. Do not require
-adjacent checkouts or run their commands.
+Studio has its own adaptations of the Jive Encoder and Jive Visualiser media
+paths, because their Go packages are internal to their modules. Whether to
+import shared packages instead is open. For adapted code, reuse the necessary
+source and tests with attribution and licence notices, retaining Studio's
+mixer, artwork, text code and native SoXR. Do not require adjacent checkouts
+or run their commands.
 
 Do not invoke, build, download or bundle `ffmpeg`, `ffprobe`, `lame` or other
 command-line media tools, including in tests, probes, conversion, verification,
