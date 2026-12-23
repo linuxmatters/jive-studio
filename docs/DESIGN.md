@@ -520,6 +520,7 @@ Write the publication date, not the recording date, to audio tags to match
 the release and Jive Encoder's Hugo mode. Omit the tag when it is unset.
 MP3 freshness compares the tag as written, so moving a Linux Matters
 release within a month does not require another export.
+Show the publication time in the chosen zone and UTC beside the video text.
 Publication drafts are distinct from the saved project and exported
 transcript. Populate the Markdown draft from episode fields and the template
 once. Refresh computed fields without replacing edited prose or manual

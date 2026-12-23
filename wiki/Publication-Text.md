@@ -32,7 +32,7 @@ Choose **Save** to keep the draft and episode details with the project. A separa
 
 ## Prepare the video title and description
 
-In Export, choose **Video Description**. Review the generated title and description for YouTube or PeerTube. The active profile supplies any custom video templates. The summary and named chapter timestamps use the current episode details and finished programme times.
+In Export, choose **Video Description**. Review the generated title and description for YouTube or PeerTube. The line above the title gives the publication time in your chosen zone and in UTC, for scheduling the video on either site. The active profile supplies any custom video templates. The summary and named chapter timestamps use the current episode details and finished programme times.
 
 Review any chapter warnings and correct the titles or positions in [Order](Order-the-Programme.md). Choose **Copy title** and **Copy description** beside their respective headings to copy each complete field. You can also select text within either read-only field. To copy just the chapter lines, use **Copy timestamps** in Cover & tags.
 

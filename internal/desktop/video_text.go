@@ -5,12 +5,14 @@ import (
 	"context"
 	_ "embed"
 	"image"
+	"time"
 
 	"github.com/guigui-gui/guigui"
 	bw "github.com/guigui-gui/guigui/basicwidget"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"github.com/linuxmatters/jive-studio/internal/profile"
 	"github.com/linuxmatters/jive-studio/internal/render"
+	"github.com/linuxmatters/jive-studio/internal/review"
 )
 
 //go:embed icons/symbols.otf
@@ -39,7 +41,7 @@ type videoTextResult struct {
 type videoPanel struct {
 	guigui.DefaultWidget
 	root                       *studio
-	warning                    bw.Text
+	warning, schedule          bw.Text
 	title, description         episodeField
 	copyTitle, copyDescription tool
 	cancel                     context.CancelFunc
@@ -121,12 +123,42 @@ func (p *videoPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 			}
 		})
 	}
+	when, colour := publicationSchedule(&draft.details), ink
+	if when == "" {
+		when, colour = "Publication time not set. Choose it in Episode.", subtle
+	}
+	a.AddWidget(&p.schedule)
+	label(&p.schedule, when, colour, 1, false)
+	p.schedule.SetSelectable(true)
 	field(&p.title, &p.copyTitle, "Video title", "title", title, 1.3)
 	p.title.input.SetVerticalAlign(bw.VerticalAlignMiddle)
 	p.description.input.SetMultiline(true)
 	p.description.input.SetWrapMode(bw.WrapModeNormal)
 	field(&p.description, &p.copyDescription, "Video Description", "description", description, 1.1)
 	return nil
+}
+
+// publicationSchedule gives the local and UTC times for video sites that
+// schedule in the producer's own zone.
+func publicationSchedule(pub *review.Publication) string {
+	local, err := time.Parse(time.RFC3339, pub.PublishedAt())
+	if err != nil {
+		return ""
+	}
+	when := local.Format("Publish Mon 2 January 2006 · 15:04 ")
+	if pub.PublishZone == "UTC" {
+		return when + "UTC"
+	}
+	if zone, err := time.LoadLocation(pub.PublishZone); err == nil && pub.PublishZone != "" {
+		when += place(pub.PublishZone) + local.In(zone).Format(" (MST)")
+	} else {
+		when += local.Format("UTC-07:00")
+	}
+	utc, layout := local.UTC(), "15:04 UTC"
+	if utc.Day() != local.Day() {
+		layout = "Mon 2 January 15:04 UTC"
+	}
+	return when + " · " + utc.Format(layout)
 }
 
 func (p *videoPanel) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.ChildLayouter) {
@@ -137,9 +169,11 @@ func (p *videoPanel) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui
 	box := func(left, top, right, bottom int) image.Rectangle {
 		return image.Rect(left, top, right, bottom).Add(r.Min)
 	}
-	l.LayoutWidget(&p.title.name, box(0, 0, w-5*u, size))
-	p.copyTitle.place(l, box(w-4*u, 0, w, size))
-	y := size + u/3
+	l.LayoutWidget(&p.schedule, box(0, 0, w, u))
+	y := u + u/3
+	l.LayoutWidget(&p.title.name, box(0, y, w-5*u, y+size))
+	p.copyTitle.place(l, box(w-4*u, y, w, y+size))
+	y += size + u/3
 	l.LayoutWidget(&p.title.input, box(0, y, w, y+size))
 	y += size + u/3
 	l.LayoutWidget(&p.description.name, box(0, y, w-7*u, y+size))
