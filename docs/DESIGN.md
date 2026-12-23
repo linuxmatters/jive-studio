@@ -531,6 +531,69 @@ Clearing a cue disables shared editing and export but retains existing edits.
 Reopening and selective restoration must preserve the original samples and
 boundaries. That check does not establish whether an edit sounds natural.
 
+### One project file
+
+Agreed direction, not built. Until it lands, the format above applies.
+
+**Decision:** make `.jive` a SQLite database that holds everything the
+episode needs. Studio saves after every edit, so the container must change a
+small part of a large file safely. SQLite does that. A ZIP must be rewritten
+in full, and appending to one safely means writing our own crash recovery.
+DuckDB has no pure Go driver, adds about 78 MB of C++ and is built for
+analysis. A separate working file and sharing bundle would keep saves small,
+but gives the producer two file types to understand.
+
+These measurements come from episode 98, with three 36-minute recordings:
+
+| Measure | Result |
+| --- | --- |
+| Open the project | 2.1 to 2.2 s |
+| Decode the recordings in turn, as now | 1.5 s |
+| Decode the recordings in parallel | 0.6 s |
+| Parse the project | under 0.1 s |
+| Save one edit | 34 to 51 ms |
+| Project file | 7.4 MB, of which 96% is waveform levels |
+| Whole episode in SQLite | about 110 MB |
+| Pure Go SQLite driver | about 5 MB in the binary |
+
+The format does not limit opening time. Decoding does.
+
+**Contents:**
+
+- Copy FLAC recordings byte for byte. Encode 16-bit and 24-bit WAV to FLAC
+  without loss. FLAC cannot hold 32-bit float exactly, so convert it to
+  24-bit and warn if a peak clips.
+- Store audio in blocks of about 1 MiB. SQLite limits one value to
+  1,000,000,000 bytes by default, and a long recording can pass that.
+- Store the assigned clips and one copy of the podcast profile.
+- Store the waveform levels once, as 16-bit hundredths of a decibel, not in
+  the part that each edit rewrites.
+- Record the format in SQLite's `application_id` and `user_version`, and
+  reject files from a newer Studio.
+
+**Behaviour:**
+
+- The first save copies the audio in. Preparation and edits stay in the local
+  cache until then, as now. Later edits go straight to the project.
+- Read audio from the database through Statigo's custom input,
+  `AVIOAllocContext`. Three decoders reading from inside a ZIP this way gave
+  samples identical to the separate files. SQLite is still to be tested.
+- Use a rollback journal, not a write-ahead log, so that no companion files
+  remain between saves. Refuse to open a project that another Studio has open.
+- Tell producers to edit a local copy, not one in a synced folder or on a
+  network drive. Audacity uses SQLite projects and gives the same advice.
+- Decode recordings in parallel, but limit how many run at once. Each decoded
+  36-minute track needs about 380 MB until it becomes 16-bit playback audio.
+
+**Old projects:** breaking them is acceptable. Convert a copy of the one real
+project once, with code that does not ship in Studio.
+
+**Proof before the change:** on a copy of episode 98, show that audio from
+SQLite decodes to identical samples, that an edit saves no slower than now on
+a real disk, and that killing Studio during a save leaves the old or the new
+state intact. Earlier write timings came from a sandbox whose disk syncs
+were too fast to believe. Stop and review the decision if any of these fail.
+
 ## Playback and lossless export
 
 Render from the recordings, not the preview. The shared clock uses
@@ -668,6 +731,30 @@ Measuring a file does not confer ownership. Flag missing, changed or stale
 files and explain the measurement source. Adding video IDs or editing
 notes does not change encoded audio. Copying either video field excludes
 warnings and does not publish anything.
+
+### Simpler profiles
+
+Agreed direction, not built. It depends on [one project file](#one-project-file),
+because installed revisions exist only to serve projects that refer to them.
+
+- Keep one installed version of each profile. Remove the earlier revisions,
+  the deleted marker and the **Episode only** entries.
+- Show the version as the date and time of the last change, such as "Updated
+  23 Dec 2026, 18:35". Set it on each save that changes something. A date
+  alone fails when a producer saves twice in a day. Store it in UTC and
+  show local time.
+- Keep the content hash to tell whether two copies are identical. Never show it.
+- Give each project one copy of its profile. Read branding and profile clips
+  from that copy, never from the installed profile.
+
+Proposed details, for the producer to confirm on screen:
+
+- Offer **Update profile** in Show when the installed version is newer. It
+  replaces branding, text and profile clips together, so an episode never
+  mixes versions. New clips can move transitions, so ask the producer to check
+  Order.
+- Offer **Add to my profiles** when the project's profile is not installed.
+- Ask before importing an older `.jive-profile` over a newer one.
 
 ### Export episode
 

@@ -186,6 +186,24 @@ Keep Sync available and let the producer review and restore the outer
 cut before showing the smaller edits it covers. Never fold retained
 speech or lose the producer's place.
 
+## One project file
+
+Agreed on 23 December 2026, not built yet. The [design](DESIGN.md#one-project-file)
+holds the technical plan.
+
+Save one `.jive` file, and share that same file. It holds the recordings,
+assigned clips, podcast profile, transcript, edits and episode details, so
+another producer can open it and finish the episode without gathering or
+importing anything else. Do not add a second file type for sharing.
+
+Leave the producer's original recordings untouched. Accept a larger file and
+a second copy of the audio in return. One producer edits at a time. Merging
+two edited copies is out of scope.
+
+When Studio includes Jive Vocals, the producer drops in source recordings
+and the project keeps only the processed audio. The producer keeps the
+originals, because changing the processing later needs them.
+
 ## Podcast profiles
 
 Profiles share the show name, branding, music, voice entry points, naming, metadata
@@ -205,6 +223,12 @@ Let producers create, edit, export and import their own profiles, with
 named bumpers, visual voice entry points and colour pickers alongside hex
 values. Deleting a profile must not break projects that use its revisions.
 Offer every bumper in the profile without alternating them automatically.
+
+Agreed on 23 December 2026, not built yet: list each profile once, at its
+latest version, and never show revision codes. Set the version from the date
+and time of the last change. Each project keeps its own copy of the profile,
+so changing or deleting an installed profile cannot affect an episode. See
+[simpler profiles](DESIGN.md#simpler-profiles).
 
 ## Delivery
 
