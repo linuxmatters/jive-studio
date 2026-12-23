@@ -72,6 +72,10 @@ func cueOnset(words []transcription.Word, cueMS int64, levels []float64) int64 {
 	if start == 0 {
 		return 0
 	}
+	return soundOnset(start, levels)
+}
+
+func soundOnset(start int64, levels []float64) int64 {
 	// Look for a single rise from quiet into sustained sound. The transcript
 	// can place the end inside the first syllable, so do not clip to that end.
 	var onset int64
@@ -90,7 +94,21 @@ func cueOnset(words []transcription.Word, cueMS int64, levels []float64) int64 {
 // The /f/ in "four" varies in length and level. Align the first
 // sustained rise into the vowel rather than the start of the hiss.
 func spokenCue(words []transcription.Word, cueMS int64, levels []float64) int64 {
-	onset := cueOnset(words, cueMS, levels)
+	return vowelOnset(cueOnset(words, cueMS, levels), levels)
+}
+
+// SyncOnset finds the sync point for a word that the producer chose. The word
+// time is an estimate, so two microphones can differ by 60 ms. It returns zero
+// when the word does not start clearly from quiet.
+func SyncOnset(start int64, levels []float64) int64 {
+	at := vowelOnset(soundOnset(start, levels), levels)
+	if at < start-50 {
+		return 0 // An earlier rise belongs to the previous word.
+	}
+	return at
+}
+
+func vowelOnset(onset int64, levels []float64) int64 {
 	if onset == 0 {
 		return 0
 	}

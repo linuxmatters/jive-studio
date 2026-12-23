@@ -119,6 +119,20 @@ func (r *studio) renamePresenter(track int, name string) bool {
 	return true
 }
 
+// The same rule as the automatic sync, so that choosing the same word again
+// never makes the alignment worse.
+func (r *studio) setCueAtWord(track, start int) {
+	t := r.session.Tracks[track]
+	onset := review.SyncOnset(sampleMS(start-t.PaddingFrames), t.Sound.Levels)
+	if onset != 0 {
+		start = t.PaddingFrames + reviewSample(onset)
+	}
+	r.setCueAt(track, false, start)
+	if onset == 0 && r.notice == "" {
+		r.notice = "This word has no clear start. Drag the sync handle to where the voice gets loud"
+	}
+}
+
 func (r *studio) setCueAt(track int, clear bool, pos int) {
 	if r.session == nil || track < 0 || track >= len(r.session.Tracks) {
 		return

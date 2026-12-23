@@ -93,7 +93,7 @@ func (m *pointMenu) build(_ *guigui.Context, a *guigui.ChildAdder, r *studio) {
 			add("edit", "Correct text", valid, func() { m.pending = valid })
 		}
 		if t.kind == transcriptWord && !r.session.Solo() {
-			add("sync", "Set sync for "+r.presenters[t.track], true, func() { r.setCueAt(t.track, false, t.start) })
+			add("sync", "Set sync for "+r.presenters[t.track], true, func() { r.setCueAtWord(t.track, t.start) })
 		}
 		m.rows.show(&m.popup, size, glyphs, items...)
 		m.popup.OnItemSelected(func(_ *guigui.Context, i int) { actions[i]() })
