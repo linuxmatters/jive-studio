@@ -157,6 +157,9 @@ miss an event or misidentify its type, microphone or extent.
 Put a marker's action first and **Play** last, as an icon at the right edge.
 The icons form one column and leave more width for the transcript. The
 tooltip names the marker. Without an action, the button keeps that name.
+Give **Play** the colour of the words it reviews: red for a cut, yellow for a
+mute or overlap and blue for other suggestions. The buttons show one edit at
+a time, so do not blend colours. Orange belongs to a presenter.
 Put the buttons in the first row whose words the edit covers, or on the
 fold line while a closed fold hides them. When a row has several markers,
 a click on a marked word while paused selects its marker. Playback moves

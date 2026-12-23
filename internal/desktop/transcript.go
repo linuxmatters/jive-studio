@@ -643,7 +643,7 @@ func (p *transcript) markerTools(c *guigui.Context, a *guigui.ChildAdder, r *row
 	case "Mute":
 		title, tint = "Review", theme.warning.fill
 	case "Cut":
-		title = "Review"
+		title, tint = "Review", theme.end.fill
 	case "Sync":
 		tint = theme.sync.fill
 	}
