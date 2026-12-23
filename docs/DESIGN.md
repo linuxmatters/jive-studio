@@ -80,10 +80,12 @@ items they change.
   that every computer shows the same layout. Do not offer a font setting. A
   system font could break a layout, and one clear default is simpler.
   Profile fonts apply only to cover art, thumbnails and videos.
-- Let the producer enlarge the transcript text, not the whole window. At 125%,
-  a scaled toolbar no longer fits the smallest window. The transcript rows
-  already have room for text 28% larger, because the review buttons set their
-  height. Keep the size with the computer, not the project.
+- Let the producer enlarge the transcript and publication text, not the whole
+  window. At 125%, a scaled toolbar no longer fits the smallest window. The
+  transcript rows already have room for text 28% larger, because the review
+  buttons set their height. Publication text has no spare room, so its lines
+  grow with the text. One size applies to both. Keep it with the computer, not
+  the project.
 - Pair familiar actions with recognisable glyphs. Use words for editorial
   consequences and empty-state hints instead of permanent instructions.
   Keep keyboard focus visible and shortcut hints local.

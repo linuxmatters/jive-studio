@@ -128,13 +128,13 @@ func (d *profileEditor) build(p *profilePanel, c *guigui.Context, a *guigui.Chil
 		a.AddWidget(&d.clips)
 	case profileWebsite:
 		d.website.add(a, "Show Notes template", "Write Markdown and insert the fields below.", &s.Website, true)
-		monospace(&d.website.input)
+		monospace(&d.website.input, p.root.page.size)
 		hint = "<nn>   <title>   <summary>   <show>   <date>   <hosts>   <guests>   <sponsors>\n<youtube>   <peertube>   <duration>   <bytes>"
 	case profileVideo:
 		d.videoTitle.add(a, "Video title", "<nn>: <title>", &s.VideoTitle, false)
 		d.description.add(a, "Video description", "<episode_summary>\n\n<timestamps>", &s.VideoDescription, true)
-		monospace(&d.videoTitle.input)
-		monospace(&d.description.input)
+		monospace(&d.videoTitle.input, p.root.page.size)
+		monospace(&d.description.input, p.root.page.size)
 		hint = "Use <nn>, <title> and <episode_summary>. Add <timestamps> to the description."
 	}
 	label(&p.status, hint, theme.subtle, 1, false)

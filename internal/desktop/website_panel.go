@@ -163,7 +163,6 @@ func (p *websitePanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	label(&p.warning, strings.Join(warnings, "   ·   "), theme.warning.text, 1, false)
 	p.warning.SetMultiline(true)
 	p.warning.SetWrapMode(bw.WrapModeNormal)
-	monospace(&p.editor)
 	p.editor.SetMultiline(true)
 	p.editor.SetWrapMode(bw.WrapModeNormal)
 	p.editor.SetSelectionVisibleWhenUnfocused(true)
@@ -184,6 +183,7 @@ func (p *websitePanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		}
 		p.editor.SetSelection(offset(start), offset(end))
 	}
+	monospace(&p.editor, p.root.page.size)
 	p.editor.OnValueChanged(func(_ *guigui.Context, value string, _ bool) {
 		if value != doc.Text {
 			doc.Text = value

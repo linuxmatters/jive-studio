@@ -70,7 +70,7 @@ func (p *episodePanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 
 	field(&p.title, "Title", "Episode title without the number", &pub.Title)
 	field(&p.summary, "Summary", "Plain text for the feed and video", &pub.Summary)
-	monospace(&p.summary.input)
+	monospace(&p.summary.input, p.root.page.size)
 	p.summary.input.SetMultiline(true)
 	p.summary.input.SetVerticalAlign(bw.VerticalAlignTop)
 	p.summary.input.SetWrapMode(bw.WrapModeNormal)
@@ -123,8 +123,9 @@ func (p *episodePanel) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guig
 	y += step
 	l.LayoutWidget(&p.summary.name, rect(0, y, w-5*u, u))
 	l.LayoutWidget(&p.count, rect(w-5*u, y, 5*u, u))
-	l.LayoutWidget(&p.summary.input, rect(0, y+u, w, 5*u))
-	l.LayoutWidget(&p.advice, rect(0, y+6*u, w, u))
+	height := int(float64(5*u) * textSizes[p.root.page.size] / textSizes[0])
+	l.LayoutWidget(&p.summary.input, rect(0, y+u, w, height))
+	l.LayoutWidget(&p.advice, rect(0, y+u+height, w, u))
 
 	if picker := &p.root.showPanel.picker; picker.popup.IsOpen() {
 		// The calendar is wider than the form in the smallest window.

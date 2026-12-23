@@ -112,9 +112,9 @@ func (p *videoPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		a.AddWidget(&f.name)
 		a.AddWidget(&f.input)
 		label(&f.name, heading, theme.ink, scale, true)
-		monospace(&f.input)
 		f.input.SetEditable(false)
 		f.input.SetValue(value)
+		monospace(&f.input, p.root.page.size)
 		button.add(c, a, "copy", "Copy "+name, "Copy the video "+name, value != "", func() {
 			if copyText(value) {
 				p.root.notice = "Video " + name + " copied"

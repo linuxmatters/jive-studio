@@ -43,11 +43,20 @@ func fontFace(data []byte) *text.GoTextFaceSource {
 	return src
 }
 
-func monospace(input *bw.TextInput) {
+func monospace(input *bw.TextInput, size int) {
 	var style bw.TextStyle
 	input.ReadBaseStyle(&style)
 	style.SetFontFamily(publicationFont)
 	// Show Markdown such as --- as typed, not joined into one ligature.
 	style.SetFeature(text.MustParseTag("calt"), 0)
 	input.SetBaseStyle(&style)
+	// The base style ignores a scale, so apply it to the current value. Lines
+	// grow with the text. Leave the normal size unstyled, so that copied text
+	// carries no font size.
+	var styles bw.TextStyles
+	if size > 0 {
+		styles.SetScaleInRange(0, len(input.Value()), textSizes[size]/textSizes[0])
+	}
+	input.SetOverrideStyles(&styles, false)
+	input.SetLineHeightMode(bw.LineHeightModeFlexible)
 }

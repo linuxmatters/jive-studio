@@ -26,6 +26,7 @@ type profilePanel struct {
 	guigui.DefaultWidget
 	popup                                      bw.Popup
 	chooser                                    *fileChooser
+	root                                       *studio
 	show                                       *showPanel
 	list                                       bw.List[profileChoice]
 	title, name, detail, note, episode, status bw.Text
@@ -221,6 +222,8 @@ func (p *profilePanel) Tick(c *guigui.Context, _ *guigui.WidgetBounds) error {
 		guigui.RequestRebuild()
 	case p.draft != nil && commandKey() && !transportModifier() && inpututil.IsKeyJustPressed(ebiten.KeyS):
 		p.draft.store(p)
+		guigui.RequestRebuild()
+	case p.draft != nil && commandKey() && !transportModifier() && p.root.textSizeKeys():
 		guigui.RequestRebuild()
 	case p.draft == nil && p.locked && c.IsFocusedOrHasFocusedDescendant(&p.pin) && inpututil.IsKeyJustPressed(ebiten.KeyEnter):
 		p.activate()

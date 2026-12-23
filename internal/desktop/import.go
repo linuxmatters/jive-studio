@@ -53,7 +53,7 @@ type openingPanel struct {
 
 func newImport(ctx context.Context, paths []string) *importer {
 	v := &importer{ctx: ctx}
-	v.profiles.chooser = &v.child.chooser
+	v.profiles.chooser, v.profiles.root = &v.child.chooser, &v.child
 	v.opening.root = v
 	v.leaving.root = v
 	v.opening.popup.SetOpen(true)

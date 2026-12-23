@@ -397,6 +397,7 @@ func (r *studio) WriteStateKey(_ *guigui.Context, k *guigui.StateKeyWriter) {
 	k.WriteInt(r.window.end)
 	k.WriteBool(r.resetText)
 	k.WriteInt(r.generation)
+	k.WriteInt(r.page.size)
 }
 
 func commandKey() bool {
@@ -451,6 +452,8 @@ func (r *studio) shortcuts(c *guigui.Context) {
 		case inpututil.IsKeyJustPressed(ebiten.KeyE):
 			r.switchWorkspace(exportingMix)
 			return
+		case r.textSizeKeys():
+			return
 		}
 	}
 	if r.mode != editing && inpututil.IsKeyJustPressed(ebiten.KeyEscape) {
@@ -476,7 +479,6 @@ func (r *studio) shortcuts(c *guigui.Context) {
 			if enter {
 				r.musicPanel.togglePreview()
 			}
-		case r.mode == editing && !transportModifier() && r.textSizeKeys():
 		case audioKey && inpututil.IsKeyJustPressed(ebiten.KeyK):
 			r.cutAudio(false)
 		case audioKey && inpututil.IsKeyJustPressed(ebiten.KeyL):
