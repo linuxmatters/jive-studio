@@ -162,63 +162,55 @@ func master(ctx context.Context, s *review.Session, report func(media.Progress))
 		return nil, err
 	}
 
-	// Sum twice rather than storing a second full mix. The first pass sets
-	// one gain for both channels and polarities, at most unity.
+	// Never change the level of the programme. The producer has already set
+	// the voices, so clip the few samples that pass full scale when several
+	// presenters are loud together.
 	const full = 1 << 23
-	low, high := -1.0, float64(full-1)/full
-	var pcm []int32
-	for pass := range 2 {
-		scale := min(-full/low, (full-1)/high)
-		progress := media.Progress{
-			Stage: "Checking levels", Started: time.Now(), Duration: media.ProgrammeTime(mix.Frames, rate),
-			InputRate: rate, Rate: rate, Channels: channels,
-		}
-		if pass == 1 {
-			progress.Stage = "Mixing"
-			pcm = make([]int32, mix.Frames*channels)
-		}
-		var last time.Time
-		// Include the gap before each passage. The final empty passage
-		// brings the cursor to the end of the last music clip.
-		out := 0
-		for _, p := range mix.Parts {
-			for ; out < p.Output+p.End-p.Start; out++ {
-				if out%65536 == 0 {
-					if err := ctx.Err(); err != nil {
-						return nil, err
-					}
-					if report != nil && time.Since(last) >= 60*time.Millisecond {
-						progress.Position = media.ProgrammeTime(out, rate)
-						report(progress)
-						last = time.Now()
-					}
+	sample := func(v float64) int32 {
+		return int32(min(max(math.Round(v*full), -full), full-1)) << 8
+	}
+	pcm := make([]int32, mix.Frames*channels)
+	progress := media.Progress{
+		Stage: "Mixing", Started: time.Now(), Duration: media.ProgrammeTime(mix.Frames, rate),
+		InputRate: rate, Rate: rate, Channels: channels,
+	}
+	var last time.Time
+	// Include the gap before each passage. The final empty passage
+	// brings the cursor to the end of the last music clip.
+	out := 0
+	for _, p := range mix.Parts {
+		for ; out < p.Output+p.End-p.Start; out++ {
+			if out%65536 == 0 {
+				if err := ctx.Err(); err != nil {
+					return nil, err
 				}
-				var voice float64
-				if out >= p.Output {
-					src := p.Start + out - p.Output
-					for _, i := range p.Speakers {
-						t := &tracks[i]
-						if j := src - t.padding; j >= 0 && j < len(t.samples) {
-							voice += float64(t.samples[j])
-						}
-					}
-					voice *= p.Gain(src)
-				}
-				left, right := AddMusic(voice, mix.Clips, music, out, channels)
-				if pass == 0 {
-					low, high = min(low, left, right), max(high, left, right)
-				} else {
-					pcm[out*channels] = int32(math.Round(left*scale)) << 8
-					if channels == 2 {
-						pcm[out*channels+1] = int32(math.Round(right*scale)) << 8
-					}
+				if report != nil && time.Since(last) >= 60*time.Millisecond {
+					progress.Position = media.ProgrammeTime(out, rate)
+					report(progress)
+					last = time.Now()
 				}
 			}
+			var voice float64
+			if out >= p.Output {
+				src := p.Start + out - p.Output
+				for _, i := range p.Speakers {
+					t := &tracks[i]
+					if j := src - t.padding; j >= 0 && j < len(t.samples) {
+						voice += float64(t.samples[j])
+					}
+				}
+				voice *= p.Gain(src)
+			}
+			left, right := AddMusic(voice, mix.Clips, music, out, channels)
+			pcm[out*channels] = sample(left)
+			if channels == 2 {
+				pcm[out*channels+1] = sample(right)
+			}
 		}
-		if report != nil {
-			progress.Position = media.ProgrammeTime(out, rate)
-			report(progress)
-		}
+	}
+	if report != nil {
+		progress.Position = media.ProgrammeTime(out, rate)
+		report(progress)
 	}
 	return &programmeMaster{mix, pcm, rate, channels}, nil
 }

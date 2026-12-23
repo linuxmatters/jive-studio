@@ -12,7 +12,7 @@ import (
 	"github.com/linuxmatters/jive-studio/internal/review"
 )
 
-func TestExcludedPeaksDoNotLowerProgrammePlayback(t *testing.T) {
+func TestPeaksDoNotLowerPlayback(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "intro.wav")
 	if err := media.Encode(t.Context(), path, []int32{1 << 30, 0}, playbackRate); err != nil {
 		t.Fatal(err)
@@ -22,11 +22,11 @@ func TestExcludedPeaksDoNotLowerProgrammePlayback(t *testing.T) {
 		t.Fatal(err)
 	}
 	clip.Cue = 1
-	// Both excluded peaks share a waveform block with the retained speech.
+	// Two loud presenters pass full scale together, beside quieter speech.
 	track := []int16{24576, 8192, 8192, -24576}
 	p := newPlayback([][]int16{track, track})
 	for _, intro := range []*review.Clip{nil, clip} {
-		s := review.Session{StartFrame: new(1), EndFrame: new(3), Music: review.Music{Intro: intro}}
+		s := review.Session{Music: review.Music{Intro: intro}}
 		if err := p.ApplySession(nil, &s); err != nil {
 			t.Fatal(err)
 		}
@@ -173,7 +173,7 @@ func TestMovingSegmentKeepsItsCueAtSharedAdBreak(t *testing.T) {
 	}
 }
 
-func TestMusicPreviewKeepsInsertedFramesAndLinkedGain(t *testing.T) {
+func TestMusicPreviewKeepsInsertedFramesAndLevels(t *testing.T) {
 	const cue, speech = 441, 883
 	const anchor = speech - 1
 	const sting, outro = cue + anchor, 2*cue + speech
@@ -215,9 +215,9 @@ func TestMusicPreviewKeepsInsertedFramesAndLinkedGain(t *testing.T) {
 			t.Fatal(err)
 		}
 		want := map[int][2]float32{
-			0: {1.0 / 3, -1.0 / 3}, cue: {1, 1.0 / 3},
-			sting: {1.0 / 3, -1.0 / 3}, sting + cue: {0.75, 1.0 / 12},
-			outro: {1.0 / 3, -1.0 / 3}, frames - 1: {0.5, -1.0 / 6},
+			0: {0.5, -0.5}, cue: {1, 0.5}, // 1.5 clips on one side only.
+			sting: {0.5, -0.5}, sting + cue: {1, 0.125},
+			outro: {0.5, -0.5}, frames - 1: {0.75, -0.25},
 		}
 		if channels == 1 {
 			want = map[int][2]float32{cue: {1, 1}, sting + cue: {0.625, 0.625}, frames - 1: {0.25, 0.25}}

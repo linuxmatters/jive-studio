@@ -261,12 +261,12 @@ func TestExportFoldsOrLinksStereoAtTheNativeVoiceCue(t *testing.T) {
 
 	// The 320-frame cut starts at output 325, after five native lead-in
 	// frames. Only the voices ramp. The 1000-frame outro starts at 1685.
-	// The voice and left music peak together. Mono cancels the music,
-	// while stereo needs a gain of 8388608 / (2 * peak) on both sides.
+	// The voice and left music peak together. Mono cancels the music, while
+	// stereo clips that one sample and leaves every other level alone.
 	const frames = 2685
 	mono := [frames]int32{617, -1173, 3456, 0, 1, -peak, 680, 324: 340, 440, 1684: 144, 2684: 2468}
-	left := [frames]int32{617, 0, 1728, 2284, 1, -1 << 23, 340, 324: 340, 1684: 72, 2684: 1234}
-	right := [frames]int32{0, -1173, 1728, -2284, 0, 0, 340, 325: 440, 1684: 72, 2684: 1234}
+	left := [frames]int32{1234, 0, 3456, 4568, 1, -1 << 23, 680, 324: 680, 1684: 144, 2684: 2468}
+	right := [frames]int32{0, -2346, 3456, -4568, 0, 0, 680, 325: 880, 1684: 144, 2684: 2468}
 	for _, want := range [][][]int32{{left[:], right[:]}, {mono[:]}} {
 		s.Music.Channels = len(want)
 		base := filepath.Join(t.TempDir(), "master")

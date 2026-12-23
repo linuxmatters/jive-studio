@@ -468,11 +468,15 @@ Use one plan for cuts, mutes and ramps in preview and export. Select the
 highest rate across the recordings and assigned music. Resample whole tracks before cutting, and convert absolute
 positions and source cues separately. Map an explicit end at the visible
 recording boundary to the physical decoded end, including padding, rather
-than a rounded duration. Measure peaks over the retained programme,
-including the intro and outro. Apply one constant gain to both channels
-and polarities (at most unity), not loudness or intersample peak mastering.
-Protect excluded audio separately when auditioning it, so a sync clap
-cannot lower the programme level. FLAC and WAV use the same 24-bit master.
+than a rounded duration. FLAC and WAV use the same 24-bit master.
+
+Never change the level of the programme. Jive Vocals has already set each
+voice to -16 LUFS. Voices can still pass full scale when several presenters
+are loud together, so preview and export clip those samples, as Audacity
+does. In episode 98 that is 4.4 ms of speech in 11 moments. The first
+exporter turned down the whole programme to fit the highest peak, which
+lowered that episode by 2.6 dB. A limiter would also hold those peaks, but
+it adds processing for no known audible benefit.
 
 [SoXR](../internal/media/resample.go) 0.1.3 is statically linked without
 OpenMP. Use high-quality linear phase conversion on one thread. Equal-rate

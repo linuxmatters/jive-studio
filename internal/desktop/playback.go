@@ -32,14 +32,12 @@ type playback struct {
 }
 
 type mix struct {
-	tracks       [][]int16
-	programme    span // Output frames, including the intro and outro.
-	parts        []render.Passage
-	placements   []render.Placement
-	music        [][][]float32
-	channels     int
-	gain         float64
-	auditionGain float64
+	tracks     [][]int16
+	programme  span // Output frames, including the intro and outro.
+	parts      []render.Passage
+	placements []render.Placement
+	music      [][][]float32
+	channels   int
 }
 
 func passagePeak(p render.Passage, samples []int16, from, to int) float32 {
@@ -79,7 +77,7 @@ func (p *playback) ApplySession(edits []edit, s *review.Session) error {
 		output = p.OutputPosition()
 		position = p.SourceTime(output)
 	}
-	// Moving Start or End without music needs new gain, not new waveforms.
+	// Moving Start or End without music does not need new waveforms.
 	var err error
 	hasMusic := s != nil && !s.Music.IsZero()
 	if p.player == nil || hasMusic || len(p.music) != 0 || !slices.Equal(edits, p.edits) {
@@ -91,7 +89,6 @@ func (p *playback) ApplySession(edits []edit, s *review.Session) error {
 		p.programme.start = min(p.programme.start, clip.Output)
 	}
 	frames := p.parts[len(p.parts)-1].Output
-	p.setGain(frames)
 	stream := io.NewSectionReader(p.mix, 0, int64(frames)*8)
 	if p.player == nil {
 		p.stream = stream
@@ -198,40 +195,6 @@ func (m *mix) sample(part render.Passage, out int) (float64, float64) {
 	return render.AddMusic(voice, m.placements, m.music, out, m.channels)
 }
 
-func (p *playback) setGain(frames int) {
-	// Skip blocks that cannot clip even if every peak coincides. Allow one
-	// preview sample step per lane for rounding in the waveform cache.
-	peak, outside := 1.0, 1.0
-	for block := range p.peaks[0] {
-		bound := float64(len(p.peaks)+1) / 32768
-		if len(p.musicPeaks) != 0 {
-			bound += float64(p.musicPeaks[block])
-		}
-		for _, peaks := range p.peaks {
-			bound += float64(peaks[block])
-		}
-		if bound < 1 {
-			continue
-		}
-		stop := min(frames, (block+1)*peakBlock)
-		for out := block * peakBlock; out < stop; {
-			part := p.partAt(out)
-			for end := min(stop, part.Output+part.End-part.Start); out < end; out++ {
-				left, right := p.sample(part, out)
-				if out < p.programme.start || out >= p.programme.end {
-					outside = max(outside, math.Abs(left), math.Abs(right))
-				} else {
-					peak = max(peak, math.Abs(left), math.Abs(right))
-				}
-			}
-		}
-	}
-	// A selected count-in must still be safe to audition, but its peak
-	// must never attenuate the programme.
-	p.gain = 1 / peak
-	p.auditionGain = 1 / max(peak, outside)
-}
-
 // Each player reads one stereo float32 frame at a time.
 func (m mix) ReadAt(dst []byte, offset int64) (int, error) {
 	var frame [8]byte
@@ -245,12 +208,9 @@ func (m mix) ReadAt(dst []byte, offset int64) (int, error) {
 		part := m.partAt(out)
 		for end := part.Output + part.End - part.Start; out < end && n < len(dst); out++ {
 			left, right := m.sample(part, out)
-			gain := m.gain
-			if out < m.programme.start || out >= m.programme.end {
-				gain = m.auditionGain
-			}
-			binary.LittleEndian.PutUint32(frame[:], math.Float32bits(float32(left*gain)))
-			binary.LittleEndian.PutUint32(frame[4:], math.Float32bits(float32(right*gain)))
+			// Clip like the export, so both have the same level.
+			binary.LittleEndian.PutUint32(frame[:], math.Float32bits(float32(min(max(left, -1), 1))))
+			binary.LittleEndian.PutUint32(frame[4:], math.Float32bits(float32(min(max(right, -1), 1))))
 			n += copy(dst[n:], frame[(offset+int64(n))%8:])
 		}
 	}

@@ -64,17 +64,9 @@ func (v *exportPreview) bind(s review.Session, video bool) {
 	if !video {
 		// Share the decoded sources, not Edit's player or its unbounded
 		// timeline. The export arrangement starts at the intro, not sync.
-		preview := playback{mix: v.root.player.mix}
-		preview.parts, preview.placements = v.arrangement.Parts, v.arrangement.Clips
-		preview.programme = span{0, v.arrangement.Frames}
-		preview.channels = s.Music.OutputChannels()
-		// Trimming a join removes its ramp. A different channel choice can
-		// also change the peak, so measure the mix that will actually play.
-		if v.arrangement.Frames > 0 && len(preview.music) == len(preview.placements) {
-			preview.cachePeaks(v.arrangement.Frames)
-			preview.setGain(v.arrangement.Frames)
-		}
-		v.mix = preview.mix
+		v.mix = v.root.player.mix
+		v.mix.parts, v.mix.placements = v.arrangement.Parts, v.arrangement.Clips
+		v.mix.channels = s.Music.OutputChannels()
 		v.origin = "Current mix · " + []string{"", "Mono", "Stereo"}[v.mix.channels]
 		return
 	}

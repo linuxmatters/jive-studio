@@ -126,7 +126,7 @@ func TestExportMapsVisibleEndToLastDecodedSample(t *testing.T) {
 	checkExport(t, s, filepath.Join(dir, "mute"), 48000, make([]int32, 1600))
 }
 
-func TestExportScalesWholeMixWithoutClippingOrPaddingTheTail(t *testing.T) {
+func TestExportClipsPeaksWithoutScalingTheMixOrPaddingTheTail(t *testing.T) {
 	dir := t.TempDir()
 	a, b := make([]int32, 44237), make([]int32, 44100)
 	a[0], b[0] = -1<<31, -1<<31
@@ -134,7 +134,7 @@ func TestExportScalesWholeMixWithoutClippingOrPaddingTheTail(t *testing.T) {
 	a[44236] = 2468 << 8
 	s := recordings(t, dir, 44100, 44100, a, b)
 	want := make([]int32, 44237)
-	want[0], want[1], want[44236] = -1<<23, 1<<23-1, 1234
+	want[0], want[1], want[44236] = -1<<23, 1<<23-1, 2468
 	checkExport(t, s, filepath.Join(dir, "mix"), 44100, want)
 }
 
