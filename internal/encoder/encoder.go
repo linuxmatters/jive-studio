@@ -49,9 +49,6 @@ func (m Metadata) Tags() []Tag {
 	if m.LinuxMatters {
 		m.Show = "Linux Matters"
 		m.Comment = "https://linuxmatters.sh"
-		if date, err := time.Parse(time.DateOnly, m.Date); err == nil {
-			m.Date = date.Format("2006-01")
-		}
 	}
 	add("title", m.Title)
 	add("artist", cmp.Or(m.Artist, m.Show))

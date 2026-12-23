@@ -126,6 +126,16 @@ func (p Publication) PublishedAt() string {
 	return value
 }
 
+// TagDate is the publication date written to audio tags. Linux Matters uses
+// only the year and month. An unset publication date has no tag.
+func (p Publication) TagDate() string {
+	date, _, _ := strings.Cut(p.PublishedAt(), "T")
+	if p.Profile == profile.LinuxMatters && date != "" {
+		return date[:len("2006-01")]
+	}
+	return date
+}
+
 var summaryMarkdown = regexp.MustCompile(`(?m)^(?:#{1,6}|[-+*>]|[0-9]+\.)\s|\*[^*\n]+\*|_[^_\n]+_|~~.+~~|\][(\[]`)
 
 // SummaryAdvice flags common feed issues without blocking a save or editing the text.

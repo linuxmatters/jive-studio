@@ -28,7 +28,7 @@ func TestStereoDeliveryPreservesLeftOnlySignal(t *testing.T) {
 	if err := media.EncodeChannels(t.Context(), master, pcm, 48000, 2); err != nil {
 		t.Fatal(err)
 	}
-	metadata := encoder.Metadata{LinuxMatters: true, Number: "67", Title: "Panache, for men", Date: "2025-10-01"}
+	metadata := encoder.Metadata{LinuxMatters: true, Number: "67", Title: "Panache, for men", Date: "2025-10"}
 	for _, ext := range []string{".mp3", ".m4a", ".opus"} {
 		path := filepath.Join(dir, "episode"+ext)
 		duration, err := encoder.Encode(t.Context(), master, path, 2, 48000, len(pcm)/2, metadata, media.Timeline{}, nil)

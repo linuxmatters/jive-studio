@@ -57,10 +57,10 @@ type receipt struct {
 }
 
 // The video uses the same mix and chapters as MP3 but does not embed the
-// recording date. Only a captioned movie depends on the transcript.
+// publication date. Only a captioned movie depends on the transcript.
 func movieKey(s review.Session, captions bool) string {
 	p := Details(&s)
-	p.Date = ""
+	p.PublishDate = ""
 	s.Publication = &p
 	key := s.MP3Key()
 	if !captions {

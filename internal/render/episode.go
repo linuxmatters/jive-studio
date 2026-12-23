@@ -65,7 +65,7 @@ func Metadata(p review.Publication) encoder.Metadata {
 func metadata(p review.Publication, settings profile.Settings) encoder.Metadata {
 	return encoder.Metadata{
 		LinuxMatters: settings.Ref == profile.LinuxMatters, Show: p.Show,
-		Number: p.Number, Title: p.Title, Date: p.Date,
+		Number: p.Number, Title: p.Title, Date: p.TagDate(),
 		Artist: settings.Artist, Album: settings.Album, Comment: settings.Comment, Artwork: settings.Cover,
 	}
 }

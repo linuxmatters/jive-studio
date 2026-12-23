@@ -516,6 +516,10 @@ dates for the producer to choose. For publication resolve the chosen
 wall time against the zone rules on that date. Reject skipped times and
 offer both offsets for repeated times. Save the date, time, zone and
 offset together so handover does not reinterpret the instant.
+Write the publication date, not the recording date, to audio tags to match
+the release and Jive Encoder's Hugo mode. Omit the tag when it is unset.
+MP3 freshness compares the tag as written, so moving a Linux Matters
+release within a month does not require another export.
 Publication drafts are distinct from the saved project and exported
 transcript. Populate the Markdown draft from episode fields and the template
 once. Refresh computed fields without replacing edited prose or manual
