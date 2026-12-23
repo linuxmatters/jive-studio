@@ -84,17 +84,17 @@ The cut shortcut stops at an overlap warning. Use the explicit **Cut all voices*
 
 A suggestion is not a requirement to edit. Leave deliberate pauses, laughter and ordinary breaths where they help the conversation.
 
-To dismiss a suggestion, right-click its words, its pause line or its buttons and choose, for example, **Ignore this repetition**. Its marker disappears, the marker arrows skip it and Auto edit leaves it alone, even after you reopen the project. Ignoring a restart dismisses both attempts. To bring a suggestion back, undo, or right-click the same words or pause line and choose **Show this repetition again**.
+To dismiss a suggestion, right-click its words, its pause line or its buttons and choose, for example, **Ignore this repetition**. Its marker disappears, the marker arrows skip it and Magic Edit leaves it alone, even after you reopen the project. Ignoring a restart dismisses both attempts. To bring a suggestion back, undo, or right-click the same words or pause line and choose **Show this repetition again**.
 
 Choose **Restore** beside an applied edit to reverse that edit. Its tooltip gives the words or the time that it brings back. During playback, applying or restoring a marker edit replays the affected turn and then continues through the episode. When paused, the edit leaves playback paused. You can also right-click a cut or muted word and choose **Restore** to reverse the edit that covers it. When a turn has several markers, click a marked word while paused to point the buttons at its edit. Choose **Play** beside the edit to hear the edited turn once. For a removed turn or shortened pause, Play covers the speech on either side.
 
 ### Edit the suggestions automatically
 
-Choose **Auto edit**, the wand after **Cut audio**, to cut the marked fillers and repeats and shorten the marked pauses in one step. Then listen through and choose **Restore** beside any edit that spoils the cadence.
+Choose **Magic Edit**, the wand after **Cut audio**, to cut the marked fillers and repeats and shorten the marked pauses in one step. Then listen through and choose **Restore** beside any edit that spoils the cadence.
 
-Auto edit leaves overlaps and restarts for you to decide. It skips any cut that would remove another presenter's words, and anything outside the programme, so set Start and End first. Undo reverses the whole step.
+Magic Edit leaves overlaps and restarts for you to decide. It skips any cut that would remove another presenter's words, and anything outside the programme, so set Start and End first. Undo reverses the whole step.
 
-You can choose Auto edit again later. It does not repeat an edit that you restored. It can apply a suggestion that you never acted on, so choose **Ignore** for any that you want to keep.
+You can choose Magic Edit again later. It does not repeat an edit that you restored. It can apply a suggestion that you never acted on, so choose **Ignore** for any that you want to keep.
 
 ### Shorten a pause
 
@@ -102,7 +102,7 @@ Choose **Play** beside a Pause suggestion to hear the gap in context. Once the m
 
 Studio keeps a gap close to the usual pause for that speaker, or for a change of speaker. It withholds the action when the gap conflicts with a timed word, programme boundaries, music or an existing edit. The Shorten tooltip says when the gap contains faint sound, such as a breath or a quiet word. Play the gap before you shorten it.
 
-Studio shortens a pause only when you choose Shorten or Auto edit. Check that a quiet reply or other sound worth keeping has not been lost. Listen to the original and the result, since missing transcript words can hide speech from the checks.
+Studio shortens a pause only when you choose Shorten or Magic Edit. Check that a quiet reply or other sound worth keeping has not been lost. Listen to the original and the result, since missing transcript words can hide speech from the checks.
 
 ## Mark the programme
 

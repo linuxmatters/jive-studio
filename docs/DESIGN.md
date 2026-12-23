@@ -970,7 +970,7 @@ however short, and "you know" when punctuation follows it. Mark one to three wor
 brief acknowledgements and emphasis such as "very, very". Mark a longer
 repeated phrase only with a gap before the restart. Preserve the ranges of
 both restart attempts. Cut a marked word only when the producer asks, one
-marker at a time or with [Auto edit](#auto-edit).
+marker at a time or with [Magic Edit](#magic-edit).
 [Shared markers](../internal/review/conversation.go) require measured sound
 on both microphones and multiple distinct words on each for an overlap.
 Unlabelled sound interrupts a quiet gap but cannot establish overlapping
@@ -1035,7 +1035,7 @@ distinguish manual edits from automatic mix truncation or infer speech
 cuts and mutes reliably. The automatic first-cut trials missed edits,
 and contextual timing did not establish naturalness.
 
-## Auto edit
+## Magic Edit
 
 Agreed: one button in Edit applies the filler, repeat and pause suggestions
 together, so the producer can proof and polish in one pass and restore the
@@ -1049,7 +1049,7 @@ runs it only on request, never when a project opens.
   edit or fall outside the programme.
 - Save each result as an ordinary cut with its own Restore. One Undo reverses
   the whole batch.
-- Save every restored cut in the project as `Kept`. Auto edit skips a
+- Save every restored cut in the project as `Kept`. Magic Edit skips a
   marker that contains one, so a second press never reverses a Restore. Compare
   by range, because the length of a shortened pause can change with the
   programme bounds. Undo is not a Restore, so it adds nothing to `Kept`.
@@ -1062,7 +1062,7 @@ runs it only on request, never when a project opens.
   marker's buttons, not as a third button in every row. The same words or pause
   line offer to show it again.
 
-On the finished episode above, starting without its edits, Auto edit applies
+On the finished episode above, starting without its edits, Magic Edit applies
 141 cuts. The producer had also cut 116 of those places. The other 25 are the
 places to listen for. It removes 55 seconds, against 257 seconds in the
 finished edit, so it replaces the repetitive work and not the editorial work.

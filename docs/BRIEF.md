@@ -124,7 +124,7 @@ to finish a manual edit without accepting automatic cuts. Preserve the
 source recordings. Restoring one change after reopening must leave
 later decisions intact.
 
-**Auto edit** is the first step towards an automatic first cut. The producer
+**Magic Edit** is the first step towards an automatic first cut. The producer
 presses one button to cut fillers and repeats and shorten pauses, then listens
 through and restores whatever harms the cadence. It never runs by itself or
 reverses a Restore. A complete first cut remains a proposal. The aim is a

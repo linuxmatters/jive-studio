@@ -7,7 +7,7 @@ import (
 	"github.com/linuxmatters/jive-studio/internal/review"
 )
 
-// AutoEdit applies the suggestions that remove no other presenter's words.
+// Magic Edit applies the suggestions that remove no other presenter's words.
 // Each edit keeps its own Restore, and one Undo reverses them all.
 func (e *editor) autoEdit() {
 	s := e.session
