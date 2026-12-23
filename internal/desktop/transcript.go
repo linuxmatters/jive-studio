@@ -47,6 +47,7 @@ type transcript struct {
 	visible         image.Rectangle
 	inView, built   span // Rows near the viewport, and the rows added in Build.
 	wrapWidth, unit int
+	size            int // Index into textSizes.
 	playLine        int
 	manualScroll    bool
 }
@@ -101,7 +102,7 @@ func (p *transcript) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	t.SetSelectionVisibleWhenUnfocused(true)
 	t.SetCaretBlinking(false)
 	u := bw.UnitSize(c)
-	t.SetFontSize(float64(u) * 0.625)
+	t.SetFontSize(float64(u) * textSizes[p.size])
 	t.SetLineHeight(float64(p.lineHeight(u)))
 	var style bw.TextStyle
 	style.SetColor(theme.ink)
@@ -392,6 +393,7 @@ func (p *transcript) pauseTool(a *guigui.ChildAdder, r *row, t turn) {
 
 func (p *transcript) WriteStateKey(_ *guigui.Context, k *guigui.StateKeyWriter) {
 	k.WriteInt(p.generation)
+	k.WriteInt(p.size)
 	for i := range p.points {
 		k.WriteInt(p.points[i].row)
 	}

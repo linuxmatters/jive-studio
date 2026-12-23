@@ -81,6 +81,7 @@ type studio struct {
 	workspaceInput              [exportingMix + 1]*bw.TextInput
 	resumeInput                 bool
 	lastSize                    image.Point
+	lastText                    int
 	compact                     bool
 	legend                      guigui.WidgetSlice[*bw.Text]
 	showModels                  func()
@@ -116,6 +117,7 @@ func Run(paths []string) (err error) {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	loader := newImport(ctx, paths)
+	loader.child.page.size = savedTextSize()
 	defer func() {
 		cancel()
 		loader.wait()
@@ -474,6 +476,7 @@ func (r *studio) shortcuts(c *guigui.Context) {
 			if enter {
 				r.musicPanel.togglePreview()
 			}
+		case r.mode == editing && !transportModifier() && r.textSizeKeys():
 		case audioKey && inpututil.IsKeyJustPressed(ebiten.KeyK):
 			r.cutAudio(false)
 		case audioKey && inpututil.IsKeyJustPressed(ebiten.KeyL):
@@ -517,8 +520,8 @@ func (r *studio) Tick(c *guigui.Context, bounds *guigui.WidgetBounds) error {
 		r.compact = bounds.Bounds().Dx() < 42*bw.UnitSize(c)
 		return nil
 	}
-	if size := bounds.Bounds().Size(); r.lastSize != size {
-		r.lastSize = size
+	if size := bounds.Bounds().Size(); r.lastSize != size || r.lastText != r.page.size {
+		r.lastSize, r.lastText = size, r.page.size
 		r.compact = size.X < 42*bw.UnitSize(c)
 		r.reveal = !r.page.folded(r.currentRow)
 	}
