@@ -2,7 +2,9 @@ package desktop
 
 import (
 	"cmp"
+	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/linuxmatters/jive-studio/internal/review"
 )
@@ -118,6 +120,47 @@ func (e *editor) markerAction(m marker) (action, risk string, target edit) {
 		return "Cut", e.cutRisk(m.edit, true), edit{m.Start, m.End, -1}
 	}
 	return
+}
+
+// Several edits can share a row, so name the one that Restore reverses.
+func (e *editor) restoreTip(m marker) string {
+	a := m.edit
+	if t := e.turns[m.row]; a.Speaker < 0 && t.Speaker < 0 && a.Start >= t.start() && a.End <= t.end() {
+		length := e.duration(edit{t.start(), t.end(), -1}) + a.End - a.Start
+		return fmt.Sprintf("Restore the pause to %.2f s", float64(length)/playbackRate)
+	}
+	var text string
+	var last span
+	for i, t := range e.turns {
+		if t.Speaker < 0 || a.Speaker >= 0 && t.Speaker != a.Speaker {
+			continue
+		}
+		for j, w := range t.Words {
+			// A corrected phrase shares one span across its original words.
+			s := e.spans[i][j]
+			if middle := (w.Start + w.End) / 2; middle < a.Start || middle >= a.End || s == last {
+				continue
+			}
+			if text != "" {
+				text += " "
+			}
+			text += e.text[s.start:s.end]
+			last = s
+		}
+	}
+	seconds := float64(a.End-a.Start) / playbackRate
+	if r := []rune(text); len(r) > 40 {
+		text = strings.TrimRight(string(r[:40]), " ") + "…"
+	}
+	switch {
+	case a.Speaker >= 0 && text != "":
+		return fmt.Sprintf("Restore %s's muted \"%s\"", e.presenters[a.Speaker], text)
+	case a.Speaker >= 0:
+		return fmt.Sprintf("Restore %.2f s of %s's muted audio", seconds, e.presenters[a.Speaker])
+	case text != "":
+		return fmt.Sprintf("Restore the cut \"%s\"", text)
+	}
+	return fmt.Sprintf("Restore %.2f s of cut audio", seconds)
 }
 
 func (e *editor) actOnMarker(m marker, confirmed bool) {

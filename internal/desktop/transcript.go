@@ -651,7 +651,7 @@ func (p *transcript) markerTools(c *guigui.Context, a *guigui.ChildAdder, r *row
 	confirm := risk != "" && p.activeMarker(m)
 	switch {
 	case m.applied:
-		glyph, description = "restore", "Restore just this edit"
+		glyph, description = "restore", p.restoreTip(m.marker)
 	case m.title == "Overlap":
 		glyph, description = "mute", action+" without removing time"
 		if len([]rune(action)) > 12 {
