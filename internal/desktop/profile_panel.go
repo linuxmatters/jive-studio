@@ -115,7 +115,7 @@ func (p *profilePanel) reload(selected profile.Ref) {
 	if err != nil {
 		p.message = err.Error()
 	}
-	label(&p.episode, "This episode:   "+episode, subtle, 1, false)
+	label(&p.episode, "This episode:   "+episode, theme.subtle, 1, false)
 	p.episode.SetEllipsisString("…")
 	p.focus = true
 }
@@ -233,10 +233,10 @@ func (p *profilePanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	p.title.SetEllipsisString("…")
 	switch {
 	case p.deleting.ID != "":
-		label(&p.title, "Delete profile?", ink, 1.35, true)
+		label(&p.title, "Delete profile?", theme.ink, 1.35, true)
 		a.AddWidget(&p.name)
-		label(&p.name, p.deleting.name, ink, 1.15, true)
-		label(&p.status, "Remove this profile from the list on this computer.\nSaved episodes keep their settings, artwork and clips.", subtle, 1, false)
+		label(&p.name, p.deleting.name, theme.ink, 1.15, true)
+		label(&p.status, "Remove this profile from the list on this computer.\nSaved episodes keep their settings, artwork and clips.", theme.subtle, 1, false)
 		p.cancel.add(c, a, "", "Cancel", "Keep this profile", true, p.back)
 		p.confirm.add(c, a, "remove", "Delete profile", "Remove this profile from the list", true, func() {
 			err := profile.Delete(p.deleting.Ref)
@@ -248,16 +248,16 @@ func (p *profilePanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 			p.reload(p.current)
 			p.success = "Profile deleted. Saved episodes keep their settings."
 		})
-		p.confirm.button.SetTintColor(amber)
+		p.confirm.tint(c, theme.warning.fill)
 	case p.draft != nil:
 		p.draft.build(p, c, a)
 	default:
 		p.buildChoices(c, a)
 	}
 	if p.message != "" {
-		label(&p.status, p.message, amber, 1, false)
+		label(&p.status, p.message, theme.warning.text, 1, false)
 	} else if p.success != "" {
-		label(&p.status, p.success, voices[0], 1, false)
+		label(&p.status, p.success, theme.accent.text, 1, false)
 	}
 	p.status.SetMultiline(true)
 	p.status.SetWrapMode(bw.WrapModeAnywhere)
@@ -265,7 +265,7 @@ func (p *profilePanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 }
 
 func (p *profilePanel) buildChoices(c *guigui.Context, a *guigui.ChildAdder) {
-	label(&p.title, profilesTitle, ink, 1.35, true)
+	label(&p.title, profilesTitle, theme.ink, 1.35, true)
 	p.create.add(c, a, "", "New profile…", "Create a profile without a PIN", true, func() { p.begin(profile.Ref{}) })
 	p.load.add(c, a, "", "Import…", "Install a portable show profile", true, p.importProfile)
 	p.close.add(c, a, "", "Close", "Return without choosing another profile", true, p.back)
@@ -276,7 +276,7 @@ func (p *profilePanel) buildChoices(c *guigui.Context, a *guigui.ChildAdder) {
 	a.AddWidget(&p.name)
 	a.AddWidget(&p.detail)
 	a.AddWidget(&p.note)
-	label(&p.name, choice.name, ink, 1.15, true)
+	label(&p.name, choice.name, theme.ink, 1.15, true)
 	p.name.SetEllipsisString("…")
 	builtin := choice.Ref == profile.LinuxMatters
 	kind, note := "Your profile", "Share settings, templates and assets."
@@ -304,15 +304,15 @@ func (p *profilePanel) buildChoices(c *guigui.Context, a *guigui.ChildAdder) {
 		}
 		p.export.add(c, a, "", "Export…", "Save this revision without episode data", true, func() { p.exportProfile(choice) })
 	}
-	label(&p.detail, fmt.Sprintf("%s   ·   Revision %.8s", kind, choice.Revision), voices[0], 1, false)
-	label(&p.note, note, subtle, 1, false)
-	label(&p.status, "New and imported profiles do not change existing episodes.", subtle, 1, false)
+	label(&p.detail, fmt.Sprintf("%s   ·   Revision %.8s", kind, choice.Revision), theme.accent.text, 1, false)
+	label(&p.note, note, theme.subtle, 1, false)
+	label(&p.status, "New and imported profiles do not change existing episodes.", theme.subtle, 1, false)
 	if p.show != nil {
 		a.AddWidget(&p.episode)
 		p.clear.add(c, a, "", "No profile", "Remove branding but keep all assigned clips", p.current.ID != "", func() { p.useProfile(profile.Ref{}) })
 		canUse := choice.Ref != p.current && !choice.episodeOnly && (!builtin || !p.locked)
 		p.use.add(c, a, "", "Use profile", "Apply this revision without changing assigned clips", canUse, func() { p.useProfile(choice.Ref) })
-		p.use.button.SetTintColor(voices[0])
+		p.use.tint(c, theme.accent.fill)
 	}
 }
 

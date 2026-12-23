@@ -38,7 +38,7 @@ type profileField struct {
 func (f *profileField) add(a *guigui.ChildAdder, caption, placeholder string, value *string, multiline bool) {
 	a.AddWidget(&f.caption)
 	a.AddWidget(&f.input)
-	label(&f.caption, caption, ink, 1, true)
+	label(&f.caption, caption, theme.ink, 1, true)
 	f.input.SetMultiline(multiline)
 	if multiline {
 		f.input.SetWrapMode(bw.WrapModeAnywhere)
@@ -94,10 +94,10 @@ func (d *profileEditor) build(p *profilePanel, c *guigui.Context, a *guigui.Chil
 	if s.Name != "" {
 		title = "Podcast profile   ·   " + s.Name
 	}
-	label(&p.title, title, ink, 1.35, true)
+	label(&p.title, title, theme.ink, 1.35, true)
 	d.cancel.add(c, a, "", "Cancel", "Discard profile changes", true, p.back)
 	d.save.add(c, a, "", "Save profile", "Save without changing the episode", true, func() { d.store(p) })
-	d.save.button.SetTintColor(voices[0])
+	d.save.tint(c, theme.accent.fill)
 	a.AddWidget(&d.tabs)
 	d.tabs.SetItems([]bw.SegmentedControlItem[int]{
 		{Text: "Details", Value: profileDetails},
@@ -137,7 +137,7 @@ func (d *profileEditor) build(p *profilePanel, c *guigui.Context, a *guigui.Chil
 		monospace(&d.description.input)
 		hint = "Use <nn>, <title> and <episode_summary>. Add <timestamps> to the description."
 	}
-	label(&p.status, hint, subtle, 1, false)
+	label(&p.status, hint, theme.subtle, 1, false)
 }
 
 func (d *profileEditor) layout(p *profilePanel, body image.Rectangle, u int, l *guigui.ChildLayouter) {

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"image"
+	"image/color"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -208,18 +209,18 @@ func (p *modelPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	a.AddWidget(&p.language)
 	a.AddWidget(&p.intro)
 	a.AddWidget(&p.done)
-	label(&p.title, modelsTitle, ink, 1.45, true)
-	label(&p.language, "Import language: English", subtle, 1, false)
+	label(&p.title, modelsTitle, theme.ink, 1.45, true)
+	label(&p.language, "Import language: English", theme.subtle, 1, false)
 	p.language.SetHorizontalAlign(bw.HorizontalAlignEnd)
 	intro := "Choose a model for new recordings. Saved projects and transcripts stay unchanged."
 	if p.resume != nil {
 		intro = "Choose a model for these recordings. Preparation starts after Studio verifies the file."
 	}
-	label(&p.intro, intro, ink, 1, false)
+	label(&p.intro, intro, theme.ink, 1, false)
 	if p.prepared != "" {
 		a.AddWidget(&p.project)
 		a.AddWidget(&p.projectTip)
-		label(&p.project, p.prepared, subtle, 0.95, false)
+		label(&p.project, p.prepared, theme.subtle, 0.95, false)
 		p.project.SetEllipsisString("…")
 		p.projectTip.SetText(p.device)
 	}
@@ -235,7 +236,7 @@ func (p *modelPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 			if r.installed {
 				group = "Installed"
 			}
-			label(&r.group, group, voices[0], 1, true)
+			label(&r.group, group, theme.accent.text, 1, true)
 		}
 		p.buildRow(c, a, r)
 	}
@@ -250,18 +251,18 @@ func (p *modelPanel) buildRow(c *guigui.Context, a *guigui.ChildAdder, r *modelR
 	a.AddWidget(&r.summary)
 	r.summary.SetEllipsisString("…")
 	a.AddWidget(&r.details)
-	label(&r.name, modelName(m.ID), ink, 1.08, true)
+	label(&r.name, modelName(m.ID), theme.ink, 1.08, true)
 	if m.ID == "nano" {
-		label(&r.size, fmt.Sprintf("%d MB", m.Bytes/1e6), ink, 1, false)
-		label(&r.recommendation, "Smaller and faster", subtle, 1, true)
-		label(&r.summary, "Nano has a smaller download. It prepared the trial recordings faster and used less memory.", subtle, 1, false)
+		label(&r.size, fmt.Sprintf("%d MB", m.Bytes/1e6), theme.ink, 1, false)
+		label(&r.recommendation, "Smaller and faster", theme.subtle, 1, true)
+		label(&r.summary, "Nano has a smaller download. It prepared the trial recordings faster and used less memory.", theme.subtle, 1, false)
 	} else {
-		label(&r.size, fmt.Sprintf("%.2f GB", float64(m.Bytes)/1e9), ink, 1, false)
-		label(&r.recommendation, "Recommended", voices[0], 1, true)
-		label(&r.summary, "Only 2B found the count-in on all three trial tracks, giving us a shared cue for sync.", subtle, 1, false)
+		label(&r.size, fmt.Sprintf("%.2f GB", float64(m.Bytes)/1e9), theme.ink, 1, false)
+		label(&r.recommendation, "Recommended", theme.accent.text, 1, true)
+		label(&r.summary, "Only 2B found the count-in on all three trial tracks, giving us a shared cue for sync.", theme.subtle, 1, false)
 	}
 
-	r.details.SetIcon(icon(c, "details"))
+	r.details.SetIcon(icon(c, "details", nil))
 	r.details.SetText("Details")
 	r.details.OnDown(func(*guigui.Context) {
 		if p.details == m.ID {
@@ -281,7 +282,7 @@ func (p *modelPanel) buildActions(c *guigui.Context, a *guigui.ChildAdder, r *mo
 	m := r.model
 	if r.installed {
 		a.AddWidget(&r.remove)
-		r.remove.SetIcon(icon(c, "remove"))
+		r.remove.SetIcon(icon(c, "remove", nil))
 		r.remove.SetText("Remove")
 		c.SetEnabled(&r.remove, p.pending == nil)
 		r.remove.OnDown(func(*guigui.Context) {
@@ -302,7 +303,7 @@ func (p *modelPanel) buildActions(c *guigui.Context, a *guigui.ChildAdder, r *mo
 	}
 	if r.installed && m.ID == p.active && p.confirm != m.ID {
 		a.AddWidget(&r.active)
-		label(&r.active, "Active", voices[0], 1, true)
+		label(&r.active, "Active", theme.accent.text, 1, true)
 		r.active.SetHorizontalAlign(bw.HorizontalAlignCenter)
 		return
 	}
@@ -311,7 +312,7 @@ func (p *modelPanel) buildActions(c *guigui.Context, a *guigui.ChildAdder, r *mo
 	busy := p.pending != nil && p.current.ID == m.ID
 	r.choose.OnDown(func(*guigui.Context) { p.choose(m) })
 	c.SetEnabled(&r.choose, busy || p.pending == nil)
-	r.choose.SetTintColor(nil)
+	var tint color.Color
 	switch {
 	case p.confirm == m.ID:
 		action, glyph = "Keep", "cancel"
@@ -319,12 +320,12 @@ func (p *modelPanel) buildActions(c *guigui.Context, a *guigui.ChildAdder, r *mo
 		if p.status != "" && p.retry == "" {
 			message = p.status
 		}
-		label(&r.summary, message, amber, 1, false)
+		label(&r.summary, message, theme.warning.text, 1, false)
 		r.choose.OnDown(func(*guigui.Context) { p.confirm = "" })
 	case busy:
 		action, glyph = "Cancel", "cancel"
 		r.choose.OnDown(func(*guigui.Context) { p.cancel() })
-		label(&r.summary, "Verifying model…", voices[0], 1, true)
+		label(&r.summary, "Verifying model…", theme.accent.text, 1, true)
 		if !r.installed {
 			n := p.received.Load()
 			a.AddWidget(&r.progress)
@@ -332,17 +333,18 @@ func (p *modelPanel) buildActions(c *guigui.Context, a *guigui.ChildAdder, r *mo
 			r.progress.SetMaximumValueInt64(m.Bytes)
 			r.progress.SetValueInt64(n)
 			status := fmt.Sprintf("Downloading and verifying   ·   %d / %d MB   ·   %d%%", n/1e6, m.Bytes/1e6, n*100/m.Bytes)
-			label(&r.summary, status, voices[0], 1, true)
+			label(&r.summary, status, theme.accent.text, 1, true)
 		}
 	case p.retry == m.ID:
 		action, glyph = "Retry", "redo"
-		label(&r.summary, p.status, amber, 1, false)
+		label(&r.summary, p.status, theme.warning.text, 1, false)
 	case r.installed:
 		action, glyph = "Use", "check"
 	case !r.installed && m.ID == "cohere" && p.active != "nano":
-		r.choose.SetTintColor(voices[0])
+		tint = theme.accent.fill
 	}
-	r.choose.SetIcon(icon(c, glyph))
+	r.choose.SetTintColor(tint)
+	r.choose.SetIcon(icon(c, glyph, tint))
 	r.choose.SetText(action)
 }
 
@@ -359,9 +361,9 @@ func (r *modelRow) buildDetails(a *guigui.ChildAdder) {
 	slices.Sort(languages)
 	r.features.SetMultiline(true)
 	r.features.SetWrapMode(bw.WrapModeNormal)
-	label(&r.features, "Local transcription with word timings. "+m.Publisher+" lists these languages: "+strings.Join(languages, ", ")+".", ink, 1, false)
-	label(&r.source, "Q8_0 conversion: "+m.Source+"   ·   "+m.Licence, subtle, 0.95, false)
-	label(&r.trial, "Studio trials on English recordings, not a test of this computer", voices[0], 1, true)
+	label(&r.features, "Local transcription with word timings. "+m.Publisher+" lists these languages: "+strings.Join(languages, ", ")+".", theme.ink, 1, false)
+	label(&r.source, "Q8_0 conversion: "+m.Source+"   ·   "+m.Licence, theme.subtle, 0.95, false)
+	label(&r.trial, "Studio trials on English recordings, not a test of this computer", theme.accent.text, 1, true)
 	replaced, missing, first, second, cpu, gpu := 4, 2, 205, 387, 292, 84
 	if m.ID == "nano" {
 		replaced, missing, first, second, cpu, gpu = 2, 4, 214, 373, 88, 43
@@ -372,7 +374,7 @@ func (r *modelRow) buildDetails(a *guigui.ChildAdder) {
 		"The timing lead changed between samples. These small trials do not establish an accuracy ranking.",
 		cpu, gpu, replaced, missing, first, second)
 	r.results.SetMultiline(true)
-	label(&r.results, results, ink, 1, false)
+	label(&r.results, results, theme.ink, 1, false)
 }
 
 func (p *modelPanel) Measure(c *guigui.Context, _ guigui.Constraints) image.Point {

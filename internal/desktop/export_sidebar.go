@@ -74,7 +74,7 @@ func (v *exportList) Build(_ *guigui.Context, a *guigui.ChildAdder) error {
 		p.change()
 	})
 	const caption = "Embed reviewed captions"
-	label(&p.captionLabel, caption, subtle, 1, false)
+	label(&p.captionLabel, caption, theme.subtle, 1, false)
 	p.captionLabel.SetHotspotRanges([]bw.TextRange{{EndInBytes: len(caption)}})
 	p.captionLabel.OnHotspotDown(func(*guigui.Context, bw.TextRange) { p.captions.SetValue(!p.embed) })
 	return nil

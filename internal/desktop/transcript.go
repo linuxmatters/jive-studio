@@ -58,7 +58,7 @@ type segmentDivider struct {
 	point  image.Point
 	line   image.Rectangle
 	label  image.Rectangle
-	colour color.RGBA
+	colour tone
 }
 
 // The lead-in can span a retained pause and inserted time. Neither
@@ -104,7 +104,7 @@ func (p *transcript) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	t.SetFontSize(float64(u) * 0.625)
 	t.SetLineHeight(float64(p.lineHeight(u)))
 	var style bw.TextStyle
-	style.SetColor(ink)
+	style.SetColor(theme.ink)
 	t.SetBaseStyle(&style)
 	p.projectText()
 	if p.resetText || t.Value() != p.view.value {
@@ -160,7 +160,7 @@ func (p *transcript) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		turn := p.turns[i]
 		if turn.Speaker >= 0 {
 			a.AddWidget(&r.name)
-			label(&r.name, p.presenters[turn.Speaker], voices[turn.Speaker], 1.1, true)
+			label(&r.name, p.presenters[turn.Speaker], theme.presenter(turn.Speaker).text, 1.1, true)
 			r.name.SetEllipsisString("…")
 		} else {
 			p.pauseTool(a, r, turn)
@@ -168,11 +168,11 @@ func (p *transcript) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		a.AddWidget(&r.stamp)
 		stamp := clock(turn.start())
 		active := i == p.currentRow
-		clr := subtle
+		clr := theme.subtle
 		if active {
-			clr = stampColour(turn)
+			clr = stampTone(turn).text
 			if p.transition != "" {
-				stamp, clr = p.transition, musicColour
+				stamp, clr = p.transition, theme.music.text
 			}
 		}
 		label(&r.stamp, stamp, clr, 0.93, active)
@@ -251,11 +251,11 @@ func (p *transcript) segmentLabels(a *guigui.ChildAdder) {
 		}
 		a.AddWidget(&d.Text)
 		title := m.BreakLabel(i)
-		d.colour = musicColour
+		d.colour = theme.music
 		if !matches || strings.HasPrefix(p.musicIssue, title+":") {
-			d.colour = amber
+			d.colour = theme.warning
 		}
-		label(&d.Text, title, d.colour, 0.86, true)
+		label(&d.Text, title, d.colour.text, 0.86, true)
 		d.SetHotspotRanges([]bw.TextRange{{EndInBytes: len(title)}})
 		d.OnHotspotDown(func(*guigui.Context, bw.TextRange) { p.selectBreak(i) })
 	}
@@ -301,7 +301,7 @@ func (p *transcript) styleWords(styles *bw.TextStyles, i int, selection edit) bo
 		if (j == 0 || p.spans[i][j-1] != s) && p.text[s.start:s.end] != w.Text {
 			if changed := p.correctionSpan(i, j); changed.start < changed.end {
 				mark := p.visibleSpan(changed)
-				styles.SetBackgroundColorInRange(mark.start, mark.end, rgb(0x433754))
+				styles.SetBackgroundColorInRange(mark.start, mark.end, theme.raised)
 			}
 		}
 		s = p.visibleSpan(s)
@@ -310,7 +310,7 @@ func (p *transcript) styleWords(styles *bw.TextStyles, i int, selection edit) bo
 		// Mark only saved candidates. Word times alone are not
 		// evidence of an overlap on a real recording.
 		if w.End <= start || w.Start >= end {
-			styles.SetColorInRange(s.start, s.end, subtle)
+			styles.SetColorInRange(s.start, s.end, theme.subtle)
 		}
 		overlapWord := false
 		for _, m := range p.inline {
@@ -326,50 +326,46 @@ func (p *transcript) styleWords(styles *bw.TextStyles, i int, selection edit) bo
 			overlapWord = overlapWord || m.title == "Overlap"
 			overlap = overlap || overlapWord
 			styles.SetUnderlineInRange(s.start, s.end, true)
-			clr, bg := amber, rgb(0x594327)
+			mark := theme.warning
 			if !overlapWord {
-				clr, bg = candidateColour, rgb(0x264342)
+				mark = theme.candidate
 			}
-			styles.SetColorInRange(s.start, s.end, clr)
+			styles.SetColorInRange(s.start, s.end, mark.text)
 			if p.activeMarker(m) {
-				styles.SetBackgroundColorInRange(s.start, s.end, bg)
+				styles.SetBackgroundColorInRange(s.start, s.end, mark.wash)
+				styles.SetColorInRange(s.start, s.end, theme.ink)
 			}
 		}
 		if w.Start <= cue && cue < w.End {
 			styles.SetUnderlineInRange(s.start, s.end, true)
-			styles.SetColorInRange(s.start, s.end, syncColour)
+			styles.SetColorInRange(s.start, s.end, theme.sync.text)
 		}
 		hit := p.audible(i, max(selection.Start, w.Start), min(selection.End, w.End))
 		switch {
 		case !p.audible(i, w.Start, w.End):
 			cut := p.duration(edit{w.Start, w.End, turn.Speaker}) == 0
-			styles.SetColorInRange(s.start, s.end, rgb(0x929baa))
+			styles.SetColorInRange(s.start, s.end, theme.subtle)
 			styles.SetStrikethroughInRange(s.start, s.end, cut)
 			styles.SetItalicInRange(s.start, s.end, !cut)
 		case hit && p.window.end > p.window.start:
-			styles.SetBackgroundColorInRange(s.start, s.end, rgb(0x275794))
-			styles.SetColorInRange(s.start, s.end, ink)
+			styles.SetBackgroundColorInRange(s.start, s.end, theme.sync.wash)
+			styles.SetColorInRange(s.start, s.end, theme.ink)
 		case atRisk || hit && outside:
-			styles.SetBackgroundColorInRange(s.start, s.end, rgb(0x714029))
-			styles.SetColorInRange(s.start, s.end, ink)
+			styles.SetBackgroundColorInRange(s.start, s.end, theme.end.wash)
+			styles.SetColorInRange(s.start, s.end, theme.ink)
 		case p.transition == "" && p.now >= w.Start && p.now < w.End && p.player.Playing() && p.audible(i, p.now, p.now+1) && (outside || p.from == p.to):
-			styles.SetBackgroundColorInRange(s.start, s.end, voices[turn.Speaker])
-			styles.SetColorInRange(s.start, s.end, paper)
+			styles.SetBackgroundColorInRange(s.start, s.end, theme.presenter(turn.Speaker).text)
+			styles.SetColorInRange(s.start, s.end, theme.paper)
 		}
 	}
 	return overlap
 }
 
-var (
-	amber           = rgb(0xf4c983)
-	candidateColour = rgb(0x8ed9ce)
-)
-
-func stampColour(t turn) color.RGBA {
+func stampTone(t turn) tone {
 	if t.Speaker < 0 {
-		return ink
+		return tone{fill: theme.ink, text: theme.ink}
 	}
-	return voices[t.Speaker]
+	return theme.presenter(t.Speaker)
 }
 
 func (p *transcript) pauseTool(a *guigui.ChildAdder, r *row, t turn) {
@@ -378,9 +374,9 @@ func (p *transcript) pauseTool(a *guigui.ChildAdder, r *row, t turn) {
 	selectPause := func() { p.selectTime(t.start(), t.end(), -1) }
 	const tip = "Select this pause on all tracks"
 	text := fmt.Sprintf("Pause   %.2f s", float64(duration)/playbackRate)
-	clr := subtle
+	clr := theme.subtle
 	if selected {
-		clr = syncColour
+		clr = theme.sync.text
 	}
 	if duration < t.end()-t.start() {
 		text = fmt.Sprintf("Pause   %.2f s → %.2f s", float64(t.end()-t.start())/playbackRate, float64(duration)/playbackRate)
@@ -421,7 +417,7 @@ func (p *transcript) Draw(c *guigui.Context, b *guigui.WidgetBounds, dst *ebiten
 		top, bottom, ok := p.speech.CaretPositionAtTextIndexInBytes(c, p.visibleByte(p.from))
 		if ok {
 			width := max(2, u/11)
-			vector.FillRect(dst, float32(top.X-width), float32(top.Y), float32(width), float32(bottom.Y-top.Y), ink, false)
+			vector.FillRect(dst, float32(top.X-width), float32(top.Y), float32(width), float32(bottom.Y-top.Y), theme.ink, false)
 		}
 	}
 	for i := p.built.start; i < p.built.end; i++ {
@@ -436,9 +432,9 @@ func (p *transcript) Draw(c *guigui.Context, b *guigui.WidgetBounds, dst *ebiten
 			}
 		}
 		if i == p.currentRow {
-			clr := stampColour(p.turns[i])
+			clr := stampTone(p.turns[i]).fill
 			if p.transition != "" {
-				clr = musicColour
+				clr = theme.music.fill
 			}
 			left, top := p.textBounds.Min.X-11*u/2, box.Min.Y+(p.lineHeight(u)-u)/2
 			vector.FillRect(dst, float32(left), float32(top), float32(5*u/2), float32(u), color.NRGBA{clr.R, clr.G, clr.B, 40}, false)
@@ -446,7 +442,7 @@ func (p *transcript) Draw(c *guigui.Context, b *guigui.WidgetBounds, dst *ebiten
 		}
 		if p.turns[i].Speaker < 0 {
 			left := p.textBounds.Min.X + r.pauseWidth + u/2
-			vector.FillRect(dst, float32(left), float32(box.Min.Y+p.lineHeight(u)/2), float32(max(0, p.textBounds.Max.X-left)), 1, line, false)
+			vector.FillRect(dst, float32(left), float32(box.Min.Y+p.lineHeight(u)/2), float32(max(0, p.textBounds.Max.X-left)), 1, theme.line, false)
 		}
 		if !r.overlap {
 			continue
@@ -454,13 +450,13 @@ func (p *transcript) Draw(c *guigui.Context, b *guigui.WidgetBounds, dst *ebiten
 		top, bottom := box.Min.Y, box.Max.Y
 		if i == 0 || !p.rows.At(i-1).overlap {
 			top += u / 2
-			vector.FillRect(dst, float32(x), float32(top), float32(u/4), 2, amber, false)
+			vector.FillRect(dst, float32(x), float32(top), float32(u/4), 2, theme.warning.fill, false)
 		}
 		if i+1 == len(p.turns) || !p.rows.At(i+1).overlap {
 			bottom -= u / 2
-			vector.FillRect(dst, float32(x), float32(bottom-2), float32(u/4), 2, amber, false)
+			vector.FillRect(dst, float32(x), float32(bottom-2), float32(u/4), 2, theme.warning.fill, false)
 		}
-		vector.FillRect(dst, float32(x), float32(top), 2, float32(bottom-top), amber, false)
+		vector.FillRect(dst, float32(x), float32(top), 2, float32(bottom-top), theme.warning.fill, false)
 	}
 }
 
@@ -496,23 +492,23 @@ func (p *transcript) boundaryLabels(a *guigui.ChildAdder) {
 		}
 	}
 
-	add := func(index, edge int, name string, tint color.RGBA) {
+	add := func(index, edge int, name string, tint tone) {
 		if edge < p.built.start || edge > p.built.end {
 			return
 		}
 		d := &p.points[index]
 		d.row, d.colour = edge, tint
 		a.AddWidget(&d.Text)
-		label(&d.Text, name, tint, 0.86, false)
+		label(&d.Text, name, tint.text, 0.86, false)
 	}
 	if p.session.StartFrame != nil {
-		add(0, first, "Segment 1", startColour)
+		add(0, first, "Segment 1", theme.start)
 	}
 	if p.session.EndFrame != nil {
-		add(1, after, "End", endColour)
+		add(1, after, "End", theme.end)
 	}
 	if sync >= 0 && !p.folded(sync) {
-		add(2, sync, "Sync", syncColour)
+		add(2, sync, "Sync", theme.sync)
 	}
 }
 
@@ -525,7 +521,7 @@ func (p *transcript) drawBreaks(dst *ebiten.Image, u int) {
 		if d.row < 0 {
 			return
 		}
-		clr := d.colour
+		clr := d.colour.fill
 		fill(d.line.Min.X, d.line.Min.Y, d.line.Dx(), 1, color.NRGBA{clr.R, clr.G, clr.B, 96})
 		if d.point != (image.Point{}) {
 			fill(d.point.X, d.point.Y, stroke, tab, clr)
@@ -549,7 +545,7 @@ func (p *transcript) rowEnd(i int) int {
 func (p *transcript) markerTools(c *guigui.Context, a *guigui.ChildAdder, r *row) {
 	r.current = min(r.current, len(r.indices)-1)
 	m := p.inline[r.indices[r.current]]
-	title, tint := m.title, candidateColour
+	title, tint := m.title, theme.candidate.fill
 	action, risk, _ := p.markerAction(m.marker)
 	switch m.title {
 	case "Restart":
@@ -566,13 +562,13 @@ func (p *transcript) markerTools(c *guigui.Context, a *guigui.ChildAdder, r *row
 	case "Pause":
 		title = "Preview"
 	case "Overlap":
-		tint = amber
+		tint = theme.warning.fill
 	case "Mute":
-		title, tint = "Review", amber
+		title, tint = "Review", theme.warning.fill
 	case "Cut":
 		title = "Review"
 	case "Sync":
-		tint = syncColour
+		tint = theme.sync.fill
 	}
 	glyph, tip := p.previewIcon(m.index, m.second)
 	if p.activeMarker(m) {
@@ -586,13 +582,13 @@ func (p *transcript) markerTools(c *guigui.Context, a *guigui.ChildAdder, r *row
 		p.preview(m.index, m.second)
 		p.reveal = false // Only a keyboard jump should centre the other attempt.
 	})
-	r.cue.button.SetTintColor(tint)
+	r.cue.tint(c, tint)
 	if n := len(r.indices); n > 1 {
 		count := fmt.Sprintf("%d/%d", r.current+1, n)
 		a.AddWidget(&r.count)
 		a.AddWidget(&r.nextTip)
 		r.nextTip.SetText("Next marker in this turn")
-		label(&r.count, count, subtle, 0.93, false)
+		label(&r.count, count, theme.subtle, 0.93, false)
 		r.count.SetHorizontalAlign(bw.HorizontalAlignCenter)
 		r.count.SetHotspotRanges([]bw.TextRange{{EndInBytes: len(count)}})
 		r.count.OnHotspotDown(func(*guigui.Context, bw.TextRange) {
@@ -617,7 +613,7 @@ func (p *transcript) markerTools(c *guigui.Context, a *guigui.ChildAdder, r *row
 		}
 	case risk != "":
 		description = action + " also removes speech from " + risk
-		colour = amber
+		colour = theme.warning.fill
 		if confirm {
 			glyph, action = "", "Cut all voices"
 		}
@@ -630,7 +626,7 @@ func (p *transcript) markerTools(c *guigui.Context, a *guigui.ChildAdder, r *row
 		}
 		p.actOnMarker(m.marker, confirm)
 	})
-	r.action.button.SetTintColor(colour)
+	r.action.tint(c, colour)
 }
 
 func (p *transcript) textRect(c *guigui.Context, width int) image.Rectangle {

@@ -88,25 +88,25 @@ func (v *coverPage) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	if p.root.compact {
 		scale = 1.2
 	}
-	label(&v.heading, "Cover & tags", ink, scale, true)
+	label(&v.heading, "Cover & tags", theme.ink, scale, true)
 	v.edit.add(c, a, "edit", "Edit episode", "Edit episode details", true, p.root.openEpisode)
 	v.dimensions.SetMultiline(true)
 	v.dimensions.SetWrapMode(bw.WrapModeNormal)
 	if p.profileErr != nil {
-		label(&v.dimensions, p.profileErr.Error(), amber, 1, false)
+		label(&v.dimensions, p.profileErr.Error(), theme.warning.text, 1, false)
 		return nil
 	}
 	art, err := p.coverImage(pub)
 	v.art.SetImage(art)
 	switch {
 	case err != nil:
-		label(&v.dimensions, "Unreadable cover", amber, 1, false)
+		label(&v.dimensions, "Unreadable cover", theme.warning.text, 1, false)
 	case art == nil:
-		label(&v.dimensions, "No cover", subtle, 1, false)
+		label(&v.dimensions, "No cover", theme.subtle, 1, false)
 	default:
 		a.AddWidget(&v.art)
 		size := art.Bounds().Size()
-		label(&v.dimensions, fmt.Sprintf("PNG · %d × %d", size.X, size.Y), subtle, 0.93, false)
+		label(&v.dimensions, fmt.Sprintf("PNG · %d × %d", size.X, size.Y), theme.subtle, 0.93, false)
 	}
 	tags := render.Metadata(pub).Tags()
 	for i, name := range []string{"Title", "Artist", "Album", "Date", "Comment", "Track"} {
@@ -114,11 +114,11 @@ func (v *coverPage) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		a.AddWidget(&f.name)
 		a.AddWidget(&f.value)
 		a.AddWidget(&f.divider)
-		label(&f.name, name, subtle, 1, false)
-		value, colour := "Not set", subtle
+		label(&f.name, name, theme.subtle, 1, false)
+		value, colour := "Not set", theme.subtle
 		for _, tag := range tags {
 			if strings.EqualFold(name, tag.Key) {
-				value, colour = tag.Value, ink
+				value, colour = tag.Value, theme.ink
 				break
 			}
 		}
@@ -132,20 +132,20 @@ func (v *coverPage) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	if v.video {
 		a.AddWidget(&v.thumbnail)
 		a.AddWidget(&v.thumbnailNote)
-		label(&v.thumbnail, "Thumbnail", ink, 1.18, true)
+		label(&v.thumbnail, "Thumbnail", theme.ink, 1.18, true)
 		img, err := e.preview.thumbnailImage(pub)
 		v.thumbnailArt.SetImage(img)
 		if err != nil {
-			label(&v.thumbnailNote, err.Error(), amber, 1, false)
+			label(&v.thumbnailNote, err.Error(), theme.warning.text, 1, false)
 		} else {
 			a.AddWidget(&v.thumbnailArt)
 			size := img.Bounds().Size()
-			label(&v.thumbnailNote, fmt.Sprintf("PNG · %d × %d", size.X, size.Y), subtle, 0.93, false)
+			label(&v.thumbnailNote, fmt.Sprintf("PNG · %d × %d", size.X, size.Y), theme.subtle, 0.93, false)
 		}
 	}
 
 	a.AddWidget(&v.chapters)
-	label(&v.chapters, "Chapters", ink, 1.18, true)
+	label(&v.chapters, "Chapters", theme.ink, 1.18, true)
 	e.copyTimes.add(c, a, "copy", "Copy timestamps", "Copy video timestamps and check YouTube chapter timings",
 		p.canPlay && len(p.chapters) > 0, func() { e.copyTimestamps(s) })
 	v.links.SetLen(max(1, len(p.chapters)))
@@ -193,10 +193,10 @@ func (v *coverPage) buildFormats(a *guigui.ChildAdder, pub review.Publication, c
 		if !slices.Contains(pub.Outputs, ext) {
 			continue
 		}
-		embedded, colour := chapters, subtle
+		embedded, colour := chapters, theme.subtle
 		if ext == ".mp4" || ext == ".m4a" {
 			if warning := render.NeroChapterWarning(v.panel.chapters); warning != "" {
-				embedded, colour = warning, amber
+				embedded, colour = warning, theme.warning.text
 			}
 		}
 		var detail string
@@ -229,16 +229,16 @@ func (v *coverPage) buildFormats(a *guigui.ChildAdder, pub review.Publication, c
 		if ext == ".opus" {
 			name = "Opus"
 		}
-		label(&f.name, name, ink, 0.96, true)
+		label(&f.name, name, theme.ink, 0.96, true)
 		label(&f.value, detail, colour, 0.96, false)
 		f.value.SetMultiline(true)
 		f.value.SetWrapMode(bw.WrapModeNormal)
 	}
 	a.AddWidget(&v.media)
 	if v.selected == 0 {
-		label(&v.media, "Select audio or video to compare formats.", subtle, 1, false)
+		label(&v.media, "Select audio or video to compare formats.", theme.subtle, 1, false)
 	} else {
-		label(&v.media, "In the selected media", ink, 1, true)
+		label(&v.media, "In the selected media", theme.ink, 1, true)
 	}
 }
 
@@ -362,11 +362,11 @@ func (r *chapterLink) Build(_ *guigui.Context, a *guigui.ChildAdder) error {
 	a.AddWidget(&r.next)
 	a.AddWidget(&r.divider)
 	a.AddWidget(&r.tip)
-	label(&r.stamp, r.time, syncColour, 0.96, false)
-	label(&r.title, r.target.message, ink, 1, false)
+	label(&r.stamp, r.time, theme.sync.text, 0.96, false)
+	label(&r.title, r.target.message, theme.ink, 1, false)
 	r.title.SetMultiline(true)
 	r.title.SetWrapMode(bw.WrapModeNormal)
-	label(&r.next, "›", syncColour, 1.35, false)
+	label(&r.next, "›", theme.sync.text, 1.35, false)
 	r.next.SetHorizontalAlign(bw.HorizontalAlignCenter)
 	r.tip.SetText("Open in " + r.target.action)
 	return nil

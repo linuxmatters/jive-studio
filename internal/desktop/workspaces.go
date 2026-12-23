@@ -51,7 +51,7 @@ func (r *studio) buildToolbar(c *guigui.Context, a *guigui.ChildAdder, mod strin
 		}
 		r.restart.add(c, a, "previous", "", "Restart transition", p.previewAvailable(), p.restartPreview)
 		r.transition.add(c, a, glyph, p.previewLabel(), "Hear this transition with speech  Enter", p.previewAvailable(), p.togglePreview)
-		r.transition.button.SetTintColor(voices[0])
+		r.transition.tint(c, theme.accent.fill)
 	case exportingMix:
 		r.buildExportViews(c, a)
 	}
@@ -142,19 +142,17 @@ type exportView struct {
 func (v *exportView) Draw(c *guigui.Context, b *guigui.WidgetBounds, dst *ebiten.Image) {
 	radius := bw.RoundedCornerRadius(c)
 	if v.selected {
-		basicwidgetdraw.DrawRoundedRect(c, dst, b.Bounds(), rgb(0x304668), radius)
+		basicwidgetdraw.DrawRoundedRect(c, dst, b.Bounds(), theme.sync.wash, radius)
 	} else if b.IsHitAtCursor() && c.IsEnabled(v) {
-		basicwidgetdraw.DrawRoundedRect(c, dst, b.Bounds(), line, radius)
+		basicwidgetdraw.DrawRoundedRect(c, dst, b.Bounds(), theme.raised, radius)
 	}
 	if c.IsFocused(v) {
-		basicwidgetdraw.DrawRoundedRectBorder(c, dst, b.Bounds(), syncColour, syncColour, radius, 1, basicwidgetdraw.RoundedRectBorderTypeRegular)
+		basicwidgetdraw.DrawRoundedRectBorder(c, dst, b.Bounds(), theme.sync.fill, theme.sync.fill, radius, 1, basicwidgetdraw.RoundedRectBorderTypeRegular)
 	}
 }
 
 func (r *studio) buildExportViews(c *guigui.Context, a *guigui.ChildAdder) {
 	p := &r.exportPanel
-	a.AddWidget(&r.publicationDivider)
-	r.publicationDivider.SetTintColor(subtle)
 	for i, item := range exportDestinations {
 		b := &r.exportViews[i]
 		a.AddWidget(b)
@@ -166,7 +164,7 @@ func (r *studio) buildExportViews(c *guigui.Context, a *guigui.ChildAdder) {
 		if r.compact {
 			b.SetIcon(nil)
 		} else {
-			b.SetIcon(icon(c, item.glyph))
+			b.SetIcon(icon(c, item.glyph, nil))
 		}
 		b.selected = !p.progress && !p.browser.open && p.preview.tab == item.tab
 		if progress {
@@ -199,7 +197,7 @@ func (r *studio) layoutExportViews(c *guigui.Context, l *guigui.ChildLayouter, b
 	for i, w := range widths {
 		if exportDestinations[i].tab == notesTab {
 			d := x + (u/2-gap)/2
-			l.LayoutWidget(&r.publicationDivider, image.Rect(d, bar.Min.Y+u/5, d+max(1, u/24), bar.Max.Y-u/5))
+			r.publicationDivider = image.Rect(d, bar.Min.Y+u/5, d+max(1, u/24), bar.Max.Y-u/5)
 			x += u / 2
 		}
 		shrink := (excess + len(widths) - 1 - i) / (len(widths) - i)

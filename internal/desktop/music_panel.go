@@ -253,8 +253,8 @@ func (p *musicPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		a.AddWidget(t)
 		t.SetEllipsisString("…")
 	}
-	label(&p.title, "Programme", ink, 1.1, true)
-	label(&p.inMix, "In mix", subtle, .96, false)
+	label(&p.title, "Programme", theme.ink, 1.1, true)
+	label(&p.inMix, "In mix", theme.subtle, .96, false)
 	p.inMix.SetHorizontalAlign(bw.HorizontalAlignEnd)
 
 	index := p.row - firstBreakRow
@@ -270,7 +270,7 @@ func (p *musicPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		heading = m.BreakLabel(index)
 		p.dropdown(c, a, &p.marker, "Marker", "Move or remove this marker")
 	}
-	label(&p.heading, heading, ink, 1.25, true)
+	label(&p.heading, heading, theme.ink, 1.25, true)
 	if p.row != stingRow {
 		p.jump.add(c, a, "document", "Show in Edit", "Show this marker in the transcript", r.session.Synced(), func() {
 			r.closePanel()
@@ -280,7 +280,7 @@ func (p *musicPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	if p.hasChapter() {
 		a.AddWidget(&p.chapterLabel)
 		a.AddWidget(&p.chapter)
-		label(&p.chapterLabel, "Chapter title", ink, 1, true)
+		label(&p.chapterLabel, "Chapter title", theme.ink, 1, true)
 		p.chapter.SetVerticalAlign(bw.VerticalAlignMiddle)
 		title := m.OpeningTitle
 		if index >= 0 {
@@ -342,7 +342,7 @@ func gapName(b review.Break) string {
 func (p *musicPanel) beforeClip(c *guigui.Context, a *guigui.ChildAdder) {
 	r := p.root
 	m := r.session.Music
-	title, message, colour := "", "", subtle
+	title, message, colour := "", "", theme.subtle
 	if p.hasGap() {
 		b := m.Breaks[p.previewIndex]
 		p.dropdown(c, a, &p.gap, gapName(b), "Choose when the bumper starts")
@@ -361,7 +361,7 @@ func (p *musicPanel) beforeClip(c *guigui.Context, a *guigui.ChildAdder) {
 			switch {
 			case place.Review:
 				message = fmt.Sprintf("Check the %.2f s of sound kept before the %s.", float64(place.Retained)/playbackRate, boundary)
-				colour = amber
+				colour = theme.warning.text
 			case b.Join || b.Shorten:
 				message = fmt.Sprintf("%.2f s of quiet removed.", float64(place.Quiet)/playbackRate)
 			default:
@@ -373,17 +373,17 @@ func (p *musicPanel) beforeClip(c *guigui.Context, a *guigui.ChildAdder) {
 		title, message = "Shared assignment", "Changes apply to all segments that use this bumper."
 	}
 	if r.musicIssue != "" {
-		message, colour = r.musicIssue, amber
+		message, colour = r.musicIssue, theme.warning.text
 		a.AddWidget(&p.issue)
 		p.issue.SetText(message)
 	} else if !r.session.Synced() {
-		message, colour = "Sync the microphones in Edit to hear the transition.", amber
+		message, colour = "Sync the microphones in Edit to hear the transition.", theme.warning.text
 	}
 	p.showDetail = message != ""
 	if p.showDetail {
 		a.AddWidget(&p.before)
 		a.AddWidget(&p.detail)
-		label(&p.before, title, ink, 1, true)
+		label(&p.before, title, theme.ink, 1, true)
 		label(&p.detail, message, colour, 1, false)
 		p.detail.SetEllipsisString("…")
 	}
@@ -417,24 +417,24 @@ func (p *musicPanel) lanes(c *guigui.Context, a *guigui.ChildAdder) {
 		tip += "   ·   Replace or detach this clip"
 	}
 	p.dropdown(c, a, &p.lane, name, tip)
-	p.lane.button.SetTintColor(musicColour)
+	p.lane.tint(c, theme.music.fill)
 	if !p.ready {
 		a.AddWidget(&p.prompt)
 		p.prompt.SetHorizontalAlign(bw.HorizontalAlignCenter)
 		switch {
 		case p.clip == nil:
-			label(&p.prompt, "Choose a file or drop a FLAC or WAV here.", subtle, 1, false)
+			label(&p.prompt, "Choose a file or drop a FLAC or WAV here.", theme.subtle, 1, false)
 		case p.clip.Role != "":
-			label(&p.prompt, "Restore the profile in Show or replace this clip.", amber, 1, true)
+			label(&p.prompt, "Restore the profile in Show or replace this clip.", theme.warning.text, 1, true)
 		default:
-			label(&p.prompt, "Clip unavailable. Drop a FLAC or WAV to replace it.", amber, 1, true)
+			label(&p.prompt, "Clip unavailable. Drop a FLAC or WAV to replace it.", theme.warning.text, 1, true)
 		}
 		return
 	}
 	if p.canPreview {
 		p.ruler.build(a, p.from-p.clipAt, p.to-p.clipAt, playbackRate)
 		a.AddWidget(&p.speech)
-		label(&p.speech, "Speech", syncColour, .96, true)
+		label(&p.speech, "Speech", theme.sync.text, .96, true)
 	} else {
 		p.ruler.build(a, 0, p.clip.Frames, p.clip.Rate)
 	}
@@ -444,11 +444,11 @@ func (p *musicPanel) lanes(c *guigui.Context, a *guigui.ChildAdder) {
 		if p.advert {
 			message = "The advert plays in full before the next bumper or speech."
 		}
-		label(&p.cue, message, subtle, 1, false)
+		label(&p.cue, message, theme.subtle, 1, false)
 		return
 	}
 	a.AddWidget(&p.voice)
-	label(&p.voice, "Voice entry point", syncColour, 1, true)
+	label(&p.voice, "Voice entry point", theme.sync.text, 1, true)
 	clip := p.clip
 	at := p.voiceEntry()
 	when := fmt.Sprintf("%.3f s into the %s", float64(at)/float64(clip.Rate), kind)
@@ -460,9 +460,9 @@ func (p *musicPanel) lanes(c *guigui.Context, a *guigui.ChildAdder) {
 			state, glyph, action = "Automatic clip end", "check", "Confirm clip end"
 		}
 	}
-	label(&p.cue, when+"  ·  "+state, ink, 1, false)
+	label(&p.cue, when+"  ·  "+state, theme.ink, 1, false)
 	var styles bw.TextStyles
-	styles.SetColorInRange(len(when), len(p.cue.Value()), subtle)
+	styles.SetColorInRange(len(when), len(p.cue.Value()), theme.subtle)
 	p.cue.SetOverrideStyles(&styles, false)
 	if clip.Cue != clip.Frames {
 		p.wait.add(c, a, glyph, action, "Play the whole clip before speech starts", true, func() { p.setEntry(clip.Frames) })
@@ -683,10 +683,10 @@ func (p *musicPanel) Draw(c *guigui.Context, b *guigui.WidgetBounds, dst *ebiten
 	fill := func(x, y, width, height int, clr color.Color) {
 		vector.FillRect(dst, float32(x), float32(y), float32(width), float32(height), clr, false)
 	}
-	fill(rect.Min.X, rect.Min.Y, p.divider-rect.Min.X, rect.Dy(), rgb(0x1a1f27))
-	fill(p.divider, rect.Min.Y, 1, rect.Dy(), line)
-	fill(p.separator.Min.X, p.separator.Min.Y, p.separator.Dx(), 1, line)
-	fill(w.Min.X, w.Min.Y, w.Dx(), w.Dy(), chrome)
+	fill(rect.Min.X, rect.Min.Y, p.divider-rect.Min.X, rect.Dy(), theme.chrome)
+	fill(p.divider, rect.Min.Y, 1, rect.Dy(), theme.line)
+	fill(p.separator.Min.X, p.separator.Min.Y, p.separator.Dx(), 1, theme.line)
+	fill(w.Min.X, w.Min.Y, w.Dx(), w.Dy(), theme.chrome)
 	// A dropped file or closing menu can replace the mix during Tick,
 	// after Layout. Do not index new peaks with the previous time range.
 	if !p.ready || w.Empty() || p.checked != p.root.generation {
@@ -697,16 +697,16 @@ func (p *musicPanel) Draw(c *guigui.Context, b *guigui.WidgetBounds, dst *ebiten
 		drawClipWave(dst, w, p.unplaced, step)
 	} else {
 		height := w.Dy() / 2
-		fill(p.bed.Min.X, w.Min.Y, p.bed.Dx(), height, color.NRGBA{musicColour.R, musicColour.G, musicColour.B, 24})
+		fill(p.bed.Min.X, w.Min.Y, p.bed.Dx(), height, color.NRGBA{theme.music.fill.R, theme.music.fill.G, theme.music.fill.B, 24})
 		for _, y := range []int{w.Min.Y, w.Min.Y + height, w.Max.Y - 1} {
-			fill(w.Min.X, y, w.Dx(), 1, line)
+			fill(w.Min.X, y, w.Dx(), 1, theme.line)
 		}
 		p.drawTransition(dst, step, u)
 	}
 	drawCue(dst, p.bed, p.voiceEntry(), p.clip.Frames, u)
 	if p.canPreview && p.root.mixEnd > 0 && p.root.out >= p.from && p.root.out <= p.to {
 		x := min(p.position(p.root.out), w.Max.X-step)
-		fill(x, w.Min.Y, step, w.Dy(), ink)
+		fill(x, w.Min.Y, step, w.Dy(), theme.ink)
 	}
 }
 
@@ -726,13 +726,13 @@ func (p *musicPanel) drawTransition(dst *ebiten.Image, step, u int) {
 	height := laneHeight - u
 	mid := w.Min.Y + u + height/2
 	for _, y := range []int{mid, mid + laneHeight} {
-		vector.FillRect(dst, float32(w.Min.X), float32(y), float32(w.Dx()), 1, line, false)
+		vector.FillRect(dst, float32(w.Min.X), float32(y), float32(w.Dx()), 1, theme.line, false)
 	}
 	for x := 0; x < w.Dx(); x += step {
 		from := p.from + x*(p.to-p.from)/w.Dx()
 		to := p.from + min(x+step, w.Dx())*(p.to-p.from)/w.Dx()
 		width := min(step-1, w.Dx()-x)
-		drawPeak(dst, w.Min.X+x, mid, width, height, played.peak(len(played.player.tracks), from, to), musicColour)
+		drawPeak(dst, w.Min.X+x, mid, width, height, played.peak(len(played.player.tracks), from, to), theme.music.fill)
 		if offset != 0 && from >= p.clipAt {
 			from, to = max(from, incoming)+offset, to+offset
 		}
@@ -740,6 +740,6 @@ func (p *musicPanel) drawTransition(dst *ebiten.Image, step, u int) {
 		for track := range played.player.tracks {
 			speech = max(speech, played.peak(track, from, min(to, limit)))
 		}
-		drawPeak(dst, w.Min.X+x, mid+laneHeight, width, height, speech, syncColour)
+		drawPeak(dst, w.Min.X+x, mid+laneHeight, width, height, speech, theme.sync.fill)
 	}
 }

@@ -97,7 +97,7 @@ func (p *websitePanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	a.AddWidget(&p.heading)
 	a.AddWidget(&p.editor)
 	a.AddWidget(&p.status)
-	label(&p.heading, "Show Notes", ink, 1.3, true)
+	label(&p.heading, "Show Notes", theme.ink, 1.3, true)
 	draft := &p.root.exportPanel
 	s := draft.snapshot()
 	pub := s.Publication
@@ -106,14 +106,14 @@ func (p *websitePanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	if p.source.Verified && draft.details.MP3 != pub.MP3 {
 		draft.details.MP3, draft.dirty = pub.MP3, true
 	}
-	message, colour := p.source.Name, amber
+	message, colour := p.source.Name, theme.warning.text
 	if pub.MP3.Bytes > 0 {
 		size := strconv.FormatInt(pub.MP3.Bytes, 10)
 		for i := len(size) - 3; i > 0; i -= 3 {
 			size = size[:i] + "," + size[i:]
 		}
 		message += fmt.Sprintf("   %s   ·   %s bytes", pub.MP3.Clock(), size)
-		colour = ink
+		colour = theme.ink
 	}
 	label(&p.status, message+"   ·   "+p.source.Status, colour, 1, false)
 	p.status.SetMultiline(true)
@@ -160,7 +160,7 @@ func (p *websitePanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	if len(warnings) > 0 {
 		a.AddWidget(&p.warning)
 	}
-	label(&p.warning, strings.Join(warnings, "   ·   "), amber, 1, false)
+	label(&p.warning, strings.Join(warnings, "   ·   "), theme.warning.text, 1, false)
 	p.warning.SetMultiline(true)
 	p.warning.SetWrapMode(bw.WrapModeNormal)
 	monospace(&p.editor)

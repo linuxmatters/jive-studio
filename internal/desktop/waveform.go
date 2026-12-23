@@ -12,13 +12,6 @@ import (
 	"github.com/linuxmatters/jive-studio/internal/render"
 )
 
-var (
-	syncColour  = rgb(0x79caff)
-	startColour = rgb(0x89eaa9)
-	endColour   = rgb(0xff8fa3)
-	musicColour = rgb(0xe6a2ce)
-)
-
 type waveform struct {
 	guigui.DefaultWidget
 	*editor
@@ -225,7 +218,7 @@ func (w *waveform) Draw(c *guigui.Context, b *guigui.WidgetBounds, dst *ebiten.I
 	if a, row, _, _ := w.selectedAudio(); row >= 0 {
 		x, z := max(0, pos(a.Start)), min(size, w.position(w.player.SpeechEnd(a.End)))
 		if z > x {
-			fill(x, 0, z-x, voiceSpan, rgb(0x31435c))
+			fill(x, 0, z-x, voiceSpan, theme.sync.wash)
 		}
 	}
 	for i := range w.markers {
@@ -243,9 +236,9 @@ func (w *waveform) Draw(c *guigui.Context, b *guigui.WidgetBounds, dst *ebiten.I
 			y = lane(m.Speaker)
 			h = lane(m.Speaker+1) - y
 		}
-		clr := amber
+		clr := theme.warning.fill
 		if m.title != "Overlap" {
-			clr = candidateColour
+			clr = theme.candidate.fill
 		}
 		tint := color.NRGBA{clr.R, clr.G, clr.B, 24}
 		fill(x, y, max(2, z-x), h, tint)
@@ -254,9 +247,9 @@ func (w *waveform) Draw(c *guigui.Context, b *guigui.WidgetBounds, dst *ebiten.I
 	for i := range lanes {
 		height := lane(i+1) - lane(i)
 		middle := lane(i) + height/2
-		clr := musicColour
+		clr := theme.music.fill
 		if i < tracks {
-			clr = voices[i]
+			clr = theme.presenter(i).fill
 		} else {
 			// The bed keeps a quiet fade distinct from an empty lane.
 			for j, clip := range w.player.placements {
@@ -270,7 +263,7 @@ func (w *waveform) Draw(c *guigui.Context, b *guigui.WidgetBounds, dst *ebiten.I
 				}
 			}
 		}
-		fill(0, middle, size, 1, color.NRGBA{ink.R, ink.G, ink.B, 14})
+		fill(0, middle, size, 1, color.NRGBA{theme.ink.R, theme.ink.G, theme.ink.B, 14})
 		for x := 0; x < size; x += step {
 			from := start + x*(end-start)/size
 			to := start + min(size, x+step)*(end-start)/size
@@ -286,7 +279,7 @@ func (w *waveform) Draw(c *guigui.Context, b *guigui.WidgetBounds, dst *ebiten.I
 	if w.session.Synced() {
 		lo, hi := w.programme()
 		lo, hi = w.player.OutputTime(lo), w.player.SpeechEnd(hi)
-		shade := color.NRGBA{paper.R, paper.G, paper.B, 150}
+		shade := color.NRGBA{theme.paper.R, theme.paper.G, theme.paper.B, 150}
 		if lo > w.start {
 			fill(0, 0, min(size, w.position(lo)), voiceSpan, shade)
 		}
@@ -296,31 +289,31 @@ func (w *waveform) Draw(c *guigui.Context, b *guigui.WidgetBounds, dst *ebiten.I
 		}
 		if w.session.StartFrame != nil && lo >= w.start && lo <= w.end {
 			x := w.position(lo)
-			fill(x, 0, step, voiceSpan, startColour)
-			fill(x, 0, tab, 2*step, startColour)
-			fill(x, voiceSpan-2*step, tab, 2*step, startColour)
+			fill(x, 0, step, voiceSpan, theme.start.fill)
+			fill(x, 0, tab, 2*step, theme.start.fill)
+			fill(x, voiceSpan-2*step, tab, 2*step, theme.start.fill)
 		}
 		if w.session.EndFrame != nil && hi >= w.start && hi <= w.end {
 			x := w.position(hi) + 1
-			fill(x-step, 0, step, voiceSpan, endColour)
-			fill(x-tab, 0, tab, 2*step, endColour)
-			fill(x-tab, voiceSpan-2*step, tab, 2*step, endColour)
+			fill(x-step, 0, step, voiceSpan, theme.end.fill)
+			fill(x-tab, 0, tab, 2*step, theme.end.fill)
+			fill(x-tab, voiceSpan-2*step, tab, 2*step, theme.end.fill)
 		}
 	}
 	if i := w.selectedTrack; i >= 0 {
-		clr := voices[i]
+		clr := theme.presenter(i).fill
 		height := lane(i+1) - lane(i)
 		fill(0, lane(i), size, height, color.NRGBA{clr.R, clr.G, clr.B, 12})
 		fill(0, lane(i), step, height, clr)
 	}
 	if w.hover >= 0 && w.hotCue < 0 && !w.cueDrag {
-		fill(w.hover, 0, 1, span, color.NRGBA{ink.R, ink.G, ink.B, 96})
+		fill(w.hover, 0, 1, span, color.NRGBA{theme.ink.R, theme.ink.G, theme.ink.B, 96})
 	}
 	if !w.cueDrag && w.out >= start && w.out <= end {
 		x := min(w.position(w.out), size-2)
-		fill(x, 0, 2, span, ink)
+		fill(x, 0, 2, span, theme.ink)
 		for i := range u / 6 {
-			fill(x-i, u/6-1-i, 2+2*i, 1, ink)
+			fill(x-i, u/6-1-i, 2+2*i, 1, theme.ink)
 		}
 	}
 	for i := range tracks {
@@ -332,16 +325,16 @@ func (w *waveform) Draw(c *guigui.Context, b *guigui.WidgetBounds, dst *ebiten.I
 		// above the shared playhead even when all points coincide.
 		x, y := p.X, p.Y
 		h := (lane(i+1) - lane(i)) / 3
-		fill(x, y-h, step, 2*h, syncColour)
-		r, edge := min(w.gripRadius, h), paper
+		fill(x, y-h, step, 2*h, theme.sync.fill)
+		r, edge := min(w.gripRadius, h), theme.paper
 		if i == w.hotCue || w.cueDrag && i == w.selectedTrack {
-			edge = ink
+			edge = theme.ink
 		}
 		fill(x-r-step, y-r-step, 2*(r+step)+1, 2*(r+step)+1, edge)
-		fill(x-r, y-r, 2*r+1, 2*r+1, syncColour)
+		fill(x-r, y-r, 2*r+1, 2*r+1, theme.sync.fill)
 		for _, dx := range []int{-step, step} {
 			for _, dy := range []int{-step, 0, step} {
-				fill(x+dx, y+dy, max(1, step/2), max(1, step/2), paper)
+				fill(x+dx, y+dy, max(1, step/2), max(1, step/2), theme.paper)
 			}
 		}
 	}

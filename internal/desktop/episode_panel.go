@@ -30,11 +30,11 @@ func (p *episodePanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	if p.root.compact {
 		scale = 1.2
 	}
-	label(&p.heading, "Episode", ink, scale, true)
+	label(&p.heading, "Episode", theme.ink, scale, true)
 	field := func(f *episodeField, name, hint string, value *string) {
 		a.AddWidget(&f.name)
 		a.AddWidget(&f.input)
-		label(&f.name, name, ink, 1, true)
+		label(&f.name, name, theme.ink, 1, true)
 		f.input.SetValue(*value)
 		f.input.SetPlaceholder(hint)
 		f.input.SetVerticalAlign(bw.VerticalAlignMiddle)
@@ -47,7 +47,7 @@ func (p *episodePanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	}
 	field(&p.number, "Episode number", "", &pub.Number)
 	a.AddWidget(&p.recorded)
-	label(&p.recorded, "Recording date", ink, 1, true)
+	label(&p.recorded, "Recording date", theme.ink, 1, true)
 	date := pub.Date
 	if len(pub.RecordingDates) != 0 {
 		date = "Check dates…"
@@ -60,7 +60,7 @@ func (p *episodePanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	if pub.PublishZone != "" {
 		publication += " (" + place(pub.PublishZone) + ")"
 	}
-	label(&p.publish, publication, ink, 1, true)
+	label(&p.publish, publication, theme.ink, 1, true)
 	p.publish.SetEllipsisString("…")
 	when := "Choose date, time and zone…"
 	if pub.PublishedAt() != "" {
@@ -77,10 +77,10 @@ func (p *episodePanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	a.AddWidget(&p.advice)
 	a.AddWidget(&p.count)
 	n, advice := pub.SummaryAdvice()
-	label(&p.advice, advice, amber, 1, false)
-	colour := subtle
+	label(&p.advice, advice, theme.warning.text, 1, false)
+	colour := theme.subtle
 	if n > 240 {
-		colour = amber
+		colour = theme.warning.text
 	}
 	label(&p.count, fmt.Sprintf("%d / 240", n), colour, 1, false)
 	p.count.SetHorizontalAlign(bw.HorizontalAlignEnd)
@@ -89,7 +89,7 @@ func (p *episodePanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		a.AddWidget(&picker.popup)
 		picker.popup.SetContent(picker)
 		picker.popup.SetBackgroundDark(true)
-		picker.popup.SetTintColor(chrome)
+		picker.popup.SetTintColor(theme.chrome)
 	}
 	return nil
 }

@@ -41,14 +41,6 @@ func prepareEditor(ctx context.Context, paths []string, progress func(string)) (
 	return e, nil
 }
 
-// Install the session palette on the UI thread when preparation completes.
-func (e *editor) initPresenters() {
-	palette := [...]uint32{0x6edcc7, 0xf2b577, 0xb8a0ff, 0x78b9ff, 0xff93ac, 0xc0dc82}
-	for len(voices) < len(e.presenters) {
-		voices = append(voices, rgb(palette[len(voices)%len(palette)]))
-	}
-}
-
 // Resolve on the original recording. Even after a cut, the second
 // occurrence identifies the row that should offer Restore.
 func (e *editor) repeatMarker(first marker) (marker, bool) {

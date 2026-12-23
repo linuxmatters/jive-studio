@@ -109,7 +109,6 @@ func trialEditor(t *testing.T, ids []string, cues []int64) editor {
 	e, err := projectReview(t.Context(), s.Episode, nil)
 	checkStudy(t, err)
 	e.attachSession(s)
-	e.initPresenters()
 	fmt.Println(ids[0], "unplaced", e.unplaced, "frames", e.length)
 	return e
 }

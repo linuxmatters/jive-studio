@@ -15,19 +15,6 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/vector"
 )
 
-var (
-	paper  = rgb(0x16191f)
-	chrome = rgb(0x1d212a)
-	line   = rgb(0x333946)
-	ink    = rgb(0xf1f2f5)
-	subtle = rgb(0xa0aaba)
-	voices = []color.RGBA{rgb(0x6edcc7), rgb(0xf2b577), rgb(0xb8a0ff)}
-)
-
-func rgb(n uint32) color.RGBA {
-	return color.RGBA{byte(n >> 16 & 255), byte(n >> 8 & 255), byte(n & 255), 255}
-}
-
 func label(t *bw.Text, value string, clr color.Color, scale float64, bold bool) {
 	var style bw.TextStyle
 	style.SetBold(bold)
@@ -42,20 +29,24 @@ func label(t *bw.Text, value string, clr color.Color, scale float64, bold bool) 
 type tool struct {
 	button bw.Button
 	tip    bw.TooltipArea
+	glyph  string
 }
 
 func (t *tool) add(c *guigui.Context, a *guigui.ChildAdder, glyph, text, tip string, enabled bool, act func()) {
 	a.AddWidget(&t.button)
 	a.AddWidget(&t.tip)
-	if glyph != "" {
-		t.button.SetIcon(icon(c, glyph))
-	} else {
-		t.button.SetIcon(nil)
-	}
+	t.glyph = glyph
+	t.tint(c, nil)
 	t.button.SetText(text)
 	t.button.OnDown(func(*guigui.Context) { act() })
 	c.SetEnabled(&t.button, enabled)
 	t.tip.SetText(tip)
+}
+
+// Tint the icon with the button, or it keeps the untinted text colour.
+func (t *tool) tint(c *guigui.Context, clr color.Color) {
+	t.button.SetTintColor(clr)
+	t.button.SetIcon(icon(c, t.glyph, clr))
 }
 
 func (t *tool) place(l *guigui.ChildLayouter, rect image.Rectangle) {
@@ -80,7 +71,7 @@ type studio struct {
 	messageTip, elapsedTip      bw.TooltipArea
 	workspaces                  bw.SegmentedControl[editorMode]
 	exportViews                 [len(exportDestinations)]exportView
-	publicationDivider          bw.Background
+	publicationDivider          image.Rectangle
 	restart, transition         tool
 	windowTitle                 string
 	save                        tool
@@ -165,7 +156,7 @@ func (r *studio) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		} else {
 			a.AddWidget(&r.musicPanel)
 		}
-		label(&r.hint, r.notice, amber, 1, false)
+		label(&r.hint, r.notice, theme.warning.text, 1, false)
 		if r.notice != "" {
 			a.AddWidget(&r.messageTip)
 			r.messageTip.SetText(r.notice)
@@ -178,13 +169,13 @@ func (r *studio) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		glyph, action = "pause", "Pause"
 	}
 	r.play.add(c, a, glyph, "", action+"  "+mod+"Enter", true, r.toggle)
-	r.play.button.SetTintColor(voices[0])
+	r.play.tint(c, theme.accent.fill)
 	r.beginning.add(c, a, "beginning", "", "Beginning  "+jumpKey+"Home", true, func() { r.navigate(0) })
 	r.previous.add(c, a, "previous", "", "Previous turn  "+jumpKey+"Left", true, func() { r.navigate(-1) })
 	r.next.add(c, a, "next", "", "Next turn  "+jumpKey+"Right", true, func() { r.navigate(1) })
 
 	if r.player == nil {
-		label(&r.elapsed, "Source 00:00.0", subtle, 1, true)
+		label(&r.elapsed, "Source 00:00.0", theme.subtle, 1, true)
 		r.manualTools(c, a, mod, edit{}, false, false)
 		r.reviewTools(a, jumpKey)
 		return nil
@@ -208,10 +199,10 @@ func (r *studio) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		a.AddWidget(t)
 		if i == len(r.player.tracks) {
 			t.SetHotspotRanges(nil)
-			label(t, "Clips", musicColour, 1, true)
+			label(t, "Clips", theme.music.text, 1, true)
 			continue
 		}
-		label(t, r.presenters[i], voices[i], 1, true)
+		label(t, r.presenters[i], theme.presenter(i).text, 1, true)
 		t.SetEllipsisString("…")
 		t.SetHotspotRanges([]bw.TextRange{{EndInBytes: len(r.presenters[i])}})
 		t.OnHotspotDown(func(*guigui.Context, bw.TextRange) { r.jumpToCue(i) })
@@ -233,10 +224,10 @@ func (r *studio) manualTools(c *guigui.Context, a *guigui.ChildAdder, mod string
 	var tint color.Color
 	if risk := r.atRisk(s); canCut && risk != "" {
 		cut, tip = "Cut all voices", "Confirm removing speech from "+risk
-		tint = amber
+		tint = theme.warning.fill
 	}
 	r.cut.add(c, a, "cut", cut, tip, canCut, func() { r.cutAudio(true) })
-	r.cut.button.SetTintColor(tint)
+	r.cut.tint(c, tint)
 	name, tip := "Mute", "Silence one presenter without removing time"
 	tint = nil
 	if canMute {
@@ -244,10 +235,10 @@ func (r *studio) manualTools(c *guigui.Context, a *guigui.ChildAdder, mod string
 		if len([]rune(r.presenters[s.Speaker])) <= 7 {
 			name += " " + r.presenters[s.Speaker]
 		}
-		tint = voices[s.Speaker]
+		tint = theme.presenter(s.Speaker).fill
 	}
 	r.mute.add(c, a, "mute", name, tip+"  "+mod+"L", canMute, r.muteAudio)
-	r.mute.button.SetTintColor(tint)
+	r.mute.tint(c, tint)
 	if r.compact {
 		r.cut.button.SetIcon(nil)
 		r.mute.button.SetIcon(nil)
@@ -343,17 +334,21 @@ func (r *studio) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.Chi
 func (r *studio) Draw(c *guigui.Context, b *guigui.WidgetBounds, dst *ebiten.Image) {
 	u := bw.UnitSize(c)
 	rect := b.Bounds()
-	dst.Fill(paper)
+	dst.Fill(theme.paper)
 	block := func(x, y, w, h int, clr color.Color) {
 		vector.FillRect(dst, float32(rect.Min.X+x), float32(rect.Min.Y+y), float32(w), float32(h), clr, false)
 	}
 	top, bottom := 9*u/4, r.bottom(u, rect.Dy())
-	block(0, 0, rect.Dx(), top, chrome)
-	block(0, top-1, rect.Dx(), 1, line)
-	block(0, bottom, rect.Dx(), rect.Dy()-bottom, chrome)
-	block(0, bottom, rect.Dx(), 1, line)
+	block(0, 0, rect.Dx(), top, theme.chrome)
+	block(0, top-1, rect.Dx(), 1, theme.line)
+	block(0, bottom, rect.Dx(), rect.Dy()-bottom, theme.chrome)
+	block(0, bottom, rect.Dx(), 1, theme.line)
+	// A Guigui background tinted for this divider vanishes on a light bar.
+	if d := r.publicationDivider; r.mode == exportingMix {
+		vector.FillRect(dst, float32(d.Min.X), float32(d.Min.Y), float32(d.Dx()), float32(d.Dy()), theme.line, false)
+	}
 	if r.player == nil {
-		block(13*u/4, bottom+3*u/2, rect.Dx()-17*u/4, rect.Dy()-bottom-3*u/2-u/3, paper)
+		block(13*u/4, bottom+3*u/2, rect.Dx()-17*u/4, rect.Dy()-bottom-3*u/2-u/3, theme.paper)
 	}
 	if r.compact {
 		return

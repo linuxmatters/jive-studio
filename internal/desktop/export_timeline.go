@@ -86,9 +86,9 @@ func (t *previewTimeline) Draw(c *guigui.Context, b *guigui.WidgetBounds, dst *e
 	if !t.preview.video {
 		mid := (r.Min.Y + y - u/2) / 2
 		for i, value := range t.bars {
-			clr := syncColour
+			clr := theme.sync.fill
 			if i < len(t.bars)/2 {
-				clr = voices[0]
+				clr = theme.accent.fill
 			}
 			h := max(2, int(value*float64(mid-r.Min.Y)))
 			left := x + w*i/len(t.bars)
@@ -104,21 +104,21 @@ func (t *previewTimeline) Draw(c *guigui.Context, b *guigui.WidgetBounds, dst *e
 	}
 	fraction := min(1, float64(at)/float64(t.preview.duration))
 	h := float32(u) / 6
-	vector.FillRect(dst, float32(x), float32(y)-h/2, float32(w), h, line, false)
-	vector.FillRect(dst, float32(x), float32(y)-h/2, float32(w)*float32(fraction), h, voices[0], false)
+	vector.FillRect(dst, float32(x), float32(y)-h/2, float32(w), h, theme.line, false)
+	vector.FillRect(dst, float32(x), float32(y)-h/2, float32(w)*float32(fraction), h, theme.accent.fill, false)
 	for _, chapter := range t.chapters {
 		if chapter.Start > 0 {
 			left := x + int(float64(w)*chapter.Start/t.preview.duration.Seconds())
-			vector.FillRect(dst, float32(left), float32(y)-h, 2, 2*h, ink, false)
+			vector.FillRect(dst, float32(left), float32(y)-h, 2, 2*h, theme.ink, false)
 		}
 	}
 	thumb := max(h, min(float32(w)-h, float32(w)*float32(fraction)))
-	vector.FillCircle(dst, float32(x)+thumb, float32(y), h, ink, true)
+	vector.FillCircle(dst, float32(x)+thumb, float32(y), h, theme.ink, true)
 	canvas := liveCanvas{c, dst, u}
 	stamp := func(d time.Duration) string {
 		s := int(d / time.Second)
 		return fmt.Sprintf("%02d:%02d", s/60, s%60)
 	}
-	canvas.write(stamp(at), x, y+3*u/4, 1, ink, text.AlignStart)
-	canvas.write(stamp(t.preview.duration), r.Max.X, y+3*u/4, 1, ink, text.AlignEnd)
+	canvas.write(stamp(at), x, y+3*u/4, 1, theme.ink, text.AlignStart)
+	canvas.write(stamp(t.preview.duration), r.Max.X, y+3*u/4, 1, theme.ink, text.AlignEnd)
 }

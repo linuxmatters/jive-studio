@@ -385,14 +385,14 @@ func (p *exportPanel) explain(a *guigui.ChildAdder, blockers, warnings []exportR
 		lineStart := text.Len()
 		if i < len(blockers) {
 			text.WriteString("Required   ")
-			styles.SetColorInRange(lineStart, text.Len(), rgb(0xff998b))
+			styles.SetColorInRange(lineStart, text.Len(), theme.end.text)
 		} else {
 			text.WriteString("Warning   ")
 		}
 		start := text.Len()
 		text.WriteString(reason.action)
 		styles.SetUnderlineInRange(start, text.Len(), true)
-		styles.SetColorInRange(start, text.Len(), rgb(0x83c5ff))
+		styles.SetColorInRange(start, text.Len(), theme.sync.text)
 		if reason.message != "" {
 			text.WriteString("   ")
 			text.WriteString(reason.message)
@@ -414,12 +414,12 @@ func (p *exportPanel) explain(a *guigui.ChildAdder, blockers, warnings []exportR
 		}
 		start := text.Len()
 		text.WriteString(notice)
-		styles.SetColorInRange(start, text.Len(), ink)
+		styles.SetColorInRange(start, text.Len(), theme.ink)
 	}
 	if p.reasons.Value() != text.String() {
 		p.reasonScroll.ForceSetScrollOffset(0, 0)
 	}
-	label(&p.reasons, text.String(), amber, 1, false)
+	label(&p.reasons, text.String(), theme.warning.text, 1, false)
 	if text.Len() == 0 {
 		return
 	}
@@ -574,14 +574,14 @@ func (p *exportPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	}
 
 	a.AddWidget(&p.heading)
-	label(&p.heading, "Files to export", ink, 1.2, true)
+	label(&p.heading, "Files to export", theme.ink, 1.2, true)
 	p.browse.add(c, a, "folder", "Exported files", "Inspect files in this destination", len(p.browser.files) > 0, func() {
 		p.preview.stop()
 		p.refreshFiles()
 		p.browser.open = len(p.browser.files) > 0
 	})
 	a.AddWidget(&p.channelLabel)
-	label(&p.channelLabel, "Audio channels", subtle, 1, false)
+	label(&p.channelLabel, "Audio channels", theme.subtle, 1, false)
 	a.AddWidget(&p.channels)
 	p.channels.SetItems([]bw.SegmentedControlItem[int]{{Text: "Mono", Value: 1}, {Text: "Stereo", Value: 2}})
 	p.channels.SelectItemByValue(s.Music.OutputChannels())
@@ -601,7 +601,7 @@ func (p *exportPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	a.AddWidget(&p.folder)
 	a.AddWidget(&p.pathTip.area)
 	p.pathTip.set(c, p.destination)
-	label(&p.folderLabel, "Destination", ink, 1, true)
+	label(&p.folderLabel, "Destination", theme.ink, 1, true)
 	p.folder.SetPlaceholder("Type a path or drop a folder")
 	if p.folder.Value() != p.destination {
 		p.folder.SetValue(p.destination)
@@ -621,7 +621,7 @@ func (p *exportPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		text = "Export 1 format"
 	}
 	p.export.add(c, a, "", text, "Save these details and write the selected files", p.copying == nil && len(blockers) == 0, p.start)
-	p.export.button.SetTintColor(voices[0])
+	p.export.tint(c, theme.accent.fill)
 	p.export.button.SetTextBold(true)
 	return nil
 }
@@ -645,7 +645,7 @@ func (p *exportPanel) pickDestination(path string) {
 func (p *exportPanel) running(c *guigui.Context, a *guigui.ChildAdder) {
 	j := p.job
 	a.AddWidget(&p.heading)
-	label(&p.heading, "Exporting", ink, 1.2, true)
+	label(&p.heading, "Exporting", theme.ink, 1.2, true)
 	j.mu.Lock()
 	active := j.active
 	files := maps.Clone(j.files)
@@ -656,13 +656,13 @@ func (p *exportPanel) running(c *guigui.Context, a *guigui.ChildAdder) {
 		title = base + active
 	}
 	a.AddWidget(&p.status)
-	label(&p.status, j.layout+"   ·   "+title, subtle, 1, false)
+	label(&p.status, j.layout+"   ·   "+title, theme.subtle, 1, false)
 	p.status.SetEllipsisString("…")
 	a.AddWidget(&p.pathTip.area)
 	p.pathTip.set(c, j.folder)
 	for i, text := range []string{"Files", "Status", j.folder} {
 		a.AddWidget(&p.columns[i])
-		label(&p.columns[i], text, subtle, 1, i < 2)
+		label(&p.columns[i], text, theme.subtle, 1, i < 2)
 		p.columns[i].SetEllipsisString("…")
 		p.columns[i].SetHorizontalAlign(bw.HorizontalAlignStart)
 	}
@@ -679,7 +679,7 @@ func (p *exportPanel) running(c *guigui.Context, a *guigui.ChildAdder) {
 		if ext == ".png" {
 			file = "↳  " + file
 		}
-		label(&row.file, file, ink, 1, ext == active)
+		label(&row.file, file, theme.ink, 1, ext == active)
 		row.file.SetEllipsisString("…")
 		row.tip.set(c, filepath.Join(j.folder, base+ext))
 		label(&row.status, state, tint, 1, false)
@@ -717,17 +717,17 @@ func (p *exportPanel) files(c *guigui.Context, base string, blockers []exportRea
 		})
 		row.name.SetHotspotRanges([]bw.TextRange{{EndInBytes: len(name)}})
 		row.name.OnHotspotDown(func(*guigui.Context, bw.TextRange) { row.check.SetValue(!chosen) })
-		text, clr := "", subtle
+		text, clr := "", theme.subtle
 		if chosen {
-			label(&row.name, name, ink, 1, true)
-			text, clr = "Ready", voices[0]
+			label(&row.name, name, theme.ink, 1, true)
+			text, clr = "Ready", theme.accent.text
 			if ext == ".mp4" {
 				text = "+ PNG"
 			}
 		} else {
-			label(&row.name, name, subtle, 1, false)
+			label(&row.name, name, theme.subtle, 1, false)
 		}
-		label(&row.file, file, subtle, 1, false)
+		label(&row.file, file, theme.subtle, 1, false)
 		row.file.SetEllipsisString("…")
 		tip := ""
 		if chosen {
@@ -736,18 +736,18 @@ func (p *exportPanel) files(c *guigui.Context, base string, blockers []exportRea
 				tip += "\nIncludes " + base + ".png"
 			}
 			if len(blockers) != 0 {
-				text, clr = "Blocked", amber
+				text, clr = "Blocked", theme.warning.text
 				for _, reason := range blockers {
 					tip += "\n" + strings.TrimSpace(reason.action+"  "+reason.message)
 				}
 			} else if p.copying != nil {
-				text, clr = "Waiting", subtle
+				text, clr = "Waiting", theme.subtle
 			}
 		}
 		if chosen && len(blockers) == 0 && p.copying == nil {
 			present := p.browser.contains(ext)
 			if present {
-				text, clr = "On disk", voices[0]
+				text, clr = "On disk", theme.accent.text
 			}
 			result, ok := last[ext]
 			if ok && (present || result.Err != nil || result.Skipped && result.Warning != "") {
@@ -760,15 +760,15 @@ func (p *exportPanel) files(c *guigui.Context, base string, blockers []exportRea
 				thumb := last[".png"]
 				switch {
 				case thumb.Err != nil:
-					text, clr = "PNG failed", amber
+					text, clr = "PNG failed", theme.warning.text
 					tip += "\n" + thumb.Err.Error()
 				case thumb.Skipped && thumb.Warning != "":
-					text, clr = "PNG kept", amber
+					text, clr = "PNG kept", theme.warning.text
 					tip += "\n" + thumb.Warning
 				case present && !p.browser.contains(".png"):
-					text, clr = "Video only", amber
+					text, clr = "Video only", theme.warning.text
 				case !present && p.browser.contains(".png") && result.Err == nil:
-					text, clr = "PNG only", amber
+					text, clr = "PNG only", theme.warning.text
 				}
 			}
 		}
@@ -781,21 +781,21 @@ func (p *exportPanel) files(c *guigui.Context, base string, blockers []exportRea
 func fileStatus(result render.Result, started, busy bool) (string, color.RGBA) {
 	switch {
 	case result.Err != nil:
-		return "Failed", amber
+		return "Failed", theme.warning.text
 	case result.Skipped:
-		return "Skipped", subtle
+		return "Skipped", theme.subtle
 	case result.Progress == 1 && result.Warning != "":
-		return "Review", amber
+		return "Review", theme.warning.text
 	case result.Replaced:
-		return "Replaced", voices[0]
+		return "Replaced", theme.accent.text
 	case result.Progress == 1:
-		return "Saved", voices[0]
+		return "Saved", theme.accent.text
 	case !busy:
-		return "Not saved", amber
+		return "Not saved", theme.warning.text
 	case !started:
-		return "Queued", subtle
+		return "Queued", theme.subtle
 	default:
-		return "Writing", ink
+		return "Writing", theme.ink
 	}
 }
 
@@ -893,8 +893,8 @@ func (p *exportPanel) Draw(c *guigui.Context, b *guigui.WidgetBounds, dst *ebite
 	}
 	side := p.sidebar(c, b.Bounds())
 	x, y := float32(side.Min.X), float32(side.Min.Y)
-	vector.FillRect(dst, x, y, float32(side.Dx()), float32(side.Dy()), chrome, false)
-	vector.StrokeLine(dst, x, y, x, float32(side.Max.Y), 1, line, false)
+	vector.FillRect(dst, x, y, float32(side.Dx()), float32(side.Dy()), theme.chrome, false)
+	vector.StrokeLine(dst, x, y, x, float32(side.Max.Y), 1, theme.line, false)
 }
 
 type timestampResult struct {

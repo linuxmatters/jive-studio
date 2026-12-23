@@ -88,14 +88,14 @@ func (p *correctionPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	a.AddWidget(&p.one)
 	a.AddWidget(&p.all)
 	c.SetButtonInputReceptive(p, true)
-	label(&p.title, "Correct text", ink, 1.15, true)
+	label(&p.title, "Correct text", theme.ink, 1.15, true)
 	status := "1 match in this episode"
 	if n := len(p.matches); n > 1 {
 		status = fmt.Sprintf("%d matches in this episode", n)
 	}
-	label(&p.status, status, subtle, 1, false)
+	label(&p.status, status, theme.subtle, 1, false)
 	if p.issue != "" {
-		label(&p.status, p.issue, amber, 1, false)
+		label(&p.status, p.issue, theme.warning.text, 1, false)
 	}
 	p.status.SetEllipsisString("…")
 	p.input.SetPlaceholder("Enter the corrected wording")
@@ -136,7 +136,7 @@ func (p *correctionPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	p.cancel.SetText("Cancel")
 	p.cancel.OnDown(func(*guigui.Context) { p.popup.SetOpen(false) })
 	p.one.SetText("Replace")
-	p.one.SetTintColor(voices[0])
+	p.one.SetTintColor(theme.accent.fill)
 	p.one.OnDown(func(*guigui.Context) { apply(false) })
 	p.all.SetText("Replace all")
 	p.all.OnDown(func(*guigui.Context) { apply(true) })

@@ -137,8 +137,8 @@ func (v *exportPreview) configure(c *guigui.Context, a *guigui.ChildAdder, s rev
 		}
 		a.AddWidget(&v.show)
 		a.AddWidget(&v.title)
-		label(&v.show, show, subtle, 1, false)
-		label(&v.title, pub.Title, ink, 1.25, true)
+		label(&v.show, show, theme.subtle, 1, false)
+		label(&v.title, pub.Title, theme.ink, 1.25, true)
 		canPlay = v.duration > 0 && len(v.mix.music) == len(v.mix.placements) && len(v.root.exportPanel.programmeIssues) == 0
 	}
 	a.AddWidget(&v.timeline)
@@ -148,7 +148,7 @@ func (v *exportPreview) configure(c *guigui.Context, a *guigui.ChildAdder, s rev
 	if i >= 0 && v.issue == "" {
 		chapter = v.timeline.chapters[i].Title
 	}
-	label(&v.chapter, chapter, syncColour, 1, false)
+	label(&v.chapter, chapter, theme.sync.text, 1, false)
 	glyph, action := "play", "Play"
 	if v.loading != nil {
 		glyph, action = "cancel", "Cancel"
@@ -156,18 +156,18 @@ func (v *exportPreview) configure(c *guigui.Context, a *guigui.ChildAdder, s rev
 		glyph, action = "pause", "Pause"
 	}
 	v.play.add(c, a, glyph, action, action, canPlay || v.playing || v.loading != nil, func() { v.toggle(s) })
-	v.play.button.SetTintColor(voices[0])
+	v.play.tint(c, theme.accent.fill)
 	v.restart.add(c, a, "beginning", "", "Restart", v.duration > 0, func() { v.seek(0) })
 	v.next.add(c, a, "next", "Next chapter", "Next chapter", i+1 < len(v.timeline.chapters), func() {
 		v.seek(time.Duration(v.timeline.chapters[i+1].Start * float64(time.Second)))
 	})
-	label(&v.heading, heading, ink, 1.3, true)
-	label(&v.source, v.origin, subtle, 1, false)
-	message, colour := v.issue, amber
+	label(&v.heading, heading, theme.ink, 1.3, true)
+	label(&v.source, v.origin, theme.subtle, 1, false)
+	message, colour := v.issue, theme.warning.text
 	if v.loading != nil {
-		message, colour = "Preparing a short sample of the current edit…", subtle
+		message, colour = "Preparing a short sample of the current edit…", theme.subtle
 	} else if sample && message == "" {
-		message, colour = "Play up to 8 seconds of the current edit.", subtle
+		message, colour = "Play up to 8 seconds of the current edit.", theme.subtle
 	}
 	if v.issue != "" {
 		v.image.SetImage(nil)

@@ -239,9 +239,9 @@ func (p *transcript) disclosure(a *guigui.ChildAdder, r *row, f *passageFold) {
 	if f.closed {
 		operation = "Expand "
 		a.AddWidget(&r.caption)
-		clr := subtle
+		clr := theme.subtle
 		if p.from != p.to && p.from < p.rowEnd(f.rows.end-1) && p.to > p.rowStart(f.rows.start) {
-			clr = syncColour
+			clr = theme.sync.text
 		}
 		label(&r.caption, f.caption(), clr, 1, true)
 	}
@@ -278,6 +278,6 @@ func (f passageFold) drawTriangle(dst *ebiten.Image, x, y, size int) {
 		triangle.LineTo(midX, midY+d)
 	}
 	op := vector.DrawPathOptions{AntiAlias: true}
-	op.ColorScale.ScaleWithColor(subtle)
+	op.ColorScale.ScaleWithColor(theme.subtle)
 	vector.FillPath(dst, &triangle, nil, &op)
 }

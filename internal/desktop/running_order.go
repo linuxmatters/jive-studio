@@ -40,7 +40,7 @@ func (r *orderRow) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.C
 	r.name.SetBaseStyle(&style)
 	style.SetBold(false)
 	if state != bw.ListItemColorTypeHighlighted {
-		style.SetColor(subtle)
+		style.SetColor(theme.subtle)
 	}
 	r.title.SetBaseStyle(&style)
 

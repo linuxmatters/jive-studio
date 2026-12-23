@@ -58,9 +58,18 @@ Save, in fixed positions. Reserve the centre for playback and navigation
 in Edit and Order, and view selection in Export. Keep actions beside the
 items they change.
 
-- Use blue for selection, teal for the main action and amber for review.
-  Give blockers a stronger treatment and a direct repair. Label states
-  and warnings rather than relying on colour alone.
+- Use blue for selection, green for the main action and success, and
+  yellow for review. Give blockers a stronger treatment and a direct
+  repair. Label states and warnings rather than relying on colour alone.
+- Take every colour that Studio chooses from one
+  [palette](../internal/desktop/palette.go): Catppuccin Mocha in dark
+  mode and Catppuccin Latte in light mode, selected by Guigui's colour
+  mode. A published palette gives both modes the same roles without
+  tuning each screen twice. Guigui keeps the colours of its own widgets.
+  Presenters take Teal, Peach, Mauve, Rosewater, Lavender and Maroon in
+  track order, so that a presenter's colour never marks a state. Latte's
+  accents are too pale on a light background. Darken each one in its own
+  hue until graphics reach 3:1 and small text reaches 4.5:1.
 - Draw pink clips and blue speech against the same horizontal scale.
   Align labels, values and control edges, with more space between tasks
   than within a group.

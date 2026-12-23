@@ -4,10 +4,12 @@ import (
 	"bytes"
 	_ "embed"
 	"image"
+	"image/color"
 	"image/png"
 
 	"github.com/guigui-gui/guigui"
 	bw "github.com/guigui-gui/guigui/basicwidget"
+	"github.com/guigui-gui/guigui/basicwidget/basicwidgetdraw"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
@@ -41,7 +43,7 @@ var iconFont []byte
 
 var (
 	iconSource *text.GoTextFaceSource
-	iconImages = make(map[string]*ebiten.Image)
+	iconImages = make(map[iconKey]*ebiten.Image)
 	iconGlyphs = map[string]string{
 		"undo":      "\uf0e2",
 		"redo":      "\uf01e",
@@ -68,23 +70,35 @@ var (
 	}
 )
 
-func icon(c *guigui.Context, name string) *ebiten.Image {
+type iconKey struct {
+	name string
+	clr  color.RGBA
+}
+
+// Guigui draws an icon as given. Draw each icon in the colour that Guigui
+// gives the text of a button with this tint in the current colour mode.
+func icon(c *guigui.Context, name string, tint color.Color) *ebiten.Image {
+	if name == "" {
+		return nil
+	}
+	clr := color.RGBAModel.Convert(basicwidgetdraw.TextColorFromTint(c.ColorMode(), tint)).(color.RGBA)
 	// Guigui sizes button icons to the line height, including the padding.
 	size := bw.LineHeight(c)
-	if img := iconImages[name]; img != nil && img.Bounds().Dx() == size {
+	key := iconKey{name, clr}
+	if img := iconImages[key]; img != nil && img.Bounds().Dx() == size {
 		return img
 	}
 	img := ebiten.NewImage(size, size)
 	if glyph := iconGlyphs[name]; glyph != "" {
-		drawGlyph(img, glyph)
+		drawGlyph(img, glyph, clr)
 	} else {
-		drawSymbol(img, name)
+		drawSymbol(img, name, clr)
 	}
-	iconImages[name] = img
+	iconImages[key] = img
 	return img
 }
 
-func drawGlyph(img *ebiten.Image, glyph string) {
+func drawGlyph(img *ebiten.Image, glyph string, clr color.RGBA) {
 	if iconSource == nil {
 		src, err := text.NewGoTextFaceSource(bytes.NewReader(iconFont))
 		if err != nil {
@@ -98,13 +112,15 @@ func drawGlyph(img *ebiten.Image, glyph string) {
 	var op text.DrawOptions
 	op.PrimaryAlign, op.SecondaryAlign = text.AlignCenter, text.AlignCenter
 	op.GeoM.Translate(float64(size/2), float64(size/2))
+	op.ColorScale.ScaleWithColor(clr)
 	text.Draw(img, glyph, face, &op)
 }
 
 // Draw symbols missing from the toolbar font on a 20-unit grid.
-func drawSymbol(img *ebiten.Image, name string) {
+func drawSymbol(img *ebiten.Image, name string, clr color.RGBA) {
 	s := float32(img.Bounds().Dx()) / 20
 	op := &vector.DrawPathOptions{AntiAlias: true}
+	op.ColorScale.ScaleWithColor(clr)
 	stroke := &vector.StrokeOptions{Width: 2 * s, LineCap: vector.LineCapRound, LineJoin: vector.LineJoinRound}
 	var p vector.Path
 	switch name {

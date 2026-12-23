@@ -149,13 +149,13 @@ func (p *releasePicker) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		a.AddWidget(&p.clock)
 	}
 	a.AddWidget(&p.heading)
-	label(&p.heading, p.month.Format("January 2006"), ink, 1.12, true)
+	label(&p.heading, p.month.Format("January 2006"), theme.ink, 1.12, true)
 	p.heading.SetHorizontalAlign(bw.HorizontalAlignCenter)
 	p.prev.add(c, a, "", "‹", "Previous month", true, func() { p.month = p.month.AddDate(0, -1, 0) })
 	p.next.add(c, a, "", "›", "Next month", true, func() { p.month = p.month.AddDate(0, 1, 0) })
 	for i, day := range []string{"Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"} {
 		a.AddWidget(&p.weekday[i])
-		label(&p.weekday[i], day, subtle, 1, false)
+		label(&p.weekday[i], day, theme.subtle, 1, false)
 		p.weekday[i].SetHorizontalAlign(bw.HorizontalAlignCenter)
 	}
 	for i := range p.month.AddDate(0, 1, -1).Day() {
@@ -182,7 +182,7 @@ func (p *releasePicker) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	p.cancel.add(c, a, "", "Cancel", "Keep the previous selection", true, func() { p.popup.SetOpen(false) })
 	p.set.button.SetType(bw.ButtonTypePrimary)
 	if p.recording {
-		label(&p.selected, "Recording date", ink, 1.12, true)
+		label(&p.selected, "Recording date", theme.ink, 1.12, true)
 		p.dateInput.SetPlaceholder("YYYY-MM-DD")
 		p.dateInput.SetVerticalAlign(bw.VerticalAlignMiddle)
 		p.dateInput.OnValueChanged(func(_ *guigui.Context, date string, _ bool) {
@@ -194,7 +194,7 @@ func (p *releasePicker) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		pub := &p.draft.details
 		if dates := pub.RecordingDates; len(dates) != 0 {
 			a.AddWidget(&p.zoneLabel)
-			label(&p.zoneLabel, "Source dates differ", amber, 1, true)
+			label(&p.zoneLabel, "Source dates differ", theme.warning.text, 1, true)
 			a.AddWidget(&p.sources)
 			items := []bw.SelectItem[string]{{Text: strings.Join(dates, "  /  ")}}
 			for _, date := range dates {
@@ -217,8 +217,8 @@ func (p *releasePicker) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	if date == "" {
 		date = "Choose a day"
 	}
-	label(&p.selected, date, ink, 1.12, true)
-	label(&p.timeLabel, "Time (HH:MM)", ink, 1, true)
+	label(&p.selected, date, theme.ink, 1.12, true)
+	label(&p.timeLabel, "Time (HH:MM)", theme.ink, 1, true)
 	p.clock.SetAllowFreeInput(true)
 	p.clock.SetItems(timeChoices)
 	p.clock.TextInput().SetPlaceholder("24-hour time")
@@ -231,7 +231,7 @@ func (p *releasePicker) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	})
 	wall, err := time.Parse("2006-01-02 15:04", p.date+" "+clock)
 	p.clock.SetError(len(clock) >= 4 && (err != nil || wall.Format("15:04") != clock))
-	label(&p.zoneLabel, "Time zone", ink, 1, true)
+	label(&p.zoneLabel, "Time zone", theme.ink, 1, true)
 	pub := &p.draft.details
 	var items []bw.SelectItem[string]
 	var selected []time.Time
@@ -285,7 +285,7 @@ func (p *releasePicker) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		notice = "Clock jumps forward. Choose another time."
 	}
 	a.AddWidget(&p.notice)
-	label(&p.notice, notice, amber, 1, false)
+	label(&p.notice, notice, theme.warning.text, 1, false)
 	choice := review.Publication{PublishDate: p.date, PublishTime: clock, PublishOffset: offset}
 	p.clear.add(c, a, "", "Clear", "Remove the publication date, time and zone", pub.PublishDate != "", func() { p.apply("", "", "", "") })
 	p.set.add(c, a, "", "Apply", "Use this date, time and zone", choice.PublishedAt() != "", func() {

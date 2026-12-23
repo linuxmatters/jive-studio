@@ -201,24 +201,24 @@ func (p *exportPanel) buildBrowser(c *guigui.Context, a *guigui.ChildAdder) {
 		detail = "Permanently delete " + filepath.Base(b.deleting.Path) + "?"
 		b.confirm.add(c, a, "remove", "Delete", detail, true, p.deleteFile)
 	}
-	b.confirm.button.SetTintColor(amber)
+	b.confirm.tint(c, theme.warning.fill)
 	b.back.add(c, a, "", back, back+"  Esc", true, func() { p.back() })
 	a.AddWidget(&b.heading)
 	a.AddWidget(&b.folder)
 	a.AddWidget(&b.path)
-	label(&b.heading, title, ink, 1.12, true)
-	label(&b.folder, p.destination, subtle, 1, false)
+	label(&b.heading, title, theme.ink, 1.12, true)
+	label(&b.folder, p.destination, theme.subtle, 1, false)
 	b.folder.SetEllipsisString("…")
 	b.path.SetText(p.destination)
 	for i, name := range []string{"Filename", "Size", "Modified", "Status"} {
 		a.AddWidget(&b.columns[i])
-		label(&b.columns[i], name, subtle, 1, true)
+		label(&b.columns[i], name, theme.subtle, 1, true)
 	}
 	last := p.lastResults(p.details.Base())
 	b.rows.SetLen(len(files))
 	for i, row := range b.rows.All() {
 		f := files[i]
-		name, state, tint := filepath.Base(f.Path), "On disk", subtle
+		name, state, tint := filepath.Base(f.Path), "On disk", theme.subtle
 		glyph := "audio"
 		switch f.Suffix {
 		case ".mp4":
@@ -240,11 +240,11 @@ func (p *exportPanel) buildBrowser(c *guigui.Context, a *guigui.ChildAdder) {
 		}
 		switch {
 		case f.Protected != "":
-			state, tint = "Protected: "+f.Protected, amber
+			state, tint = "Protected: "+f.Protected, theme.warning.text
 		case plan != nil:
 			state = "Can replace"
 		case b.deleting != nil:
-			state, tint = "Selected for deletion", amber
+			state, tint = "Selected for deletion", theme.warning.text
 		default:
 			if r, ok := last[f.Suffix]; ok {
 				state, tint = fileStatus(r, true, false)
@@ -254,7 +254,7 @@ func (p *exportPanel) buildBrowser(c *guigui.Context, a *guigui.ChildAdder) {
 			}
 		}
 		a.AddWidget(&row.icon)
-		row.icon.SetImage(icon(c, glyph))
+		row.icon.SetImage(icon(c, glyph, nil))
 		modified := f.Modified.Local().Format("2006-01-02  15:04:05")
 		size := passSize(f.Bytes)
 		if f.Modified.IsZero() {
@@ -262,7 +262,7 @@ func (p *exportPanel) buildBrowser(c *guigui.Context, a *guigui.ChildAdder) {
 		}
 		for col, value := range []string{name, size, modified, state} {
 			a.AddWidget(&row.cells[col])
-			clr := ink
+			clr := theme.ink
 			if col == 3 {
 				clr = tint
 			}
@@ -277,7 +277,7 @@ func (p *exportPanel) buildBrowser(c *guigui.Context, a *guigui.ChildAdder) {
 	}
 	a.AddWidget(&b.detail)
 	a.AddWidget(&b.tip)
-	label(&b.detail, detail, ink, 1, false)
+	label(&b.detail, detail, theme.ink, 1, false)
 	b.detail.SetMultiline(true)
 	b.detail.SetWrapMode(bw.WrapModeNormal)
 	b.detail.SetEllipsisString("…")

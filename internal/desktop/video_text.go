@@ -105,13 +105,13 @@ func (p *videoPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	if warning != "" {
 		a.AddWidget(&p.warning)
 	}
-	label(&p.warning, warning, amber, 1, false)
+	label(&p.warning, warning, theme.warning.text, 1, false)
 	p.warning.SetMultiline(true)
 	p.warning.SetWrapMode(bw.WrapModeNormal)
 	field := func(f *episodeField, button *tool, heading, name, value string, scale float64) {
 		a.AddWidget(&f.name)
 		a.AddWidget(&f.input)
-		label(&f.name, heading, ink, scale, true)
+		label(&f.name, heading, theme.ink, scale, true)
 		monospace(&f.input)
 		f.input.SetEditable(false)
 		f.input.SetValue(value)
@@ -123,9 +123,9 @@ func (p *videoPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 			}
 		})
 	}
-	when, colour := publicationSchedule(&draft.details), ink
+	when, colour := publicationSchedule(&draft.details), theme.ink
 	if when == "" {
-		when, colour = "Publication time not set. Choose it in Episode.", subtle
+		when, colour = "Publication time not set. Choose it in Episode.", theme.subtle
 	}
 	a.AddWidget(&p.schedule)
 	label(&p.schedule, when, colour, 1, false)

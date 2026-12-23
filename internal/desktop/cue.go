@@ -31,9 +31,9 @@ func (r *cueRuler) build(a *guigui.ChildAdder, from, to, rate int) {
 	for i, t := range r.ticks.All() {
 		second := (from/r.step + i) * r.step / rate
 		if second == 0 {
-			label(t, "Clip start", musicColour, .94, false)
+			label(t, "Clip start", theme.music.text, .94, false)
 		} else {
-			label(t, fmt.Sprintf("%+d s", second), subtle, .94, false)
+			label(t, fmt.Sprintf("%+d s", second), theme.subtle, .94, false)
 		}
 		t.SetHorizontalAlign(bw.HorizontalAlignCenter)
 	}
@@ -103,12 +103,12 @@ func drawClipWave(dst *ebiten.Image, wave image.Rectangle, peaks []float32, step
 		return
 	}
 	mid := wave.Min.Y + wave.Dy()/2
-	vector.FillRect(dst, float32(wave.Min.X), float32(mid), float32(wave.Dx()), 1, line, false)
+	vector.FillRect(dst, float32(wave.Min.X), float32(mid), float32(wave.Dx()), 1, theme.line, false)
 	for x := 0; x < wave.Dx(); x += step {
 		from := x * len(peaks) / wave.Dx()
 		to := min(x+step, wave.Dx()) * len(peaks) / wave.Dx()
 		peak := slices.Max(peaks[from:max(from+1, to)])
-		drawPeak(dst, wave.Min.X+x, mid, min(step-1, wave.Dx()-x), wave.Dy(), peak, musicColour)
+		drawPeak(dst, wave.Min.X+x, mid, min(step-1, wave.Dx()-x), wave.Dy(), peak, theme.music.fill)
 	}
 }
 
@@ -127,13 +127,13 @@ func drawCue(dst *ebiten.Image, bed image.Rectangle, entry, frames, u int) {
 		vector.FillRect(dst, float32(x), float32(top), float32(width), float32(bed.Dy()), colour, false)
 		vector.FillRect(dst, float32(x-u/4), float32(top-u/4), float32(u/2), float32(u/4), colour, false)
 	}
-	mark(start, 1, musicColour)
+	mark(start, 1, theme.music.fill)
 	for y := top; y < bed.Max.Y; y += u / 6 {
-		vector.FillRect(dst, float32(end), float32(y), 1, float32(min(u/10, bed.Max.Y-y)), subtle, false)
+		vector.FillRect(dst, float32(end), float32(y), 1, float32(min(u/10, bed.Max.Y-y)), theme.subtle, false)
 	}
 	if entry >= 0 {
 		x := start + media.Frames(entry, frames, end-start)
-		vector.FillRect(dst, float32(x), float32(top), float32(end-x), float32(bed.Dy()), color.NRGBA{syncColour.R, syncColour.G, syncColour.B, 30}, false)
-		mark(x, max(2, u/10), syncColour)
+		vector.FillRect(dst, float32(x), float32(top), float32(end-x), float32(bed.Dy()), color.NRGBA{theme.sync.fill.R, theme.sync.fill.G, theme.sync.fill.B, 30}, false)
+		mark(x, max(2, u/10), theme.sync.fill)
 	}
 }

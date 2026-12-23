@@ -144,7 +144,7 @@ func (l *liveExport) Draw(ctx *guigui.Context, b *guigui.WidgetBounds, dst *ebit
 		size = passSize(p.Bytes)
 	}
 	x, y := r.Min.X, r.Min.Y
-	c.write(stage, x, y+u/2, 1.3, ink, text.AlignStart)
+	c.write(stage, x, y+u/2, 1.3, theme.ink, text.AlignStart)
 	if step != "" {
 		c.write(step, r.Max.X, y+u/2, 1.05, rgb(0xffb559), text.AlignEnd)
 	}
@@ -163,20 +163,15 @@ func (l *liveExport) Draw(ctx *guigui.Context, b *guigui.WidgetBounds, dst *ebit
 		if p.TotalFrames > 0 {
 			count += fmt.Sprintf(" / %d", p.TotalFrames)
 		}
-		c.write(count, x, y, 1.02, ink, text.AlignStart)
+		c.write(count, x, y, 1.02, theme.ink, text.AlignStart)
 	}
 	if p.Stage == "Rendering" {
 		codecs := fmt.Sprintf("%s  ·  %s (%s)  ·  %s %g kHz",
 			p.VideoCodec, p.Encoder, p.Device, p.AudioCodec, float64(p.Rate)/1000)
-		c.write(codecs, r.Max.X, y, 1.02, ink, text.AlignEnd)
+		c.write(codecs, r.Max.X, y, 1.02, theme.ink, text.AlignEnd)
 		r.Min.Y = y + u/2
 		l.render(c, r)
 	}
-}
-
-func blendLive(a, b color.RGBA, f float64) color.RGBA {
-	mix := func(a, b uint8) uint8 { return uint8(float64(a)*(1-f) + float64(b)*f) }
-	return color.RGBA{mix(a.R, b.R), mix(a.G, b.G), mix(a.B, b.B), 255}
 }
 
 func (l *liveExport) bar(c liveCanvas, r image.Rectangle, y int) {
@@ -187,7 +182,7 @@ func (l *liveExport) bar(c liveCanvas, r image.Rectangle, y int) {
 	}
 	w, h := r.Dx()-2*c.u, c.u/2
 	x, top := r.Min.X, y-h/2
-	vector.FillRect(c.dst, float32(x), float32(top), float32(w), float32(h), line, false)
+	vector.FillRect(c.dst, float32(x), float32(top), float32(w), float32(h), theme.line, false)
 	// Use the same measurement for the fill and percentage. The last packet
 	// can still fail to flush. Only a saved file is complete.
 	fraction := min(0.999, l.progress.Fraction())
@@ -197,11 +192,11 @@ func (l *liveExport) bar(c liveCanvas, r image.Rectangle, y int) {
 		lo = int(float64(w-w/6) * (1 - math.Cos(l.elapsed.Seconds()*4)) / 2)
 		hi = lo + w/6
 	} else {
-		c.write(fmt.Sprintf("%d%%", int(100*fraction)), r.Max.X, y, 1.12, ink, text.AlignEnd)
+		c.write(fmt.Sprintf("%d%%", int(100*fraction)), r.Max.X, y, 1.12, theme.ink, text.AlignEnd)
 	}
 	// Reveal the gradient at its fixed position instead of stretching it.
 	for i := lo; i < hi; i += 3 {
-		clr := blendLive(start, end, float64(i)/float64(w))
+		clr := blend(start, end, float64(i)/float64(w))
 		vector.FillRect(c.dst, float32(x+i), float32(top), float32(min(3, hi-i)), float32(h), clr, false)
 	}
 }
@@ -215,10 +210,10 @@ func (l *liveExport) gauges(c liveCanvas, r image.Rectangle, values [4]string) {
 		right := r.Min.X + (r.Dx()+gap)*edge[i+1]/100 - gap
 		box := image.Rect(x, y, right, y+h)
 		border := rgb(0x99622f)
-		basicwidgetdraw.DrawRoundedRect(c.ctx, c.dst, box, chrome, u/5)
+		basicwidgetdraw.DrawRoundedRect(c.ctx, c.dst, box, theme.chrome, u/5)
 		basicwidgetdraw.DrawRoundedRectBorder(c.ctx, c.dst, box, border, border, u/5, 1, basicwidgetdraw.RoundedRectBorderTypeRegular)
 		c.gaugeIcon(i, x+2*u/3, y+2*u/3)
-		c.write(title, x+6*u/5, y+2*u/3, 1, ink, text.AlignStart)
+		c.write(title, x+6*u/5, y+2*u/3, 1, theme.ink, text.AlignStart)
 		c.write(values[i], x+u/3, y+8*u/5, 1.16, rgb(0xffdc4d), text.AlignStart)
 		if i == 1 && len(l.trace) > 0 {
 			// Reserve four units for the digits and padding even on a fast mix.
@@ -290,7 +285,7 @@ func (l *liveExport) render(c liveCanvas, r image.Rectangle) {
 		}
 		t := math.Sqrt(v) * 3
 		k := min(2, int(t))
-		clr := blendLive(stops[k], stops[k+1], t-float64(k))
+		clr := blend(stops[k], stops[k+1], t-float64(k))
 		for _, j := range [2]int{31 - i, 32 + i} {
 			left, right := x+j*w/64, x+(j+1)*w/64
 			vector.FillRect(c.dst, float32(left), float32(y-h), float32(right-left-1), float32(h), clr, false)
@@ -299,7 +294,7 @@ func (l *liveExport) render(c liveCanvas, r image.Rectangle) {
 	y += u / 3
 	img := l.progress.Picture
 	if img == nil {
-		c.write("Waiting for the first frame", x+w/2, (y+r.Max.Y)/2, 1, subtle, text.AlignCenter)
+		c.write("Waiting for the first frame", x+w/2, (y+r.Max.Y)/2, 1, theme.subtle, text.AlignCenter)
 		return
 	}
 	if l.picture == nil || l.picture.Bounds().Size() != img.Bounds().Size() {
@@ -315,15 +310,15 @@ func (l *liveExport) render(c liveCanvas, r image.Rectangle) {
 	op.GeoM.Translate(float64(x), float64(y))
 	op.Filter = ebiten.FilterLinear
 	c.dst.DrawImage(l.picture, &op)
-	vector.StrokeRect(c.dst, float32(x)+0.5, float32(y)+0.5, float32(w-1), float32(w*9/16-1), 1, line, false)
+	vector.StrokeRect(c.dst, float32(x)+0.5, float32(y)+0.5, float32(w-1), float32(w*9/16-1), 1, theme.line, false)
 }
 
 func (l *liveExport) audio(c liveCanvas, x, y int) {
 	u := c.u
 	p := &l.progress
 	row := func(name, value string) {
-		c.write(name, x, y, 1, subtle, text.AlignStart)
-		c.write(value, x+4*u, y, 1.1, ink, text.AlignStart)
+		c.write(name, x, y, 1, theme.subtle, text.AlignStart)
+		c.write(value, x+4*u, y, 1.1, theme.ink, text.AlignStart)
 		y += 3 * u / 2
 	}
 	channels := "Mono"

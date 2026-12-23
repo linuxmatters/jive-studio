@@ -73,7 +73,7 @@ func (p *showPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	for i := range p.dividers {
 		a.AddWidget(&p.dividers[i])
 	}
-	label(&p.project, r.projectFilename(), ink, scale, true)
+	label(&p.project, r.projectFilename(), theme.ink, scale, true)
 	a.AddWidget(&p.projectTip.area)
 	p.projectTip.set(c, p.project.Value())
 	p.details.add(c, a, "document", "Episode details", "Edit the episode in Export", true, r.openEpisode)
@@ -81,7 +81,7 @@ func (p *showPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	pub := r.exportPanel.details
 	settings, err := profile.Resolve(pub.Profile)
 	name, revision, clips, templates := "No profile", "", "", ""
-	colour := ink
+	colour := theme.ink
 	if pub.Profile.ID != "" {
 		revision = fmt.Sprintf("Revision %.8s", pub.Profile.Revision)
 		if pub.Profile == profile.LinuxMatters {
@@ -92,7 +92,7 @@ func (p *showPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	case err != nil:
 		p.art.SetImage(nil)
 		name = cmp.Or(pub.Show, pub.Profile.ID)
-		clips, colour = "Restore this revision in Podcast profiles.", amber
+		clips, colour = "Restore this revision in Podcast profiles.", theme.warning.text
 		if pub.Profile == profile.LinuxMatters {
 			clips = "Unlock Linux Matters in Podcast profiles on this computer."
 		}
@@ -133,11 +133,11 @@ func (p *showPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	if p.art.HasImage() {
 		a.AddWidget(&p.art)
 	}
-	label(&p.heading, "Podcast profile", subtle, 1, false)
-	label(&p.profileName, name, ink, scale, true)
-	label(&p.revision, revision, subtle, 1, false)
+	label(&p.heading, "Podcast profile", theme.subtle, 1, false)
+	label(&p.profileName, name, theme.ink, scale, true)
+	label(&p.revision, revision, theme.subtle, 1, false)
 	label(&p.clips, clips, colour, 1, false)
-	label(&p.templates, templates, subtle, 1, false)
+	label(&p.templates, templates, theme.subtle, 1, false)
 	a.AddWidget(&p.profileTip.area)
 	p.profileTip.set(c, name+"  "+pub.Profile.Revision)
 	if clips != "" {
@@ -150,13 +150,13 @@ func (p *showPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	}
 	p.pick.add(c, a, "microphone", profilesTitle+"…", "Choose the profile for this episode", true, func() { p.profiles.open(p) })
 
-	label(&p.recordings, "Recordings", ink, 1.1, true)
+	label(&p.recordings, "Recordings", theme.ink, 1.1, true)
 	a.AddWidget(&p.scroll)
 	p.sources.root = r
 	p.scroll.SetContent(&p.sources)
 	p.scroll.SetContentConstraints(bw.PanelContentConstraintsFixedWidth)
-	label(&p.computer, "On this computer", ink, 1, true)
-	label(&p.local, "Transcription models stay on this device.", subtle, 1, false)
+	label(&p.computer, "On this computer", theme.ink, 1, true)
+	label(&p.local, "Transcription models stay on this device.", theme.subtle, 1, false)
 	p.models.add(c, a, "waveform", modelsTitle+"…", "Manage transcription models on this computer", true, r.showModels)
 	return nil
 }
@@ -242,8 +242,8 @@ func (p *recordingList) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		a.AddWidget(&row.file)
 		a.AddWidget(&row.path.area)
 		a.AddWidget(&row.divider)
-		label(&row.name, track.Name, subtle, 1, false)
-		label(&row.file, filepath.Base(track.File), ink, 1, false)
+		label(&row.name, track.Name, theme.subtle, 1, false)
+		label(&row.file, filepath.Base(track.File), theme.ink, 1, false)
 		row.name.SetEllipsisString("…")
 		row.file.SetEllipsisString("…")
 		row.path.set(c, track.File)

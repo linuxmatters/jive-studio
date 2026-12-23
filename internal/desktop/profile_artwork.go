@@ -62,10 +62,10 @@ func (art *profileArt) build(p *profilePanel, c *guigui.Context, a *guigui.Child
 		r := &art.files[i]
 		a.AddWidget(&r.caption)
 		a.AddWidget(&r.summary)
-		label(&r.caption, f.name, ink, 1, true)
-		text, colour := "Not set", subtle
+		label(&r.caption, f.name, theme.ink, 1, true)
+		text, colour := "Not set", theme.subtle
 		if *f.data != nil {
-			text, colour = r.file, voices[0]
+			text, colour = r.file, theme.accent.text
 			if text == "" {
 				text = "Included   ·   " + passSize(int64(len(*f.data)))
 			}
@@ -115,7 +115,7 @@ func (art *profileArt) build(p *profilePanel, c *guigui.Context, a *guigui.Child
 		r.pick.button.SetPressed(art.active == i)
 	}
 	a.AddWidget(&art.picker)
-	label(&art.picker, captions[art.active], ink, 1, true)
+	label(&art.picker, captions[art.active], theme.ink, 1, true)
 	r := &art.colours[art.active]
 	v, _ := profileColour(r.value)
 	for i, channel := range []string{"Red", "Green", "Blue"} {
@@ -123,7 +123,7 @@ func (art *profileArt) build(p *profilePanel, c *guigui.Context, a *guigui.Child
 		a.AddWidget(&art.channel[i])
 		a.AddWidget(slider)
 		part := int(v >> (16 - 8*i) & 255)
-		label(&art.channel[i], fmt.Sprintf("%s   %d", channel, part), subtle, .95, false)
+		label(&art.channel[i], fmt.Sprintf("%s   %d", channel, part), theme.subtle, .95, false)
 		slider.SetMinimumValue(0)
 		slider.SetMaximumValue(255)
 		slider.SetValue(part)

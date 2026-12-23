@@ -24,10 +24,10 @@ func (n *navigator) add(a *guigui.ChildAdder, prev, next, total int, hints [2]st
 		a.AddWidget(t)
 		a.AddWidget(tip)
 		arrow := [2]string{" ↑ ", " ↓ "}[i]
-		clr := line
+		clr := theme.line
 		t.SetHotspotRanges(nil)
 		if index >= 0 && index < total {
-			clr = ink
+			clr = theme.ink
 			t.SetHotspotRanges([]bw.TextRange{{EndInBytes: len(arrow)}})
 			t.OnHotspotDown(func(*guigui.Context, bw.TextRange) { jump(index) })
 		}
@@ -55,7 +55,7 @@ func (n *navigator) setCount(name string, current, total int) {
 			count += "s"
 		}
 	}
-	label(&n.count, count, subtle, 0.93, false)
+	label(&n.count, count, theme.subtle, 0.93, false)
 }
 
 func (r *studio) segmentTools(a *guigui.ChildAdder) {
@@ -98,15 +98,15 @@ func (r *studio) sessionTools(a *guigui.ChildAdder) {
 	if inProgramme {
 		current := clock(r.out - begin)
 		elapsed = current + "  /  " + clock(finish-begin)
-		styles.SetColorInRange(len(current), len(elapsed), subtle)
+		styles.SetColorInRange(len(current), len(elapsed), theme.subtle)
 		detail += "\nMix " + exactClock(sampleMS(r.out-begin)) + "  /  " + exactClock(sampleMS(finish-begin))
 	}
-	label(&r.elapsed, elapsed, ink, 1, true)
+	label(&r.elapsed, elapsed, theme.ink, 1, true)
 	r.elapsed.SetOverrideStyles(&styles, false)
 	a.AddWidget(&r.elapsedTip)
 	r.elapsedTip.SetText(detail)
 
-	hint, colour := "", subtle
+	hint, colour := "", theme.subtle
 	blockedTimecode := !s.Synced() && r.points.popup.IsOpen() && r.points.target.kind == turnTimecode
 	switch {
 	case r.cueDrag:
@@ -126,7 +126,7 @@ func (r *studio) sessionTools(a *guigui.ChildAdder) {
 			}
 			missing = append(missing, name)
 		}
-		hint, colour = "Sync needed: "+strings.Join(missing, ", "), amber
+		hint, colour = "Sync needed: "+strings.Join(missing, ", "), theme.warning.text
 		if untimed || blockedTimecode {
 			hint += "   ·   Timecode commands need sync"
 		} else {
@@ -137,7 +137,7 @@ func (r *studio) sessionTools(a *guigui.ChildAdder) {
 			hint = fmt.Sprintf("%.2f s selected", float64(r.duration(selection))/playbackRate)
 			if risk := r.atRisk(selection); risk != "" {
 				hint += "   ·   Cut also removes speech from " + risk
-				colour = amber
+				colour = theme.warning.text
 			}
 		} else {
 			hint = "Already cut   ·   Use Restore beside the cut"
@@ -153,12 +153,12 @@ func (r *studio) sessionTools(a *guigui.ChildAdder) {
 	}
 	switch {
 	case r.notice != "" && !blockedTimecode:
-		hint, colour = r.notice, amber
+		hint, colour = r.notice, theme.warning.text
 	case r.musicIssue != "":
-		hint, colour = r.musicIssue, amber
+		hint, colour = r.musicIssue, theme.warning.text
 	case s.Synced() && r.from == r.to && !r.cueDrag:
 		if issue := r.correctionIssue(); issue != "" {
-			hint, colour = issue, amber
+			hint, colour = issue, theme.warning.text
 		}
 	}
 	if r.notice != "" || r.musicIssue != "" || !s.Synced() {

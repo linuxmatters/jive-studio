@@ -163,7 +163,6 @@ func (v *importer) Tick(*guigui.Context, *guigui.WidgetBounds) error {
 			}
 			return nil
 		}
-		r.editor.initPresenters()
 		v.opening.popup.SetOpen(false)
 		v.child.editor = r.editor
 		v.child.showModels = v.showModels
@@ -194,6 +193,7 @@ func (v *importer) WriteStateKey(_ *guigui.Context, k *guigui.StateKeyWriter) {
 }
 
 func (v *importer) Build(c *guigui.Context, a *guigui.ChildAdder) error {
+	usePalette(c.ColorMode())
 	c.SetPassthrough(v, v.child.chooser.pending != nil)
 	open := v.catalogue.popup.IsOpen() || v.profiles.popup.IsOpen()
 	// Build the project first. Its focus handler must be registered
@@ -204,7 +204,7 @@ func (v *importer) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	if p := &v.opening; p.popup.IsOpen() {
 		a.AddWidget(&p.popup)
 		p.popup.SetContent(p)
-		p.popup.SetTintColor(chrome)
+		p.popup.SetTintColor(theme.chrome)
 		p.popup.SetAnimated(false)
 		c.SetVisible(&p.popup, !open)
 		c.SetPassthrough(p, open)
@@ -214,7 +214,7 @@ func (v *importer) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		a.AddWidget(&p.popup)
 		p.popup.SetContent(p)
 		p.popup.SetBackgroundDark(true)
-		p.popup.SetTintColor(chrome)
+		p.popup.SetTintColor(theme.chrome)
 		p.popup.OnClose(func(c *guigui.Context, _ bw.PopupCloseReason) {
 			if v.child.session != nil {
 				c.SetFocused(&v.child.showPanel.pick.button, true)
@@ -228,7 +228,7 @@ func (v *importer) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		a.AddWidget(&p.popup)
 		p.popup.SetContent(p)
 		p.popup.SetBackgroundDark(true)
-		p.popup.SetTintColor(chrome)
+		p.popup.SetTintColor(theme.chrome)
 		p.popup.OnClose(func(c *guigui.Context, _ bw.PopupCloseReason) {
 			if v.child.session != nil {
 				c.SetFocused(&v.child.showPanel.models.button, true)
@@ -244,23 +244,23 @@ func (p *openingPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	v := p.root
 	a.AddWidget(&p.heading)
 	a.AddWidget(&p.detail)
-	title, detail, colour := "Jive Studio", v.message, subtle
+	title, detail, colour := "Jive Studio", v.message, theme.subtle
 	if v.pending != nil {
 		title = "Preparing review"
 	} else {
 		a.AddWidget(&p.project)
 		p.project.SetText("Open project…")
-		p.project.SetIcon(icon(c, "folder"))
-		p.project.SetTintColor(voices[0])
+		p.project.SetIcon(icon(c, "folder", theme.accent.fill))
+		p.project.SetTintColor(theme.accent.fill)
 		p.project.OnDown(func(*guigui.Context) { v.chooseProject() })
 		a.AddWidget(&p.divider)
 		a.AddWidget(&p.showProfiles)
 		p.showProfiles.SetText(profilesTitle + "…")
-		p.showProfiles.SetIcon(icon(c, "microphone"))
+		p.showProfiles.SetIcon(icon(c, "microphone", nil))
 		p.showProfiles.OnDown(func(*guigui.Context) { v.profiles.open(nil) })
 		a.AddWidget(&p.models)
 		p.models.SetText(modelsTitle + "…")
-		p.models.SetIcon(icon(c, "waveform"))
+		p.models.SetIcon(icon(c, "waveform", nil))
 		p.models.OnDown(func(*guigui.Context) { v.showModels() })
 		// OnClose runs while this popup is hidden. Only visible buttons can take focus.
 		if p.focus != nil {
@@ -270,7 +270,7 @@ func (p *openingPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		if detail == "" {
 			detail = "Drop a .jive project or one FLAC or WAV per presenter."
 		} else {
-			colour = amber
+			colour = theme.warning.text
 		}
 		if len(v.paths) > 1 {
 			a.AddWidget(&p.retry)
@@ -278,7 +278,7 @@ func (p *openingPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 			p.retry.OnDown(func(*guigui.Context) { v.open(v.paths, nil) })
 		}
 	}
-	label(&p.heading, title, ink, 1.5, true)
+	label(&p.heading, title, theme.ink, 1.5, true)
 	label(&p.detail, detail, colour, 1, false)
 	p.heading.SetHorizontalAlign(bw.HorizontalAlignCenter)
 	p.detail.SetHorizontalAlign(bw.HorizontalAlignCenter)
@@ -352,6 +352,6 @@ func (p *openingPanel) Draw(c *guigui.Context, b *guigui.WidgetBounds, dst *ebit
 	for i, h := range []int{4, 8, 12, 7, 4} {
 		height := h*u/6 + int(float64(u)*math.Sin(float64(p.root.ticks)/10-float64(i))/2)
 		x, y := mid.X+(i-2)*2*u/5-u/8, mid.Y-height/2
-		vector.FillRect(dst, float32(x), float32(y), float32(u/4), float32(height), voices[i/2], false)
+		vector.FillRect(dst, float32(x), float32(y), float32(u/4), float32(height), theme.accent.fill, false)
 	}
 }

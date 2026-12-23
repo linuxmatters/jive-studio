@@ -152,7 +152,7 @@ func (w *profileClipEditor) Build(c *guigui.Context, a *guigui.ChildAdder) error
 	a.AddWidget(&w.detail)
 	if w.player == nil {
 		w.choose.add(c, a, "folder", "Choose "+role+"…", "Choose a FLAC or WAV file", true, func() { w.chooseClip(role) })
-		label(&w.detail, "FLAC or WAV up to 16 MiB", subtle, 1, false)
+		label(&w.detail, "FLAC or WAV up to 16 MiB", theme.subtle, 1, false)
 		w.detail.SetHorizontalAlign(bw.HorizontalAlignCenter)
 		return nil
 	}
@@ -178,7 +178,7 @@ func (w *profileClipEditor) Build(c *guigui.Context, a *guigui.ChildAdder) error
 	})
 	a.AddWidget(&w.title)
 	if profile.BumperNumber(role) != 0 {
-		label(&w.title, "Name", ink, 1, true)
+		label(&w.title, "Name", theme.ink, 1, true)
 		a.AddWidget(&w.name)
 		w.name.SetVerticalAlign(bw.VerticalAlignMiddle)
 		w.name.SetPlaceholder(s.ClipName(role))
@@ -189,9 +189,9 @@ func (w *profileClipEditor) Build(c *guigui.Context, a *guigui.ChildAdder) error
 			s.Music[role] = track
 		})
 	} else {
-		label(&w.title, s.ClipName(role), ink, 1, true)
+		label(&w.title, s.ClipName(role), theme.ink, 1, true)
 	}
-	label(&w.detail, fmt.Sprintf("%.3f s", float64(w.frames)/float64(w.rate)), subtle, 1, false)
+	label(&w.detail, fmt.Sprintf("%.3f s", float64(w.frames)/float64(w.rate)), theme.subtle, 1, false)
 	w.detail.SetHorizontalAlign(bw.HorizontalAlignEnd)
 	w.choose.add(c, a, "folder", "Replace…", "Replace the audio and reset voice entry", true, func() { w.chooseClip(role) })
 	w.remove.add(c, a, "remove", "", "Remove "+s.ClipName(role)+" from this draft", true, func() {
@@ -209,8 +209,8 @@ func (w *profileClipEditor) Build(c *guigui.Context, a *guigui.ChildAdder) error
 		a.AddWidget(&w.seconds)
 		a.AddWidget(&w.frame)
 		frame := w.voiceEntry()
-		label(&w.entry, "Voice entry point", syncColour, 1, true)
-		label(&w.seconds, fmt.Sprintf("%.6f s   ·   Frame", float64(frame)/float64(w.rate)), ink, 1, false)
+		label(&w.entry, "Voice entry point", theme.sync.text, 1, true)
+		label(&w.seconds, fmt.Sprintf("%.6f s   ·   Frame", float64(frame)/float64(w.rate)), theme.ink, 1, false)
 		w.frame.SetMinimumValue(0)
 		w.frame.SetMaximumValue(w.frames)
 		w.frame.SetValue(frame)
@@ -218,7 +218,7 @@ func (w *profileClipEditor) Build(c *guigui.Context, a *guigui.ChildAdder) error
 		end := "Start voice at clip end"
 		if s.Music[role].Cue == nil && !w.dragging {
 			end = "Confirm clip end"
-			label(&w.entry, "Voice entry point   ·   Automatic", syncColour, 1, true)
+			label(&w.entry, "Voice entry point   ·   Automatic", theme.sync.text, 1, true)
 		}
 		w.end.add(c, a, "restore", end, "Set the default entry for new assignments", true, func() { w.setEntry(w.frames) })
 	}
@@ -316,11 +316,11 @@ func (w *profileClipEditor) Draw(c *guigui.Context, _ *guigui.WidgetBounds, dst 
 	u := bw.UnitSize(c)
 	step := max(2, u/10)
 	r := w.wave
-	vector.FillRect(dst, float32(r.Min.X), float32(r.Min.Y), float32(r.Dx()), float32(r.Dy()), paper, false)
+	vector.FillRect(dst, float32(r.Min.X), float32(r.Min.Y), float32(r.Dx()), float32(r.Dy()), theme.paper, false)
 	drawClipWave(dst, r, w.peaks, step)
 	drawCue(dst, r, w.voiceEntry(), w.frames, u)
 	if pos := w.player.Position(); pos > 0 {
 		x := min(r.Max.X-step, r.Min.X+media.Frames(int(pos)*w.rate/int(time.Second), w.frames, r.Dx()-1))
-		vector.FillRect(dst, float32(x), float32(r.Min.Y), float32(step), float32(r.Dy()), ink, false)
+		vector.FillRect(dst, float32(x), float32(r.Min.Y), float32(step), float32(r.Dy()), theme.ink, false)
 	}
 }
