@@ -679,8 +679,10 @@ the isolated recogniser, model downloader or native file chooser.
   length-prefixed UTF-8 samples directly rather than painting text on the
   video. Revalidate the native `AVChapter` allocation layout and pointer
   table in [timeline.go](../internal/media/timeline.go) on binding updates.
-- **Video.** Feed Studio's drawings into Visualiser's colour conversion
-  and H.264 encoder. Copy each channel of the master into its own AAC
+- **Video.** Convert Studio's drawings with FFmpeg's scaler on several
+  threads, then encode them with Visualiser's H.264 settings. On one thread
+  the conversion takes longer than the encoding. Visualiser's own converter
+  is faster still, but takes colour from one pixel in four. Copy each channel of the master into its own AAC
   plane. Only the spectrum uses mono. Count samples and pictures separately,
   rescale packet times to each stream and drain both codecs. If hardware
   encoding fails, start the next candidate from the beginning. A write

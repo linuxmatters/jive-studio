@@ -139,17 +139,17 @@ func (t *track) openVideo(out *ff.AVFormatContext, p *media.Progress) error {
 			return err
 		}
 	}
-	// swscale defaults to limited range. Match Visualiser's full-range BT.601.
-	t.scaler = ff.SwsGetContext(width, height, ff.AVPixFmtRgba, width, height, host, int(ff.SwsAccurateRnd), nil, nil, nil)
+	// Match Visualiser's full-range BT.601. ScaleFrame reads it from the frame.
+	t.frame.SetColorRange(c.ColorRange())
+	t.frame.SetColorspace(c.Colorspace())
+	t.scaler = ff.SwsAllocContext()
 	if t.scaler == nil {
 		return errors.New("allocate RGBA converter")
 	}
-	in, src, table, _, brightness, contrast, saturation, err := ff.SwsGetColorspaceDetails(t.scaler)
-	if err != nil {
-		return err
-	}
-	_, err = ff.SwsSetColorspaceDetails(t.scaler, in, src, table, 1, brightness, contrast, saturation)
-	return err
+	t.scaler.SetFlags(uint(ff.SwsAccurateRnd))
+	// Conversion is the slowest step on one thread. Zero uses up to 16.
+	t.scaler.SetThreads(0)
+	return nil
 }
 
 func (t *track) hardwareFrames(device string) error {
