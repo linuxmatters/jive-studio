@@ -286,6 +286,17 @@ func (r *studio) bottom(u, h int) int {
 	return y
 }
 
+func toolbarHeight(c *guigui.Context) int {
+	return bw.LineHeight(c) + 2*bw.RoundedCornerRadius(c)
+}
+
+func toolbarBounds(c *guigui.Context, app image.Rectangle) image.Rectangle {
+	size := toolbarHeight(c)
+	app.Min.Y += (9*bw.UnitSize(c)/4 - size) / 2
+	app.Max.Y = app.Min.Y + size
+	return app
+}
+
 func (r *studio) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.ChildLayouter) {
 	u := bw.UnitSize(c)
 	w, h := b.Bounds().Dx(), b.Bounds().Dy()
@@ -293,9 +304,9 @@ func (r *studio) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.Chi
 	rect := func(x, y, width, height int) image.Rectangle {
 		return image.Rect(x, y, x+width, y+height).Add(b.Bounds().Min)
 	}
-	size := bw.LineHeight(c) + 2*bw.RoundedCornerRadius(c)
-	y := (top - size) / 2
-	r.layoutToolbar(c, l, rect(0, y, w, size))
+	bar := toolbarBounds(c, b.Bounds())
+	bar.Max.X -= quitSpace(c, r.compact)
+	r.layoutToolbar(c, l, bar)
 	if r.player == nil {
 		l.LayoutWidget(&r.elapsed, rect(u, bottom, 6*u, 3*u/2))
 		return
@@ -327,7 +338,7 @@ func (r *studio) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.Chi
 	if r.notice != "" || r.musicIssue != "" || !r.session.Synced() {
 		l.LayoutWidget(&r.messageTip, message)
 	}
-	y = bottom + 3*u/2
+	y := bottom + 3*u/2
 	height := h - y - u/3
 	left := 13 * u / 4
 	l.LayoutWidget(&r.overview, rect(left, y, w-left-u, height))

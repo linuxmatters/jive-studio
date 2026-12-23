@@ -37,6 +37,8 @@ type importer struct {
 	opening   openingPanel
 	catalogue modelPanel
 	profiles  profilePanel
+	quit      tool
+	leaving   quitPanel
 }
 
 type openingPanel struct {
@@ -53,6 +55,7 @@ func newImport(ctx context.Context, paths []string) *importer {
 	v := &importer{ctx: ctx}
 	v.profiles.chooser = &v.child.chooser
 	v.opening.root = v
+	v.leaving.root = v
 	v.opening.popup.SetOpen(true)
 	if len(paths) != 0 {
 		v.open(paths, nil)
@@ -124,6 +127,9 @@ func (v *importer) wait() {
 }
 
 func (v *importer) Tick(c *guigui.Context, _ *guigui.WidgetBounds) error {
+	if v.leaving.done {
+		return ebiten.Termination
+	}
 	select {
 	case dark := <-v.dark:
 		mode := ebiten.ColorModeLight
@@ -142,7 +148,14 @@ func (v *importer) Tick(c *guigui.Context, _ *guigui.WidgetBounds) error {
 		}
 		return nil
 	}
-	if v.catalogue.popup.IsOpen() || v.profiles.popup.IsOpen() || v.child.session != nil {
+	if v.catalogue.popup.IsOpen() || v.profiles.popup.IsOpen() || v.leaving.popup.IsOpen() {
+		return nil
+	}
+	if commandKey() && inpututil.IsKeyJustPressed(ebiten.KeyQ) && !v.child.points.blocked() {
+		v.leaving.request()
+		return nil
+	}
+	if v.child.session != nil {
 		return nil
 	}
 	if v.pending == nil {
@@ -197,6 +210,7 @@ func (v *importer) WriteStateKey(_ *guigui.Context, k *guigui.StateKeyWriter) {
 	k.WriteBool(v.opening.popup.IsOpen())
 	k.WriteBool(v.catalogue.popup.IsOpen())
 	k.WriteBool(v.profiles.popup.IsOpen())
+	k.WriteBool(v.leaving.popup.IsOpen())
 	k.WriteBool(v.pending != nil)
 	k.WriteString(v.message)
 	k.WriteInt(len(v.paths))
@@ -205,17 +219,19 @@ func (v *importer) WriteStateKey(_ *guigui.Context, k *guigui.StateKeyWriter) {
 func (v *importer) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	usePalette(c.ColorMode())
 	c.SetPassthrough(v, v.child.chooser.pending != nil)
-	open := v.catalogue.popup.IsOpen() || v.profiles.popup.IsOpen()
+	open := v.catalogue.popup.IsOpen() || v.profiles.popup.IsOpen() || v.leaving.popup.IsOpen()
 	// Build the project first. Its focus handler must be registered
 	// when Models takes focus, or the text input session keeps typing.
 	a.AddWidget(&v.child)
 	c.SetEnabled(&v.child, v.child.session != nil)
 	c.SetPassthrough(&v.child, open || v.opening.popup.IsOpen())
+	v.buildQuit(c, a)
 	if p := &v.opening; p.popup.IsOpen() {
 		a.AddWidget(&p.popup)
 		p.popup.SetContent(p)
 		p.popup.SetTintColor(theme.chrome)
 		p.popup.SetAnimated(false)
+		p.popup.SetModal(false) // Quit stays available.
 		c.SetVisible(&p.popup, !open)
 		c.SetPassthrough(p, open)
 	}
@@ -310,6 +326,15 @@ func (v *importer) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.C
 		l.LayoutWidget(&v.catalogue.popup, image.Rectangle{Min: at, Max: at.Add(size)})
 	}
 	l.LayoutWidget(&v.child, b.Bounds())
+	bar := toolbarBounds(c, b.Bounds())
+	bar.Min.X = bar.Max.X - quitSpace(c, v.child.compact)
+	bar.Max.X = bar.Min.X + bar.Dy()
+	v.quit.place(l, bar)
+	if v.leaving.popup.IsOpen() {
+		size := v.leaving.Measure(c, guigui.Constraints{})
+		at := b.Bounds().Min.Add(b.Bounds().Size().Sub(size).Div(2))
+		l.LayoutWidget(&v.leaving.popup, image.Rectangle{Min: at, Max: at.Add(size)})
+	}
 	if p := &v.opening; p.popup.IsOpen() {
 		size := p.Measure(c, guigui.Constraints{})
 		at := b.Bounds().Min.Add(b.Bounds().Size().Sub(size).Div(2))

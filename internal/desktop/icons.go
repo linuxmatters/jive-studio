@@ -6,6 +6,7 @@ import (
 	"image"
 	"image/color"
 	"image/png"
+	"math"
 
 	"github.com/guigui-gui/guigui"
 	bw "github.com/guigui-gui/guigui/basicwidget"
@@ -163,6 +164,10 @@ func drawSymbol(img *ebiten.Image, name string, clr color.RGBA) {
 		p.LineTo(17*s, 17*s)
 		p.LineTo(7*s, 17*s)
 		p.Close()
+	case "quit":
+		p.Arc(10*s, 11*s, 7*s, -math.Pi/3, 4*math.Pi/3, vector.Clockwise)
+		p.MoveTo(10*s, 2*s)
+		p.LineTo(10*s, 10*s)
 	case "save":
 		p.MoveTo(4*s, 2*s)
 		p.LineTo(12*s, 2*s)

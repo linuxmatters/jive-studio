@@ -83,6 +83,11 @@ items they change.
   At wide widths, expand content without separating related controls.
   Keep selection, correction, suggestions and playback marks distinct.
 
+Keep Quit at the far right in every workspace and on the opening screen. It is
+a red power symbol, because a cross already means cancel. At narrow widths, Save
+loses its label to make room. Ask before quitting only when episode details are
+unsaved or an export is running. The export finishes after the window closes.
+
 Workspace switches must preserve selection, scroll position, playhead,
 keyboard focus and the episode draft. They must not trigger recognition or
 export. Models are local settings, not part of a profile.

@@ -82,4 +82,6 @@ The toolbar has four workspaces. Switch between them as you work:
 
 **Save** stays immediately after Export. The window title and Show identify your project by its filename.
 
+The red power button at the far right quits Studio, as does <kbd>Ctrl</kbd>+<kbd>Q</kbd> (<kbd>Command</kbd>+<kbd>Q</kbd> on macOS). Studio asks first when episode details are unsaved or an export is running. An export continues after the window closes, until its files are finished.
+
 Try [editing the conversation](Edit-the-Conversation.md) by muting one voice, listening to the result and restoring the edit.

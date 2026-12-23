@@ -37,7 +37,11 @@ func (r *studio) buildToolbar(c *guigui.Context, a *guigui.ChildAdder, mod strin
 		item, _ := r.workspaces.ItemByIndex(index)
 		r.switchWorkspace(item.Value)
 	})
-	r.save.add(c, a, "save", "Save", "Save project  "+mod+"S", r.session != nil, r.saveProject)
+	save := "Save"
+	if r.compact {
+		save = ""
+	}
+	r.save.add(c, a, "save", save, "Save project  "+mod+"S", r.session != nil, r.saveProject)
 	if r.mode == editing || r.mode == arrangingMusic {
 		r.undo.add(c, a, "undo", "", "Undo  "+mod+"Z", r.canRestore(r.editUndo), func() { r.history(false) })
 		r.redo.add(c, a, "redo", "", "Redo  "+mod+"Shift+Z", r.canRestore(r.editRedo), func() { r.history(true) })
@@ -64,7 +68,7 @@ func (r *studio) layoutToolbar(c *guigui.Context, l *guigui.ChildLayouter, bar i
 	mute, cut := 9*u/2, 5*u
 	if r.compact {
 		margin, gap, x = u/4, u/8, u/4
-		tabs, save, step = 31*u/4, 5*u/2, 3*u/4
+		tabs, save, step = 31*u/4, size, 3*u/4
 		mute, cut = 11*u/3, 4*u
 	}
 	box := func(x, width int) image.Rectangle {
