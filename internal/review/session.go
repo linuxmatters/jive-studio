@@ -8,9 +8,11 @@ import (
 )
 
 // PlaybackRate is the clock for saved edits. Only analysis and display use ms.
-const PlaybackRate = 22050
+const PlaybackRate = 44100
 
-func Frame(ms int64) int { return int((ms*PlaybackRate + 500) / 1000) }
+// Frame rounds to an even frame. Projects before version 7 counted frames at
+// half this rate, so their cuts still match the words and markers exactly.
+func Frame(ms int64) int { return 2 * int((ms*PlaybackRate/2+500)/1000) }
 
 func Milliseconds(frame int) int64 { return (int64(frame)*1000 + PlaybackRate/2) / PlaybackRate }
 

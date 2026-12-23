@@ -63,13 +63,13 @@ func TestExportKeepsAbsoluteBoundariesAcrossReopenAndRestore(t *testing.T) {
 		b[i] = int32(i%127*311+300000) << 8
 	}
 	s := recordings(t, dir, 48000, 48000, a, b)
-	s.CueFrames, s.OriginFrame = []*int{new(551), new(304)}, 551
-	s.StartFrame, s.EndFrame = new(177), new(223337)
+	s.CueFrames, s.OriginFrame = []*int{new(1102), new(608)}, 1102
+	s.StartFrame, s.EndFrame = new(354), new(446674)
 	s.Cuts = []review.Cut{
-		{StartFrame: 49000 - 551, EndFrame: 49003 - 551},
-		{StartFrame: 49003 - 551, EndFrame: 49006 - 551},
-		{StartFrame: 221328 - 551, EndFrame: 221334 - 551},
-		{StartFrame: 49007 - 551, EndFrame: 68267 - 551, MuteTrack: 2},
+		{StartFrame: 98000 - 1102, EndFrame: 98006 - 1102},
+		{StartFrame: 98006 - 1102, EndFrame: 98012 - 1102},
+		{StartFrame: 442656 - 1102, EndFrame: 442668 - 1102},
+		{StartFrame: 98014 - 1102, EndFrame: 136534 - 1102, MuteTrack: 2},
 	}
 	// At 48 kHz the cues fall at 1199 and 662, not 538 samples apart.
 	// Splice the known retained slices, then attenuate beside each splice.
@@ -108,21 +108,21 @@ func TestExportKeepsAbsoluteBoundariesAcrossReopenAndRestore(t *testing.T) {
 
 func TestExportMapsVisibleEndToLastDecodedSample(t *testing.T) {
 	dir := t.TempDir()
-	a := make([]int32, 1000)
-	a[999] = 1234 << 8
+	a := make([]int32, 1028)
+	a[1027] = 1234 << 8
 	s := recordings(t, dir, 48000, 48000, a, make([]int32, 900))
-	// Playback has 459 frames. Converting that count back gives only 999.
-	s.EndFrame = new(459)
-	want := make([]int32, 1000)
-	want[999] = 1234
+	// Playback has 944 frames. Converting that count back gives only 1027.
+	s.EndFrame = new(944)
+	want := make([]int32, 1028)
+	want[1027] = 1234
 	checkExport(t, s, filepath.Join(dir, "end"), 48000, want)
 	s.EndFrame = nil
-	s.Cuts = []review.Cut{{StartFrame: 147, EndFrame: 459}}
+	s.Cuts = []review.Cut{{StartFrame: 294, EndFrame: 944}}
 	checkExport(t, s, filepath.Join(dir, "cut"), 48000, want[:320])
 
 	// The same microphone now ends before its resampled neighbour.
 	s = recordings(t, t.TempDir(), 48000, 44100, a, make([]int32, 1470))
-	s.Cuts = []review.Cut{{StartFrame: 147, EndFrame: 459, MuteTrack: 1}}
+	s.Cuts = []review.Cut{{StartFrame: 294, EndFrame: 944, MuteTrack: 1}}
 	checkExport(t, s, filepath.Join(dir, "mute"), 48000, make([]int32, 1600))
 }
 

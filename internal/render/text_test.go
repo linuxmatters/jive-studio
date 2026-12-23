@@ -262,7 +262,7 @@ func TestUnnamedOpeningDoesNotMoveLaterChaptersToZero(t *testing.T) {
 	}
 	for _, ext := range s.Publication.Outputs {
 		file := filepath.Join(dir, s.Publication.Base()+ext)
-		if got := chapterTimes(t, file); got != "700045 Café\n" {
+		if got := chapterTimes(t, file); got != "700023 Café\n" {
 			t.Errorf("%s lost the named chapter or invented an opening: %q", ext, got)
 		}
 	}

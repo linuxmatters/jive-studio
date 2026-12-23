@@ -67,11 +67,8 @@ func (s *Session) writeProject(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	p := projectFile{Version: edits.version(), Title: s.Title, frameEdits: edits}
+	p := projectFile{Version: formatVersion, Title: s.Title, frameEdits: edits}
 	for i, t := range s.Tracks {
-		if t.Preparation != (transcription.Preparation{}) {
-			p.Version = max(p.Version, 4) // Preserve recognition provenance and newer edits.
-		}
 		path, err := filepath.Rel(filepath.Dir(s.projectPath), t.File)
 		if err != nil {
 			return err
@@ -122,12 +119,13 @@ func (p *projectFile) load(path string) ([sha256.Size]byte, error) {
 	if err := json.Unmarshal(data, p); err != nil {
 		return [sha256.Size]byte{}, fmt.Errorf("%s: %w", path, err)
 	}
-	if p.Version < 1 || p.Version > 6 {
+	if p.Version < 1 || p.Version > formatVersion {
 		return [sha256.Size]byte{}, fmt.Errorf("unsupported project version %d", p.Version)
 	}
 	if (p.Version == 2 || p.Version == 3) && p.Music.IsZero() {
 		return [sha256.Size]byte{}, fmt.Errorf("missing music settings: %s", path)
 	}
+	p.migrate(p.Version)
 	return sha256.Sum256(data), nil
 }
 
@@ -175,7 +173,6 @@ func OpenProject(ctx context.Context, path string) (*Session, error) {
 	}
 	s.OriginFrame = p.OriginFrame
 	s.Publication = p.Publication
-	s.Publication.migrate(p.Version)
 	for _, t := range p.Tracks {
 		file := filepath.FromSlash(t.File)
 		if filepath.IsAbs(file) || filepath.VolumeName(file) != "" {

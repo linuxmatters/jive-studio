@@ -29,7 +29,7 @@ func TestWaveformDragKeepsAnchorBeyondWindow(t *testing.T) {
 func TestMuteDoesNotInterruptAnotherVoiceAtAJoin(t *testing.T) {
 	tracks := [][]int16{make([]int16, 128), make([]int16, 128)}
 	for i := range tracks[0] {
-		tracks[0][i], tracks[1][i] = 1200, 600
+		tracks[0][i], tracks[1][i] = 2300, 600
 	}
 	p := newPlayback(tracks)
 	p.Apply([]edit{{67, 80, -1}, {83, 86, 1}})
@@ -46,11 +46,11 @@ func TestMuteDoesNotInterruptAnotherVoiceAtAJoin(t *testing.T) {
 }
 
 func TestWaveformExcludesPeakFromNeighbouringBar(t *testing.T) {
-	track := make([]int16, 500)
-	track[100], track[364] = 30000, 30000
-	track[250] = 500
+	track := make([]int16, 1000)
+	track[200], track[728] = 30000, 30000
+	track[500] = 500
 	w := waveform{editor: &editor{player: newPlayback([][]int16{track})}}
-	if w.peak(0, 101, 364) != 500.0/32768 {
+	if w.peak(0, 201, 728) != 500.0/32768 {
 		t.Fatal("a partial cache block included samples outside the visible interval")
 	}
 }

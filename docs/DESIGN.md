@@ -171,7 +171,7 @@ Additional energy checks interrupted editing while still missing quiet
 replies. Listen to the source and the join, since the result alone can
 conceal lost speech. Assess missed replies separately from word-edge errors.
 
-Save each cut separately as a half-open range of 22,050 Hz playback
+Save each cut separately as a half-open range of 44,100 Hz playback
 frames relative to sync. Derive playback, waveforms, seeking and preview
 from the same retained intervals. Keep the transcript on the source
 clock and cross out the removed words.
@@ -391,24 +391,26 @@ paths and verify their contents before reuse. A saved project can open
 without running the recogniser. Moving the project requires moving its
 media with it.
 
-Read project formats 1 to 6 and local sessions, writing the earliest
-format that preserves the whole edit. Earlier readers reject incompatible
-data rather than discarding it on save. Treat earlier sting breaks as
-segment transitions and preserve positions, clip overrides and audio.
+Read project formats 1 to 7 and local sessions, and always write format 7.
+Earlier readers reject it rather than misreading or discarding an edit.
+Treat earlier sting breaks as segment transitions and preserve positions,
+clip overrides and audio.
 Version 3 supports ad breaks and segments without a sting. Version 4
 supports prepared tracks, phrase corrections, named chapters, gap choices
 and recognition provenance. Keep the installed model separate from the
 record of how the original words were produced.
 
-Version 5 stores publication settings and profile clip references. Both
-saved projects and preparation caches use the earliest version that can
-preserve the decisions. Even unbranded publication settings need version 5
-because older readers selected Linux Matters by show name. Version 4
+Version 5 stores publication settings and profile clip references. Version 4
 projects with explicitly saved Linux Matters details migrate to its
 profile reference. They still require a local unlock to use the assets.
 Version 6 protects automatic entries, outgoing joins, unresolved source
 dates and geographic publication zones. Opening a project does not infer
-a recording date from the timestamps of its copies. See the
+a recording date from the timestamps of its copies.
+
+Version 7 counts frames at 44,100 Hz. Opening an earlier format doubles its
+22,050 Hz cues, programme bounds, cuts and segment anchors, which is exact.
+Clips keep frames at their own rate. Word times still round to an even
+frame, so a converted cut matches the word or marker it came from. See the
 [handover guide](../wiki/Project-Handover.md) for the media and profile revision
 requirements.
 
@@ -427,9 +429,14 @@ boundaries. That check does not establish whether an edit sounds natural.
 ## Playback and lossless export
 
 Render from the recordings, not the preview. The shared clock uses
-half-open ranges of 22,050 Hz frames. Use one plan for cuts, mutes and ramps
-in preview and export. Select the highest rate across the recordings and
-assigned music. Resample whole tracks before cutting, and convert absolute
+half-open ranges of 44,100 Hz frames. The editor plays at the same rate, so
+a producer hears the full bandwidth of a typical recording while judging a
+join. The prototype used 22,050 Hz to match its synthetic speech, which
+removed everything above 11 kHz. The higher rate doubles the memory for
+decoded voices, to about 600 MB for three 36-minute recordings.
+
+Use one plan for cuts, mutes and ramps in preview and export. Select the
+highest rate across the recordings and assigned music. Resample whole tracks before cutting, and convert absolute
 positions and source cues separately. Map an explicit end at the visible
 recording boundary to the physical decoded end, including padding, rather
 than a rounded duration. Measure peaks over the retained programme,
@@ -447,9 +454,9 @@ retain exactly the rounded output length. Linux trials found this converter
 faster than libsamplerate and with less aliasing than the tested SWR path.
 Compressed-format conversion uses the separate Encoder filter path.
 
-At a jump between retained samples, apply the same 11-frame ramp at 22,050 Hz (scaled to the render rate)
-on each microphone. Use only retained audio. Do not move an edge, shorten
-the programme further or fade the start or end of the recording. A mute
+At a jump between retained samples, apply the same 22-frame ramp at
+44,100 Hz (scaled to the render rate) on each microphone. Use only
+retained audio. Do not move an edge, shorten the programme further or fade the start or end of the recording. A mute
 does not start or end a ramp. If only a few frames remain between two
 cuts, use the nearer ramp rather than multiplying both gains. Show the
 resulting peaks, including partial blocks at the edges of a waveform bar.
@@ -492,8 +499,8 @@ A show name is not a profile identity. Separate three kinds of state:
   a separate trust boundary.
 - Project: the identifier, revision, editorial fields and actual choices.
   Suggest a match from recording filenames, but never activate it or
-  reapply defaults on open. Check both `frameEdits.version` and
-  `Session.writeProject` when introducing incompatible fields.
+  reapply defaults on open. Raise `formatVersion` and extend
+  `frameEdits.migrate` when introducing incompatible fields.
 
 Export a user profile as a versioned bundle with its own assets and
 voice cues. Validate names, references and content before import.
@@ -693,7 +700,7 @@ the isolated recogniser, model downloader or native file chooser.
   `fd` protocol. On a seek, cancel the old workers and decode from an
   earlier point. Reset the decoder on seek, distinct from draining it at
   end of input. Discard preroll and AAC padding. Use the audio position
-  at 22,050 Hz to choose a picture from three reusable buffers. Keep the
+  at 44,100 Hz to choose a picture from three reusable buffers. Keep the
   current mix and short sample independent of any earlier export.
 
 At every stage, use the existing private staging area and the destination

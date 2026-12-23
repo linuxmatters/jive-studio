@@ -145,7 +145,7 @@ func TestTransitionKeepsUnlabelledSoundAndEarlierSilentMarker(t *testing.T) {
 func TestExportPlaysFullAdvertsBeforeSpeechOrASting(t *testing.T) {
 	const rate = review.PlaybackRate
 	dir := t.TempDir()
-	voice := [1000]int32{441: 11 << 8, 882: 22 << 8, 999: 33 << 8}
+	voice := [2000]int32{882: 11 << 8, 1764: 22 << 8, 1999: 33 << 8}
 	s := recordings(t, dir, rate, rate, voice[:], make([]int32, len(voice)))
 	s.Cuts = []review.Cut{{StartFrame: 100, EndFrame: 200}}
 	for _, track := range s.Tracks {
@@ -164,18 +164,18 @@ func TestExportPlaysFullAdvertsBeforeSpeechOrASting(t *testing.T) {
 	advert.Cue, sting.Cue = 1, 2
 	s.Music.Sting = sting
 	s.Music.Breaks = []review.Break{
-		{Anchor: 882},
-		{Anchor: 441, Advert: true, Clip: advert},
+		{Anchor: 1764},
 		{Anchor: 882, Advert: true, Clip: advert},
+		{Anchor: 1764, Advert: true, Clip: advert},
 	}
 	// The earlier cut removes 100 frames. Both adverts add three frames.
 	// Only the final sting sample overlaps the returning voice.
-	want := [908]int32{341: 1, 2, 3, 11, 785: 1, 2, 3, 4, 5, 28, 907: 33}
+	want := [1908]int32{782: 1, 2, 3, 11, 1667: 1, 2, 3, 4, 5, 28, 1907: 33}
 	checkExport(t, s, filepath.Join(dir, "adverts"), rate, want[:])
 
 	// The earlier cut leaves one frame of the intro still playing at
 	// the first ad break. Do not mix it into the advert or truncate it.
-	intro := [342]int32{341: 9 << 8}
+	intro := [783]int32{782: 9 << 8}
 	path := filepath.Join(dir, "intro.wav")
 	if err := media.Encode(t.Context(), path, intro[:], rate); err != nil {
 		t.Fatal(err)
@@ -185,8 +185,8 @@ func TestExportPlaysFullAdvertsBeforeSpeechOrASting(t *testing.T) {
 		t.Fatal(err)
 	}
 	s.Music.Intro.Cue = 0
-	extended := [909]int32{341: 9}
-	copy(extended[342:], want[341:])
+	extended := [1909]int32{782: 9}
+	copy(extended[783:], want[782:])
 	checkExport(t, s, filepath.Join(dir, "tail"), rate, extended[:])
 }
 
@@ -196,7 +196,7 @@ func TestExportFoldsOrLinksStereoAtTheNativeVoiceCue(t *testing.T) {
 	voice := make([]int32, 2000)
 	voice[0], voice[1], voice[1999] = -peak<<8, 680<<8, 144<<8
 	s := recordings(t, dir, 48000, 44100, voice, make([]int32, 1837))
-	s.Cuts = []review.Cut{{StartFrame: 147, EndFrame: 294}}
+	s.Cuts = []review.Cut{{StartFrame: 294, EndFrame: 588}}
 
 	clip := func(name string, channels int, samples []int32) *review.Clip {
 		t.Helper()
@@ -254,18 +254,18 @@ func TestExportFoldsOrLinksStereoAtTheNativeVoiceCue(t *testing.T) {
 
 func TestExportFinishesPaddedSpeechBeforeTheOutro(t *testing.T) {
 	dir := t.TempDir()
-	voice := make([]int32, 1000)
-	voice[999] = 2468 << 8
+	voice := make([]int32, 1004)
+	voice[1003] = 2468 << 8
 	s := recordings(t, dir, 48000, 48000, make([]int32, 900), voice)
-	// The padded end is 3 + 459 playback frames or 7 + 1000 native
-	// frames. Converting 462 back gives 1006, one frame too early.
-	s.CueFrames[0], s.OriginFrame, s.EndFrame = new(3), 3, new(462)
+	// The padded end is 6 + 922 playback frames or 7 + 1004 native
+	// frames. Converting 928 back gives 1010, one frame too early.
+	s.CueFrames[0], s.OriginFrame, s.EndFrame = new(6), 6, new(928)
 	outro, err := review.OpenClip(t.Context(), s.Tracks[1].File)
 	if err != nil {
 		t.Fatal(err)
 	}
 	s.Music.Outro = outro
-	want := make([]int32, 2007)
-	want[1006], want[2006] = 2468, 2468
+	want := make([]int32, 2015)
+	want[1010], want[2014] = 2468, 2468
 	checkExport(t, s, filepath.Join(dir, "end"), 48000, want)
 }

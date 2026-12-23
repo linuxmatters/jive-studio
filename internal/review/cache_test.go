@@ -1,6 +1,7 @@
 package review
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -175,7 +176,7 @@ func TestSavedCutStaysOnUnchangedMicrophone(t *testing.T) {
 		}
 		s = next
 	}
-	s.Cuts = []Cut{{StartFrame: 1103, EndFrame: 1104}}
+	s.Cuts = []Cut{{StartFrame: 2205, EndFrame: 2206}}
 	if err := s.Save(); err != nil {
 		t.Fatal(err)
 	}
@@ -184,7 +185,7 @@ func TestSavedCutStaysOnUnchangedMicrophone(t *testing.T) {
 		t.Fatal(err)
 	}
 	offset := s.OriginFrame - s.Tracks[1].PaddingFrames
-	if len(s.Cuts) != 1 || s.Cuts[0].StartFrame+offset != 3308 || s.Cuts[0].EndFrame+offset != 3309 {
+	if len(s.Cuts) != 1 || s.Cuts[0].StartFrame+offset != 6615 || s.Cuts[0].EndFrame+offset != 6616 {
 		t.Fatal("reopening and correcting the first mic lost or moved the cut on the second")
 	}
 }
@@ -210,10 +211,60 @@ func TestLegacySessionKeepsRoundedDelayAndCut(t *testing.T) {
 	}
 	s = open()
 	// Rounding the two cues separately would move the second mic by a frame.
-	if s.Tracks[1].PaddingFrames != 4631 || *s.StartFrame != 6725 || *s.EndFrame != 18963 ||
-		len(s.Cuts) != 1 || s.Cuts[0].StartFrame+s.OriginFrame != 6836 || s.Cuts[0].EndFrame+s.OriginFrame != 11246 {
+	if s.Tracks[1].PaddingFrames != 9262 || *s.StartFrame != 13450 || *s.EndFrame != 37926 ||
+		len(s.Cuts) != 1 || s.Cuts[0].StartFrame+s.OriginFrame != 13672 || s.Cuts[0].EndFrame+s.OriginFrame != 22492 {
 		t.Fatal("the frame-based session changed a millisecond edit")
 	}
+}
+
+func TestOlderFramesConvertOnce(t *testing.T) {
+	root, a, b := preparedRecordings(t)
+	s, err := OpenSession(t.Context(), root, []string{a, b}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	edits := `{"CueFrames":[1001,503],"OriginFrame":1001,"StartFrame":1201,"EndFrame":9001,` +
+		`"FrameCuts":[{"StartFrame":-51,"EndFrame":75}],"Music":{"Breaks":[{"Anchor":777}]}}`
+	if err := os.WriteFile(filepath.Join(s.dir, "session.json"), []byte(`{"Version":6,"Edits":`+edits+`}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	check := func(s *Session, err error, scale int) *Session {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if *s.CueFrames[0] != 1001*scale || *s.CueFrames[1] != 503*scale || s.OriginFrame != 1001*scale ||
+			*s.StartFrame != 1201*scale || *s.EndFrame != 9001*scale ||
+			s.Cuts[0] != (Cut{StartFrame: -51 * scale, EndFrame: 75 * scale}) || s.Music.Breaks[0].Anchor != 777*scale {
+			t.Fatalf("edits are not at %d times the old frame count", scale)
+		}
+		return s
+	}
+	s, err = OpenSession(t.Context(), root, []string{a, b}, nil)
+	s = check(s, err, 2)
+	if err := s.Save(); err != nil {
+		t.Fatal(err)
+	}
+	s, err = OpenSession(t.Context(), root, []string{a, b}, nil)
+	s = check(s, err, 2)
+	path := filepath.Join(root, "old.jive")
+	if err := s.SaveProject(t.Context(), path); err != nil {
+		t.Fatal(err)
+	}
+	s, err = OpenProject(t.Context(), path)
+	check(s, err, 2)
+	// Projects carry their own version. Relabel this one as the old format.
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	data = bytes.Replace(data, []byte(`"Version":7`), []byte(`"Version":6`), 1)
+	// #nosec G703 -- The path is inside the test's temporary directory.
+	if err := os.WriteFile(path, data, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	s, err = OpenProject(t.Context(), path)
+	check(s, err, 4)
 }
 
 func TestProgrammeStaysRelativeToSync(t *testing.T) {

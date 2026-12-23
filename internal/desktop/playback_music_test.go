@@ -174,7 +174,7 @@ func TestMovingSegmentKeepsItsCueAtSharedAdBreak(t *testing.T) {
 }
 
 func TestMusicPreviewKeepsInsertedFramesAndLinkedGain(t *testing.T) {
-	const cue, speech = 221, 442
+	const cue, speech = 441, 883
 	const anchor = speech - 1
 	const sting, outro = cue + anchor, 2*cue + speech
 	const frames = outro + cue + 1

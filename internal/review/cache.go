@@ -29,51 +29,30 @@ type frameEdits struct {
 	Publication          *Publication `json:",omitempty"`
 }
 
-// Use the earliest version that can preserve every editorial decision.
-func (e frameEdits) version() int {
-	if p := e.Publication; p != nil && (p.PublishZone != "" || len(p.RecordingDates) != 0) {
-		return 6
+// Version 7 counts frames at 44,100 Hz. An older reader would place every
+// edit at the wrong time, so always write this version.
+const formatVersion = 7
+
+// Migrate runs once on freshly read edits, before sharing them.
+func (e *frameEdits) migrate(version int) {
+	e.Publication.migrate(version)
+	if version >= 7 {
+		return
 	}
-	for _, b := range e.Music.Breaks {
-		if b.Join {
-			return 6
+	// Earlier versions counted frames at 22,050 Hz.
+	for _, at := range append(slices.Clone(e.CueFrames), e.StartFrame, e.EndFrame) {
+		if at != nil {
+			*at *= 2
 		}
 	}
-	for _, c := range e.Music.Clips() {
-		if c != nil && c.Cue == -1 {
-			return 6
-		}
+	e.OriginFrame *= 2
+	for i := range e.FrameCuts {
+		e.FrameCuts[i].StartFrame *= 2
+		e.FrameCuts[i].EndFrame *= 2
 	}
-	// Even an unbranded publication needs v5: v4 would select a
-	// profile from the show name alone.
-	if e.Publication != nil {
-		return 5
+	for i := range e.Music.Breaks {
+		e.Music.Breaks[i].Anchor *= 2 // Clips keep their own rate.
 	}
-	for _, c := range e.Music.Clips() {
-		if c != nil && c.Role != "" {
-			return 5
-		}
-	}
-	if e.Music.OpeningTitle != "" {
-		return 4
-	}
-	for _, b := range e.Music.Breaks {
-		if b.Title != "" || b.Shorten {
-			return 4
-		}
-	}
-	for _, c := range e.Corrections {
-		if c.EndWord != 0 || strings.Contains(c.Text, " ") {
-			return 4
-		}
-	}
-	if e.Music.needsRunningOrder() {
-		return 3
-	}
-	if !e.Music.IsZero() {
-		return 2
-	}
-	return 1
 }
 
 // Legacy readers ignore unknown fields but require top-level CueFrames.
@@ -135,17 +114,17 @@ func OpenSession(ctx context.Context, root string, paths []string, progress func
 		if err := readJSON(filepath.Join(dir, "session.json"), &edits); err != nil {
 			return nil, err
 		}
-		if edits.Version >= 3 && edits.Version <= 6 {
+		if edits.Version >= 3 && edits.Version <= formatVersion {
 			edits.frameEdits = edits.Edits
 		} else if edits.Version != 0 {
 			return nil, fmt.Errorf("unsupported session version %d", edits.Version)
 		}
+		edits.migrate(edits.Version)
 		s.CueFrames, s.StartFrame, s.EndFrame = edits.CueFrames, edits.StartFrame, edits.EndFrame
 		s.OriginFrame, s.Cuts = edits.OriginFrame, edits.FrameCuts
 		s.Corrections = edits.Corrections
 		s.Music = edits.Music
 		s.Publication = edits.Publication
-		s.Publication.migrate(edits.Version)
 		if err := s.Music.resolve(dir); err != nil {
 			return nil, err
 		}
@@ -493,11 +472,7 @@ func (s *Session) Save() error {
 	if err != nil {
 		return err
 	}
-	var payload any = edits
-	if version := edits.version(); version >= 3 {
-		payload = versionedSession{Version: version, Edits: edits}
-	}
-	data, err := json.Marshal(payload)
+	data, err := json.Marshal(versionedSession{Version: formatVersion, Edits: edits})
 	if err != nil {
 		return err
 	}

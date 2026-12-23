@@ -123,15 +123,6 @@ func (m Music) BreakLabel(i int) string {
 	return fmt.Sprintf("Segment %d", n+1)
 }
 
-func (m Music) needsRunningOrder() bool {
-	for _, b := range m.Breaks {
-		if b.Advert || b.Silent || b.EffectiveClip(m) == nil {
-			return true
-		}
-	}
-	return false
-}
-
 func musicHash(ctx context.Context, path string) (string, error) {
 	if ext := filepath.Ext(path); !strings.EqualFold(ext, ".flac") && !strings.EqualFold(ext, ".wav") {
 		return "", fmt.Errorf("expected FLAC or WAV music: %s", path)

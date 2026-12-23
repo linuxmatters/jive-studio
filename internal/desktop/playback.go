@@ -7,6 +7,7 @@ import (
 	"math"
 	"slices"
 	"sort"
+	"sync"
 	"time"
 
 	"github.com/hajimehoshi/ebiten/v2/audio"
@@ -16,7 +17,7 @@ import (
 
 const (
 	playbackRate = review.PlaybackRate
-	peakBlock    = 220
+	peakBlock    = 440
 )
 
 type edit render.Edit
@@ -140,23 +141,29 @@ func (p *playback) cachePeaks(frames int) {
 	if p.peaks == nil {
 		p.peaks = make([][]float32, len(p.tracks))
 	}
-	for i, peaks := range p.peaks {
-		p.peaks[i] = slices.Grow(peaks[:0], blocks)[:blocks]
-		clear(p.peaks[i])
-	}
-	for _, part := range p.parts {
-		for _, speaker := range part.Speakers {
-			peaks := p.peaks[speaker]
-			for src, out := part.Start, part.Output; src < part.End; {
-				n := min(part.End-src, peakBlock-out%peakBlock)
-				// A block can span several edits.
-				block := out / peakBlock
-				peaks[block] = max(peaks[block], passagePeak(part, p.tracks[speaker], src, src+n))
-				src += n
-				out += n
+	// Every edit repeats this over the whole recording, so use one thread each.
+	var lanes sync.WaitGroup
+	for speaker := range p.peaks {
+		peaks := slices.Grow(p.peaks[speaker][:0], blocks)[:blocks]
+		p.peaks[speaker] = peaks
+		lanes.Go(func() {
+			clear(peaks)
+			for _, part := range p.parts {
+				if !slices.Contains(part.Speakers, speaker) {
+					continue
+				}
+				for src, out := part.Start, part.Output; src < part.End; {
+					n := min(part.End-src, peakBlock-out%peakBlock)
+					// A block can span several edits.
+					block := out / peakBlock
+					peaks[block] = max(peaks[block], passagePeak(part, p.tracks[speaker], src, src+n))
+					src += n
+					out += n
+				}
 			}
-		}
+		})
 	}
+	lanes.Wait()
 	p.musicPeaks = nil
 	if len(p.music) != 0 {
 		p.musicPeaks = make([]float32, blocks)

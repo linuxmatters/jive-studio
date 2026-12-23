@@ -35,7 +35,7 @@ If Export reports a missing clip, restore the original file or restore the requi
 
 ## Project format compatibility
 
-Studio reads project versions 1 to 6. It uses the earliest version that preserves all editorial decisions. New recording imports with recognition provenance require at least version 4.
+Studio reads project versions 1 to 7 and always saves version 7.
 
 | Version | Additional information supported |
 | --- | --- |
@@ -45,7 +45,8 @@ Studio reads project versions 1 to 6. It uses the earliest version that preserve
 | 4 | Recognition provenance, phrase corrections, chapter names and gap shortening. |
 | 5 | Saved publication settings and profile clips. |
 | 6 | Automatic voice entries, joined ends, geographic publication zones and unresolved recording dates. |
+| 7 | Edit positions counted at 44,100 Hz. |
 
-Older editors cannot open newer project formats. Opening an old project does not change its existing joins or gaps. A version 4 project with Linux Matters saved as its show name retains that profile choice, but still needs a local unlock.
+Older editors cannot open newer project formats. Update Studio on each computer before sharing a project, since saving an older project converts it to version 7. Opening an old project does not change its existing joins or gaps. A version 4 project with Linux Matters saved as its show name retains that profile choice, but still needs a local unlock.
 
 When the project opens correctly on the new computer, [review the conversation](Edit-the-Conversation.md) before continuing the edit.
