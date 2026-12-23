@@ -9,29 +9,26 @@ import (
 )
 
 func TestShortenProtectsQuietReplyAndSpeechEdges(t *testing.T) {
-	open := restartProject(t)
+	open := restartProject(t, func(tracks []review.Track) {
+		for i := range tracks {
+			track := &tracks[i]
+			track.Words = nil
+			for j := range track.Sound.Levels {
+				track.Sound.Levels[j] = -100
+			}
+		}
+		// Eight short gaps establish the pace. Both longer gaps look quiet,
+		// but the second contains a timed reply on the other microphone.
+		voice := &tracks[0]
+		for _, at := range []int64{0, 300, 600, 900, 1200, 1500, 1800, 2100, 2400, 4000, 5600} {
+			voice.Words = append(voice.Words, transcription.Word{Text: "Yes", StartMS: &at, EndMS: new(at + 100)})
+			for j := at / 10; j < at/10+10; j++ {
+				voice.Sound.Levels[j] = -20
+			}
+		}
+		tracks[1].Words = []transcription.Word{{Text: "No", StartMS: new(int64(4700)), EndMS: new(int64(4900))}}
+	})
 	e := open()
-	for i := range e.session.Tracks {
-		track := &e.session.Tracks[i]
-		track.Words = nil
-		for j := range track.Sound.Levels {
-			track.Sound.Levels[j] = -100
-		}
-	}
-	// Eight short gaps establish the pace. Both longer gaps look quiet,
-	// but the second contains a timed reply on the other microphone.
-	voice := &e.session.Tracks[0]
-	for _, at := range []int64{0, 300, 600, 900, 1200, 1500, 1800, 2100, 2400, 4000, 5600} {
-		voice.Words = append(voice.Words, transcription.Word{Text: "Yes", StartMS: &at, EndMS: new(at + 100)})
-		for j := at / 10; j < at/10+10; j++ {
-			voice.Sound.Levels[j] = -20
-		}
-	}
-	e.session.Tracks[1].Words = []transcription.Word{{Text: "No", StartMS: new(int64(4700)), EndMS: new(int64(4900))}}
-	if err := e.session.Save(); err != nil {
-		t.Fatal(err)
-	}
-	e = open()
 	first := slices.IndexFunc(e.markers, func(m marker) bool { return m.title == "Pause" })
 	last := slices.IndexFunc(e.markers, func(m marker) bool { return m.title == "Pause" && m.Start > review.Frame(4000) })
 	if first < 0 || last <= first {

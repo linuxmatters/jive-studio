@@ -76,6 +76,16 @@ func load(ctx context.Context, path string) (Settings, error) {
 	if err != nil {
 		return Settings{}, err
 	}
+	return Decode(ctx, data)
+}
+
+// Encode returns the portable form, which a project and an exported file share.
+func (s Settings) Encode() ([]byte, error) {
+	return json.Marshal(bundle{1, s}, json.Deterministic(true))
+}
+
+// Decode checks every asset, because a project or profile can come from anyone.
+func Decode(ctx context.Context, data []byte) (Settings, error) {
 	var b bundle
 	if err := json.Unmarshal(data, &b, json.RejectUnknownMembers(true)); err != nil {
 		return Settings{}, errors.New("invalid profile file, choose a .jive-profile exported by Studio")
@@ -227,7 +237,7 @@ func Export(ref Ref) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	return json.Marshal(bundle{1, s}, json.Deterministic(true))
+	return s.Encode()
 }
 
 func Import(ctx context.Context, path string) (Settings, error) {
@@ -282,7 +292,7 @@ func install(ctx context.Context, s Settings, base Ref) (Settings, error) {
 	if base != (Ref{}) && (base != current.Ref || current.Deleted) {
 		return Settings{}, errors.New("profile changed, reopen it before editing")
 	}
-	data, err := json.Marshal(bundle{1, s}, json.Deterministic(true))
+	data, err := s.Encode()
 	if err != nil {
 		return Settings{}, err
 	}

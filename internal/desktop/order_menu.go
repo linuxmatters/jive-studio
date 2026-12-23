@@ -8,7 +8,6 @@ import (
 
 	"github.com/guigui-gui/guigui"
 	bw "github.com/guigui-gui/guigui/basicwidget"
-	"github.com/linuxmatters/jive-studio/internal/profile"
 	"github.com/linuxmatters/jive-studio/internal/review"
 )
 
@@ -98,10 +97,7 @@ func (p *musicPanel) clipChoices(add func(string, bool, func())) {
 	r := p.root
 	m := r.session.Music
 	if !p.advert {
-		settings, err := profile.Resolve(r.exportPanel.details.Profile)
-		if err != nil {
-			add("Restore profile in Show…", false, func() { r.switchWorkspace(editingShow) })
-		}
+		settings := r.exportPanel.details.Profile
 		roles := settings.Bumpers()
 		switch p.row {
 		case introRow:
@@ -113,12 +109,12 @@ func (p *musicPanel) clipChoices(add func(string, bool, func())) {
 			if _, ok := settings.Music[role]; !ok {
 				continue
 			}
-			selected := p.ready && p.clip.Profile == settings.Ref && p.clip.Role == role
+			selected := p.ready && p.clip.Profile == settings.ID && p.clip.Role == role
 			add(settings.ClipName(role), selected, func() {
 				if selected {
 					return
 				}
-				clip, err := review.OpenProfileClip(context.Background(), settings.Ref, role)
+				clip, err := review.OpenProfileClip(context.Background(), settings, role)
 				if err != nil {
 					r.notice = err.Error()
 					return

@@ -16,7 +16,6 @@ import (
 
 	"github.com/linuxmatters/jive-studio/internal/encoder"
 	"github.com/linuxmatters/jive-studio/internal/media"
-	"github.com/linuxmatters/jive-studio/internal/profile"
 	"github.com/linuxmatters/jive-studio/internal/review"
 	"github.com/linuxmatters/jive-studio/internal/video"
 )
@@ -59,19 +58,16 @@ func Destination(s *review.Session) string {
 }
 
 func Metadata(p review.Publication) encoder.Metadata {
-	settings, _ := profile.Resolve(p.Profile)
-	return metadata(p, settings)
-}
-
-func metadata(p review.Publication, settings profile.Settings) encoder.Metadata {
+	settings := p.Profile
 	return encoder.Metadata{
 		Show: p.Show, Number: p.Number, Title: p.Title, Date: p.TagDate(),
 		Artist: settings.Artist, Album: settings.Album, Comment: settings.Comment, Artwork: settings.Cover,
 	}
 }
 
-func picture(p review.Publication, settings profile.Settings) video.Episode {
+func picture(p review.Publication) video.Episode {
 	n, _ := strconv.Atoi(p.Number)
+	settings := p.Profile
 	return video.Episode{
 		Title: p.Title, Number: n,
 		Background: settings.Background, ThumbnailBackground: settings.Thumbnail,
@@ -80,20 +76,11 @@ func picture(p review.Publication, settings profile.Settings) video.Episode {
 }
 
 func Thumbnail(p review.Publication) (*image.RGBA, error) {
-	settings, err := profile.Resolve(p.Profile)
-	if err != nil {
-		return nil, err
-	}
-	return picture(p, settings).Thumbnail()
+	return picture(p).Thumbnail()
 }
 
 // Preview uses the same native-rate master and graphics as the final video.
 func Preview(ctx context.Context, s *review.Session) (*video.Preview, error) {
-	pub := Details(s)
-	settings, err := profile.Resolve(pub.Profile)
-	if err != nil {
-		return nil, err
-	}
 	dir, err := os.MkdirTemp("", "jive-preview-")
 	if err != nil {
 		return nil, err
@@ -107,7 +94,7 @@ func Preview(ctx context.Context, s *review.Session) (*video.Preview, error) {
 	if err := mix.encode(ctx, wav, nil); err != nil {
 		return nil, err
 	}
-	return picture(pub, settings).Preview(ctx, wav)
+	return picture(Details(s)).Preview(ctx, wav)
 }
 
 // Result is final for this file when Progress reaches one, Skipped or Err is set.
@@ -158,9 +145,6 @@ type ExportPlan struct {
 
 func Preflight(s *review.Session, dir string) (*ExportPlan, error) {
 	p := Details(s)
-	if _, err := profile.Resolve(p.Profile); err != nil {
-		return nil, err
-	}
 	if err := p.Validate(); err != nil {
 		return nil, err
 	}
@@ -291,20 +275,17 @@ func (m *programmeMaster) write(ctx context.Context, s *review.Session, p review
 	case ".mp3", ".m4a", ".opus", ".mp4":
 		timeline, warning := m.mediaOptions(s, path, captions && ext == ".mp4")
 		result.Warning = warning
-		settings, err := profile.Resolve(p.Profile)
-		if err != nil {
-			return err
-		}
+		var err error
 		if ext == ".mp4" {
 			result.key = movieKey(*s, captions)
-			err = picture(p, settings).Encode(ctx, wav, path, m.channels, timeline, progress)
+			err = picture(p).Encode(ctx, wav, path, m.channels, timeline, progress)
 		} else {
 			if ext == ".mp3" {
 				snapshot := *s
 				snapshot.Publication = &p
 				result.key = snapshot.MP3Key()
 			}
-			result.Duration, err = encoder.Encode(ctx, wav, path, m.channels, m.rate, m.arrangement.Frames, metadata(p, settings), timeline, progress)
+			result.Duration, err = encoder.Encode(ctx, wav, path, m.channels, m.rate, m.arrangement.Frames, Metadata(p), timeline, progress)
 		}
 		if err == nil && (ext == ".mp4" || ext == ".m4a") && strings.TrimSpace(s.Music.OpeningTitle) == "" {
 			var note string

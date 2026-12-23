@@ -109,10 +109,14 @@ func TestExportKeepsAbsoluteBoundariesAcrossReopenAndRestore(t *testing.T) {
 	if err := s.SaveProject(t.Context(), project); err != nil {
 		t.Fatal(err)
 	}
+	if err := s.Close(); err != nil {
+		t.Fatal(err)
+	}
 	s, err := review.OpenProject(t.Context(), project)
 	if err != nil {
 		t.Fatal(err)
 	}
+	t.Cleanup(func() { _ = s.Close() })
 	checkExport(t, s, filepath.Join(dir, "reopened"), 48000, want)
 	s.Cuts = s.Cuts[:3]
 	checkExport(t, s, filepath.Join(dir, "restored"), 48000, expected(false))

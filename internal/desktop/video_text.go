@@ -73,9 +73,9 @@ func (p *videoPanel) Tick(_ *guigui.Context, _ *guigui.WidgetBounds) error {
 
 func (p *videoPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	draft := &p.root.exportPanel
-	if p.ref != draft.details.Profile {
+	if p.ref != draft.details.Profile.Ref {
 		p.stop()
-		p.ref = draft.details.Profile
+		p.ref = draft.details.Profile.Ref
 	}
 	if p.pending == nil && p.result == nil {
 		s := draft.snapshot()

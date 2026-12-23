@@ -18,9 +18,9 @@ import (
 // Publication travels with the project. The destination directory belongs
 // to the computer doing the export, not to the show.
 type Publication struct {
-	Profile                                 profile.Ref `json:",omitzero"`
-	Show, Number, Title, Date               string      // Date is the recording date.
-	RecordingDates                          []string    `json:",omitempty"` // Conflicting sources, pending confirmation.
+	Profile                                 profile.Settings `json:"-"` // The project's own copy, stored apart from the edits.
+	Show, Number, Title, Date               string           // Date is the recording date.
+	RecordingDates                          []string         `json:",omitempty"` // Conflicting sources, pending confirmation.
 	Summary, Hosts, Guests, Sponsors        string
 	YouTubeID, PeerTubeID                   string
 	PublishDate, PublishTime, PublishOffset string
@@ -33,7 +33,7 @@ type Publication struct {
 // InitialPublication never infers a recording date for an old project or cache.
 // Its recordings may have been copied since the first import.
 func (s *Session) InitialPublication() Publication {
-	return s.initialPublication(s.dir == "" && s.projectPath == "")
+	return s.initialPublication(s.store == nil)
 }
 
 func (s *Session) initialPublication(fresh bool) Publication {
@@ -143,8 +143,7 @@ func (p Publication) Validate() error {
 // ValidateNumber also requires a number when the profile puts one after its
 // filename prefix. Without it, every episode would have the same filename.
 func (p Publication) ValidateNumber() error {
-	settings, _ := profile.Resolve(p.Profile)
-	if p.Number != "" || settings.Prefix != "" {
+	if p.Number != "" || p.Profile.Prefix != "" {
 		if n, err := strconv.Atoi(p.Number); err != nil || n <= 0 || strings.HasPrefix(p.Number, "+") {
 			return errors.New("enter a positive episode number")
 		}
@@ -165,8 +164,8 @@ func (p Publication) ValidateDate() error {
 // a show name or number from a project as a path.
 func (p Publication) Base() string {
 	name := p.Show
-	if settings, err := profile.Resolve(p.Profile); err == nil && settings.Prefix != "" {
-		name = settings.Prefix + p.Number
+	if p.Profile.Prefix != "" {
+		name = p.Profile.Prefix + p.Number
 	} else {
 		if strings.TrimSpace(name) == "" {
 			name = "episode"

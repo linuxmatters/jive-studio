@@ -1,10 +1,12 @@
 package review
 
 import (
+	"bytes"
 	"cmp"
 	"context"
-	"crypto/sha256"
 	"fmt"
+	"io"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -17,11 +19,12 @@ import (
 // of waiting until the clip ends. -1 means automatic, not a confirmed end.
 // Replace rather than mutate shared clips.
 type Clip struct {
-	File                        string      `json:",omitempty"`
-	Profile                     profile.Ref `json:",omitzero"`
-	Role                        string      `json:",omitempty"`
+	Title                       string // The clip's file name, or its name in the profile.
+	Profile, Role               string `json:",omitempty"` // The profile ID and role that supplied it.
 	SHA256                      string
 	Rate, Frames, Channels, Cue int
+	Clipped                     bool   `json:"-"` // Peaks above full scale did not survive the import.
+	data                        []byte // The encoded file, so that undo never needs the original.
 }
 
 // VoiceEntry resolves the incoming cue without losing the producer's choice.
@@ -32,18 +35,13 @@ func (c *Clip) VoiceEntry() int {
 	return c.Cue
 }
 
-func (c *Clip) Name() string {
-	if c.Role == "" {
-		return filepath.Base(c.File)
+func (c *Clip) suppliedBy(show profile.Settings) bool {
+	for _, track := range show.Music {
+		if bytes.Equal(track.Audio, c.data) {
+			return true
+		}
 	}
-	settings, err := profile.Resolve(c.Profile)
-	if profile.BumperNumber(c.Role) != 0 {
-		return settings.ClipName(c.Role)
-	}
-	if err != nil {
-		return c.Profile.ID
-	}
-	return settings.Name
+	return false
 }
 
 type Break struct {
@@ -124,82 +122,79 @@ func (m Music) BreakLabel(i int) string {
 	return fmt.Sprintf("Segment %d", n+1)
 }
 
-func musicHash(ctx context.Context, path string) (string, error) {
-	if ext := filepath.Ext(path); !strings.EqualFold(ext, ".flac") && !strings.EqualFold(ext, ".wav") {
-		return "", fmt.Errorf("expected FLAC or WAV music: %s", path)
-	}
-	_, hashes, err := recordingKey(ctx, []string{path})
+func isWAV(path string) bool { return strings.EqualFold(filepath.Ext(path), ".wav") }
+
+func toFLAC(ctx context.Context, src media.Source) ([]byte, bool, error) {
+	dir, err := os.MkdirTemp("", "jive-import-")
 	if err != nil {
-		return "", err
+		return nil, false, err
 	}
-	return hashes[0], nil
+	defer os.RemoveAll(dir)
+	path := filepath.Join(dir, "audio.flac")
+	clipped, err := media.ToFLAC(ctx, src, path)
+	if err != nil {
+		return nil, false, err
+	}
+	data, err := os.ReadFile(path)
+	return data, clipped, err
 }
 
+// OpenClip reads the whole file, because the project keeps its own copy.
 func OpenClip(ctx context.Context, path string) (*Clip, error) {
 	path, err := filepath.Abs(path)
 	if err != nil {
 		return nil, err
 	}
-	hash, err := musicHash(ctx, path)
+	c := &Clip{Title: filepath.Base(path), Cue: -1}
+	switch file := media.File(path); {
+	case isWAV(path):
+		c.data, c.Clipped, err = toFLAC(ctx, file)
+	case strings.EqualFold(filepath.Ext(path), ".flac"):
+		var r io.ReadCloser
+		if r, err = file.Open(); err == nil {
+			c.data, err = io.ReadAll(r)
+			r.Close()
+		}
+	default:
+		err = fmt.Errorf("expected FLAC or WAV music: %s", path)
+	}
 	if err != nil {
 		return nil, err
 	}
-	pcm, rate, err := media.DecodeChannels(ctx, media.File(path))
-	if err != nil {
-		return nil, err
-	}
-	return &Clip{
-		File: path, SHA256: hash, Rate: rate, Channels: len(pcm),
-		Frames: len(pcm[0]), Cue: -1,
-	}, nil
+	return c, c.measure(ctx)
 }
 
-func OpenProfileClip(ctx context.Context, ref profile.Ref, role string) (*Clip, error) {
-	settings, err := profile.Resolve(ref)
+func (c *Clip) measure(ctx context.Context) error {
+	pcm, rate, err := c.Decode(ctx)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	track, ok := settings.Music[role]
+	c.SHA256, c.Rate, c.Channels, c.Frames = digest(c.data), rate, len(pcm), len(pcm[0])
+	return nil
+}
+
+func OpenProfileClip(ctx context.Context, show profile.Settings, role string) (*Clip, error) {
+	track, ok := show.Music[role]
 	if !ok {
-		return nil, fmt.Errorf("missing %s in %s", role, ref.ID)
+		return nil, fmt.Errorf("missing %s in %s", role, show.Name)
 	}
-	pcm, rate, err := track.Decode(ctx)
-	if err != nil {
+	c := &Clip{Title: show.Name, Profile: show.ID, Role: role, Cue: -1, data: track.Audio}
+	if profile.BumperNumber(role) != 0 {
+		c.Title = show.ClipName(role)
+	}
+	if err := c.measure(ctx); err != nil {
 		return nil, err
 	}
-	cue := -1
 	if role == "outro" {
-		cue = len(pcm[0])
+		c.Cue = c.Frames
 	} else if track.Cue != nil {
-		cue = *track.Cue
+		c.Cue = *track.Cue
 	}
-	return &Clip{
-		Profile: ref, Role: role, SHA256: fmt.Sprintf("%x", sha256.Sum256(track.Audio)),
-		Rate: rate, Frames: len(pcm[0]), Channels: len(pcm), Cue: cue,
-	}, nil
-}
-
-func (c *Clip) profileTrack() (profile.Track, error) {
-	settings, err := profile.Resolve(c.Profile)
-	if err != nil {
-		return profile.Track{}, err
-	}
-	track, ok := settings.Music[c.Role]
-	if !ok || fmt.Sprintf("%x", sha256.Sum256(track.Audio)) != c.SHA256 {
-		return profile.Track{}, fmt.Errorf("restore %s revision %s in Show or replace the clip", c.Profile.ID, c.Profile.Revision)
-	}
-	return track, nil
+	return c, nil
 }
 
 func (c *Clip) Decode(ctx context.Context) ([][]float32, int, error) {
-	if c.Role == "" {
-		return media.DecodeChannels(ctx, media.File(c.File))
-	}
-	track, err := c.profileTrack()
-	if err != nil {
-		return nil, 0, err
-	}
-	return track.Decode(ctx)
+	return media.DecodeChannels(ctx, media.Memory{Label: c.Title, Data: c.data})
 }
 
 func (m Music) OutputChannels() int {
@@ -243,9 +238,8 @@ func (m Music) CheckedBreakOrder() ([]int, error) {
 	return order, nil
 }
 
-// Opening and saving must not require the files that the producer needs
-// to replace. Keep their paths and original hashes until reassignment.
-func (m Music) validate() error {
+// Validate checks the assignments, including a sting saved for later use.
+func (m Music) Validate() error {
 	if m.Channels < 0 || m.Channels > 2 {
 		return fmt.Errorf("invalid output channel count: %d", m.Channels)
 	}
@@ -256,7 +250,7 @@ func (m Music) validate() error {
 		if c == nil {
 			continue
 		}
-		if c.Role != "" || c.Profile != (profile.Ref{}) {
+		if c.Role != "" || c.Profile != "" {
 			validRole := profile.BumperNumber(c.Role) != 0
 			switch {
 			case i == 0:
@@ -266,102 +260,17 @@ func (m Music) validate() error {
 			case i >= 3 && m.Breaks[i-3].Advert:
 				validRole = false
 			}
-			if c.File != "" || c.Profile.ID == "" || c.Profile.Revision == "" || !validRole {
+			if c.Profile == "" || !validRole {
 				return fmt.Errorf("invalid profile assignment: %s", c.Role)
 			}
 		}
 		if c.Rate <= 0 || c.Channels < 1 || c.Channels > 2 || c.Frames <= 0 || c.Cue < -1 || c.Cue > c.Frames {
-			return fmt.Errorf("invalid music format or voice cue: %s", c.Name())
+			return fmt.Errorf("invalid music format or voice cue: %s", c.Title)
 		}
 	}
 	return nil
-}
-
-func (c *Clip) Check(ctx context.Context) error {
-	if c.Role != "" {
-		_, err := c.profileTrack()
-		return err
-	}
-	hash, err := musicHash(ctx, c.File)
-	if err != nil {
-		return err
-	}
-	if hash != c.SHA256 {
-		return fmt.Errorf("music changed: %s", c.File)
-	}
-	return nil
-}
-
-// Check verifies the assigned files, including a sting saved for later use.
-func (m Music) Check(ctx context.Context) error {
-	if err := m.validate(); err != nil {
-		return err
-	}
-	for _, err := range m.CheckClips(ctx) {
-		if err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-// CheckClips reports every unavailable assignment in Clips order, so that
-// Export can take the producer straight to each row in Order.
-func (m Music) CheckClips(ctx context.Context) []error {
-	clips := m.Clips()
-	issues := make([]error, len(clips))
-	for i, c := range clips {
-		if c == nil {
-			continue
-		}
-		if err := c.Check(ctx); err != nil {
-			roles := [...]string{"Intro", "Default sting", "Outro"}
-			var role string
-			if i < len(roles) {
-				role = roles[i]
-			} else {
-				role = m.BreakLabel(i - len(roles))
-			}
-			issues[i] = fmt.Errorf("%s: %s unavailable: %w", role, c.Name(), err)
-		}
-	}
-	return issues
 }
 
 func (m Music) IsZero() bool {
 	return m.OpeningTitle == "" && m.Intro == nil && m.Sting == nil && m.Outro == nil && len(m.Breaks) == 0 && m.Channels == 0
-}
-
-func (m Music) relative(dir string) (Music, error) {
-	var err error
-	relative := func(c *Clip) *Clip {
-		if c == nil || c.Role != "" || err != nil {
-			return c
-		}
-		next := *c
-		next.File, err = filepath.Rel(dir, c.File)
-		next.File = filepath.ToSlash(next.File)
-		return &next
-	}
-	m.Intro, m.Sting, m.Outro = relative(m.Intro), relative(m.Sting), relative(m.Outro)
-	m.Breaks = slices.Clone(m.Breaks)
-	for i, b := range m.Breaks {
-		m.Breaks[i].Clip = relative(b.Clip)
-	}
-	return m, err
-}
-
-// resolve expands paths only on freshly read clips, before sharing them.
-func (m Music) resolve(dir string) error {
-	for _, c := range m.Clips() {
-		if c == nil || c.Role != "" {
-			continue
-		}
-		file := filepath.FromSlash(c.File)
-		if filepath.IsAbs(file) || filepath.VolumeName(file) != "" {
-			return fmt.Errorf("expected relative music path: %q", file)
-		}
-		c.File = filepath.Join(dir, file)
-	}
-	return m.validate()
 }

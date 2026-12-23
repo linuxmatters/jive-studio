@@ -202,6 +202,9 @@ func (v *importer) Tick(c *guigui.Context, _ *guigui.WidgetBounds) error {
 		v.child.showPanel.profiles = &v.profiles
 		v.child.initPublication()
 		v.child.openTranscript()
+		if names := r.editor.session.Clipped; len(names) != 0 {
+			v.child.notice = "Peaks above full scale are now clipped in " + strings.Join(names, " and ")
+		}
 	default:
 		if s := v.progress.Load(); s != nil {
 			v.message = *s

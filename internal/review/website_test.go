@@ -24,10 +24,8 @@ func TestWebsiteRefreshKeepsManualEdits(t *testing.T) {
 	if err := s.SaveProject(t.Context(), path); err != nil {
 		t.Fatal(err)
 	}
-	s, err := OpenProject(t.Context(), path)
-	if err != nil {
-		t.Fatal(err)
-	}
+	closeSession(t, s)
+	s = openProject(t, path)
 	p = s.Publication
 	p.PublishTime = "17:00"
 	p.YouTubeID, p.PeerTubeID = "youtube-id", "peertube-id"
@@ -48,12 +46,12 @@ func TestWebsiteRefreshKeepsManualEdits(t *testing.T) {
 }
 
 func TestWebsiteRejectsOldMix(t *testing.T) {
-	s := Session{Publication: &Publication{}, Music: Music{Intro: &Clip{File: "intro.flac", SHA256: "same"}}}
+	s := Session{Publication: &Publication{}, Music: Music{Intro: &Clip{Title: "intro.flac", SHA256: "same"}}}
 	s.Publication.MP3 = MP3Measurement{Key: s.MP3Key(), Bytes: 45000, Duration: time.Minute}
-	s.Music.Intro.File = "moved.flac"
+	s.Music.Intro.Title = "renamed.flac"
 	s.Publication.Website, _ = s.RefreshWebsite("Size: <bytes>\n<duration>")
 	if !strings.Contains(s.Publication.Website.Text, "45000") {
-		t.Fatal("moving a clip invalidated the MP3")
+		t.Fatal("renaming a clip invalidated the MP3")
 	}
 	s.Publication.Website.Text += "\nNotes to keep."
 	s.Cuts = []Cut{{StartFrame: 21, EndFrame: 1300}}

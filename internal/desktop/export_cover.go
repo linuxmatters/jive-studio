@@ -19,19 +19,18 @@ import (
 
 type coverPanel struct {
 	guigui.DefaultWidget
-	root       *studio
-	chapters   []render.Chapter
-	profileErr error
-	canPlay    bool
-	scroll     bw.Panel
-	page       coverPage
-	artwork    *ebiten.Image
-	profile    profile.Ref
+	root     *studio
+	chapters []render.Chapter
+	canPlay  bool
+	scroll   bw.Panel
+	page     coverPage
+	artwork  *ebiten.Image
+	profile  profile.Ref
 }
 
 // Show, Cover & tags and Preview share the artwork for one profile revision.
 func (p *coverPanel) coverImage(pub review.Publication) (*ebiten.Image, error) {
-	if p.artwork != nil && p.profile == pub.Profile {
+	if p.artwork != nil && p.profile == pub.Profile.Ref {
 		return p.artwork, nil
 	}
 	data := render.Metadata(pub).Artwork
@@ -42,7 +41,7 @@ func (p *coverPanel) coverImage(pub review.Publication) (*ebiten.Image, error) {
 	if err != nil {
 		return nil, err
 	}
-	p.profile, p.artwork = pub.Profile, ebiten.NewImageFromImage(img)
+	p.profile, p.artwork = pub.Profile.Ref, ebiten.NewImageFromImage(img)
 	return p.artwork, nil
 }
 
@@ -92,10 +91,6 @@ func (v *coverPage) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	v.edit.add(c, a, "edit", "Edit episode", "Edit episode details", true, p.root.openEpisode)
 	v.dimensions.SetMultiline(true)
 	v.dimensions.SetWrapMode(bw.WrapModeNormal)
-	if p.profileErr != nil {
-		label(&v.dimensions, p.profileErr.Error(), theme.warning.text, 1, false)
-		return nil
-	}
 	art, err := p.coverImage(pub)
 	v.art.SetImage(art)
 	switch {
@@ -271,15 +266,12 @@ func (v *coverPage) layout(c *guigui.Context, width int, origin image.Point, l *
 	}
 	y += size + 2*gap/3
 	x, bottom := 0, y
-	if v.panel.profileErr != nil || !v.art.HasImage() {
+	if !v.art.HasImage() {
 		h := max(row, v.dimensions.Measure(c, guigui.FixedWidthConstraints(w)).Y)
 		if l != nil {
 			l.LayoutWidget(&v.dimensions, box(0, y, w, h))
 		}
 		y += h
-		if v.panel.profileErr != nil {
-			return y + gap
-		}
 	} else {
 		art := min(10*u, 3*w/10)
 		x, bottom = art+gap, y+art+u

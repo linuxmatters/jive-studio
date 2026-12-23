@@ -4,14 +4,15 @@ import (
 	"cmp"
 	"crypto/sha256"
 	"fmt"
+	"math"
 	"slices"
 )
 
 // PlaybackRate is the clock for saved edits. Only analysis and display use ms.
 const PlaybackRate = 44100
 
-// Frame rounds to an even frame. Projects before version 7 counted frames at
-// half this rate, so their cuts still match the words and markers exactly.
+// Frame rounds to an even frame, so that every cut made at a word or marker
+// matches that word or marker exactly.
 func Frame(ms int64) int { return 2 * int((ms*PlaybackRate/2+500)/1000) }
 
 func Milliseconds(frame int) int64 { return (int64(frame)*1000 + PlaybackRate/2) / PlaybackRate }
@@ -77,10 +78,32 @@ type Session struct {
 	Corrections          []Correction
 	Music                Music
 	Publication          *Publication
-	dir                  string
-	projectPath          string
-	projectHash          [sha256.Size]byte
+	Clipped              []string // Recordings with peaks above full scale before conversion.
+	store                *store
+	dir                  string // The preparation cache. Empty once the project is saved.
+	speech               float64
 	recordingHashes      []string
+}
+
+// SpeechPower averages whole recordings, so an edit never moves the music.
+// Leave out the silence while others talk, as a loudness meter does.
+func (s *Session) SpeechPower() float64 {
+	if s.speech != 0 {
+		return s.speech
+	}
+	mean := func(gate float64) float64 {
+		sum, n := 0.0, 0
+		for _, t := range s.Tracks {
+			for _, level := range t.Sound.Levels {
+				if level > gate {
+					sum += math.Pow(10, level/10)
+					n++
+				}
+			}
+		}
+		return sum / float64(max(n, 1))
+	}
+	return mean(10*math.Log10(mean(-70)) - 10)
 }
 
 // ExportKey follows the recordings across project moves and title edits.

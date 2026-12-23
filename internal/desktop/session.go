@@ -2,6 +2,7 @@ package desktop
 
 import (
 	"context"
+	"errors"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -31,6 +32,14 @@ func prepareEditor(ctx context.Context, paths []string, progress func(string)) (
 	if err != nil {
 		return editor{}, err
 	}
+	e, err := prepareSession(ctx, s, progress)
+	if err != nil {
+		return editor{}, errors.Join(err, s.Close()) // The producer can try again.
+	}
+	return e, nil
+}
+
+func prepareSession(ctx context.Context, s *review.Session, progress func(string)) (editor, error) {
 	progress("Preparing waveforms")
 	e, err := projectReview(ctx, s.Episode, nil)
 	if err != nil {

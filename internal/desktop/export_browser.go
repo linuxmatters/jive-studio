@@ -83,6 +83,9 @@ func (p *exportPanel) refreshFiles() {
 	}
 	var missing []string
 	for _, track := range p.root.session.Tracks {
+		if p.root.session.ProjectPath() != "" {
+			break // A saved project holds its own audio.
+		}
 		if info, err := os.Stat(track.File); err != nil || !info.Mode().IsRegular() {
 			missing = append(missing, track.File)
 		}

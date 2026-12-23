@@ -96,9 +96,7 @@ func (p *musicPanel) configure(r *studio) {
 	if clip == nil || p.clip != clip || p.checked != r.generation {
 		old := p.clip
 		p.clip, p.checked, p.dragging = clip, r.generation, false
-		// Keep the assignment for repair. Never draw a replacement file's
-		// waveform against the timing and cue saved for the original.
-		p.ready = clip != nil && clip.Check(context.Background()) == nil
+		p.ready = clip != nil
 		if !p.ready || old == nil || old.SHA256 != clip.SHA256 {
 			p.unplaced = nil
 		}
@@ -160,14 +158,9 @@ func (p *musicPanel) drop(r *studio, path string) {
 		return
 	}
 	same := func(c *review.Clip) bool {
-		return c != nil && c.File == clip.File && c.SHA256 == clip.SHA256
+		return c != nil && c.SHA256 == clip.SHA256
 	}
 	if same(p.clip) {
-		if r.musicIssue != "" || !p.ready {
-			// The producer restored the original file. Retry its saved cue.
-			r.stopMusicPreview()
-			r.remixInPlace(r.player.Position())
-		}
 		return
 	}
 	if p.row >= firstBreakRow && !p.advert && same(r.session.Music.Sting) {
@@ -178,6 +171,9 @@ func (p *musicPanel) drop(r *studio, path string) {
 		clip.Cue = clip.Frames // No incoming alignment for these roles.
 	}
 	p.assign(clip)
+	if clip.Clipped && r.notice == "" {
+		r.notice = "Peaks above full scale in " + clip.Title + " are now clipped"
+	}
 }
 
 func (r *studio) markerTarget() review.Break {
@@ -415,7 +411,7 @@ func (p *musicPanel) lanes(c *guigui.Context, a *guigui.ChildAdder) {
 	}
 	name, tip := "Choose "+kind, "Choose a clip or drop a FLAC or WAV"
 	if p.clip != nil {
-		name = p.clip.Name()
+		name = p.clip.Title
 		tip = name
 		switch kind {
 		case "intro":
@@ -514,10 +510,6 @@ func (p *musicPanel) restartPreview() {
 	}
 	r := p.root
 	r.stopMusicPreview()
-	if err := r.session.Music.Check(context.Background()); err != nil {
-		r.remixInPlace(r.player.Position())
-		return
-	}
 	r.previewMusic(p.previewIndex)
 }
 

@@ -114,7 +114,7 @@ func (p *playback) rebuild(edits []edit, s *review.Session) error {
 	p.placements, p.music = nil, nil
 	var err error
 	if s != nil {
-		err = s.Music.Check(context.Background())
+		err = s.Music.Validate()
 	}
 	if s != nil && err == nil && render.MusicRate(s.Music) > 0 {
 		var a render.Arrangement

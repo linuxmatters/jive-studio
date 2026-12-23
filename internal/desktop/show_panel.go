@@ -51,12 +51,11 @@ func (p *showPanel) focusedInput(c *guigui.Context) *bw.TextInput {
 func (p *showPanel) selectProfile(settings profile.Settings) {
 	draft := &p.root.exportPanel
 	pub := &draft.details
-	if settings.Ref != pub.Profile {
-		previous, _ := profile.Resolve(pub.Profile)
-		if pub.Hosts == previous.Hosts {
+	if settings.Ref != pub.Profile.Ref {
+		if pub.Hosts == pub.Profile.Hosts {
 			pub.Hosts = settings.Hosts
 		}
-		pub.Profile, pub.Show = settings.Ref, settings.Name
+		pub.Profile, pub.Show = settings, settings.Name
 		draft.change()
 	}
 	draft.preview.thumbnail = nil
@@ -84,18 +83,13 @@ func (p *showPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	p.details.add(c, a, "document", "Episode details", "Edit the episode in Export", true, r.openEpisode)
 
 	pub := r.exportPanel.details
-	settings, err := profile.Resolve(pub.Profile)
+	settings := pub.Profile
 	name, revision, clips, templates := "No profile", "", "", ""
-	colour := theme.ink
 	if pub.Profile.ID != "" {
 		revision = fmt.Sprintf("Revision %.8s", pub.Profile.Revision)
 	}
-	switch {
-	case err != nil:
-		p.art.SetImage(nil)
-		name = cmp.Or(pub.Show, pub.Profile.ID)
-		clips, colour = "Restore this revision in Podcast profiles.", theme.warning.text
-	case settings.ID == "":
+	switch settings.ID {
+	case "":
 		p.art.SetImage(nil)
 		if pub.Show != "" {
 			revision = "Saved show name: " + pub.Show
@@ -133,17 +127,13 @@ func (p *showPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	label(&p.heading, "Podcast profile", theme.subtle, 1, false)
 	label(&p.profileName, name, theme.ink, scale, true)
 	label(&p.revision, revision, theme.subtle, 1, false)
-	label(&p.clips, clips, colour, 1, false)
+	label(&p.clips, clips, theme.ink, 1, false)
 	label(&p.templates, templates, theme.subtle, 1, false)
 	a.AddWidget(&p.profileTip.area)
 	p.profileTip.set(c, name+"  "+pub.Profile.Revision)
 	if clips != "" {
 		a.AddWidget(&p.clipTip.area)
-		if err != nil {
-			p.clipTip.set(c, err.Error())
-		} else {
-			p.clipTip.set(c, clips)
-		}
+		p.clipTip.set(c, clips)
 	}
 	p.pick.add(c, a, "microphone", profilesTitle+"…", "Choose the profile for this episode", true, func() { p.profiles.open(p) })
 

@@ -33,7 +33,8 @@ func TestProgrammeBoundsHideIncompleteSuggestions(t *testing.T) {
 		t.Fatal("Enter still targets a marker after Start moved through the overlap")
 	}
 	r.placeBoundary(true, false, review.Frame(5000))
-	checkMarkerTitles(t, open().markers, "Sync")
+	r.editor = open()
+	checkMarkerTitles(t, r.markers, "Sync")
 	r.placeBoundary(true, true, 0)
 	r.placeBoundary(false, false, review.Frame(4900))
 	checkMarkerTitles(t, r.markers, "Sync", "Overlap")

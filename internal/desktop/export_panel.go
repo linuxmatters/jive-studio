@@ -18,7 +18,6 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
 	"github.com/linuxmatters/jive-studio/internal/media"
-	"github.com/linuxmatters/jive-studio/internal/profile"
 	"github.com/linuxmatters/jive-studio/internal/render"
 	"github.com/linuxmatters/jive-studio/internal/review"
 )
@@ -173,7 +172,6 @@ type exportJob struct {
 	mu                      sync.Mutex
 	revision                int
 	files                   map[string]render.Result
-	replacing               []render.ExportedFile
 	failure, folder, layout string
 	pub                     review.Publication
 	mp3Key                  string
@@ -286,14 +284,6 @@ func (p *exportPanel) checkProgramme() {
 	p.programmeIssues, p.chapterIssues = nil, nil
 	p.cover.chapters = nil
 	p.preview.arrangement = render.Arrangement{}
-	_, profileErr := profile.Resolve(p.details.Profile)
-	clips := s.Music.Clips()
-	for row, err := range s.Music.CheckClips(context.Background()) {
-		// Restoring one profile repairs every clip it supplies.
-		if err != nil && (profileErr == nil || clips[row].Profile != p.details.Profile) {
-			p.programmeIssues = append(p.programmeIssues, p.orderIssue(err.Error(), row))
-		}
-	}
 	if !s.Synced() {
 		for i, cue := range s.CueFrames {
 			if cue == nil {
@@ -322,12 +312,8 @@ func (p *exportPanel) checkProgramme() {
 		p.programmeIssues = append(p.programmeIssues, p.breakIssues(err)...)
 		return
 	}
-	if profileErr == nil && len(p.programmeIssues) == 0 && r.musicIssue != "" {
-		// Retry a file restored on disk since the last playback check.
-		r.remixInPlace(r.player.Position())
-		if r.musicIssue != "" {
-			p.programmeIssues = append(p.programmeIssues, p.orderIssue(r.musicIssue, introRow))
-		}
+	if r.musicIssue != "" {
+		p.programmeIssues = append(p.programmeIssues, p.orderIssue(r.musicIssue, introRow))
 	}
 	p.preview.arrangement = mix
 	p.cover.chapters, err = render.Chapters(s, mix, playbackRate)
@@ -338,18 +324,10 @@ func (p *exportPanel) checkProgramme() {
 	}
 }
 
-func (p *exportPanel) blockers(pub *review.Publication, profileErr error) ([]exportReason, bool) {
+func (p *exportPanel) blockers(pub *review.Publication) ([]exportReason, bool) {
 	r := p.root
 	show := &r.showPanel
 	var issues []exportReason
-	if profileErr != nil {
-		issues = append(issues, exportReason{profileErr.Error(), "Podcast profiles", func(*guigui.Context) {
-			r.switchWorkspace(editingShow)
-			r.resumeInput = false
-			show.root = r
-			show.profiles.open(show)
-		}})
-	}
 	if pub.ValidateNumber() != nil {
 		issues = append(issues, exportReason{"", "Enter a positive episode number", func(*guigui.Context) {
 			r.openEpisode()
@@ -469,8 +447,7 @@ func (p *exportPanel) start() {
 	p.refreshFiles()
 	p.checkProgramme()
 	s := p.snapshot()
-	_, profileErr := profile.Resolve(s.Publication.Profile)
-	if blockers, _ := p.blockers(s.Publication, profileErr); len(blockers) != 0 {
+	if blockers, _ := p.blockers(s.Publication); len(blockers) != 0 {
 		return
 	}
 	plan, err := render.Preflight(&s, p.destination)
@@ -505,9 +482,6 @@ func (p *exportPanel) run(plan *render.ExportPlan, action render.CollisionAction
 	}
 	if s.Music.OutputChannels() == 2 {
 		job.layout = "Stereo"
-	}
-	if action == render.Replace {
-		job.replacing = plan.Collisions
 	}
 	done := make(chan string, 1)
 	p.job, r.exporting, p.progress = job, done, true
@@ -590,16 +564,15 @@ func (p *exportPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	if base != p.browser.base {
 		p.refreshFiles()
 	}
-	_, profileErr := profile.Resolve(s.Publication.Profile)
-	blockers, canPlay := p.blockers(s.Publication, profileErr)
+	blockers, canPlay := p.blockers(s.Publication)
 	video := slices.Contains(s.Publication.Outputs, ".mp4")
 	switch p.preview.tab {
 	case coverTab:
 		a.AddWidget(&p.cover)
-		p.cover.root, p.cover.canPlay, p.cover.profileErr = r, canPlay, profileErr
+		p.cover.root, p.cover.canPlay = r, canPlay
 	case videoTab:
 		p.preview.root = r
-		p.preview.configure(c, a, s, canPlay, video, profileErr)
+		p.preview.configure(c, a, s, canPlay, video)
 	}
 
 	a.AddWidget(&p.heading)

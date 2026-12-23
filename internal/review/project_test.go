@@ -1,50 +1,102 @@
 package review
 
 import (
+	"bytes"
+	"context"
+	"encoding/binary"
 	"errors"
+	"fmt"
+	"math"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"reflect"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
 	"github.com/linuxmatters/jive-studio/internal/media"
-	"github.com/linuxmatters/jive-studio/internal/profile"
 )
+
+func closeSession(t *testing.T, s *Session) {
+	t.Helper()
+	if err := s.Close(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func openProject(t *testing.T, path string) *Session {
+	t.Helper()
+	s, err := OpenProject(t.Context(), path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = s.Close() })
+	return s
+}
+
+func openSession(t *testing.T, root string, paths ...string) *Session {
+	t.Helper()
+	s, err := OpenSession(t.Context(), root, paths, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = s.Close() })
+	return s
+}
 
 func preparedSession(t *testing.T) (*Session, string) {
 	t.Helper()
 	root, a, b := preparedRecordings(t)
-	s, err := OpenSession(t.Context(), root, []string{a, b}, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return s, root
+	return openSession(t, root, a, b), root
 }
 
 func TestSoloRecordingNeedsNoSync(t *testing.T) {
 	root, a, _ := recordings(t)
-	s, err := OpenSession(t.Context(), root, []string{a}, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
+	s := openSession(t, root, a)
 	path := filepath.Join(root, "solo.jive")
 	if err := s.SaveProject(t.Context(), path); err != nil {
 		t.Fatal(err)
 	}
-	got, err := OpenProject(t.Context(), path)
-	if err != nil {
-		t.Fatal(err)
-	}
+	closeSession(t, s)
+	got := openProject(t, path)
 	if !got.Synced() || slices.ContainsFunc(got.Markers, func(m Marker) bool { return m.Kind == "Sync" }) {
 		t.Fatal("a solo recording asked for a sync point")
 	}
 }
 
-func TestMoveProjectWithoutCache(t *testing.T) {
+func decoded(t *testing.T, src media.Source) [][]float32 {
+	t.Helper()
+	audio, _, err := media.DecodeChannels(t.Context(), src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return audio
+}
+
+func musicClip(t *testing.T, path string, channels int) *Clip {
+	t.Helper()
+	pcm := make([]int32, 4801*channels)
+	pcm[len(pcm)-1] = 77 << 8
+	if err := media.EncodeChannels(t.Context(), path, pcm, 48000, channels); err != nil {
+		t.Fatal(err)
+	}
+	c, err := OpenClip(t.Context(), path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return c
+}
+
+// A producer sends one file. Nothing else from their computer goes with it.
+func TestProjectHoldsTheWholeEpisode(t *testing.T) {
 	s, root := preparedSession(t)
 	ctx := t.Context()
+	var audio [][][]float32
+	for _, track := range s.Tracks {
+		audio = append(audio, decoded(t, track.Source()))
+	}
 	for i, point := range []int{1301, 700} {
 		next, err := s.WithCue(i, &point)
 		if err != nil {
@@ -55,177 +107,201 @@ func TestMoveProjectWithoutCache(t *testing.T) {
 	s.StartFrame, s.EndFrame = new(1502), new(20803)
 	s.Cuts = []Cut{{StartFrame: 310, EndFrame: 901}, {StartFrame: 620, EndFrame: 1751, MuteTrack: 2}}
 	s.Corrections = []Correction{{Track: 1, Word: 2, Text: "café"}}
-	s.Publication = &Publication{Profile: profile.Ref{ID: "show", Revision: "1"}, Number: "98", Outputs: []string{".mp3"}}
-	if err := s.Save(); err != nil {
-		t.Fatal(err)
-	}
-	cached, err := OpenSession(ctx, root, []string{s.Tracks[0].File, s.Tracks[1].File}, nil)
-	if err != nil || !slices.Equal(cached.Corrections, s.Corrections) || !reflect.DeepEqual(cached.Episode, s.Episode) {
-		t.Fatalf("cached correction lost or applied to the original analysis: %v", err)
-	}
-	if !reflect.DeepEqual(cached.Publication, s.Publication) {
-		t.Fatal("preparation cache lost the chosen profile")
-	}
-	s = cached
-	if err := s.SaveProject(ctx, filepath.Join(root, "edit.jive")); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Rename(filepath.Join(root, "renders"), filepath.Join(t.TempDir(), "cache")); err != nil {
-		t.Fatal(err)
-	}
-	moved := filepath.Join(t.TempDir(), "episode")
-	if err := os.Rename(root, moved); err != nil {
-		t.Fatal(err)
-	}
-	t.Setenv("PATH", "")
-	path := filepath.Join(moved, "edit.jive")
-	var saved projectFile
-	if _, err := saved.load(path); err != nil || saved.Version < 5 {
-		t.Fatalf("prepared project allows an older writer to drop the profile: %d, %v", saved.Version, err)
-	}
-	got, err := OpenProject(ctx, path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	s.Tracks[0].File = filepath.Join(moved, "a", "mic.wav")
-	s.Tracks[1].File = filepath.Join(moved, "b", "mic.wav")
-	if got.ProjectPath() != path || got.Title != s.Title || !reflect.DeepEqual(got.Episode, s.Episode) ||
-		!reflect.DeepEqual(got.CueFrames, s.CueFrames) || !reflect.DeepEqual(got.StartFrame, s.StartFrame) ||
-		!reflect.DeepEqual(got.EndFrame, s.EndFrame) || !slices.Equal(got.Cuts, s.Cuts) {
-		t.Fatal("moving the project changed the recordings, analysis or edit")
-	}
-	if !reflect.DeepEqual(got.Publication, s.Publication) {
-		t.Fatal("offline handover lost the chosen profile")
-	}
-	got.Cuts = got.Cuts[1:]
-	if err := got.Save(); err != nil {
-		t.Fatal(err)
-	}
-	after, err := OpenProject(ctx, path)
-	if err != nil || !slices.Equal(after.Cuts, s.Cuts[1:]) || !slices.Equal(after.Corrections, s.Corrections) {
-		t.Fatalf("restoring the cut did not preserve the mute and correction: %v", err)
-	}
-}
-
-func musicClip(t *testing.T, path string, channels int) *Clip {
-	t.Helper()
-	if err := media.EncodeChannels(t.Context(), path, make([]int32, 4801*channels), 48000, channels); err != nil {
-		t.Fatal(err)
-	}
-	c, err := OpenClip(t.Context(), path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return c
-}
-
-func TestMoveAndReuseMusic(t *testing.T) {
-	s, root := preparedSession(t)
-	ctx := t.Context()
+	s.Publication = &Publication{Number: "98", Outputs: []string{".mp3"}}
 	sting := musicClip(t, filepath.Join(root, "sting.flac"), 2)
 	other := musicClip(t, filepath.Join(root, "other.wav"), 1)
 	if sting.Rate != 48000 || sting.Frames != 4801 || sting.Cue != -1 || sting.VoiceEntry() != sting.Frames {
 		t.Fatalf("lost the end of the native clip: %+v", sting)
 	}
 	sting.Cue = 3789
-	s.Music = Music{Sting: sting, Breaks: []Break{
-		{Anchor: 89, Clip: other},
-		{Anchor: 89, Advert: true, Clip: other},
-		{Anchor: 57, Silent: true},
-		{Anchor: 33, Advert: true},
+	s.Music = Music{Channels: 1, Intro: sting, Sting: sting, Outro: sting, Breaks: []Break{
+		{Anchor: 89, Clip: other}, {Anchor: 89, Advert: true, Clip: other}, {Anchor: 57, Silent: true}, {Anchor: 2701},
 	}}
-	if s.Music.OutputChannels() != 1 {
-		t.Fatal("an unused stereo sting changed the layout")
-	}
-	s.Music.Breaks = append(s.Music.Breaks, Break{Anchor: 2701})
-	if s.Music.OutputChannels() != 2 {
-		t.Fatal("the default sting lost its stereo channels")
-	}
-	s.Music.Channels = 1
-	s.Music.Intro, s.Music.Outro = sting, sting
 	if err := s.Save(); err != nil {
 		t.Fatal(err)
 	}
-	var legacy struct {
-		CueFrames []*int
-		Cues      []*int64
-		Version   int
+	closeSession(t, s)
+	cached := openSession(t, root, s.Tracks[0].File, s.Tracks[1].File)
+	if !reflect.DeepEqual(cached.edits(), s.edits()) || !reflect.DeepEqual(cached.Markers, s.Markers) {
+		t.Fatal("the preparation cache changed the edit")
 	}
-	if err := readJSON(filepath.Join(s.dir, "session.json"), &legacy); err != nil {
+	s = cached
+	if err := s.SaveProject(ctx, filepath.Join(root, "edit.jive")); err != nil {
 		t.Fatal(err)
 	}
-	if len(legacy.Cues) != 0 || len(legacy.CueFrames) != 0 {
-		t.Fatal("an older editor could load the cache and discard advert assignments on save")
+	if _, err := OpenProject(ctx, s.ProjectPath()); !errors.Is(err, errInUse) {
+		t.Fatalf("a second Studio opened the project: %v", err)
 	}
-	cached, err := OpenSession(ctx, root, []string{s.Tracks[0].File, s.Tracks[1].File}, nil)
-	if err != nil || !reflect.DeepEqual(cached.Music, s.Music) {
-		t.Fatalf("lost music in the preparation cache: %v", err)
-	}
-	if err := cached.SaveProject(ctx, filepath.Join(root, "mix.jive")); err != nil {
+	closeSession(t, s)
+	path := filepath.Join(t.TempDir(), "handover #1?.jive")
+	if err := os.Rename(filepath.Join(root, "edit.jive"), path); err != nil {
 		t.Fatal(err)
 	}
-	moved := filepath.Join(t.TempDir(), "episode")
-	if err := os.Rename(root, moved); err != nil {
+	if err := os.RemoveAll(root); err != nil {
 		t.Fatal(err)
 	}
-	path := filepath.Join(moved, "mix.jive")
-	if err := readJSON(path, &legacy); err != nil || legacy.Version <= 2 {
-		t.Fatalf("an older editor could open the running order as a sting-only mix: %v", err)
+	t.Setenv("PATH", "")
+
+	got := openProject(t, path)
+	if got.ProjectPath() != path || got.Title != s.Title || !reflect.DeepEqual(got.edits(), s.edits()) {
+		t.Fatal("moving the project changed the edit")
 	}
-	got, err := OpenProject(ctx, path)
-	sting.File, other.File = filepath.Join(moved, "sting.flac"), filepath.Join(moved, "other.wav")
-	if err != nil || !reflect.DeepEqual(got.Music, s.Music) || got.Music.OutputChannels() != 1 {
-		t.Fatalf("moving the project changed the mix: %v", err)
+	for i, track := range got.Tracks {
+		if !reflect.DeepEqual(track.Words, s.Tracks[i].Words) || track.Name != s.Tracks[i].Name || !slices.Equal(track.Sound.Levels, s.Tracks[i].Sound.Levels) {
+			t.Fatal("moving the project changed the analysis")
+		}
+		if !reflect.DeepEqual(decoded(t, track.Source()), audio[i]) {
+			t.Fatal("the project does not hold the original samples")
+		}
 	}
-	for _, file := range []string{other.File, got.Tracks[0].File} {
-		if err := os.Remove(file); err != nil {
-			t.Fatal(err)
+	for i, clip := range got.Music.Clips() {
+		if want := s.Music.Clips()[i]; clip != nil && !reflect.DeepEqual(decoded(t, media.Memory{Data: clip.data}), decoded(t, media.Memory{Data: want.data})) {
+			t.Fatal("the project does not hold the original clips")
 		}
 	}
 	reused, err := ReuseMusic(ctx, path)
 	if err != nil || !reflect.DeepEqual(reused, Music{Intro: sting, Sting: sting, Outro: sting}) {
 		t.Fatalf("could not reuse just the roles and cues: %v", err)
 	}
+	// Remove the music, save, and undo. The clip must survive its last copy.
+	music := got.Music
+	got.Music, got.Cuts = Music{Channels: 1}, got.Cuts[1:]
+	for range 2 {
+		if err := got.Save(); err != nil {
+			t.Fatal(err)
+		}
+		got.Music = music
+	}
+	closeSession(t, got)
+	after := openProject(t, path)
+	if !slices.Equal(after.Cuts, s.Cuts[1:]) || !slices.Equal(after.Corrections, s.Corrections) || !reflect.DeepEqual(after.Music, s.Music) {
+		t.Fatal("restoring the cut and the music changed the rest of the edit")
+	}
+	if files, err := os.ReadDir(filepath.Dir(path)); err != nil || len(files) != 1 {
+		t.Fatalf("expected only the project: %v, %v", files, err)
+	}
 }
 
-func TestMissingOrChangedMusicKeepsAssignmentForRepair(t *testing.T) {
+// SaveUntilKilled is the body of the child process in the next test.
+func saveUntilKilled(path string) error {
+	s, err := OpenProject(context.Background(), path)
+	if err != nil {
+		return err
+	}
+	for n := len(s.Cuts) + 1; ; n++ {
+		s.Cuts = slices.Repeat([]Cut{{StartFrame: n, EndFrame: n + 1}}, n)
+		if err := s.Save(); err != nil {
+			return err
+		}
+		fmt.Println(n)
+	}
+}
+
+func TestInterruptedSaveKeepsAWholeEdit(t *testing.T) {
 	s, root := preparedSession(t)
-	ctx := t.Context()
-	path, music := filepath.Join(root, "mix.jive"), filepath.Join(root, "intro.wav")
-	s.Music.Intro = musicClip(t, music, 1)
-	if err := s.SaveProject(ctx, path); err != nil {
+	path := filepath.Join(root, "edit.jive")
+	if err := s.SaveProject(t.Context(), path); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Rename(music, music+".original"); err != nil {
+	closeSession(t, s)
+	for round := range 12 {
+		// #nosec G204 G702 -- The test runs itself.
+		cmd := exec.CommandContext(t.Context(), os.Args[0])
+		cmd.Env = append(os.Environ(), "STUDIO_TEST_SAVE="+path)
+		var problem bytes.Buffer
+		cmd.Stderr = &problem
+		out, err := cmd.StdoutPipe()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := cmd.Start(); err != nil {
+			t.Fatal(err)
+		}
+		// Stop at a different point in a later save each time.
+		var reported []byte
+		block := make([]byte, 1+round)
+		for bytes.Count(reported, []byte("\n")) < 5 {
+			n, err := out.Read(block)
+			reported = append(reported, block[:n]...)
+			if err != nil {
+				t.Fatalf("the child stopped early: %v %s", err, problem.String())
+			}
+		}
+		_ = cmd.Process.Kill()
+		_ = cmd.Wait()
+		lines := strings.Fields(string(reported[:bytes.LastIndexByte(reported, '\n')]))
+		last, err := strconv.Atoi(lines[len(lines)-1])
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := openProject(t, path)
+		if n := len(got.Cuts); n < last || got.Cuts[0].StartFrame != n || got.Cuts[n-1].StartFrame != n {
+			t.Fatalf("lost save %d or kept part of one: %d cuts", last, n)
+		}
+		closeSession(t, got)
+	}
+	if left, err := filepath.Glob(path + "-*"); err != nil || len(left) != 0 {
+		t.Fatalf("left companion files: %v, %v", left, err)
+	}
+}
+
+// WriteWAV covers sample formats that Studio reads but never writes.
+func writeWAV(t *testing.T, path string, samples any, format, bits uint16) {
+	t.Helper()
+	var body, file bytes.Buffer
+	if err := binary.Write(&body, binary.LittleEndian, samples); err != nil {
 		t.Fatal(err)
 	}
-	got, err := OpenProject(ctx, path)
-	if err != nil || !reflect.DeepEqual(got.Music, s.Music) {
-		t.Fatalf("could not open the missing clip for repair: %v", err)
+	const rate = 44100
+	file.WriteString("RIFF")
+	size := uint32(body.Len()) // #nosec G115 -- A few thousand samples.
+	for _, v := range []any{
+		36 + size, []byte("WAVEfmt "), uint32(16), format, uint16(1), uint32(rate),
+		rate * uint32(bits) / 8, bits / 8, bits, []byte("data"), size, body.Bytes(),
+	} {
+		if err := binary.Write(&file, binary.LittleEndian, v); err != nil {
+			t.Fatal(err)
+		}
 	}
-	if err := got.Music.Check(ctx); !errors.Is(err, os.ErrNotExist) || !strings.Contains(err.Error(), music) {
-		t.Fatalf("missing music: %v", err)
-	}
-	if err := os.Link(s.Tracks[0].File, music); err != nil {
+	if err := os.WriteFile(path, file.Bytes(), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	got, err = OpenProject(ctx, path)
-	if err != nil || !reflect.DeepEqual(got.Music, s.Music) {
-		t.Fatalf("could not open the changed clip for repair: %v", err)
+}
+
+func TestWAVBecomesFLACWithoutLoss(t *testing.T) {
+	dir := t.TempDir()
+	short, deep := filepath.Join(dir, "short.wav"), filepath.Join(dir, "deep.wav")
+	pcm16, pcm24 := make([]int16, 5000), make([]int32, 5000)
+	for i := range pcm16 {
+		pcm16[i], pcm24[i] = int16(i*13-32768), int32(i*3355-1<<23)<<8
 	}
-	if err := got.Music.Check(ctx); err == nil || !strings.Contains(err.Error(), music) {
-		t.Fatalf("changed music: %v", err)
-	}
-	got.Music.Channels = 2
-	if err := got.Save(); err != nil {
+	writeWAV(t, short, pcm16, 1, 16)
+	if err := media.Encode(t.Context(), deep, pcm24, 44100); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Rename(music+".original", music); err != nil {
-		t.Fatal(err)
+	for _, path := range []string{short, deep} {
+		data, clipped, err := toFLAC(t.Context(), media.File(path))
+		if err != nil || clipped {
+			t.Fatalf("%s: clipped %t, %v", path, clipped, err)
+		}
+		if !bytes.HasPrefix(data, []byte("fLaC")) || !reflect.DeepEqual(decoded(t, media.Memory{Data: data}), decoded(t, media.File(path))) {
+			t.Fatalf("%s: samples changed", path)
+		}
 	}
-	after, err := OpenProject(ctx, path)
-	if err != nil || after.Music.Check(ctx) != nil || !reflect.DeepEqual(after.Music, got.Music) {
-		t.Fatalf("saving an edit lost the original assignment: %v", err)
+
+	// Floating point has room above full scale and below 24-bit steps.
+	float := filepath.Join(dir, "float.wav")
+	writeWAV(t, float, []float32{0.5, -1, 1, math.Pi / 100, 1.5, -2}, 3, 32)
+	data, clipped, err := toFLAC(t.Context(), media.File(float))
+	if err != nil || !clipped {
+		t.Fatalf("did not report the clipped peaks: %v", err)
+	}
+	const top = float32(1<<23-1) / (1 << 23)
+	got := decoded(t, media.Memory{Data: data})[0]
+	for i, want := range []float32{0.5, -1, top, math.Pi / 100, top, -1} {
+		if d := got[i] - want; d < -1.0/(1<<23) || d > 1.0/(1<<23) {
+			t.Errorf("sample %d: got %g, want %g", i, got[i], want)
+		}
 	}
 }
 
@@ -247,64 +323,60 @@ func TestRejectInvalidCorrections(t *testing.T) {
 	}
 }
 
-func TestProjectRejectsMissingAndReplacedAudio(t *testing.T) {
-	s, root := preparedSession(t)
-	a, b := s.Tracks[0].File, s.Tracks[1].File
-	ctx := t.Context()
-	path := filepath.Join(root, "edit.jive")
-	if err := s.SaveProject(ctx, path); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Remove(a); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := OpenProject(ctx, path); !errors.Is(err, os.ErrNotExist) {
-		t.Fatalf("missing recording: %v", err)
-	}
-	other, err := os.ReadFile(b)
-	if err != nil {
-		t.Fatal(err)
-	}
-	// #nosec G703 -- Both files belong to this test's temporary directory.
-	if err := os.WriteFile(a, other, 0o600); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := OpenProject(ctx, path); err == nil || !strings.Contains(err.Error(), a) {
-		t.Fatalf("did not identify the changed recording: %v", err)
-	}
-	if err := s.SaveProject(ctx, path); err == nil {
-		t.Fatal("reassigned saved timings to a replacement recording")
-	}
-}
-
 func TestFailedSaveKeepsLastProject(t *testing.T) {
 	s, root := preparedSession(t)
 	ctx := t.Context()
-	path := filepath.Join(root, "edit.jive")
-	if err := s.SaveProject(ctx, path); err != nil {
-		t.Fatal(err)
-	}
 	other := filepath.Join(root, "other.jive")
 	if err := os.Link(s.Tracks[0].File, other); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.SaveProject(ctx, other); !errors.Is(err, os.ErrExist) || s.ProjectPath() != path {
+	if err := s.SaveProject(ctx, other); !errors.Is(err, os.ErrExist) || s.ProjectPath() != "" {
 		t.Fatalf("saved over a recording or switched project after a failed save: %v", err)
+	}
+	if _, err := OpenProject(ctx, other); err == nil || !strings.Contains(err.Error(), "is not a project") {
+		t.Fatalf("opened a recording as a project: %v", err)
+	}
+	path := filepath.Join(root, "edit.jive")
+	if err := s.SaveProject(ctx, path); err != nil {
+		t.Fatal(err)
 	}
 	s.Cuts = []Cut{{EndFrame: 50, MuteTrack: 3}}
 	if err := s.Save(); err == nil {
 		t.Fatal("saved a mute for a missing microphone")
 	}
-	got, err := OpenProject(ctx, path)
-	if err != nil || len(got.Cuts) != 0 {
-		t.Fatalf("lost the last valid save: %v", err)
+	closeSession(t, s)
+	got := openProject(t, path)
+	if len(got.Cuts) != 0 {
+		t.Fatal("lost the last valid save")
 	}
-	got.Corrections = []Correction{{Track: 0, Word: 0, Text: "zero"}}
-	if err := got.Save(); err != nil {
+	// A synced folder can put another copy in place of the open project.
+	data, err := os.ReadFile(path)
+	if err != nil {
 		t.Fatal(err)
 	}
-	s.Cuts = nil
-	if err := s.Save(); err == nil {
-		t.Fatal("an older session overwrote a newer save")
+	// #nosec G703 -- The path is inside the test's temporary directory.
+	if err := os.WriteFile(path+".new", data, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename(path+".new", path); err != nil {
+		t.Fatal(err)
+	}
+	if err := got.Save(); err == nil {
+		t.Fatal("saved into a file that is no longer the project")
+	}
+}
+
+func TestProjectRejectsReplacedAudio(t *testing.T) {
+	s, root := preparedSession(t)
+	path := filepath.Join(root, "edit.jive")
+	if err := s.SaveProject(t.Context(), path); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.store.db.ExecContext(t.Context(), "UPDATE assets SET data = zeroblob(length(data))"); err != nil {
+		t.Fatal(err)
+	}
+	closeSession(t, s)
+	if _, err := OpenProject(t.Context(), path); err == nil {
+		t.Fatal("attached saved timings to other audio")
 	}
 }

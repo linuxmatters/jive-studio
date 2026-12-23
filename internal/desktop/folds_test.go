@@ -62,17 +62,14 @@ func TestFoldKeepsPartialAndRestoredSpeechVisible(t *testing.T) {
 }
 
 func TestFoldKeepsSourceWordsForSelectionAndCorrection(t *testing.T) {
-	open := restartProject(t)
+	open := restartProject(t, func(tracks []review.Track) {
+		tracks[0].Words = []transcription.Word{
+			{Text: "Before.", StartMS: new(int64(100)), EndMS: new(int64(300))},
+			{Text: "One.", StartMS: new(int64(1400)), EndMS: new(int64(1600))},
+			{Text: "Two.", StartMS: new(int64(2900)), EndMS: new(int64(3100))},
+		}
+	})
 	e := open()
-	e.session.Tracks[0].Words = []transcription.Word{
-		{Text: "Before.", StartMS: new(int64(100)), EndMS: new(int64(300))},
-		{Text: "One.", StartMS: new(int64(1400)), EndMS: new(int64(1600))},
-		{Text: "Two.", StartMS: new(int64(2900)), EndMS: new(int64(3100))},
-	}
-	if err := e.session.Save(); err != nil {
-		t.Fatal(err)
-	}
-	e = open()
 	e.selectTime(review.Frame(1400), review.Frame(3100), 0)
 	e.cutAudio(false)
 	p := transcript{editor: &e}

@@ -1,41 +1,12 @@
 package desktop
 
 import (
-	"os"
 	"slices"
 
 	"github.com/linuxmatters/jive-studio/internal/review"
 )
 
-// The running export checked the clips assigned at the time of confirmation.
-// Do not let a later drop, reuse or undo turn a replacement into an input.
-func (r *studio) replacingClip(m review.Music) bool {
-	if r.exporting == nil || len(r.exportPanel.job.replacing) == 0 {
-		return false
-	}
-	for _, clip := range m.Clips() {
-		if clip == nil || clip.File == "" {
-			continue
-		}
-		source, _ := os.Stat(clip.File)
-		for _, f := range r.exportPanel.job.replacing {
-			if f.Protected != "" {
-				continue
-			}
-			target, _ := os.Stat(f.Path)
-			if f.Path == clip.File || source != nil && target != nil && os.SameFile(source, target) {
-				r.notice = "Wait for the export to finish before using this file as music"
-				return true
-			}
-		}
-	}
-	return false
-}
-
 func (r *studio) changeMusic(m review.Music) bool {
-	if r.replacingClip(m) {
-		return false
-	}
 	r.stopMusicPreview()
 	prior := r.decisions()
 	// Assigning a first sting also closes the gap for an old, empty

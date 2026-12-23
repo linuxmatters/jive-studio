@@ -115,8 +115,10 @@ func projectLocation(s *review.Session) string {
 
 // An export started before the first project save identifies the session
 // by its first recording. The recording hashes and episode key still match.
-func (h exportHistory) localTo(s *review.Session) bool {
-	return h.Project == s.ProjectPath() || h.Project == s.Tracks[0].File
+func (h exportHistory) localTo(s *review.Session) bool { return startedFrom(s, h.Project) }
+
+func startedFrom(s *review.Session, location string) bool {
+	return location == projectLocation(s) || location == s.RecordingPath(0)
 }
 
 func readExports(s *review.Session) (exportHistory, error) {
@@ -237,14 +239,9 @@ func inspectFile(s *review.Session, fd int, path, suffix string, saved receipt) 
 	if input(s.ProjectPath()) {
 		f.Protected = "Project"
 	}
-	for _, t := range s.Tracks {
-		if input(t.File) {
+	for i := range s.Tracks {
+		if input(s.RecordingPath(i)) {
 			f.Protected = "Recording"
-		}
-	}
-	for _, c := range s.Music.Clips() {
-		if c != nil && input(c.File) {
-			f.Protected = "Assigned clip"
 		}
 	}
 	return f, nil

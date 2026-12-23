@@ -80,7 +80,7 @@ func master(ctx context.Context, s *review.Session, report func(media.Progress))
 	rate := MusicRate(s.Music)
 	var playbackLength int
 	for i, t := range s.Tracks {
-		audio, hz, err := media.Decode(ctx, media.File(t.File))
+		audio, hz, err := media.Decode(ctx, t.Source())
 		if err != nil {
 			return nil, err
 		}
@@ -158,7 +158,7 @@ func master(ctx context.Context, s *review.Session, report func(media.Progress))
 	if err != nil {
 		return nil, err
 	}
-	if err := s.Music.Check(ctx); err != nil {
+	if err := s.Music.Validate(); err != nil {
 		return nil, err
 	}
 

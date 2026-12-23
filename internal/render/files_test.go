@@ -44,15 +44,6 @@ func TestDeleteRechecksOwnershipAndInputs(t *testing.T) {
 	if err != nil || info.Size() != wav.Bytes || !info.ModTime().Equal(wav.Modified) {
 		t.Fatalf("wrong file details: %v %v", wav, err)
 	}
-	alias := filepath.Join(dir, "clip.wav")
-	if err := os.Symlink(wav.Path, alias); err != nil {
-		t.Fatal(err)
-	}
-	s.Music.Breaks = []review.Break{{Clip: &review.Clip{File: alias}}}
-	if render.DeleteExport(s, wav) == nil {
-		t.Fatal("deleted an assigned clip")
-	}
-	s.Music.Breaks = nil
 	f, err := os.Open(wav.Path)
 	if err != nil {
 		t.Fatal(err)

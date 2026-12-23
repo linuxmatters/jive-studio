@@ -44,39 +44,25 @@ func (p *profilePanel) open(show *showPanel) {
 	p.show, p.message, p.success = show, "", ""
 	p.current = profile.Ref{}
 	if show != nil {
-		p.current = show.root.exportPanel.details.Profile
+		p.current = show.root.exportPanel.details.Profile.Ref
 	}
 	p.reload(p.current)
 	p.popup.SetOpen(true)
 }
 
-// Keep every revision used by the episode available for handover. A clip
-// can still refer to an earlier profile after the producer changes shows.
+// Keep the episode's own copy available for handover.
 func (p *profilePanel) reload(selected profile.Ref) {
 	var items []bw.ListItem[profileChoice]
 	index := 0
 	episode := "No profile"
-	assigned := make(map[profile.Ref]bool)
-	if p.current.ID != "" {
-		episode = fmt.Sprintf("Missing revision %.8s", p.current.Revision)
-		assigned[p.current] = true
-	}
-	if p.show != nil {
-		for _, clip := range p.show.root.session.Music.Clips() {
-			if clip != nil && clip.Profile.ID != "" {
-				assigned[clip.Profile] = true
-			}
-		}
-	}
+	installed := p.current.ID == ""
 	add := func(choice profileChoice) {
 		name := choice.name
 		if choice.Ref == p.current {
 			episode = fmt.Sprintf("%s  ·  %.8s", name, choice.Revision)
 			name += "   ·   In use"
-		} else if assigned[choice.Ref] {
-			name += "   ·   Clips"
+			installed = true
 		}
-		delete(assigned, choice.Ref)
 		if choice.episodeOnly {
 			name = "Episode only   ·   " + choice.name
 		} else if choice.previous {
@@ -100,10 +86,8 @@ func (p *profilePanel) reload(selected profile.Ref) {
 	}
 	// Deleting removes a profile from the available choices, but a
 	// producer handing over this project must still be able to export it.
-	for ref := range assigned {
-		if s, resolveErr := profile.Resolve(ref); resolveErr == nil {
-			add(profileChoice{Ref: ref, name: s.Name, previous: true, episodeOnly: true})
-		}
+	if !installed {
+		add(profileChoice{Ref: p.current, name: p.show.root.exportPanel.details.Profile.Name, previous: true, episodeOnly: true})
 	}
 	p.list.SetItems(items)
 	p.list.SelectItemByIndex(index)
@@ -114,14 +98,6 @@ func (p *profilePanel) reload(selected profile.Ref) {
 	label(&p.episode, "This episode:   "+episode, theme.subtle, 1, false)
 	p.episode.SetEllipsisString("…")
 	p.focus = true
-}
-
-func (p *profilePanel) refresh() {
-	if p.show != nil {
-		p.show.video.stop()
-		p.show.root.remixInPlace(p.show.root.player.Position())
-		p.show.root.exportPanel.preview.thumbnail = nil
-	}
 }
 
 func (p *profilePanel) useProfile(ref profile.Ref) {
@@ -147,12 +123,18 @@ func (p *profilePanel) importProfile() {
 		p.message = ""
 		p.reload(saved.Ref)
 		p.success = "Profile imported."
-		p.refresh()
 	})
 }
 
 func (p *profilePanel) exportProfile(choice profileChoice) {
-	data, err := profile.Export(choice.Ref)
+	settings, err := profile.Resolve(choice.Ref)
+	if choice.episodeOnly {
+		settings, err = p.show.root.exportPanel.details.Profile, nil
+	}
+	var data []byte
+	if err == nil {
+		data, err = settings.Encode()
+	}
 	if err != nil {
 		p.message = err.Error()
 		return

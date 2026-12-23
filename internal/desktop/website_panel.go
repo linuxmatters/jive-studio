@@ -12,7 +12,6 @@ import (
 
 	"github.com/guigui-gui/guigui"
 	bw "github.com/guigui-gui/guigui/basicwidget"
-	"github.com/linuxmatters/jive-studio/internal/profile"
 	"github.com/linuxmatters/jive-studio/internal/render"
 	"github.com/linuxmatters/jive-studio/internal/review"
 )
@@ -142,17 +141,10 @@ func (p *websitePanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 			p.root.openEpisode()
 		})
 	}
-	settings, err := profile.Resolve(pub.Profile)
-	doc := pub.Website
-	var warnings []string
-	if err != nil {
-		warnings = append(warnings, err.Error())
-	} else {
-		doc, warnings = s.RefreshWebsite(settings.Website)
-		draft.details.Website = doc
-		if pub.MP3.Bytes == 0 && len(warnings) > 0 {
-			warnings = warnings[1:] // The MP3 row gives the specific reason.
-		}
+	doc, warnings := s.RefreshWebsite(pub.Profile.Website)
+	draft.details.Website = doc
+	if pub.MP3.Bytes == 0 && len(warnings) > 0 {
+		warnings = warnings[1:] // The MP3 row gives the specific reason.
 	}
 	if p.root.notice != "" {
 		warnings = append(warnings, p.root.notice)

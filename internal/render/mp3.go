@@ -91,7 +91,7 @@ func ResolveMP3(s *review.Session, dir string) NotesMP3 {
 		return out
 	}
 	if selection := h.Selection; m.Selected != "" && selection != nil &&
-		(selection.Project == projectLocation(s) || selection.Project == s.Tracks[0].File) &&
+		startedFrom(s, selection.Project) &&
 		filepath.Base(selection.Path) == m.Selected && selection.Stamp.Modified == m.Modified && selection.Stamp.Bytes == m.Bytes {
 		current, err := mp3Stamp(selection.Path)
 		switch {

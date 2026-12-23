@@ -158,7 +158,7 @@ func decodeTracks(ctx context.Context, tracks []review.Track, dst [][]int16, len
 }
 
 func reviewAudio(ctx context.Context, t review.Track, dst []int16) (int, error) {
-	pcm, err := media.Load(ctx, media.File(t.File), playbackRate)
+	pcm, err := media.Load(ctx, t.Source(), playbackRate)
 	if err != nil {
 		return 0, err
 	}

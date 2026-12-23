@@ -11,8 +11,9 @@ import (
 	"github.com/linuxmatters/jive-studio/internal/transcription"
 )
 
-// A second attempt overlaps a reply on the other microphone.
-func restartProject(t *testing.T) func() editor {
+// A second attempt overlaps a reply on the other microphone. Preparation
+// fixes the words and levels, so change those before the first save.
+func restartProject(t *testing.T, prepare ...func([]review.Track)) func() editor {
 	t.Helper()
 	dir := t.TempDir()
 	s := review.Session{CueFrames: []*int{new(int), new(int)}}
@@ -38,16 +39,26 @@ func restartProject(t *testing.T) func() editor {
 	s.Tracks[1].Words = []transcription.Word{{Text: "untimed"}}
 	add(1, "Yes", 4300, 4600)
 	add(1, "please", 4600, 4900)
+	for _, change := range prepare {
+		change(s.Tracks)
+	}
 	project := filepath.Join(dir, "edits.jive")
 	if err := s.SaveProject(t.Context(), project); err != nil {
 		t.Fatal(err)
 	}
+	// Only one Studio can hold the project, so close it before opening again.
+	last := &s
+	t.Cleanup(func() { _ = last.Close() })
 	return func() editor {
 		t.Helper()
+		if err := last.Close(); err != nil {
+			t.Fatal(err)
+		}
 		e, err := prepareEditor(t.Context(), []string{project}, func(string) {})
 		if err != nil {
 			t.Fatal(err)
 		}
+		last = e.session
 		return e
 	}
 }
@@ -134,13 +145,10 @@ func TestCorrectionDeleteStaysInField(t *testing.T) {
 }
 
 func TestBatchCorrectionKeepsOriginalRanges(t *testing.T) {
-	open := restartProject(t)
+	open := restartProject(t, func(tracks []review.Track) {
+		tracks[0].Words[7].Text = "put,"
+	})
 	e := open()
-	e.session.Tracks[0].Words[7].Text = "put,"
-	if err := e.session.Save(); err != nil {
-		t.Fatal(err)
-	}
-	e = open()
 	original := e.text
 	e.from = strings.LastIndex(e.text, "We put")
 	e.to = e.from + len("We put")
@@ -176,14 +184,11 @@ func TestBatchCorrectionKeepsOriginalRanges(t *testing.T) {
 }
 
 func TestRestartCutProtectsReplyAndKeepsFirstAttempt(t *testing.T) {
-	open := restartProject(t)
+	open := restartProject(t, func(tracks []review.Track) {
+		// Both turns start together. A time-only lookup puts Restore on Moss's row.
+		tracks[1].Words[1].StartMS = new(int64(4200))
+	})
 	e := open()
-	// Both turns start together. A time-only lookup puts Restore on Moss's row.
-	e.session.Tracks[1].Words[1].StartMS = new(int64(4200))
-	if err := e.session.Save(); err != nil {
-		t.Fatal(err)
-	}
-	e = open()
 	rows := e.inlineMarkers(nil)
 	i := slices.IndexFunc(rows, func(m inlineMarker) bool { return m.title == "Restart" && m.second })
 	if i < 0 {
@@ -304,17 +309,14 @@ func TestTranscriptEditKeepsItsPlace(t *testing.T) {
 }
 
 func TestReviewRemovedTurnReachesSpeechAcrossSilence(t *testing.T) {
-	open := restartProject(t)
+	open := restartProject(t, func(tracks []review.Track) {
+		// The preceding speech lies outside the usual three-second preview search.
+		tracks[0].Words = []transcription.Word{
+			{Text: "Before", StartMS: new(int64(100)), EndMS: new(int64(300))},
+			{Text: "Sorry", StartMS: new(int64(3600)), EndMS: new(int64(3800))},
+		}
+	})
 	e := open()
-	// The preceding speech lies outside the usual three-second preview search.
-	e.session.Tracks[0].Words = []transcription.Word{
-		{Text: "Before", StartMS: new(int64(100)), EndMS: new(int64(300))},
-		{Text: "Sorry", StartMS: new(int64(3600)), EndMS: new(int64(3800))},
-	}
-	if err := e.session.Save(); err != nil {
-		t.Fatal(err)
-	}
-	e = open()
 	e.selectTime(review.Frame(3600), review.Frame(3800), 0)
 	e.cutAudio(false)
 	e.preview(e.reviewIndex, false)
@@ -349,21 +351,18 @@ func TestPlayingMarkerEditAndRestoreReplayThroughProgrammeEnd(t *testing.T) {
 }
 
 func TestAutoEditProtectsRepliesAndRestoredWords(t *testing.T) {
-	open := restartProject(t)
+	open := restartProject(t, func(tracks []review.Track) {
+		word := func(text string, start, end int64) transcription.Word {
+			return transcription.Word{Text: text, StartMS: &start, EndMS: &end}
+		}
+		// The third filler runs over a reply.
+		tracks[0].Words = []transcription.Word{
+			word("So", 500, 700), word("um,", 1000, 1200), word("we", 1300, 1500), word("uh,", 2000, 2200),
+			word("put", 2300, 2500), word("er,", 3000, 3400), word("it", 3500, 3700),
+		}
+		tracks[1].Words = []transcription.Word{word("Yes", 3100, 3300)}
+	})
 	e := open()
-	word := func(text string, start, end int64) transcription.Word {
-		return transcription.Word{Text: text, StartMS: &start, EndMS: &end}
-	}
-	// The third filler runs over a reply.
-	e.session.Tracks[0].Words = []transcription.Word{
-		word("So", 500, 700), word("um,", 1000, 1200), word("we", 1300, 1500), word("uh,", 2000, 2200),
-		word("put", 2300, 2500), word("er,", 3000, 3400), word("it", 3500, 3700),
-	}
-	e.session.Tracks[1].Words = []transcription.Word{word("Yes", 3100, 3300)}
-	if err := e.session.Save(); err != nil {
-		t.Fatal(err)
-	}
-	e = open()
 	cut := func(start, end int64) review.Cut {
 		return review.Cut{StartFrame: review.Frame(start), EndFrame: review.Frame(end)}
 	}
@@ -387,16 +386,17 @@ func TestAutoEditProtectsRepliesAndRestoredWords(t *testing.T) {
 }
 
 func TestAutoEditProtectsEarlierManualEdits(t *testing.T) {
-	open := restartProject(t)
+	open := restartProject(t, func(tracks []review.Track) {
+		tracks[0].Words = nil
+		for i, text := range []string{"So", "I,", "I", "think", "um,", "yes", "uh,", "well"} {
+			start := int64(500 + 400*i)
+			tracks[0].Words = append(tracks[0].Words,
+				transcription.Word{Text: text, StartMS: &start, EndMS: new(start + 200)})
+		}
+		tracks[1].Words = []transcription.Word{{Text: "untimed"}}
+		// "um," was a misheard word.
+	})
 	e := open()
-	e.session.Tracks[0].Words = nil
-	for i, text := range []string{"So", "I,", "I", "think", "um,", "yes", "uh,", "well"} {
-		start := int64(500 + 400*i)
-		e.session.Tracks[0].Words = append(e.session.Tracks[0].Words,
-			transcription.Word{Text: text, StartMS: &start, EndMS: new(start + 200)})
-	}
-	e.session.Tracks[1].Words = []transcription.Word{{Text: "untimed"}}
-	// "um," was a misheard word.
 	e.session.Corrections = []review.Correction{{Word: 4, Text: "Arm"}}
 	if err := e.session.Save(); err != nil {
 		t.Fatal(err)

@@ -300,11 +300,11 @@ func quietBefore(s *review.Session, anchor int, speakers []int, splitGates []flo
 func LoadMusic(ctx context.Context, s *review.Session, placements []Placement, rate int) ([][][]float32, error) {
 	result := make([][][]float32, len(placements))
 	advert := func(p Placement) bool { return p.Break >= 0 && s.Music.Breaks[p.Break].Advert }
-	speech := speechPower(s)
+	speech := s.SpeechPower()
 	for i, p := range placements {
 		c := p.Clip
 		for j, old := range placements[:i] {
-			if *old.Clip == *c && advert(old) == advert(p) {
+			if old.Clip.SHA256 == c.SHA256 && advert(old) == advert(p) {
 				result[i] = result[j]
 				break
 			}
@@ -317,7 +317,7 @@ func LoadMusic(ctx context.Context, s *review.Session, placements []Placement, r
 			return nil, err
 		}
 		if hz != c.Rate || len(samples) != c.Channels || len(samples[0]) != c.Frames {
-			return nil, fmt.Errorf("music format changed: %s", c.Name())
+			return nil, fmt.Errorf("music format changed: %s", c.Title)
 		}
 		if !advert(p) {
 			levelMusic(samples, hz, speech)
@@ -336,24 +336,6 @@ func LoadMusic(ctx context.Context, s *review.Session, placements []Placement, r
 // Music sits this far below the speech, measured over its loudest three
 // seconds. Episodes 80, 91 and 94, mixed by hand, sat about 6 dB below.
 const musicBelowSpeech = 5.0 // dB. Keep the decimal point: 5/10 is zero.
-
-// speechPower averages whole recordings, so an edit never moves the music.
-// Leave out the silence while others talk, as a loudness meter does.
-func speechPower(s *review.Session) float64 {
-	mean := func(gate float64) float64 {
-		sum, n := 0.0, 0
-		for _, t := range s.Tracks {
-			for _, level := range t.Sound.Levels {
-				if level > gate {
-					sum += math.Pow(10, level/10)
-					n++
-				}
-			}
-		}
-		return sum / float64(max(n, 1))
-	}
-	return mean(10*math.Log10(mean(-70)) - 10)
-}
 
 // levelMusic applies one gain to the whole clip and never turns it up.
 func levelMusic(samples [][]float32, rate int, speech float64) {

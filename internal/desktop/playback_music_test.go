@@ -65,7 +65,7 @@ func TestAudioPreviewProtectsPeakAtTrimmedJoin(t *testing.T) {
 func TestMusicPreviewKeepsBreakTarget(t *testing.T) {
 	open := restartProject(t)
 	r := studio{editor: open()}
-	path := filepath.Join(filepath.Dir(r.session.Tracks[0].File), "theme.wav")
+	path := filepath.Join(t.TempDir(), "theme.wav")
 	if err := media.Encode(t.Context(), path, make([]int32, playbackRate), playbackRate); err != nil {
 		t.Fatal(err)
 	}
@@ -87,15 +87,20 @@ func TestMusicPreviewKeepsBreakTarget(t *testing.T) {
 	}
 }
 
-func TestShortenedGapKeepsTheAdvertAndSavedVoiceEntry(t *testing.T) {
-	open := restartProject(t)
-	r := studio{editor: open()}
-	for _, track := range r.session.Tracks {
-		for i := range track.Sound.Levels {
-			track.Sound.Levels[i] = -100
+func quietTracks(level float64) func([]review.Track) {
+	return func(tracks []review.Track) {
+		for _, track := range tracks {
+			for i := range track.Sound.Levels {
+				track.Sound.Levels[i] = level
+			}
 		}
 	}
-	clip, err := review.OpenClip(t.Context(), r.session.Tracks[0].File)
+}
+
+func TestShortenedGapKeepsTheAdvertAndSavedVoiceEntry(t *testing.T) {
+	open := restartProject(t, quietTracks(-100))
+	r := studio{editor: open()}
+	clip, err := review.OpenClip(t.Context(), r.session.RecordingPath(0))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -127,14 +132,9 @@ func TestShortenedGapKeepsTheAdvertAndSavedVoiceEntry(t *testing.T) {
 }
 
 func TestMovingSegmentKeepsItsCueAtSharedAdBreak(t *testing.T) {
-	open := restartProject(t)
+	open := restartProject(t, quietTracks(-80))
 	r := studio{editor: open()}
-	for _, track := range r.session.Tracks {
-		for i := range track.Sound.Levels {
-			track.Sound.Levels[i] = -80
-		}
-	}
-	clip, err := review.OpenClip(t.Context(), r.session.Tracks[0].File)
+	clip, err := review.OpenClip(t.Context(), r.session.RecordingPath(0))
 	if err != nil {
 		t.Fatal(err)
 	}

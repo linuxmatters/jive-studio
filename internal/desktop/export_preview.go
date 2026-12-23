@@ -44,7 +44,7 @@ type thumbnailKey struct {
 
 // Cover & tags and the short sample share one rendered thumbnail.
 func (v *exportPreview) thumbnailImage(pub review.Publication) (*ebiten.Image, error) {
-	key := thumbnailKey{pub.Profile, pub.Show, pub.Title, pub.Number}
+	key := thumbnailKey{pub.Profile.Ref, pub.Show, pub.Title, pub.Number}
 	if v.thumbnail != nil && v.thumbnailKey == key {
 		return v.thumbnail, nil
 	}
@@ -88,7 +88,7 @@ func (v *exportPreview) bind(s review.Session, video bool) {
 	}
 }
 
-func (v *exportPreview) configure(c *guigui.Context, a *guigui.ChildAdder, s review.Session, canPlay, video bool, profileErr error) {
+func (v *exportPreview) configure(c *guigui.Context, a *guigui.ChildAdder, s review.Session, canPlay, video bool) {
 	pub := *s.Publication
 	a.AddWidget(&v.heading)
 	a.AddWidget(&v.source)
@@ -101,11 +101,7 @@ func (v *exportPreview) configure(c *guigui.Context, a *guigui.ChildAdder, s rev
 	}
 	sample := video && v.movie.Path == "" && v.clip == nil
 	if sample {
-		var img *ebiten.Image
-		err := profileErr
-		if err == nil {
-			img, err = v.thumbnailImage(pub)
-		}
+		img, err := v.thumbnailImage(pub)
 		if err != nil {
 			v.issue = err.Error()
 		}

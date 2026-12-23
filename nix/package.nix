@@ -58,7 +58,7 @@ pkgs.buildGoModule {
   src = self;
   # go mod vendor omits Statigo's C headers and static library.
   proxyVendor = true;
-  vendorHash = "sha256-7UO/vTp/hg+LdqQ3hPINEK57v8Ce48SpwF0UeiYznRA=";
+  vendorHash = "sha256-hZkX5VDgMcRAuyOwY7QT9eszh1MxIAuStZ4Hpxi2vsM=";
   postPatch = ''
     mkdir -p third_party
     ln -sfnT ${ffmpeg-statigo} third_party/ffmpeg-statigo

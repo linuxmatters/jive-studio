@@ -1,7 +1,6 @@
 package review
 
 import (
-	"os"
 	"path/filepath"
 	"reflect"
 	"strings"
@@ -34,21 +33,9 @@ func TestPublicationClocksAtDaylightSavingChanges(t *testing.T) {
 
 func TestPublicationHandover(t *testing.T) {
 	s, root := preparedSession(t)
-	cache := filepath.Join(s.dir, "session.json")
-	legacy := `{"Version":4,"Edits":{"CueFrames":[null,null],"Publication":{"Show":"Garden Chat","Number":"41","Date":"2027-10-21"}}}`
-	if err := os.WriteFile(cache, []byte(legacy), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	paths := []string{s.Tracks[0].File, s.Tracks[1].File}
 	ctx := t.Context()
-	s, err := OpenSession(ctx, root, paths, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
 	p := s.Publication
-	if p.Show != "Garden Chat" || p.Date != "2027-10-21" || p.PublishedAt() != "" {
-		t.Fatalf("legacy recording date became a release or the show was lost: %+v", p)
-	}
+	p.Show, p.Number, p.Date = "Garden Chat", "41", "2027-10-21"
 
 	// The same wall clock occurs twice when British summer time ends.
 	p.PublishDate, p.PublishTime, p.PublishOffset = "2027-10-31", "01:30", "+01:00"
@@ -57,10 +44,8 @@ func TestPublicationHandover(t *testing.T) {
 	if err := s.Save(); err != nil {
 		t.Fatal(err)
 	}
-	cached, err := OpenSession(ctx, root, paths, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
+	closeSession(t, s)
+	cached := openSession(t, root, s.Tracks[0].File, s.Tracks[1].File)
 	if !reflect.DeepEqual(cached.Publication, p) || cached.Publication.PublishedAt() != "2027-10-31T01:30:00+01:00" {
 		t.Fatal("cache changed the episode fields or summer time offset")
 	}
@@ -70,10 +55,8 @@ func TestPublicationHandover(t *testing.T) {
 	if err := cached.SaveProject(ctx, path); err != nil {
 		t.Fatal(err)
 	}
-	opened, err := OpenProject(ctx, path)
-	if err != nil {
-		t.Fatal(err)
-	}
+	closeSession(t, cached)
+	opened := openProject(t, path)
 	if !reflect.DeepEqual(opened.Publication, cached.Publication) || opened.Publication.PublishedAt() != "2027-10-31T01:30:00+00:00" {
 		t.Fatal("project changed the episode fields or winter time offset")
 	}

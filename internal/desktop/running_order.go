@@ -88,7 +88,7 @@ func (p *musicPanel) list(c *guigui.Context) {
 		if title == "" {
 			switch clip := b.EffectiveClip(m); {
 			case clip != nil:
-				title = clip.Name()
+				title = clip.Title
 			case b.Advert:
 				title = "No advert"
 			default:

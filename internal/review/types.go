@@ -1,7 +1,10 @@
 // Package review prepares and stores aligned recordings, transcripts and edits.
 package review
 
-import "github.com/linuxmatters/jive-studio/internal/transcription"
+import (
+	"github.com/linuxmatters/jive-studio/internal/media"
+	"github.com/linuxmatters/jive-studio/internal/transcription"
+)
 
 // Sound records the source clock, before synchronising presenters.
 type Sound struct {
@@ -13,12 +16,22 @@ type Sound struct {
 // Track retains source timings. Add OffsetMS to move to the episode clock.
 type Track struct {
 	Name          string
-	File          string
+	File          string // The original file name, with its path before the first save.
+	audio         media.Source
 	OffsetMS      int64
 	PaddingFrames int `json:"-"` // Exact playback delay. OffsetMS is for analysis.
 	Words         []transcription.Word
 	Preparation   transcription.Preparation `json:",omitzero"`
 	Sound         Sound
+}
+
+// Source reads the audio from the project, or from the original recording
+// before the first save.
+func (t Track) Source() media.Source {
+	if t.audio != nil {
+		return t.audio
+	}
+	return media.File(t.File)
 }
 
 // Marker points at a candidate on the shared clock, never an edit decision.

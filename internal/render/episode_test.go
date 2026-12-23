@@ -129,19 +129,11 @@ func TestPublicationFollowsProjectNotRecordingNames(t *testing.T) {
 	if len(render.Metadata(p).Artwork) != 0 {
 		t.Fatal("typed name activated branding")
 	}
-	config, home := os.Getenv("XDG_CONFIG_HOME"), os.Getenv("HOME")
-	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
-	t.Setenv("HOME", t.TempDir())
-	p.Profile = show.Ref
-	if _, err := render.Thumbnail(p); err == nil {
-		t.Fatal("another presenter's profile activated branding")
-	}
-	t.Setenv("XDG_CONFIG_HOME", config)
-	t.Setenv("HOME", home)
+	p.Profile = show
 	if p.Base() != "GC98" || len(render.Metadata(p).Artwork) == 0 {
 		t.Fatal("profile did not select the artwork and naming")
 	}
-	p.Profile = profile.Ref{}
+	p.Profile = profile.Settings{}
 	if p.Base() == "GC98" || len(render.Metadata(p).Artwork) != 0 {
 		t.Fatal("typed show name selected a profile")
 	}
@@ -153,6 +145,9 @@ func TestPublicationFollowsProjectNotRecordingNames(t *testing.T) {
 	if err := s.SaveProject(t.Context(), filepath.Join(dir, "edit.jive")); err != nil {
 		t.Fatal(err)
 	}
+	if err := s.Close(); err != nil {
+		t.Fatal(err)
+	}
 	moved := filepath.Join(t.TempDir(), "offline")
 	if err := os.Rename(dir, moved); err != nil {
 		t.Fatal(err)
@@ -162,6 +157,7 @@ func TestPublicationFollowsProjectNotRecordingNames(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	t.Cleanup(func() { _ = opened.Close() })
 	got := render.Details(opened)
 	if !reflect.DeepEqual(got, p) || got.Base() != "Other-5" || len(render.Metadata(got).Artwork) != 0 || opened.Music.OutputChannels() != 2 {
 		t.Fatal("reopening replaced the saved publication details")

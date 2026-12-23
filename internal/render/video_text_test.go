@@ -21,7 +21,7 @@ func TestVideoDescriptionRefreshesProgrammeTimesWithoutCopyingWarnings(t *testin
 	}
 	const rate = review.PlaybackRate
 	s := recordings(t, t.TempDir(), rate, rate, make([]int32, 5*rate), make([]int32, 5*rate))
-	s.Publication = &review.Publication{Profile: show.Ref, Number: "42", Title: "Café", Summary: "Literal <nn>"}
+	s.Publication = &review.Publication{Profile: show, Number: "42", Title: "Café", Summary: "Literal <nn>"}
 	s.Music.Breaks = []review.Break{{Anchor: 3 * rate}}
 	plain, err := render.VideoText(t.Context(), s)
 	const link = "https://example.org/42/\n\n"

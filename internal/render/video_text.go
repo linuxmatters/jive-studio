@@ -5,7 +5,6 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/linuxmatters/jive-studio/internal/profile"
 	"github.com/linuxmatters/jive-studio/internal/review"
 )
 
@@ -15,10 +14,7 @@ type VideoCopy struct {
 
 func VideoText(ctx context.Context, s *review.Session) (VideoCopy, error) {
 	pub := Details(s)
-	settings, err := profile.Resolve(pub.Profile)
-	if err != nil {
-		return VideoCopy{}, err
-	}
+	settings := pub.Profile
 	title, description := settings.VideoTitle, settings.VideoDescription
 	if title == "" {
 		title = "<title>"
@@ -31,6 +27,7 @@ func VideoText(ctx context.Context, s *review.Session) (VideoCopy, error) {
 	})
 	var times []byte
 	var out VideoCopy
+	var err error
 	if named {
 		times, out.Warning, err = Timestamps(ctx, s)
 		switch {

@@ -122,7 +122,7 @@ func Run(paths []string) (err error) {
 		cancel()
 		loader.wait()
 		if loader.child.session != nil {
-			err = errors.Join(err, loader.child.flushCorrections())
+			err = errors.Join(err, loader.child.flushCorrections(), loader.child.session.Close())
 		}
 	}()
 	if runtime.GOOS == "linux" {
@@ -254,13 +254,6 @@ func (r *studio) manualTools(c *guigui.Context, a *guigui.ChildAdder, mod string
 }
 
 func (r *studio) history(redo bool) {
-	history := r.editUndo
-	if redo {
-		history = r.editRedo
-	}
-	if len(history) != 0 && r.replacingClip(history[len(history)-1].music) {
-		return
-	}
 	r.stopMusicPreview()
 	r.editor.history(redo)
 }

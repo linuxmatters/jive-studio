@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/binary"
 	"errors"
+	"math"
 	"unsafe"
 
 	ff "github.com/linuxmatters/ffmpeg-statigo"
@@ -124,4 +125,24 @@ func flacPackets(ctx context.Context, input *ff.AVFormatContext, out *av.Output)
 		}
 		ff.AVPacketUnref(packet)
 	}
+}
+
+// ToFLAC writes audio as 24-bit FLAC at its own rate. It keeps 16-bit and
+// 24-bit samples exactly. Floating point can hold peaks above full scale, so
+// report whether any had to be clipped.
+func ToFLAC(ctx context.Context, src Source, path string) (clipped bool, err error) {
+	audio, rate, err := DecodeChannels(ctx, src)
+	if err != nil {
+		return false, err
+	}
+	const scale = 1 << 23
+	samples := make([]int32, len(audio)*len(audio[0]))
+	for ch, channel := range audio {
+		for i, v := range channel {
+			clipped = clipped || v > 1 || v < -1
+			x := math.Round(float64(v) * scale)
+			samples[i*len(audio)+ch] = int32(max(-scale, min(scale-1, x))) << 8
+		}
+	}
+	return clipped, EncodeChannels(ctx, path, samples, rate, len(audio))
 }

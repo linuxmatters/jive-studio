@@ -2,36 +2,73 @@ package review
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/json"
 	"errors"
 	"fmt"
-	"os"
 	"path/filepath"
+	"slices"
 	"strings"
-
-	"github.com/linuxmatters/jive-studio/internal/transcription"
 )
 
-type projectFile struct {
-	Version int
-	Title   string
-	Tracks  []projectTrack
-	frameEdits
+// Edits is the part of a project that changes after preparation.
+type edits struct {
+	CueFrames            []*int
+	OriginFrame          int
+	StartFrame, EndFrame *int
+	FrameCuts            []Cut        `json:",omitempty"`
+	Kept                 []Cut        `json:",omitempty"`
+	Ignored              []Ignored    `json:",omitempty"`
+	Corrections          []Correction `json:",omitempty"`
+	Music                Music        `json:",omitzero"`
+	Publication          *Publication `json:",omitempty"`
 }
 
-type projectTrack struct {
-	Name, File, SHA256 string
-	DurationMS         int64
-	Levels             []float64
-	Words              []transcription.Word
-	Preparation        transcription.Preparation `json:",omitzero"`
+func (s *Session) edits() edits {
+	return edits{
+		CueFrames: s.CueFrames, OriginFrame: s.OriginFrame, StartFrame: s.StartFrame, EndFrame: s.EndFrame,
+		FrameCuts: s.Cuts, Kept: s.Kept, Ignored: s.Ignored, Corrections: s.Corrections,
+		Music: s.Music, Publication: s.Publication,
+	}
 }
 
 // ProjectPath is empty while the session uses the local preparation cache.
-func (s *Session) ProjectPath() string { return s.projectPath }
+func (s *Session) ProjectPath() string {
+	if s.store == nil || s.dir != "" {
+		return ""
+	}
+	return s.store.path
+}
 
-// SaveProject switches subsequent saves to path only after publishing the file.
+// RecordingPath is where an original recording was before the first save. A
+// saved project no longer reads it, but an export must not replace it.
+func (s *Session) RecordingPath(track int) string {
+	file := s.Tracks[track].File
+	if path := s.ProjectPath(); path != "" {
+		return filepath.Join(filepath.Dir(path), file)
+	}
+	return file
+}
+
+// Close releases the project for another Studio.
+func (s *Session) Close() error {
+	if s.store == nil {
+		return nil
+	}
+	return s.store.close()
+}
+
+// Save writes edits to the project, or to the local preparation cache.
+func (s *Session) Save() error {
+	if s.store == nil {
+		return errors.New("no project to save")
+	}
+	if err := s.check(); err != nil {
+		return err
+	}
+	return s.store.save(context.Background(), s)
+}
+
+// SaveProject copies the recordings, clips and profile into a new project.
+// Later saves go there, not to the preparation cache.
 func (s *Session) SaveProject(ctx context.Context, path string) error {
 	path, err := filepath.Abs(path)
 	if err != nil {
@@ -40,164 +77,126 @@ func (s *Session) SaveProject(ctx context.Context, path string) error {
 	if !strings.EqualFold(filepath.Ext(path), ".jive") {
 		return errors.New("choose a .jive project file")
 	}
+	if saved := s.ProjectPath(); saved != "" {
+		if path != saved {
+			return fmt.Errorf("already saved as %s", saved)
+		}
+		return s.Save()
+	}
 	next := *s
 	next.recordingHashes, err = s.checkedHashes(ctx)
 	if err != nil {
 		return err
 	}
-	if path != s.projectPath {
-		next.projectHash = [sha256.Size]byte{}
-	}
-	next.dir, next.projectPath = "", path
-	if err := next.writeProject(ctx); err != nil {
+	if err := next.check(); err != nil {
 		return err
+	}
+	hashes, err := next.create(ctx, path, true)
+	if err != nil {
+		return err
+	}
+	st, err := openStore(ctx, path)
+	if err != nil {
+		return err
+	}
+	st.profile = s.profileRef()
+	next.Tracks = slices.Clone(s.Tracks)
+	for i := range next.Tracks {
+		t := &next.Tracks[i]
+		t.File = filepath.Base(t.File)
+		t.audio = asset{db: st.db, hash: hashes[i], label: t.File}
+	}
+	next.store, next.dir, next.speech = st, "", s.SpeechPower()
+	if s.store != nil {
+		_ = s.store.close() // The cache is complete. Its last save succeeded.
 	}
 	*s = next
 	return nil
 }
 
-func (s *Session) writeProject(ctx context.Context) error {
-	if err := s.checkProject(); err != nil {
-		return err
-	}
-	if err := s.CheckBounds(s.frameLimit()); err != nil {
-		return err
-	}
-	edits, err := s.edits(filepath.Dir(s.projectPath))
-	if err != nil {
-		return err
-	}
-	p := projectFile{Version: formatVersion, Title: s.Title, frameEdits: edits}
-	for i, t := range s.Tracks {
-		path, err := filepath.Rel(filepath.Dir(s.projectPath), t.File)
-		if err != nil {
-			return err
-		}
-		p.Tracks = append(p.Tracks, projectTrack{
-			Name: t.Name, File: filepath.ToSlash(path), SHA256: s.recordingHashes[i],
-			DurationMS: t.Sound.DurationMS, Levels: t.Sound.Levels, Words: t.Words,
-			Preparation: t.Preparation,
-		})
-	}
-	data, err := json.Marshal(p)
-	if err != nil {
-		return err
-	}
-	replace := s.projectHash != [sha256.Size]byte{}
-	if replace {
-		current, err := readProject(s.projectPath)
-		if err != nil {
-			return err
-		}
-		if sha256.Sum256(current) != s.projectHash {
-			return fmt.Errorf("project changed on disk: %s", s.projectPath)
-		}
-	}
-	if err := writeSession(ctx, s.projectPath, data, replace); err != nil {
-		return err
-	}
-	s.projectHash = sha256.Sum256(data)
-	return nil
-}
-
-func readProject(path string) ([]byte, error) {
-	info, err := os.Lstat(path)
-	if err != nil {
-		return nil, err
-	}
-	if !info.Mode().IsRegular() || !strings.EqualFold(filepath.Ext(path), ".jive") {
-		return nil, fmt.Errorf("choose a .jive project file: %s", path)
-	}
-	return os.ReadFile(path)
-}
-
-func (p *projectFile) load(path string) ([sha256.Size]byte, error) {
-	data, err := readProject(path)
-	if err != nil {
-		return [sha256.Size]byte{}, err
-	}
-	if err := json.Unmarshal(data, p); err != nil {
-		return [sha256.Size]byte{}, fmt.Errorf("%s: %w", path, err)
-	}
-	if p.Version < 1 || p.Version > formatVersion {
-		return [sha256.Size]byte{}, fmt.Errorf("unsupported project version %d", p.Version)
-	}
-	if (p.Version == 2 || p.Version == 3) && p.Music.IsZero() {
-		return [sha256.Size]byte{}, fmt.Errorf("missing music settings: %s", path)
-	}
-	p.migrate(p.Version)
-	return sha256.Sum256(data), nil
-}
-
-// ReuseMusic reads only the reusable roles. The old episode's microphones
-// and any clips specific to individual breaks need not be present.
+// ReuseMusic reads only the reusable roles. The other episode can be open in
+// another Studio.
 func ReuseMusic(ctx context.Context, path string) (Music, error) {
 	path, err := filepath.Abs(path)
 	if err != nil {
 		return Music{}, err
 	}
-	var p projectFile
-	if _, err := p.load(path); err != nil {
+	db, err := openDatabase(path, "ro")
+	if err != nil {
 		return Music{}, err
 	}
-	m := Music{Intro: p.Music.Intro, Sting: p.Music.Sting, Outro: p.Music.Outro}
+	defer db.Close()
+	if err := checkFormat(ctx, db, path); err != nil {
+		return Music{}, err
+	}
+	var s Session
+	if err := s.readEdits(ctx, db); err != nil {
+		return Music{}, err
+	}
+	m := Music{Intro: s.Music.Intro, Sting: s.Music.Sting, Outro: s.Music.Outro}
 	if m.IsZero() {
 		return Music{}, fmt.Errorf("no reusable music in %s", path)
-	}
-	if err := m.resolve(filepath.Dir(path)); err != nil {
-		return Music{}, err
-	}
-	if err := m.Check(ctx); err != nil {
-		return Music{}, err
 	}
 	return m, nil
 }
 
-// OpenProject rebuilds the shared clock and suggestions from saved source analysis.
+// OpenProject rebuilds the shared clock and suggestions from the saved analysis.
 func OpenProject(ctx context.Context, path string) (*Session, error) {
 	path, err := filepath.Abs(path)
 	if err != nil {
 		return nil, err
 	}
-	var p projectFile
-	hash, err := p.load(path)
+	if !strings.EqualFold(filepath.Ext(path), ".jive") {
+		return nil, fmt.Errorf("choose a .jive project file: %s", path)
+	}
+	s, err := openSaved(ctx, path)
 	if err != nil {
 		return nil, err
 	}
-	if err := p.Music.resolve(filepath.Dir(path)); err != nil {
-		return nil, err
-	}
-	s := &Session{
-		Title: p.Title, CueFrames: p.CueFrames, StartFrame: p.StartFrame, EndFrame: p.EndFrame,
-		Cuts: p.FrameCuts, Kept: p.Kept, Ignored: p.Ignored, Corrections: p.Corrections, Music: p.Music, projectPath: path, projectHash: hash,
-	}
-	s.OriginFrame = p.OriginFrame
-	s.Publication = p.Publication
-	for _, t := range p.Tracks {
-		file := filepath.FromSlash(t.File)
-		if filepath.IsAbs(file) || filepath.VolumeName(file) != "" {
-			return nil, fmt.Errorf("expected relative recording path: %q", file)
+	for _, t := range s.Tracks {
+		a, ok := t.audio.(asset)
+		if !ok {
+			err = fmt.Errorf("the project is damaged: no audio for %s", t.File)
+		} else {
+			err = a.check(ctx)
 		}
-		s.Tracks = append(s.Tracks, Track{
-			Name: t.Name, File: filepath.Join(filepath.Dir(path), file), Words: t.Words,
-			Preparation: t.Preparation,
-			Sound:       Sound{DurationMS: t.DurationMS, Levels: t.Levels},
-		})
-		s.recordingHashes = append(s.recordingHashes, t.SHA256)
-	}
-	if err := s.checkProject(); err != nil {
-		return nil, err
-	}
-	if err := s.CheckRecordings(ctx); err != nil {
-		return nil, err
-	}
-	if err := s.rebuild(); err != nil {
-		return nil, err
+		if err != nil {
+			return nil, errors.Join(err, s.Close())
+		}
 	}
 	return s, nil
 }
 
-func (s *Session) checkProject() error {
+func openSaved(ctx context.Context, path string) (*Session, error) {
+	st, err := openStore(ctx, path)
+	if err != nil {
+		return nil, err
+	}
+	s, err := st.load(ctx)
+	if err == nil {
+		err = s.checkSaved()
+	}
+	if err == nil {
+		err = s.rebuild()
+	}
+	if err != nil {
+		_ = st.close()
+		return nil, fmt.Errorf("%s: %w", filepath.Base(path), err)
+	}
+	return s, nil
+}
+
+func (s *Session) check() error {
+	if err := s.Music.Validate(); err != nil {
+		return err
+	}
+	if err := s.checkSaved(); err != nil {
+		return err
+	}
+	return s.CheckBounds(s.frameLimit())
+}
+
+func (s *Session) checkSaved() error {
 	if len(s.Tracks) == 0 || len(s.Tracks) != len(s.CueFrames) || len(s.Tracks) != len(s.recordingHashes) {
 		return errors.New("expected one sync point and content hash per recording")
 	}
