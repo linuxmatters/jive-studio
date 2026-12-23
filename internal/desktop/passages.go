@@ -93,6 +93,12 @@ func (e *editor) cutRow(a edit) int {
 			}
 		}
 	}
+	// Another turn or a pause can start just before the words removed.
+	for i, t := range e.turns {
+		if t.Speaker >= 0 && slices.ContainsFunc(t.Words, a.covers) {
+			return i
+		}
+	}
 	return e.rowAt(a.Start)
 }
 
@@ -122,6 +128,12 @@ func (e *editor) markerAction(m marker) (action, risk string, target edit) {
 	return
 }
 
+// An edit covers a word when it covers the middle of the word.
+func (a edit) covers(w word) bool {
+	middle := (w.Start + w.End) / 2
+	return middle >= a.Start && middle < a.End
+}
+
 // The largest shared cut comes first, because restoring a smaller edit
 // inside it changes nothing that the producer can hear.
 func (e *editor) editAt(row, j int) (marker, bool) {
@@ -130,10 +142,9 @@ func (e *editor) editAt(row, j int) (marker, bool) {
 	if s == nil || !s.Synced() {
 		return found, false
 	}
-	middle := (t.Words[j].Start + t.Words[j].End) / 2
 	for _, c := range s.Cuts {
 		a := edit{c.StartFrame + s.OriginFrame, c.EndFrame + s.OriginFrame, c.MuteTrack - 1}
-		if middle < a.Start || middle >= a.End || a.Speaker >= 0 && a.Speaker != t.Speaker {
+		if !a.covers(t.Words[j]) || a.Speaker >= 0 && a.Speaker != t.Speaker {
 			continue
 		}
 		if !found.applied || a.Speaker < 0 && (found.Speaker >= 0 || a.End-a.Start > found.End-found.Start) {
@@ -159,7 +170,7 @@ func (e *editor) restoreTip(m marker) string {
 		for j, w := range t.Words {
 			// A corrected phrase shares one span across its original words.
 			s := e.spans[i][j]
-			if middle := (w.Start + w.End) / 2; middle < a.Start || middle >= a.End || s == last {
+			if !a.covers(w) || s == last {
 				continue
 			}
 			if text != "" {

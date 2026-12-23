@@ -166,6 +166,13 @@ func (p *transcript) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 			}
 			if f.closed {
 				r.overlap = false
+				if f.rows.start == i {
+					// Keep Restore in reach while its words are hidden.
+					p.rowMarkers(r, f.rows, true)
+					if len(r.indices) > 0 {
+						p.markerTools(c, a, r)
+					}
+				}
 				continue
 			}
 		}
@@ -197,16 +204,7 @@ func (p *transcript) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		}
 		r.overlap = p.styleWords(&styles, i, selection)
 
-		r.indices = r.indices[:0]
-		for j, m := range p.inline {
-			if m.row != i {
-				continue
-			}
-			if p.activeMarker(m) {
-				r.current = len(r.indices)
-			}
-			r.indices = append(r.indices, j)
-		}
+		p.rowMarkers(r, span{i, i + 1}, false)
 		if len(r.indices) > 0 {
 			p.markerTools(c, a, r)
 		} else if turn.Speaker >= 0 && p.rowStart(i) == p.rowEnd(i) {
@@ -581,6 +579,42 @@ func (p *transcript) rowEnd(i int) int {
 	return len(p.text)
 }
 
+// Point the buttons at the marker in use, or at the word under the caret.
+// During playback the caret moves by itself, so leave the buttons alone.
+func (p *transcript) rowMarkers(r *row, rows span, appliedOnly bool) {
+	clicked := -1
+	active := false
+	r.indices = r.indices[:0]
+	for j, m := range p.inline {
+		if m.row < rows.start || m.row >= rows.end || appliedOnly && !m.applied {
+			continue
+		}
+		if p.activeMarker(m) {
+			r.current, active = len(r.indices), true
+		}
+		if clicked < 0 && !p.player.Playing() && p.atCaret(m) {
+			clicked = len(r.indices)
+		}
+		r.indices = append(r.indices, j)
+	}
+	if !active && clicked >= 0 {
+		r.current = clicked
+	}
+}
+
+func (p *transcript) atCaret(m inlineMarker) bool {
+	t := p.turns[m.row]
+	if t.Speaker < 0 || m.Speaker >= 0 && m.Speaker != t.Speaker {
+		return false
+	}
+	for j, w := range t.Words {
+		if s := p.spans[m.row][j]; s.start <= p.from && p.from <= s.end && m.covers(w) {
+			return true
+		}
+	}
+	return false
+}
+
 func (p *transcript) markerTools(c *guigui.Context, a *guigui.ChildAdder, r *row) {
 	r.current = min(r.current, len(r.indices)-1)
 	m := p.inline[r.indices[r.current]]
@@ -773,6 +807,25 @@ func (p *transcript) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui
 		p.originals.At(i).SetHitAreas(boxes)
 		l.LayoutWidget(p.originals.At(i), all)
 	}
+	placeTools := func(r *row) {
+		mid := r.bounds.Min.Y + p.lineHeight(u)/2
+		box := func(x, w int) image.Rectangle {
+			return image.Rect(x, mid-3*u/5, x+w, mid+3*u/5).Add(origin)
+		}
+		// Keep Play in one column and the counter still between markers.
+		x := right - 6*u
+		if r.hasAction {
+			r.action.place(l, box(x, 9*u/2))
+			r.cue.place(l, box(right-5*u/4, 5*u/4))
+		} else {
+			r.cue.place(l, box(right-9*u/2, 9*u/2))
+		}
+		if len(r.indices) > 1 {
+			bounds := box(x-3*u/2, 5*u/4)
+			l.LayoutWidget(&r.count, bounds)
+			l.LayoutWidget(&r.nextTip, bounds)
+		}
+	}
 	for i := p.built.start; i < p.built.end; i++ {
 		r := p.rows.At(i)
 		y := r.bounds.Min.Y
@@ -789,6 +842,9 @@ func (p *transcript) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui
 				}
 				l.LayoutWidget(&r.disclosure, target)
 				l.LayoutWidget(&r.foldTip, target)
+				if f.closed && len(r.indices) > 0 {
+					placeTools(r)
+				}
 			}
 			if f.closed {
 				continue
@@ -812,19 +868,7 @@ func (p *transcript) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui
 		}
 		switch {
 		case len(r.indices) > 0:
-			// Keep Play in one column and the counter still between markers.
-			x := right - 6*u
-			if r.hasAction {
-				r.action.place(l, box(x, 9*u/2))
-				r.cue.place(l, box(right-5*u/4, 5*u/4))
-			} else {
-				r.cue.place(l, box(right-9*u/2, 9*u/2))
-			}
-			if len(r.indices) > 1 {
-				bounds := box(x-3*u/2, 5*u/4)
-				l.LayoutWidget(&r.count, bounds)
-				l.LayoutWidget(&r.nextTip, bounds)
-			}
+			placeTools(r)
 		case !gap && p.rowStart(i) == p.rowEnd(i):
 			r.cue.place(l, box(right-4*u, 4*u))
 		}

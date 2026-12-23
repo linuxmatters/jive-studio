@@ -82,7 +82,7 @@ The cut shortcut stops at an overlap warning. Use the explicit **Cut all voices*
 
 A suggestion is not a requirement to edit. Leave deliberate pauses, laughter and ordinary breaths where they help the conversation.
 
-Choose **Restore** beside an applied edit to reverse that edit. Its tooltip gives the words or the time that it brings back. During playback, applying or restoring a marker edit replays the affected turn and then continues through the episode. When paused, the edit leaves playback paused. You can also right-click a cut or muted word and choose **Restore** to reverse the edit that covers it. Choose **Play** beside the edit to hear the edited turn once. For a removed turn or shortened pause, Play covers the speech on either side.
+Choose **Restore** beside an applied edit to reverse that edit. Its tooltip gives the words or the time that it brings back. During playback, applying or restoring a marker edit replays the affected turn and then continues through the episode. When paused, the edit leaves playback paused. You can also right-click a cut or muted word and choose **Restore** to reverse the edit that covers it. When a turn has several markers, click a marked word while paused to point the buttons at its edit. Choose **Play** beside the edit to hear the edited turn once. For a removed turn or shortened pause, Play covers the speech on either side.
 
 ### Edit the suggestions automatically
 
@@ -117,7 +117,7 @@ On opening a project, Studio collapses eligible preambles, all-microphone cuts a
 
 Expanding the text does not bring back suggestions for excluded speech. Studio skips suggestions that cross Start, End or a shared cut. Both attempts of a restart must remain audible. You can still jump to Sync to check the alignment.
 
-If a shared cut covers smaller edits, use **Play** or **Restore** on the outer cut. Restoring it reveals the smaller edits without undoing them. Moving or clearing Start or End also brings back markers for speech you include again.
+If a shared cut covers smaller edits, use **Play** or **Restore** on the outer cut. While the cut is folded, both buttons are on the fold line. Restoring it reveals the smaller edits without undoing them. Moving or clearing Start or End also brings back markers for speech you include again.
 
 Folding changes the view only. Switching workspaces preserves your choices. Reopening the project collapses eligible passages again.
 
