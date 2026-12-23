@@ -1050,13 +1050,19 @@ runs it only on request, never when a project opens.
 - Save each result as an ordinary cut with its own Restore. One Undo reverses
   the whole batch.
 - Save every restored cut in the project as `Kept`. Magic Edit skips a
-  marker that contains one, so a second press never reverses a Restore. Compare
-  by range, because the length of a shortened pause can change with the
-  programme bounds. Undo is not a Restore, so it adds nothing to `Kept`.
+  marker that contains the middle of one, so a second press never reverses a
+  Restore. The exact range can change: a small sync adjustment moves the
+  marker, and the programme bounds change the length of a shortened pause.
+  Undo is not a Restore, so it adds nothing to `Kept`.
+- Suggest a repetition only while both occurrences remain. The marker is on
+  the first, so cutting it after a manual cut of the second loses the words.
+- Skip corrected words. Suggestions come from the words as recognised, so the
+  correction can show that they are not a filler or a repetition. Keep the
+  marker, because the producer can still choose to cut them.
 - Let the producer ignore a suggestion, for deliberate repetition or a cut that
   would break the cadence. Save it in the project as `Ignored`, by kind,
-  microphone and range. It leaves the transcript, the marker arrows and Auto
-  edit. Keep this separate from `Kept`: after a Restore the suggestion returns,
+  microphone and range. It leaves the transcript, the marker arrows and Magic
+  Edit. Keep this separate from `Kept`: after a Restore the suggestion returns,
   because the producer may want to cut the other attempt.
 - Offer Ignore in the right-click menu of the words, the pause line and the
   marker's buttons, not as a third button in every row. The same words or pause

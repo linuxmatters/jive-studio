@@ -21,7 +21,7 @@ func (e *editor) autoEdit() {
 			continue // Overlaps and restarts need a choice.
 		}
 		action, risk, a := e.markerAction(m)
-		if action == "" || risk != "" || a.Start < lo || a.End > hi {
+		if action == "" || risk != "" || a.Start < lo || a.End > hi || e.corrected(m) {
 			continue
 		}
 		c := review.Cut{StartFrame: a.Start - origin, EndFrame: a.End - origin}
@@ -30,9 +30,10 @@ func (e *editor) autoEdit() {
 		}) {
 			continue
 		}
-		// The length of a shortened pause can change, but it stays in its marker.
+		// Compare the middle. The length of a shortened pause can change, and a
+		// small sync adjustment can move the marker.
 		if slices.ContainsFunc(s.Kept, func(v review.Cut) bool {
-			return v.StartFrame >= m.Start-origin && v.EndFrame <= m.End-origin
+			return m.covers(word{Start: v.StartFrame + origin, End: v.EndFrame + origin})
 		}) {
 			continue
 		}
@@ -54,4 +55,17 @@ func (e *editor) autoEdit() {
 	if n == 1 {
 		e.notice = "Applied 1 edit. Restore it if it sounds wrong"
 	}
+}
+
+// Suggestions come from the words as recognised. After a correction, the
+// words may no longer be a filler or a repetition.
+func (e *editor) corrected(m marker) bool {
+	repeat, ok := e.secondOccurrence(m)
+	return slices.ContainsFunc(e.session.Corrections, func(c review.Correction) bool {
+		return c.Track == m.Speaker && slices.ContainsFunc(e.turns, func(t turn) bool {
+			return t.Speaker == c.Track && slices.ContainsFunc(t.Words, func(w word) bool {
+				return w.Source >= c.Word && w.Source < c.End() && (m.covers(w) || ok && repeat.covers(w))
+			})
+		})
+	})
 }

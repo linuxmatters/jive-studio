@@ -356,3 +356,48 @@ func TestAutoEditProtectsRepliesAndRestoredWords(t *testing.T) {
 		t.Fatalf("the automatic edit reversed a Restore: %v", e.session.Cuts)
 	}
 }
+
+func TestAutoEditProtectsEarlierManualEdits(t *testing.T) {
+	open := restartProject(t)
+	e := open()
+	e.session.Tracks[0].Words = nil
+	for i, text := range []string{"So", "I,", "I", "think", "um,", "yes", "uh,", "well"} {
+		start := int64(500 + 400*i)
+		e.session.Tracks[0].Words = append(e.session.Tracks[0].Words,
+			transcription.Word{Text: text, StartMS: &start, EndMS: new(start + 200)})
+	}
+	e.session.Tracks[1].Words = []transcription.Word{{Text: "untimed"}}
+	// "um," was a misheard word.
+	e.session.Corrections = []review.Correction{{Word: 4, Text: "Arm"}}
+	if err := e.session.Save(); err != nil {
+		t.Fatal(err)
+	}
+	e = open()
+	at := review.Frame
+	repeat, filler := edit{at(1300), at(1500), -1}, edit{at(2900), at(3100), -1}
+	for _, step := range []struct {
+		a       edit
+		restore bool
+	}{{repeat, false}, {filler, false}, {filler, true}} {
+		if !e.changePassage(step.a, step.restore) {
+			t.Fatal(e.notice)
+		}
+	}
+	// Move the microphone by 10 ms, so that no saved range matches exactly.
+	s, err := e.session.WithCue(0, new(at(10)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Save(); err != nil {
+		t.Fatal(err)
+	}
+	e = open()
+	checkMarkerTitles(t, e.markers, "Sync", "Cut", "Hesitation", "Hesitation")
+	e.autoEdit()
+	if len(e.session.Cuts) != 1 {
+		t.Fatalf("expected only the manual cut, got %v", e.session.Cuts)
+	}
+	i := slices.IndexFunc(e.markers, func(m marker) bool { return m.applied })
+	e.actOnMarker(e.markers[i], false)
+	checkMarkerTitles(t, e.markers, "Sync", "Repetition", "Hesitation", "Hesitation")
+}

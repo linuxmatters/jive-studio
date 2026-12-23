@@ -57,9 +57,9 @@ func (e *editor) reviewMarkers(edits []edit) (markers, ignored []marker) {
 		if m.title != "Sync" && !retained(m.edit) {
 			continue
 		}
-		if m.title == "Restart" {
-			if repeat, ok := e.repeatMarker(m); !ok || !retained(repeat.edit) {
-				continue // There is no longer a pair to compare.
+		if m.title == "Restart" || m.title == "Repetition" {
+			if repeat, ok := e.secondOccurrence(m); !ok || !retained(repeat.edit) {
+				continue // Cutting the first as well would lose the words.
 			}
 		}
 		if s := e.session; s != nil && slices.ContainsFunc(s.Ignored, func(v review.Ignored) bool { return m.matches(v, s.OriginFrame) }) {

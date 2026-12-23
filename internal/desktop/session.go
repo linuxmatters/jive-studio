@@ -44,12 +44,22 @@ func prepareEditor(ctx context.Context, paths []string, progress func(string)) (
 // Resolve on the original recording. Even after a cut, the second
 // occurrence identifies the row that should offer Restore.
 func (e *editor) repeatMarker(first marker) (marker, bool) {
-	if e.session == nil || first.title != "Restart" {
+	if first.title != "Restart" {
+		return marker{}, false // A close repetition has no second marker.
+	}
+	return e.secondOccurrence(first)
+}
+
+func (e *editor) secondOccurrence(first marker) (marker, bool) {
+	if e.session == nil {
 		return marker{}, false
 	}
 	for j, m := range e.suggestions {
 		if m == first {
 			s := e.session.Markers[j]
+			if s.RepeatEndMS == 0 {
+				return marker{}, false
+			}
 			t := e.session.Tracks[s.Speaker]
 			m.Start = markerFrame(s.RepeatStartMS, t)
 			m.End = min(t.PaddingFrames+e.sourceLengths[s.Speaker], markerFrame(s.RepeatEndMS, t))

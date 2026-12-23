@@ -64,7 +64,7 @@ func SpeakerMarkers(tracks []Track) []Marker {
 				Kind: kind, Speaker: speaker,
 				StartMS: w.start + track.OffsetMS, EndMS: words[i+length-1].end + track.OffsetMS,
 			}
-			if kind == "Restart" {
+			if repeat > 0 {
 				marker.RepeatStartMS = words[i+repeat].start + track.OffsetMS
 				marker.RepeatEndMS = words[i+repeat+length-1].end + track.OffsetMS
 			}

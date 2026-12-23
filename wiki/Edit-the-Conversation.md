@@ -94,7 +94,7 @@ Choose **Magic Edit**, the wand after **Cut audio**, to cut the marked fillers a
 
 Magic Edit leaves overlaps and restarts for you to decide. It skips any cut that would remove another presenter's words, and anything outside the programme, so set Start and End first. Undo reverses the whole step.
 
-You can choose Magic Edit again later. It does not repeat an edit that you restored. It can apply a suggestion that you never acted on, so choose **Ignore** for any that you want to keep.
+You can choose Magic Edit again later. It does not repeat an edit that you restored, cut words that you corrected or remove both halves of a repetition. It can apply a suggestion that you never acted on, so choose **Ignore** for any that you want to keep.
 
 ### Shorten a pause
 
