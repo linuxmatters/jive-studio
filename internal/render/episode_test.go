@@ -1,7 +1,10 @@
 package render_test
 
 import (
+	"bytes"
 	"errors"
+	"image"
+	"image/png"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -82,7 +85,7 @@ func TestRecordingDateUsesSourceEvidence(t *testing.T) {
 func TestPublicationFollowsProjectNotRecordingNames(t *testing.T) {
 	dir := t.TempDir()
 	s := recordings(t, dir, 44100, 44100, make([]int32, 4410), make([]int32, 4410))
-	if len(render.Metadata(render.Details(s)).Cover()) != 0 {
+	if len(render.Metadata(render.Details(s)).Artwork) != 0 {
 		t.Fatal("applied branding to unrelated recordings")
 	}
 	rename := func(i int, name string) {
@@ -109,28 +112,38 @@ func TestPublicationFollowsProjectNotRecordingNames(t *testing.T) {
 	if p.Date != "2025-03-02" {
 		t.Fatal("lost the source file date")
 	}
-	if p.Number != "98" || p.Show != "" || len(render.Metadata(p).Cover()) != 0 {
+	if p.Number != "98" || p.Show != "" || len(render.Metadata(p).Artwork) != 0 {
 		t.Fatal("matching recordings must only suggest the number and profile")
 	}
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	t.Setenv("HOME", t.TempDir())
-	p.Show = "Linux Matters"
-	if profile.Unlock("999999") == nil || len(render.Metadata(p).Cover()) != 0 {
-		t.Fatal("wrong PIN or typed name activated branding")
+	var art bytes.Buffer
+	if err := png.Encode(&art, image.NewRGBA(image.Rect(0, 0, 32, 32))); err != nil {
+		t.Fatal(err)
 	}
-	p.Profile = profile.LinuxMatters
+	show, err := profile.Save(t.Context(), profile.Settings{Name: "Garden Chat", Prefix: "GC", Cover: art.Bytes()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	p.Show = "Garden Chat"
+	if len(render.Metadata(p).Artwork) != 0 {
+		t.Fatal("typed name activated branding")
+	}
+	config, home := os.Getenv("XDG_CONFIG_HOME"), os.Getenv("HOME")
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	t.Setenv("HOME", t.TempDir())
+	p.Profile = show.Ref
 	if _, err := render.Thumbnail(p); err == nil {
 		t.Fatal("another presenter's profile activated branding")
 	}
-	if err := profile.Unlock("000000"); err != nil {
-		t.Fatal(err)
-	}
-	if p.Base() != "LMP98" || len(render.Metadata(p).Cover()) == 0 {
+	t.Setenv("XDG_CONFIG_HOME", config)
+	t.Setenv("HOME", home)
+	if p.Base() != "GC98" || len(render.Metadata(p).Artwork) == 0 {
 		t.Fatal("profile did not select the artwork and naming")
 	}
 	p.Profile = profile.Ref{}
-	if p.Base() == "LMP98" || len(render.Metadata(p).Cover()) != 0 {
-		t.Fatal("typed show name selected an unlocked profile")
+	if p.Base() == "GC98" || len(render.Metadata(p).Artwork) != 0 {
+		t.Fatal("typed show name selected a profile")
 	}
 	p.Show, p.Number, p.Title = "Other", "5", "An episode"
 	p.Date = "2025-02-26"
@@ -150,7 +163,7 @@ func TestPublicationFollowsProjectNotRecordingNames(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := render.Details(opened)
-	if !reflect.DeepEqual(got, p) || got.Base() != "Other-5" || len(render.Metadata(got).Cover()) != 0 || opened.Music.OutputChannels() != 2 {
+	if !reflect.DeepEqual(got, p) || got.Base() != "Other-5" || len(render.Metadata(got).Artwork) != 0 || opened.Music.OutputChannels() != 2 {
 		t.Fatal("reopening replaced the saved publication details")
 	}
 }

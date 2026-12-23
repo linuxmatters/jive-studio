@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"image"
+	"image/png"
 	"math"
 	"os"
 	"path/filepath"
@@ -28,7 +30,14 @@ func TestStereoDeliveryPreservesLeftOnlySignal(t *testing.T) {
 	if err := media.EncodeChannels(t.Context(), master, pcm, 48000, 2); err != nil {
 		t.Fatal(err)
 	}
-	metadata := encoder.Metadata{LinuxMatters: true, Number: "67", Title: "Panache, for men", Date: "2025-10"}
+	var art bytes.Buffer
+	if err := png.Encode(&art, image.NewRGBA(image.Rect(0, 0, 32, 32))); err != nil {
+		t.Fatal(err)
+	}
+	metadata := encoder.Metadata{
+		Show: "Garden Chat", Comment: "https://example.org", Artwork: art.Bytes(),
+		Number: "67", Title: "Panache, for men", Date: "2025-10-21",
+	}
 	for _, ext := range []string{".mp3", ".m4a", ".opus"} {
 		path := filepath.Join(dir, "episode"+ext)
 		duration, err := encoder.Encode(t.Context(), master, path, 2, 48000, len(pcm)/2, metadata, media.Timeline{}, nil)
@@ -50,7 +59,7 @@ func TestStereoDeliveryPreservesLeftOnlySignal(t *testing.T) {
 			padding = 1023 // The last AAC packet can decode to a full 1024 samples.
 		}
 		want := media.Frames(len(pcm)/2, 48000, wantRate)
-		checkDelivery(t, path, metadata.Cover(), want)
+		checkDelivery(t, path, metadata.Artwork, want)
 		if rate != wantRate || len(audio[0]) < want || len(audio[0]) > want+padding {
 			t.Errorf("%s: decoded %d samples at %d Hz, want %d at %d Hz plus at most %d padding", ext, len(audio[0]), rate, want, wantRate, padding)
 		}
@@ -97,8 +106,8 @@ func checkDelivery(t *testing.T, path string, cover []byte, frames int) {
 		}
 	}
 	for key, value := range map[string]string{
-		"title": "67: Panache, for men", "artist": "Linux Matters", "album": "Linux Matters",
-		"date": "2025-10", "comment": "https://linuxmatters.sh", "track": "67",
+		"title": "67: Panache, for men", "artist": "Garden Chat", "album": "Garden Chat",
+		"date": "2025-10-21", "comment": "https://example.org", "track": "67",
 	} {
 		tag := ff.AVDictGet(tags, ff.GlobalCStr(key), nil, 0)
 		if tag == nil || tag.Value().String() != value {

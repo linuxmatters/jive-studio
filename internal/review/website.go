@@ -9,8 +9,6 @@ import (
 	"strconv"
 	"strings"
 	"time"
-
-	"github.com/linuxmatters/jive-studio/internal/profile"
 )
 
 type WebsiteDraft struct {
@@ -119,31 +117,6 @@ func (p Publication) websiteTemplate(template string, measured bool) string {
 		template += "\n"
 	}
 	header, body := websiteParts(template)
-	// The bundled template contains example values rather than tokens.
-	if p.Profile == profile.LinuxMatters {
-		fields := map[string]string{
-			"title": "<title>", "summary": "<summary>", "Date": "<date>", "episode": "<nn>",
-			"podcast_file":     "https://audio.linuxmatters.net/LMP<nn>.mp3",
-			"podcast_duration": "<duration>", "podcast_bytes": "<bytes>",
-			"#youtube": "<youtube>", "#peertube": "<peertube>",
-		}
-		// Use the supplied lists unless an older episode set its own IDs.
-		if p.Hosts != "" || strings.Contains(p.Website.Generated, "\nhosts: []\n") {
-			fields["hosts"] = "<hosts>"
-		}
-		if p.Guests != "" {
-			fields["guests"] = "<guests>"
-		}
-		if p.Sponsors != "" {
-			fields["sponsors"] = "<sponsors>"
-		}
-		for i, line := range header {
-			key, _, _ := strings.Cut(line, ":")
-			if field, ok := fields[key]; ok {
-				header[i] = strings.TrimPrefix(key, "#") + ": " + field
-			}
-		}
-	}
 	for i, line := range header {
 		key, raw, ok := strings.Cut(line, ":")
 		if !ok || tokens.Replace(raw) == raw {

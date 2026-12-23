@@ -206,7 +206,7 @@ func Save(ctx context.Context, s Settings) (Settings, error) {
 		rand.Read(id[:])
 		s.ID = "user-" + hex.EncodeToString(id[:])
 	} else if !base.user() {
-		return Settings{}, errors.New("only user profiles can be edited")
+		return Settings{}, errors.New("invalid profile reference")
 	}
 	if err := s.validate(ctx); err != nil {
 		return Settings{}, err
@@ -221,7 +221,7 @@ func Save(ctx context.Context, s Settings) (Settings, error) {
 
 func Export(ref Ref) ([]byte, error) {
 	if !ref.user() {
-		return nil, errors.New("only user profiles can be exported")
+		return nil, errors.New("invalid profile reference")
 	}
 	s, err := Resolve(ref)
 	if err != nil {
@@ -243,7 +243,7 @@ var installing sync.Mutex
 // Delete hides the whole profile. Closed episodes can still need any revision.
 func Delete(ref Ref) error {
 	if !ref.user() {
-		return errors.New("only user profiles can be deleted")
+		return errors.New("invalid profile reference")
 	}
 	installing.Lock()
 	defer installing.Unlock()
@@ -380,7 +380,7 @@ func Remember(ref Ref) error {
 	return publish(dir, lastUsed, []byte(ref.ID), true)
 }
 
-// Last returns the profile chosen most recently, or none if it is locked,
+// Last returns the profile chosen most recently, or none if it is
 // deleted or unavailable. A missing profile must not block an import.
 func Last() Settings {
 	dir, err := directory()
@@ -391,9 +391,8 @@ func Last() Settings {
 	if err != nil {
 		return Settings{}
 	}
-	refs := []Settings{{Ref: LinuxMatters}}
 	users, _ := List()
-	for _, s := range append(refs, users...) {
+	for _, s := range users {
 		if s.ID == string(id) {
 			settings, _ := Resolve(s.Ref)
 			return settings

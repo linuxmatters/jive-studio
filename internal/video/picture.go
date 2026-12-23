@@ -39,7 +39,6 @@ const (
 type Episode struct {
 	Title                           string
 	Number                          int
-	LinuxMatters                    bool
 	Background, ThumbnailBackground []byte
 	Regular, Bold                   []byte
 	TextColour, BarColour           string
@@ -47,7 +46,7 @@ type Episode struct {
 
 type faceAt func(float64, font.Hinting) (font.Face, error)
 
-// Retain the original rasteriser for the supplied Poppins artwork. Only
+// Retain the original rasteriser for the bundled Poppins fonts. Only
 // parse producer-supplied fonts with the same reader used on import.
 func typefaceFor(typeface string, custom []byte) (faceAt, error) {
 	if len(custom) != 0 {
@@ -82,12 +81,6 @@ func (e Episode) canvas(background, typeface string, scaler draw.Scaler) (*image
 		return nil, nil, err
 	}
 	img := image.NewRGBA(image.Rect(0, 0, width, height))
-	if e.LinuxMatters {
-		raw, err = assets.ReadFile("assets/" + background + ".png")
-		if err != nil {
-			return nil, nil, err
-		}
-	}
 	if len(raw) == 0 {
 		draw.Draw(img, img.Bounds(), image.Black, image.Point{}, draw.Src)
 		return img, face, nil
@@ -109,9 +102,6 @@ func profileColour(value string) color.RGBA {
 }
 
 func (e Episode) ink() *image.Uniform {
-	if e.LinuxMatters {
-		return image.NewUniform(color.RGBA{248, 179, 29, 255})
-	}
 	return image.NewUniform(profileColour(e.TextColour))
 }
 
@@ -234,9 +224,6 @@ func (e Episode) picture(bars []heights) (*picture, error) {
 	}
 	p := &picture{background: bg, frame: image.NewRGBA(bg.Bounds()), bars: bars}
 	barsColour := profileColour(e.BarColour)
-	if e.LinuxMatters {
-		barsColour = color.RGBA{164, 0, 0, 255}
-	}
 	for i := range p.gradient {
 		level := uint8((1 - float64(i)/maxHeight*0.5) * 255)
 		scale := func(v byte) byte { return byte(float64(v) * (float64(level) / 255)) }

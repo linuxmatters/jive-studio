@@ -267,7 +267,7 @@ func (p *exportPanel) checkProgramme() {
 	_, profileErr := profile.Resolve(p.details.Profile)
 	clips := s.Music.Clips()
 	for row, err := range s.Music.CheckClips(context.Background()) {
-		// Unlocking one profile repairs every clip it supplies.
+		// Restoring one profile repairs every clip it supplies.
 		if err != nil && (profileErr == nil || clips[row].Profile != p.details.Profile) {
 			p.programmeIssues = append(p.programmeIssues, p.orderIssue(err.Error(), row))
 		}

@@ -4,7 +4,7 @@ Use Show Notes for the episode's publication draft and Video Description for tex
 
 ## Write Show Notes
 
-In Export, choose **Show Notes**. Studio uses the active profile's website template if supplied, or a plain draft otherwise. Edit the entire Markdown document, including any front matter. Linux Matters supplies host, guest and sponsor IDs in the template. Edit those IDs in the draft rather than in Episode or the profile. For your own show, configure the template in [Podcast profiles](Show-and-Podcast-Profiles.md).
+In Export, choose **Show Notes**. Studio uses the active profile's website template if supplied, or a plain draft otherwise. Edit the entire Markdown document, including any front matter. If the template uses `<hosts>`, Studio fills it from **Hosts** in the profile. Add guest and sponsor IDs in the draft. Configure the template in [Podcast profiles](Show-and-Podcast-Profiles.md).
 
 Enter the episode number, recording date, publication date, title and summary once in [Episode](Preview-and-Export.md#enter-episode-details). Studio refreshes generated fields as episode details and MP3 measurements change, preserving edited prose and manual fields.
 

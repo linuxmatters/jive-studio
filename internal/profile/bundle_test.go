@@ -139,7 +139,7 @@ func TestPortableRevisions(t *testing.T) {
 	}
 }
 
-func TestImportCannotReplaceOrActivateProfiles(t *testing.T) {
+func TestImportCannotReplaceProfiles(t *testing.T) {
 	freshComputer(t)
 	ctx := t.Context()
 	incoming, err := profile.Save(ctx, profile.Settings{Name: "First Show"})
@@ -153,8 +153,7 @@ func TestImportCannotReplaceOrActivateProfiles(t *testing.T) {
 	freshComputer(t)
 	path := filepath.Join(t.TempDir(), "incoming.jive-profile")
 	for name, data := range map[string][]byte{
-		"path":           bytes.ReplaceAll(raw, []byte(incoming.ID), []byte("../linux-matters.enabled")),
-		"reserved":       bytes.ReplaceAll(raw, []byte(incoming.ID), []byte(profile.LinuxMatters.ID)),
+		"path":           bytes.ReplaceAll(raw, []byte(incoming.ID), []byte("../first-show")),
 		"altered":        bytes.ReplaceAll(raw, []byte("First Show"), []byte("Other")),
 		"external asset": append([]byte("{\"Path\":\"/tmp/cover.png\","), raw[1:]...),
 		"duplicate":      append([]byte("{\"Version\":1,"), raw[1:]...),
@@ -180,18 +179,6 @@ func TestImportCannotReplaceOrActivateProfiles(t *testing.T) {
 	if err != nil || len(list) != 1 || list[0].Ref != other.Ref {
 		t.Fatal("an import replaced a profile")
 	}
-	if _, err := profile.Resolve(profile.LinuxMatters); err == nil {
-		t.Fatal("import activated Linux Matters")
-	}
-	if err := profile.Unlock("000000"); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := profile.Export(profile.LinuxMatters); err == nil {
-		t.Fatal("exported the built-in profile")
-	}
-	if err := profile.Delete(profile.LinuxMatters); err == nil {
-		t.Fatal("deleted the built-in profile")
-	}
 }
 
 func TestRejectUnusableAssetsAndUnsafeSettings(t *testing.T) {
@@ -207,7 +194,6 @@ func TestRejectUnusableAssetsAndUnsafeSettings(t *testing.T) {
 	}
 	late := 1001
 	for _, s := range []profile.Settings{
-		{Name: "LINUX - Matters"},
 		{Name: "Path", Prefix: "../../escape"},
 		{Name: "Control", Artist: "x\x00y"},
 		{Name: "Colour", TextColour: "#ABCXYZ"},

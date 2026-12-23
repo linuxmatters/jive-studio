@@ -34,7 +34,7 @@ func (p *coverPanel) coverImage(pub review.Publication) (*ebiten.Image, error) {
 	if p.artwork != nil && p.profile == pub.Profile {
 		return p.artwork, nil
 	}
-	data := render.Metadata(pub).Cover()
+	data := render.Metadata(pub).Artwork
 	if len(data) == 0 {
 		return nil, nil
 	}

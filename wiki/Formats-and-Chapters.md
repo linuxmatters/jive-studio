@@ -18,7 +18,7 @@ The metadata below describes Studio's exports, not every feature of each file fo
 | WebVTT (`.vtt`) | None | None | None | Separate timed captions |
 | Feed chapters (`.chapters.json`) | None | None | Podcasting 2.0 JSON | None |
 
-The six possible audio episode tags are title, artist, album, date, comment and track. The title includes the episode number when both fields are set. Studio omits empty tags. Artist and album default to the show name where the profile supplies no override. The date is the publication date, not the recording date, so Studio omits it until you set the publication time. The Linux Matters preset writes the publication year and month rather than the full date. If the tag changes after an MP3 export, Studio marks that MP3 as out of date.
+The six possible audio episode tags are title, artist, album, date, comment and track. The title includes the episode number when both fields are set. Studio omits empty tags. Artist and album default to the show name where the profile supplies no override. The date is the publication date, not the recording date, so Studio omits it until you set the publication time. If the tag changes after an MP3 export, Studio marks that MP3 as out of date.
 
 MP4 always creates its companion PNG thumbnail. Older projects may contain selections for standalone PNG, plain text or timestamp files. Studio explains these changes on opening Export. Select MP4 to create a thumbnail, Transcript for Markdown or use Copy timestamps for chapter text. A legacy standalone PNG selection does not select MP4 automatically.
 

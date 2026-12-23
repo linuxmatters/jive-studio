@@ -64,8 +64,7 @@ func Metadata(p review.Publication) encoder.Metadata {
 
 func metadata(p review.Publication, settings profile.Settings) encoder.Metadata {
 	return encoder.Metadata{
-		LinuxMatters: settings.Ref == profile.LinuxMatters, Show: p.Show,
-		Number: p.Number, Title: p.Title, Date: p.TagDate(),
+		Show: p.Show, Number: p.Number, Title: p.Title, Date: p.TagDate(),
 		Artist: settings.Artist, Album: settings.Album, Comment: settings.Comment, Artwork: settings.Cover,
 	}
 }
@@ -73,7 +72,7 @@ func metadata(p review.Publication, settings profile.Settings) encoder.Metadata 
 func picture(p review.Publication, settings profile.Settings) video.Episode {
 	n, _ := strconv.Atoi(p.Number)
 	return video.Episode{
-		Title: p.Title, Number: n, LinuxMatters: settings.Ref == profile.LinuxMatters,
+		Title: p.Title, Number: n,
 		Background: settings.Background, ThumbnailBackground: settings.Thumbnail,
 		Regular: settings.Regular, Bold: settings.Bold, TextColour: settings.TextColour, BarColour: settings.BarColour,
 	}

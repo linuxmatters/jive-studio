@@ -16,9 +16,7 @@ Studio names each presenter from the part of the filename that differs. For exam
 
 A new project starts with the profile you last chose on this computer. Choose **No profile** for an unbranded episode. Changing the profile does not change the assigned clips in Order.
 
-The built-in Linux Matters profile requires a one-time local PIN unlock per user on each computer. Select the profile, enter the PIN and choose **Unlock** before applying it. The unlock prevents accidental activation, not access to the built-in assets.
-
-Personal profiles do not require a PIN.
+Studio has no built-in profiles. Create your own, or choose **Import…** to install a `.jive-profile` bundle from a co-host.
 
 ## Create a profile for your podcast
 
@@ -26,7 +24,7 @@ Choose **Podcast profiles…** and **New profile…**. Configure the following t
 
 | Tab | What to enter |
 | --- | --- |
-| Details | Enter `Garden Chat` as the show name and `GC` as the filename prefix. Set artist, album and comment tags if needed. Only the show name is required. |
+| Details | Enter `Garden Chat` as the show name and `GC` as the filename prefix. Set artist, album and comment tags if needed. List the usual hosts, separated by commas, for the `<hosts>` field in Show Notes. Only the show name is required. |
 | Artwork | Choose PNG images and TrueType fonts. Set the text and spectrum bar colours with hexadecimal values or the colour picker. |
 | Clips | Add the intro, outro and any bumpers for the show. |
 | Show Notes | Write a Markdown template for the publication draft, using the fields listed in the editor. |
@@ -48,13 +46,13 @@ These cues are defaults for new clip assignments. Adjust an individual episode's
 
 Select the latest revision in Podcast profiles and choose **Edit…**. Saving changes creates a revision without changing existing episodes. To apply the new revision to an existing episode, choose **Use profile**. Clips already assigned keep their original revision until you change them in Order.
 
-The profile list identifies the revision **In use** and revisions used by **Clips**. You can select earlier revisions and export them. To remove a personal or imported profile from the available choices, select its latest revision, choose **Delete profile…** and confirm.
+The profile list identifies the revision **In use** and revisions used by **Clips**. You can select earlier revisions and export them. To remove a profile from the available choices, select its latest revision, choose **Delete profile…** and confirm.
 
 Studio retains the revisions and assets that saved projects need, even after deletion. When you open an episode that uses a deleted profile, its referenced revisions appear as **Episode only** in Podcast profiles. You can export these revisions for handover.
 
 ## Share a profile
 
-Select a personal profile revision in Podcast profiles and choose **Export…** to save a `.jive-profile` bundle. This contains the profile's settings and assets, not episodes, presenter recordings or model settings. Choose a new filename in a folder that supports hard links.
+Select a profile revision in Podcast profiles and choose **Export…** to save a `.jive-profile` bundle. This contains the profile's settings and assets, not episodes, presenter recordings or model settings. Choose a new filename in a folder that supports hard links.
 
 On the other computer, open **Podcast profiles…** and choose **Import…** to install the bundle. Importing does not apply the profile to an open episode. If you intend to share a complete edit, follow [Save and hand over a project](Project-Handover.md) to include every required revision.
 

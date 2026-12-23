@@ -5,26 +5,16 @@ import (
 	"strings"
 	"testing"
 	"time"
-
-	"github.com/linuxmatters/jive-studio/internal/profile"
 )
 
 func TestWebsiteRefreshKeepsManualEdits(t *testing.T) {
-	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
-	t.Setenv("HOME", t.TempDir())
-	if err := profile.Unlock("000000"); err != nil {
-		t.Fatal(err)
-	}
-	show, err := profile.Resolve(profile.LinuxMatters)
-	if err != nil {
-		t.Fatal(err)
-	}
+	template := strings.Replace(plainWebsite, "\n---\n", "\npodcast_file: \"https://example.org/GC<nn>.mp3\"\n---\nIn this episode:\n", 1)
 	s, root := preparedSession(t)
-	p := &Publication{Profile: show.Ref, Hosts: show.Hosts, Number: "12", Title: `It's "Linux"`}
+	p := &Publication{Number: "12", Title: `It's "Linux"`}
 	s.Publication = p
-	d, _ := s.RefreshWebsite(show.Website)
-	if !strings.Contains(d.Text, `title: "It's \"Linux\""`) || strings.Contains(d.Text, "2099-") || strings.Contains(d.Text, "podcast_bytes: 0") {
-		t.Fatalf("incorrect YAML or example values: %s", d.Text)
+	d, _ := s.RefreshWebsite(template)
+	if !strings.Contains(d.Text, `title: "It's \"Linux\""`) {
+		t.Fatalf("incorrect YAML: %s", d.Text)
 	}
 	d.Text = strings.Replace(d.Text, `title: "It's \"Linux\""`, "title: Custom", 1) + "\nMy notes.\n"
 	p.Website = d
@@ -34,18 +24,18 @@ func TestWebsiteRefreshKeepsManualEdits(t *testing.T) {
 	if err := s.SaveProject(t.Context(), path); err != nil {
 		t.Fatal(err)
 	}
-	s, err = OpenProject(t.Context(), path)
+	s, err := OpenProject(t.Context(), path)
 	if err != nil {
 		t.Fatal(err)
 	}
 	p = s.Publication
-	p.PublishDate, p.PublishTime, p.PublishOffset = "2026-07-08", "16:00", "+01:00"
+	p.PublishTime = "17:00"
 	p.YouTubeID, p.PeerTubeID = "youtube-id", "peertube-id"
 	p.Summary = "New summary"
-	d, warnings := s.RefreshWebsite(show.Website)
+	d, warnings := s.RefreshWebsite(template)
 	for _, want := range []string{
 		"title: Custom", "My notes.", `summary: "New summary"`,
-		"2026-07-08T16:00:00+01:00", "https://audio.linuxmatters.net/LMP12.mp3",
+		"2026-07-01T17:00:00+01:00", "https://example.org/GC12.mp3",
 		"\nyoutube: \"youtube-id\"", "\npeertube: \"peertube-id\"", "podcast_bytes: 42890", "01:01:01",
 	} {
 		if !strings.Contains(d.Text, want) {
@@ -73,23 +63,19 @@ func TestWebsiteRejectsOldMix(t *testing.T) {
 	}
 }
 
-func TestPublicationMonthControlsLinuxMattersMP3(t *testing.T) {
-	p := &Publication{Profile: profile.LinuxMatters, Date: "2026-12-22"}
+func TestPublicationDateControlsMP3(t *testing.T) {
+	p := &Publication{Date: "2026-12-22"}
 	s := Session{Publication: p}
 	if tag := p.TagDate(); tag != "" {
 		t.Fatalf("recording date reached the tag: %q", tag)
 	}
 	p.PublishDate, p.PublishTime, p.PublishOffset = "2027-01-05", "15:30", "+00:00"
 	key := s.MP3Key()
-	if tag := p.TagDate(); tag != "2027-01" {
-		t.Fatalf("got %q, want the publication month", tag)
+	if tag := p.TagDate(); tag != "2027-01-05" {
+		t.Fatalf("got %q, want the publication date", tag)
 	}
 	p.PublishDate = "2027-01-12"
-	if s.MP3Key() != key {
-		t.Error("moving the release within a month invalidated the MP3")
-	}
-	p.PublishDate = "2027-02-02"
 	if s.MP3Key() == key {
-		t.Error("kept an MP3 with the previous publication month")
+		t.Error("kept an MP3 with the previous publication date")
 	}
 }

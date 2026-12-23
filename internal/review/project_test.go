@@ -55,7 +55,7 @@ func TestMoveProjectWithoutCache(t *testing.T) {
 	s.StartFrame, s.EndFrame = new(1502), new(20803)
 	s.Cuts = []Cut{{StartFrame: 310, EndFrame: 901}, {StartFrame: 620, EndFrame: 1751, MuteTrack: 2}}
 	s.Corrections = []Correction{{Track: 1, Word: 2, Text: "café"}}
-	s.Publication = &Publication{Profile: profile.LinuxMatters, Number: "98", Outputs: []string{".mp3"}}
+	s.Publication = &Publication{Profile: profile.Ref{ID: "show", Revision: "1"}, Number: "98", Outputs: []string{".mp3"}}
 	if err := s.Save(); err != nil {
 		t.Fatal(err)
 	}

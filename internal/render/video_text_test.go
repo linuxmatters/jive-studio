@@ -12,17 +12,21 @@ import (
 func TestVideoDescriptionRefreshesProgrammeTimesWithoutCopyingWarnings(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	t.Setenv("HOME", t.TempDir())
-	if err := profile.Unlock("000000"); err != nil {
+	show, err := profile.Save(t.Context(), profile.Settings{
+		Name: "Garden Chat", VideoTitle: "<nn>: <title>",
+		VideoDescription: "<episode_summary>\n\nhttps://example.org/<nn>/\n\n<timestamps>\n\nFeeds",
+	})
+	if err != nil {
 		t.Fatal(err)
 	}
 	const rate = review.PlaybackRate
 	s := recordings(t, t.TempDir(), rate, rate, make([]int32, 5*rate), make([]int32, 5*rate))
-	s.Publication = &review.Publication{Profile: profile.LinuxMatters, Number: "42", Title: "Café", Summary: "Literal <nn>"}
+	s.Publication = &review.Publication{Profile: show.Ref, Number: "42", Title: "Café", Summary: "Literal <nn>"}
 	s.Music.Breaks = []review.Break{{Anchor: 3 * rate}}
 	plain, err := render.VideoText(t.Context(), s)
-	const link = "✪ https://linuxmatters.sh/42/\n\n"
+	const link = "https://example.org/42/\n\n"
 	if err != nil || plain.Title != "42: Café" || plain.Warning != "" ||
-		!strings.Contains(plain.Description, "Literal <nn>\n\n_Show Notes_\n"+link+"*Podcast Feeds*") {
+		!strings.Contains(plain.Description, "Literal <nn>\n\n"+link+"Feeds") {
 		t.Fatalf("unexpected video text without named chapters: %+v, %v", plain, err)
 	}
 	s.Music.Breaks[0].Title = "Résumé"

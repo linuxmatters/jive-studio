@@ -20,14 +20,15 @@ const (
 )
 
 type profileEditor struct {
-	settings                             profile.Settings
-	page                                 int
-	tabs                                 bw.SegmentedControl[int]
-	cancel, save                         tool
-	name, prefix, artist, album, comment profileField
-	website, videoTitle, description     profileField
-	artwork                              profileArt
-	clips                                profileClipEditor
+	settings                         profile.Settings
+	page                             int
+	tabs                             bw.SegmentedControl[int]
+	cancel, save                     tool
+	name, prefix, artist, album      profileField
+	comment, hosts                   profileField
+	website, videoTitle, description profileField
+	artwork                          profileArt
+	clips                            profileClipEditor
 }
 
 type profileField struct {
@@ -120,6 +121,7 @@ func (d *profileEditor) build(p *profilePanel, c *guigui.Context, a *guigui.Chil
 		d.artist.add(a, "Artist", "Artist tag", &s.Artist, false)
 		d.album.add(a, "Album", "Album tag", &s.Album, false)
 		d.comment.add(a, "Comment", "Comment tag", &s.Comment, false)
+		d.hosts.add(a, "Hosts", "For <hosts> in Show Notes, separated by commas", &s.Hosts, false)
 		hint = "Only the show name is required. Saving a profile does not change an episode."
 	case profileArtwork:
 		d.artwork.build(p, c, a, s)
@@ -158,10 +160,9 @@ func (d *profileEditor) layout(p *profilePanel, body image.Rectangle, u int, l *
 	cell := (w - u) / 2
 	switch d.page {
 	case profileDetails:
-		for i, f := range []*profileField{&d.name, &d.prefix, &d.artist, &d.album} {
+		for i, f := range []*profileField{&d.name, &d.prefix, &d.artist, &d.album, &d.comment, &d.hosts} {
 			field(f, i%2*(cell+u), 4*u+i/2*7*u/2, cell, size)
 		}
-		field(&d.comment, 0, 11*u, w, size)
 	case profileArtwork:
 		d.artwork.layout(rect(0, 4*u, w, h-11*u/2), u, l)
 	case profileClips:

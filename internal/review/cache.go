@@ -36,7 +36,6 @@ const formatVersion = 7
 
 // Migrate runs once on freshly read edits, before sharing them.
 func (e *frameEdits) migrate(version int) {
-	e.Publication.migrate(version)
 	if version >= 7 {
 		return
 	}

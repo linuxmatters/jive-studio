@@ -66,15 +66,6 @@ func (s *Session) initialPublication(fresh bool) Publication {
 	return p
 }
 
-// In version 4 this exact name was the producer's only way to save the
-// preset. Preserve the choice, not permission to use it on this computer.
-func (p *Publication) migrate(version int) {
-	if p != nil && version == 4 && p.Show == "Linux Matters" {
-		p.Profile = profile.LinuxMatters
-		p.Hosts = profile.LinuxMattersHosts
-	}
-}
-
 // PublicationTimes resolves a wall clock (parsed without a zone) in instant
 // order. A skipped time has no match and a repeated time has two.
 func PublicationTimes(wall time.Time, zone *time.Location) []time.Time {
@@ -111,13 +102,10 @@ func (p Publication) PublishedAt() string {
 	return value
 }
 
-// TagDate is the publication date written to audio tags. Linux Matters uses
-// only the year and month. An unset publication date has no tag.
+// TagDate is the publication date written to audio tags. An unset
+// publication date has no tag.
 func (p Publication) TagDate() string {
 	date, _, _ := strings.Cut(p.PublishedAt(), "T")
-	if p.Profile == profile.LinuxMatters && date != "" {
-		return date[:len("2006-01")]
-	}
 	return date
 }
 
@@ -152,8 +140,11 @@ func (p Publication) Validate() error {
 	return p.ValidateDate()
 }
 
+// ValidateNumber also requires a number when the profile puts one after its
+// filename prefix. Without it, every episode would have the same filename.
 func (p Publication) ValidateNumber() error {
-	if p.Number != "" || p.Profile == profile.LinuxMatters {
+	settings, _ := profile.Resolve(p.Profile)
+	if p.Number != "" || settings.Prefix != "" {
 		if n, err := strconv.Atoi(p.Number); err != nil || n <= 0 || strings.HasPrefix(p.Number, "+") {
 			return errors.New("enter a positive episode number")
 		}
@@ -174,9 +165,7 @@ func (p Publication) ValidateDate() error {
 // a show name or number from a project as a path.
 func (p Publication) Base() string {
 	name := p.Show
-	if p.Profile == profile.LinuxMatters {
-		name = "LMP" + p.Number
-	} else if settings, err := profile.Resolve(p.Profile); err == nil && settings.Prefix != "" {
+	if settings, err := profile.Resolve(p.Profile); err == nil && settings.Prefix != "" {
 		name = settings.Prefix + p.Number
 	} else {
 		if strings.TrimSpace(name) == "" {

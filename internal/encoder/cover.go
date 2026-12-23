@@ -25,7 +25,7 @@ func writeHeader(output *av.Output, metadata Metadata, timeline media.Timeline, 
 		return err
 	}
 
-	art := metadata.Cover()
+	art := metadata.Artwork
 	if !coverCapable || len(art) == 0 {
 		return output.WriteHeader()
 	}

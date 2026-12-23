@@ -7,8 +7,6 @@ import (
 	"strings"
 	"testing"
 	"time"
-
-	"github.com/linuxmatters/jive-studio/internal/profile"
 )
 
 func TestPublicationClocksAtDaylightSavingChanges(t *testing.T) {
@@ -37,7 +35,7 @@ func TestPublicationClocksAtDaylightSavingChanges(t *testing.T) {
 func TestPublicationHandover(t *testing.T) {
 	s, root := preparedSession(t)
 	cache := filepath.Join(s.dir, "session.json")
-	legacy := `{"Version":4,"Edits":{"CueFrames":[null,null],"Publication":{"Show":"Linux Matters","Number":"41","Date":"2027-10-21"}}}`
+	legacy := `{"Version":4,"Edits":{"CueFrames":[null,null],"Publication":{"Show":"Garden Chat","Number":"41","Date":"2027-10-21"}}}`
 	if err := os.WriteFile(cache, []byte(legacy), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -48,8 +46,8 @@ func TestPublicationHandover(t *testing.T) {
 		t.Fatal(err)
 	}
 	p := s.Publication
-	if p.Profile != profile.LinuxMatters || p.Hosts != profile.LinuxMattersHosts || p.Date != "2027-10-21" || p.PublishedAt() != "" {
-		t.Fatalf("legacy recording date became a release or profile defaults were lost: %+v", p)
+	if p.Show != "Garden Chat" || p.Date != "2027-10-21" || p.PublishedAt() != "" {
+		t.Fatalf("legacy recording date became a release or the show was lost: %+v", p)
 	}
 
 	// The same wall clock occurs twice when British summer time ends.

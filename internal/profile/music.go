@@ -3,7 +3,6 @@ package profile
 import (
 	"cmp"
 	"context"
-	_ "embed"
 	"os"
 	"slices"
 	"strconv"
@@ -68,26 +67,6 @@ func (s Settings) ClipName(role string) string {
 		return name
 	}
 	return "Bumper " + strings.TrimPrefix(role, "bumper-")
-}
-
-//go:embed intro.flac
-var intro []byte
-
-//go:embed bumper-1.flac
-var bumper1 []byte
-
-//go:embed bumper-2.flac
-var bumper2 []byte
-
-//go:embed outro.flac
-var outro []byte
-
-// The voice entries come from a finished episode, in frames at 44,100 Hz.
-var masters = map[string]Track{
-	"intro":    {Audio: intro, Cue: new(131004)},
-	"bumper-1": {Audio: bumper1, Cue: new(93015)},
-	"bumper-2": {Audio: bumper2, Cue: new(98656)},
-	"outro":    {Audio: outro},
 }
 
 // Decode uses the same restricted file decoder as project recordings.

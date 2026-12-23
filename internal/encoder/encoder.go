@@ -3,7 +3,6 @@ package encoder
 import (
 	"cmp"
 	"context"
-	_ "embed"
 	"errors"
 	"fmt"
 	"os"
@@ -15,11 +14,7 @@ import (
 	"github.com/linuxmatters/jive-studio/internal/media"
 )
 
-//go:embed linuxmatters-3000x3000.png
-var cover []byte
-
 type Metadata struct {
-	LinuxMatters              bool
 	Show, Number, Title, Date string
 	Artist, Album, Comment    string
 	Artwork                   []byte
@@ -27,13 +22,6 @@ type Metadata struct {
 
 type Tag struct {
 	Key, Value string
-}
-
-func (m Metadata) Cover() []byte {
-	if m.LinuxMatters {
-		return cover
-	}
-	return m.Artwork
 }
 
 func (m Metadata) Tags() []Tag {
@@ -45,10 +33,6 @@ func (m Metadata) Tags() []Tag {
 	}
 	if m.Title != "" && m.Number != "" {
 		m.Title = m.Number + ": " + m.Title
-	}
-	if m.LinuxMatters {
-		m.Show = "Linux Matters"
-		m.Comment = "https://linuxmatters.sh"
 	}
 	add("title", m.Title)
 	add("artist", cmp.Or(m.Artist, m.Show))

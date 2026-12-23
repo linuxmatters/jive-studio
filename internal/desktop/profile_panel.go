@@ -30,14 +30,13 @@ type profilePanel struct {
 	show                                       *showPanel
 	list                                       bw.List[profileChoice]
 	title, name, detail, note, episode, status bw.Text
-	pin                                        bw.TextInput
-	unlock, use, clear, close                  tool
+	use, clear, close                          tool
 	create, edit, load, export                 tool
 	remove, cancel, confirm                    tool
 	deleting                                   profileChoice
 	current                                    profile.Ref
 	message, success                           string
-	locked, focus                              bool
+	focus                                      bool
 	draft                                      *profileEditor
 }
 
@@ -47,9 +46,6 @@ func (p *profilePanel) open(show *showPanel) {
 	if show != nil {
 		p.current = show.root.exportPanel.details.Profile
 	}
-	_, err := profile.Resolve(profile.LinuxMatters)
-	p.locked = err != nil
-	p.pin.ForceSetValue("")
 	p.reload(p.current)
 	p.popup.SetOpen(true)
 }
@@ -91,7 +87,6 @@ func (p *profilePanel) reload(selected profile.Ref) {
 		}
 		items = append(items, bw.ListItem[profileChoice]{Text: name, Value: choice})
 	}
-	add(profileChoice{Ref: profile.LinuxMatters, name: "Linux Matters"})
 	users, err := profile.List()
 	for _, user := range users {
 		add(profileChoice{Ref: user.Ref, name: user.Name})
@@ -119,17 +114,6 @@ func (p *profilePanel) reload(selected profile.Ref) {
 	label(&p.episode, "This episode:   "+episode, theme.subtle, 1, false)
 	p.episode.SetEllipsisString("…")
 	p.focus = true
-}
-
-func (p *profilePanel) activate() {
-	err := profile.Unlock(p.pin.Value())
-	p.pin.ForceSetValue("")
-	if err != nil {
-		p.message, p.focus = err.Error(), true
-		return
-	}
-	p.locked, p.message = false, ""
-	p.refresh()
 }
 
 func (p *profilePanel) refresh() {
@@ -205,14 +189,11 @@ func (p *profilePanel) Tick(c *guigui.Context, _ *guigui.WidgetBounds) error {
 	}
 	switch {
 	case p.focus:
-		item, _ := p.list.SelectedItem()
 		switch {
 		case p.deleting.ID != "":
 			c.SetFocused(&p.cancel.button, true)
 		case p.draft != nil:
 			c.SetFocused(&p.draft.name.input, true)
-		case item.Value.Ref == profile.LinuxMatters && p.locked:
-			c.SetFocused(&p.pin, true)
 		default:
 			c.SetFocused(&p.list, true)
 		}
@@ -224,9 +205,6 @@ func (p *profilePanel) Tick(c *guigui.Context, _ *guigui.WidgetBounds) error {
 		p.draft.store(p)
 		guigui.RequestRebuild()
 	case p.draft != nil && commandKey() && !transportModifier() && p.root.textSizeKeys():
-		guigui.RequestRebuild()
-	case p.draft == nil && p.locked && c.IsFocusedOrHasFocusedDescendant(&p.pin) && inpututil.IsKeyJustPressed(ebiten.KeyEnter):
-		p.activate()
 		guigui.RequestRebuild()
 	}
 	return nil
@@ -272,51 +250,48 @@ func (p *profilePanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 
 func (p *profilePanel) buildChoices(c *guigui.Context, a *guigui.ChildAdder) {
 	label(&p.title, profilesTitle, theme.ink, 1.35, true)
-	p.create.add(c, a, "", "New profile…", "Create a profile without a PIN", true, func() { p.begin(profile.Ref{}) })
+	p.create.add(c, a, "", "New profile…", "Set up a podcast profile", true, func() { p.begin(profile.Ref{}) })
 	p.load.add(c, a, "", "Import…", "Install a portable show profile", true, p.importProfile)
 	p.close.add(c, a, "", "Close", "Return without choosing another profile", true, p.back)
 	a.AddWidget(&p.list)
 	p.list.OnItemSelected(func(*guigui.Context, int) { p.message, p.success = "", "" })
-	item, _ := p.list.SelectedItem()
+	item, selected := p.list.SelectedItem()
 	choice := item.Value
 	a.AddWidget(&p.name)
 	a.AddWidget(&p.detail)
 	a.AddWidget(&p.note)
 	label(&p.name, choice.name, theme.ink, 1.15, true)
 	p.name.SetEllipsisString("…")
-	builtin := choice.Ref == profile.LinuxMatters
 	kind, note := "Your profile", "Share settings, templates and assets."
-	if builtin {
-		kind, note = "Built in", "Unlocked on this computer."
-		if p.locked {
-			note = "Enter the PIN once on this computer."
-			a.AddWidget(&p.pin)
-			p.pin.SetPlaceholder("Six-digit PIN")
-			p.pin.SetMaskRune('•')
-			p.pin.SetVerticalAlign(bw.VerticalAlignMiddle)
-			p.unlock.add(c, a, "", "Unlock", "Enable Linux Matters on this computer", true, p.activate)
-		}
-	} else {
-		if choice.episodeOnly {
-			kind, note = "Episode only", "Export this revision for handover."
-		} else if choice.previous {
-			kind, note = "Earlier version", "Select the latest revision to edit."
-		}
-		if !choice.previous {
-			p.edit.add(c, a, "", "Edit…", "Edit the latest revision", true, func() { p.begin(choice.Ref) })
-			p.remove.add(c, a, "remove", "Delete profile…", "Remove this profile from the list", true, func() {
-				p.deleting, p.message, p.success, p.focus = choice, "", "", true
-			})
-		}
+	if choice.episodeOnly {
+		kind, note = "Episode only", "Export this revision for handover."
+	} else if choice.previous {
+		kind, note = "Earlier version", "Select the latest revision to edit."
+	}
+	switch {
+	case !selected:
+		label(&p.name, "No profiles yet", theme.ink, 1.15, true)
+		note = "Create a profile, or import one that a co-host shared."
+	case !choice.previous:
+		p.edit.add(c, a, "", "Edit…", "Edit the latest revision", true, func() { p.begin(choice.Ref) })
+		p.remove.add(c, a, "remove", "Delete profile…", "Remove this profile from the list", true, func() {
+			p.deleting, p.message, p.success, p.focus = choice, "", "", true
+		})
+		fallthrough
+	default:
 		p.export.add(c, a, "", "Export…", "Save this revision without episode data", true, func() { p.exportProfile(choice) })
 	}
-	label(&p.detail, fmt.Sprintf("%s   ·   Revision %.8s", kind, choice.Revision), theme.accent.text, 1, false)
+	detail := ""
+	if selected {
+		detail = fmt.Sprintf("%s   ·   Revision %.8s", kind, choice.Revision)
+	}
+	label(&p.detail, detail, theme.accent.text, 1, false)
 	label(&p.note, note, theme.subtle, 1, false)
 	label(&p.status, "New and imported profiles do not change existing episodes.", theme.subtle, 1, false)
 	if p.show != nil {
 		a.AddWidget(&p.episode)
 		p.clear.add(c, a, "", "No profile", "Remove branding but keep all assigned clips", p.current.ID != "", func() { p.useProfile(profile.Ref{}) })
-		canUse := choice.Ref != p.current && !choice.episodeOnly && (!builtin || !p.locked)
+		canUse := selected && choice.Ref != p.current && !choice.episodeOnly
 		p.use.add(c, a, "", "Use profile", "Apply this revision without changing assigned clips", canUse, func() { p.useProfile(choice.Ref) })
 		p.use.tint(c, theme.accent.fill)
 	}
@@ -362,13 +337,7 @@ func (p *profilePanel) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guig
 	l.LayoutWidget(&p.name, row(x, 2*u, w-x))
 	l.LayoutWidget(&p.detail, row(x, 3*u, w-x))
 	l.LayoutWidget(&p.note, row(x, 4*u, w-x))
-	item, _ := p.list.SelectedItem()
-	if item.Value.Ref == profile.LinuxMatters {
-		if p.locked {
-			l.LayoutWidget(&p.pin, row(x, 11*u/2, 6*u))
-			p.unlock.place(l, row(x+13*u/2, 11*u/2, 4*u))
-		}
-	} else {
+	if item, ok := p.list.SelectedItem(); ok {
 		if !item.Value.previous {
 			p.edit.place(l, row(x, 11*u/2, 3*u))
 			p.remove.place(l, row(x+8*u, 11*u/2, 13*u/2))

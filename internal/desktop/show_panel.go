@@ -53,7 +53,7 @@ func (p *showPanel) selectProfile(settings profile.Settings) {
 	pub := &draft.details
 	if settings.Ref != pub.Profile {
 		previous, _ := profile.Resolve(pub.Profile)
-		if pub.Hosts == previous.Hosts || pub.Profile == profile.LinuxMatters && pub.Hosts == profile.LinuxMattersHosts {
+		if pub.Hosts == previous.Hosts {
 			pub.Hosts = settings.Hosts
 		}
 		pub.Profile, pub.Show = settings.Ref, settings.Name
@@ -89,18 +89,12 @@ func (p *showPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	colour := theme.ink
 	if pub.Profile.ID != "" {
 		revision = fmt.Sprintf("Revision %.8s", pub.Profile.Revision)
-		if pub.Profile == profile.LinuxMatters {
-			revision = "Built in  ·  " + revision
-		}
 	}
 	switch {
 	case err != nil:
 		p.art.SetImage(nil)
 		name = cmp.Or(pub.Show, pub.Profile.ID)
 		clips, colour = "Restore this revision in Podcast profiles.", theme.warning.text
-		if pub.Profile == profile.LinuxMatters {
-			clips = "Unlock Linux Matters in Podcast profiles on this computer."
-		}
 	case settings.ID == "":
 		p.art.SetImage(nil)
 		if pub.Show != "" {

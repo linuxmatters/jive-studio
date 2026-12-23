@@ -41,9 +41,9 @@ func ValidatePNG(name string, data []byte) error {
 
 func (s Settings) validate(ctx context.Context) error {
 	key := nameKey(s.Name)
-	if key == "" || key == "linuxmatters" || len(s.Name) > 128 || strings.TrimSpace(s.Name) != s.Name ||
+	if key == "" || len(s.Name) > 128 || strings.TrimSpace(s.Name) != s.Name ||
 		strings.ContainsAny(s.Name, "/\\") || strings.Contains(s.Name, "..") {
-		return errors.New("choose a distinct show name, not a path or Linux Matters")
+		return errors.New("choose a show name, not a path")
 	}
 	if len(s.Prefix) > 64 || !prefixPattern.MatchString(s.Prefix) {
 		return errors.New("use only letters, numbers, hyphens and underscores in the filename prefix")

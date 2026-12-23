@@ -34,8 +34,6 @@ func VideoText(ctx context.Context, s *review.Session) (VideoCopy, error) {
 	if named {
 		times, out.Warning, err = Timestamps(ctx, s)
 		switch {
-		case pub.Profile == profile.LinuxMatters:
-			description = strings.Replace(description, "<nn>/", "<nn>/\n\n<timestamps>", 1)
 		case settings.VideoDescription == "" && pub.Summary == "":
 			description = "<timestamps>"
 		case !strings.Contains(description, "<timestamps>"):

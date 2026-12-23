@@ -4,7 +4,7 @@ Use Export to inspect the finished programme, listen to the mix and create publi
 
 ## Enter episode details
 
-Open **Episode** in Export, or **Episode details** in Show. Enter the episode number, title without the number, recording date and summary. The Linux Matters profile requires a positive episode number. Other profiles and unbranded episodes can leave the number unset. If you enter a number, it must be a positive integer. Use plain text for the summary. Studio shows its length against the 240-character recommendation and flags single quotes, HTML and Markdown without blocking export.
+Open **Episode** in Export, or **Episode details** in Show. Enter the episode number, title without the number, recording date and summary. A profile with a filename prefix requires an episode number. Otherwise you can leave the number unset. If you enter a number, it must be a positive integer. Use plain text for the summary. Studio shows its length against the 240-character recommendation and flags single quotes, HTML and Markdown without blocking export.
 
 On first import, Studio prefers embedded recording dates to file modification dates. When the dates conflict, choose **Check dates…** to compare them. When the date is unknown, choose **Choose date…**. Use the calendar to confirm or correct the recording date. An unset recording date does not block export.
 

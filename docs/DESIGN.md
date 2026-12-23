@@ -347,7 +347,7 @@ existing mix.
 volume control. One gain puts the loudest three seconds 5 dB below the
 average speech, both as plain RMS. Never turn a clip up. Leave adverts at
 their supplied level. Average the whole recordings and ignore silence, so an
-edit cannot move the music. For the built-in clips this gives -5.9 to -7.0 dB
+edit cannot move the music. For the Linux Matters clips this gives -5.9 to -7.0 dB
 in episode 98. Episode 80 used -8 dB by hand, episodes 91 and 94 used -7.5 dB,
 and episode 96 used -2.5 dB. The first setting, 6.5 dB below, matched episode 80
 but sounded slightly too quiet. The producer accepted 5 dB by listening. Plain RMS came within 0.4 to 1.2 dB of LUFS
@@ -496,10 +496,9 @@ supports prepared tracks, phrase corrections, named chapters, gap choices
 and recognition provenance. Keep the installed model separate from the
 record of how the original words were produced.
 
-Version 5 stores publication settings and profile clip references. Version 4
-projects with explicitly saved Linux Matters details migrate to its
-profile reference. They still require a local unlock to use the assets.
-Version 6 protects automatic entries, outgoing joins, unresolved source
+Version 5 stores publication settings and profile clip references. Projects
+that refer to the former built-in Linux Matters profile keep their edits, but
+the producer must choose a profile and assign the music again. Version 6 protects automatic entries, outgoing joins, unresolved source
 dates and geographic publication zones. Opening a project does not infer
 a recording date from the timestamps of its copies.
 
@@ -590,25 +589,27 @@ before relying on the suggested voice entry.
 
 ### Podcast profiles
 
-A show name is not a profile identity. Separate three kinds of state:
+A show name is not a profile identity. Separate two kinds of state:
 
-- Application: a versioned built-in profile with fixed assets and templates.
-  Portable user profiles contain reusable settings and assets, not episode
-  data, local paths, model weights or unlock state.
-- Computer: activation persists in local settings across restarts and
-  upgrades, not in the project. Activation prevents accidental use but
-  cannot protect shipped assets. Confidential distribution would need
-  a separate trust boundary.
+- Computer: the installed profiles. Each holds reusable settings and assets,
+  not episode data, local paths or model weights.
 - Project: the identifier, revision, editorial fields and actual choices.
   Start a new import with the profile last chosen on this computer, at its
-  latest revision, or with none if it is locked or deleted. Never
+  latest revision, or with none if it is deleted. Never
   reapply defaults on open. Raise `formatVersion` and extend
   `frameEdits.migrate` when introducing incompatible fields.
 
-Export a user profile as a versioned bundle with its own assets and
+Studio has no built-in profile. The Linux Matters profile was once part of
+the binary, behind a PIN, with its own rules for tags, filenames and
+templates. Those rules were invisible to other shows, and only a release
+could change the assets. An exported profile now holds all of it. Require an
+episode number for any profile with a filename prefix, because every episode
+would otherwise have the same filename.
+
+Export a profile as a versioned bundle with its own assets and
 voice cues. Validate names, references and content before import.
 Reject paths outside the bundle and do not overwrite a profile on a
-name clash. An imported profile cannot claim the built-in identity.
+name clash.
 
 The [profile store](../internal/profile/bundle.go) uses versioned
 `.jive-profile` bundles. Saved profile revisions retain their own assets,
@@ -624,9 +625,9 @@ project references and Order chooser use the same numbered bumper keys.
 The display name is separate. Renaming a bumper or removing its neighbour
 does not renumber it. Old `bumper-1` and `bumper-2` references still
 resolve against their saved revisions. Never alternate automatically.
-Resolve built-in music by stable role, revision and content hash, not a machine-specific
+Resolve profile music by stable role, revision and content hash, not a machine-specific
 path. Keep producer-supplied clips relative to the project. If the
-required profile is locked or unavailable, explain how to restore it
+required profile is unavailable, explain how to restore it
 without changing the saved project or silently exporting a different mix.
 
 Keep the publication date, time and zone separate from the recording
@@ -640,8 +641,8 @@ offer both offsets for repeated times. Save the date, time, zone and
 offset together so handover does not reinterpret the instant.
 Write the publication date, not the recording date, to audio tags to match
 the release and Jive Encoder's Hugo mode. Omit the tag when it is unset.
-MP3 freshness compares the tag as written, so moving a Linux Matters
-release within a month does not require another export.
+MP3 freshness compares the tag as written, so moving the release to another
+day requires another export.
 Show the publication time in the chosen zone and UTC beside the video text.
 Publication drafts are distinct from the saved project and exported
 transcript. Populate the Markdown draft from episode fields and the template
@@ -739,7 +740,7 @@ Preserve stereo in the soundtrack, even if the spectrum uses mono.
 Suggest the episode number from the start that every recording filename
 shares, but not from a date. A confirmed show, number, title, date and file
 selection travel with the project. The destination is local to the
-exporting computer. Keep unrelated projects free of Linux Matters branding.
+exporting computer. Leave a project without a profile unbranded.
 
 Map retained speech through each microphone's alignment, cuts, mutes
 and inserted clips. Apply corrections without moving source boundaries.

@@ -57,7 +57,7 @@ func TestSoundtrackKeepsStereoThroughOutro(t *testing.T) {
 		t.Fatal(err)
 	}
 	output := filepath.Join(dir, "episode.mp4")
-	episode := video.Episode{LinuxMatters: true, Number: 7, Title: "Stereo check"}
+	episode := video.Episode{Number: 7, Title: "Stereo check"}
 	var last media.Progress
 	if err := episode.Encode(t.Context(), master, output, 2, media.Timeline{}, func(p media.Progress) { last = p }); err != nil {
 		t.Fatal(err)

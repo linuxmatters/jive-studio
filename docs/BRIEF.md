@@ -194,22 +194,24 @@ a profile remain unbranded.
 
 Name presenters from what differs between the recording filenames, and let
 the producer rename them. A new project starts with the
-profile that the producer chose last on that computer. Local PIN activation
-prevents accidental selection of the built-in profile. It does not protect embedded
-assets or grant distribution rights. Keep built-in templates fixed.
-Activation and model settings do not travel with a project.
+profile that the producer chose last on that computer. Model settings do
+not travel with a project.
+
+Studio is a general tool and includes no show's branding, music or rules.
+Linux Matters uses an exported profile, as any other show does. Co-hosts
+import the same file to share its template.
 
 Let producers create, edit, export and import their own profiles, with
 named bumpers, visual voice entry points and colour pickers alongside hex
 values. Deleting a profile must not break projects that use its revisions.
-Offer the two Linux Matters bumpers without alternating them automatically.
+Offer every bumper in the profile without alternating them automatically.
 
 ## Delivery
 
 Enter episode details once. Keep recording date distinct from intended
 publication time. Opening a calendar must not schedule a release.
 Keep Show Notes as one editable Markdown draft, separate from corrected
-transcript and timed captions. For Linux Matters, include host, guest,
+transcript and timed captions. Let a template include host, guest,
 sponsor, YouTube and PeerTube IDs in editable front matter. Generate
 timestamps from named chapters in the finished programme. Changing video
 IDs must not require another render.
@@ -259,8 +261,7 @@ Start with the installed application, not a development shell.
    losing place. Mark segments before assigning clips. Check a transition
    with and without an advert.
 3. Save and reopen on a second machine with the project, recordings and
-   assigned clips. Activate the built-in profile locally or import the
-   required user profile revisions. With no network or recognition model,
+   assigned clips. Import the required profile revisions. With no network or recognition model,
    finish the episode with the same edits, cues, chapter names and branding.
 4. Check the profile and recordings in Show. In Export, enter episode
    details, inspect artwork, tags, chapters, preview, output names and
