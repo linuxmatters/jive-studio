@@ -16,6 +16,7 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/linuxmatters/jive-studio/internal/profile"
 	"github.com/linuxmatters/jive-studio/internal/transcription"
 )
 
@@ -209,7 +210,10 @@ func OpenSession(ctx context.Context, root string, paths []string, progress func
 	}
 	// Only new imports start in mono. A zero in a saved mix follows the clips.
 	s.Music.Channels = 1
-	s.Publication = new(s.initialPublication(true))
+	p := s.initialPublication(true)
+	last := profile.Last()
+	p.Profile, p.Show, p.Hosts = last.Ref, last.Name, last.Hosts
+	s.Publication = &p
 	if err := s.initialise(); err != nil {
 		return nil, err
 	}

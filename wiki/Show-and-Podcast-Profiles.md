@@ -12,7 +12,7 @@ Open **Show** to check the project filename, podcast profile and recordings. Cho
 2. Select the profile you want.
 3. Choose **Use profile** to apply the selected revision to this episode.
 
-Choose **No profile** for an unbranded episode. Changing the profile does not change the assigned clips in Order.
+A new project starts with the profile you last chose on this computer. Choose **No profile** for an unbranded episode. Changing the profile does not change the assigned clips in Order.
 
 The built-in Linux Matters profile requires a one-time local PIN unlock per user on each computer. Select the profile, enter the PIN and choose **Unlock** before applying it. Matching recording names suggest the profile, but do not unlock or select it. The unlock prevents accidental activation, not access to the built-in assets.
 

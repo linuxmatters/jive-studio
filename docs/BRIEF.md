@@ -190,8 +190,9 @@ and publication templates across producers and episodes. Projects without
 a profile remain unbranded.
 
 Studio can suggest Linux Matters from recording names, without unlocking
-the profile or changing an existing edit. Local PIN activation prevents
-accidental selection of the built-in profile. It does not protect embedded
+the profile or changing an existing edit. A new project starts with the
+profile that the producer chose last on that computer. Local PIN activation
+prevents accidental selection of the built-in profile. It does not protect embedded
 assets or grant distribution rights. Keep built-in templates fixed.
 Activation and model settings do not travel with a project.
 

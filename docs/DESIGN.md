@@ -503,7 +503,9 @@ A show name is not a profile identity. Separate three kinds of state:
   cannot protect shipped assets. Confidential distribution would need
   a separate trust boundary.
 - Project: the identifier, revision, editorial fields and actual choices.
-  Suggest a match from recording filenames, but never activate it or
+  Start a new import with the profile last chosen on this computer, at its
+  latest revision, or with none if it is locked or deleted. Suggest a match
+  from recording filenames, but never activate it or
   reapply defaults on open. Raise `formatVersion` and extend
   `frameEdits.migrate` when introducing incompatible fields.
 

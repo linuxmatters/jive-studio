@@ -147,6 +147,9 @@ func (p *profilePanel) useProfile(ref profile.Ref) {
 	}
 	p.show.selectProfile(settings)
 	p.popup.SetOpen(false)
+	if err := profile.Remember(ref); err != nil {
+		p.show.root.notice = "New projects will not start with this profile: " + err.Error()
+	}
 }
 
 func (p *profilePanel) importProfile() {

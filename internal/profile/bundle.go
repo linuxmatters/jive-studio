@@ -364,3 +364,40 @@ func publish(dir, name string, data []byte, replace bool) error {
 	}
 	return os.Link(f.Name(), path)
 }
+
+const lastUsed = "last-used"
+
+// Remember keeps the choice for new projects on this computer. Save only the
+// identity, so that a new project starts with the latest revision.
+func Remember(ref Ref) error {
+	dir, err := directory()
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return err
+	}
+	return publish(dir, lastUsed, []byte(ref.ID), true)
+}
+
+// Last returns the profile chosen most recently, or none if it is locked,
+// deleted or unavailable. A missing profile must not block an import.
+func Last() Settings {
+	dir, err := directory()
+	if err != nil {
+		return Settings{}
+	}
+	id, err := os.ReadFile(filepath.Join(dir, lastUsed))
+	if err != nil {
+		return Settings{}
+	}
+	refs := []Settings{{Ref: LinuxMatters}}
+	users, _ := List()
+	for _, s := range append(refs, users...) {
+		if s.ID == string(id) {
+			settings, _ := Resolve(s.Ref)
+			return settings
+		}
+	}
+	return Settings{}
+}
