@@ -200,6 +200,9 @@ neighbouring cut words into one bar.
 Offer Restore on a right-click of a cut or muted word, because the word is
 where a producer looks for it. Reverse one edit, never a whole row: a row is
 a display unit that can mix deliberate and automatic edits.
+Offer Cut and Mute there too. They change the selection under the pointer, or
+the one word when nothing is selected there, so a stray filler needs no
+selection. Name any other voice that Cut removes, as the toolbar does.
 Use original lengths and sentence endings to group timed captions,
 so a longer replacement does not shift the next cue. Keep a corrected
 phrase together over its retained source range.

@@ -49,7 +49,7 @@ Correcting a transcription mistake changes the wording, not the audio. Studio re
 - To correct a single timed word, edit its text directly.
 - To correct a phrase or a repeated name, select the words within one turn, right-click and choose **Correct text**. If a name crosses two turns, correct each part separately.
 
-Enter the replacement and review the matching passages in the episode. Choose **Replace** (or press <kbd>Enter</kbd>) for the selected match, or **Replace all** for every match. Press <kbd>Esc</kbd> or choose **Cancel** to leave the wording unchanged. Undo a batch in one step. Right-clicking selected words offers correction and sync for the clicked microphone. On an unselected word, only sync appears. A cut or muted word also offers Restore.
+Enter the replacement and review the matching passages in the episode. Choose **Replace** (or press <kbd>Enter</kbd>) for the selected match, or **Replace all** for every match. Press <kbd>Esc</kbd> or choose **Cancel** to leave the wording unchanged. Undo a batch in one step. Correction is available only when you right-click selected words.
 
 A red background with a strikethrough marks cut words. A green background marks corrections. Hover over one to see the original wording. Restoring the original wording removes the highlight. You can copy transcript text, but cannot paste new speech into it. Copied text and exported captions contain no highlighting.
 
@@ -64,6 +64,8 @@ Select words in the transcript, including across turns, or drag across the horiz
 | --- | --- | --- |
 | **Cut audio** | Removes the selected time from every microphone | A false start or interruption that nobody needs to hear |
 | **Mute** | Silences one selected microphone and keeps the timing | A cough while another presenter speaks |
+
+You can also right-click the selected words and choose **Cut** or **Mute**. Right-click a word outside the selection to cut or mute only that word. If the cut would remove another presenter, the menu item names them.
 
 For a mute, select words from one presenter or start a waveform selection on that presenter's microphone.
 

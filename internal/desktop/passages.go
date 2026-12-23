@@ -161,6 +161,21 @@ func (e *editor) restoreTip(m marker) string {
 		length := e.duration(edit{t.start(), t.end(), -1}) + a.End - a.Start
 		return fmt.Sprintf("Restore the pause to %.2f s", float64(length)/playbackRate)
 	}
+	text := e.wordsIn(a)
+	seconds := float64(a.End-a.Start) / playbackRate
+	switch {
+	case a.Speaker >= 0 && text != "":
+		return fmt.Sprintf("Restore %s's muted \"%s\"", e.presenters[a.Speaker], text)
+	case a.Speaker >= 0:
+		return fmt.Sprintf("Restore %.2f s of %s's muted audio", seconds, e.presenters[a.Speaker])
+	case text != "":
+		return fmt.Sprintf("Restore the cut \"%s\"", text)
+	}
+	return fmt.Sprintf("Restore %.2f s of cut audio", seconds)
+}
+
+// Shorten the displayed words that an edit covers to fit a menu or tooltip.
+func (e *editor) wordsIn(a edit) string {
 	var text string
 	var last span
 	for i, t := range e.turns {
@@ -180,19 +195,10 @@ func (e *editor) restoreTip(m marker) string {
 			last = s
 		}
 	}
-	seconds := float64(a.End-a.Start) / playbackRate
 	if r := []rune(text); len(r) > 40 {
 		text = strings.TrimRight(string(r[:40]), " ") + "…"
 	}
-	switch {
-	case a.Speaker >= 0 && text != "":
-		return fmt.Sprintf("Restore %s's muted \"%s\"", e.presenters[a.Speaker], text)
-	case a.Speaker >= 0:
-		return fmt.Sprintf("Restore %.2f s of %s's muted audio", seconds, e.presenters[a.Speaker])
-	case text != "":
-		return fmt.Sprintf("Restore the cut \"%s\"", text)
-	}
-	return fmt.Sprintf("Restore %.2f s of cut audio", seconds)
+	return text
 }
 
 func (e *editor) actOnMarker(m marker, confirmed bool) {
@@ -204,6 +210,10 @@ func (e *editor) actOnMarker(m marker, confirmed bool) {
 		e.notice = "Other speech overlaps. Use Cut all voices to confirm."
 		return
 	}
+	e.applyMarker(m, target)
+}
+
+func (e *editor) applyMarker(m marker, target edit) {
 	playing := e.player.Playing()
 	if !e.changePassage(target, m.applied) {
 		return

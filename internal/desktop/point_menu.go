@@ -1,6 +1,7 @@
 package desktop
 
 import (
+	"fmt"
 	"image"
 
 	"github.com/guigui-gui/guigui"
@@ -38,6 +39,9 @@ type pointTarget struct {
 	word              int
 	selected          bool
 	restore           marker // The edit that covers this word, if applied.
+	audio             marker // The selection or word that Cut and Mute change.
+	canCut, canMute   bool
+	risk              string // Other voices that Cut removes.
 }
 
 func (m *pointMenu) blocked() bool { return m.popup.IsOpen() || m.correct.popup.IsOpen() }
@@ -60,6 +64,17 @@ func (m *pointMenu) build(_ *guigui.Context, a *guigui.ChildAdder, r *studio) {
 		}
 		if t.restore.applied {
 			add(r.restoreTip(t.restore), true, func() { r.actOnMarker(t.restore, false) })
+		}
+		synced := r.session.Synced()
+		if t.canCut {
+			text := "Cut all voices, including speech from " + t.risk
+			if t.risk == "" {
+				text = fmt.Sprintf("Cut \"%s\"", r.wordsIn(t.audio.edit))
+			}
+			add(text, synced, func() { r.applyMarker(t.audio, edit{t.audio.Start, t.audio.End, -1}) })
+		}
+		if t.canMute {
+			add("Mute "+r.presenters[t.audio.Speaker], synced, func() { r.applyMarker(t.audio, t.audio.edit) })
 		}
 		if t.selected {
 			var valid bool
@@ -167,6 +182,24 @@ func (m *pointMenu) HandlePointingInput(c *guigui.Context, b *guigui.WidgetBound
 	return guigui.HandleInputByWidget(m)
 }
 
+// Without a selection under the pointer, Cut and Mute change one word. Select
+// it in a copy, so that the menu leaves the selection and caret alone.
+func (e *editor) offerEdits(t *pointTarget, word span) {
+	if !t.selected {
+		one := *e
+		one.from, one.to, one.window = word.start, word.end, span{}
+		e = &one
+	}
+	a, row, canCut, canMute := e.selectedAudio()
+	if !t.selected && t.restore.applied {
+		canCut, canMute = canCut && t.restore.Speaker >= 0, false
+	}
+	t.audio, t.canCut, t.canMute = marker{edit: a, row: row}, canCut, canMute
+	if canCut {
+		t.risk = e.atRisk(a)
+	}
+}
+
 // Resolve the target now, but leave the caret, selection and
 // playhead alone. A command can target a different turn from the caret.
 func (r *studio) pointAt(c *guigui.Context, cursor image.Point) pointTarget {
@@ -208,8 +241,10 @@ func (r *studio) pointAt(c *guigui.Context, cursor image.Point) pointTarget {
 			for _, box := range p.speech.AppendBoundsOfTextRange(nil, c, p.textBounds, s.start, s.end) {
 				if cursor.In(box) {
 					w := r.displayedWord(i, j)
-					restore, _ := r.editAt(i, j)
-					return pointTarget{kind: transcriptWord, track: turn.Speaker, start: w.Start, selected: selected, restore: restore}
+					t := pointTarget{kind: transcriptWord, track: turn.Speaker, start: w.Start, selected: selected}
+					t.restore, _ = r.editAt(i, j)
+					r.offerEdits(&t, r.spans[i][j])
+					return t
 				}
 			}
 		}
