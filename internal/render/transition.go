@@ -84,21 +84,7 @@ func (a *Arrangement) transition(s *review.Session, start, end, tail, rate int, 
 		to := source(min(clip.Anchor, p.End, p.Start+a.Clips[i].Output-p.Output))
 		p.Output -= clip.Quiet
 		run := from
-		// A new join can run right up to established boundaries. Keep the
-		// safety margin around unidentified sounds. Older shortened mixes
-		// also kept margins at both word edges and ignored small reductions.
-		shorten := func(stop int) {
-			left, right := at(run+guard), at(stop-guard)
-			if b.Join {
-				if run == from {
-					left = max(at(run), earliest)
-				}
-				if stop == to {
-					right = min(at(stop), p.End, clip.Anchor)
-				}
-			} else if stop-run < 2*guard+review.Frame(100) {
-				return
-			}
+		remove := func(left, right int) {
 			if right <= left {
 				return
 			}
@@ -113,21 +99,65 @@ func (a *Arrangement) transition(s *review.Session, start, end, tail, rate int, 
 				p.Start, p.left = right, right
 			}
 		}
-		for pos := from; pos < to; {
-			until := min(to, pos+review.Frame(10))
-			for _, speaker := range p.Speakers {
-				t := s.Tracks[speaker]
-				lo := (pos - t.PaddingFrames) * 100 / review.PlaybackRate
-				hi := ((until-t.PaddingFrames)*100 + review.PlaybackRate - 1) / review.PlaybackRate
-				if pos < t.PaddingFrames || hi > len(t.Sound.Levels) || slices.Max(t.Sound.Levels[lo:hi]) > gates[speaker] {
-					shorten(pos)
-					clip.Review, run = true, until
-					break
+		// A join can run right up to established boundaries. Keep the
+		// safety margin around unidentified sounds. Older shortened mixes
+		// also kept margins at both word edges and ignored small reductions.
+		shorten := func(stop int) {
+			left, right := at(run+guard), at(stop-guard)
+			if b.Join {
+				if run == from {
+					left = max(at(run), earliest)
 				}
+				if stop == to {
+					right = min(at(stop), p.End, clip.Anchor)
+				}
+			} else if stop-run < 2*guard+review.Frame(100) {
+				return
 			}
-			pos = until
+			remove(left, right)
 		}
-		shorten(to)
+		if b.Close {
+			// The marker says that the segment is over, which is better
+			// evidence than any threshold. Keep a short tail after the last
+			// word, or longer if it is still sounding when its timing ends.
+			left := max(earliest, last+at(guard))
+			ending := left == last+at(guard)
+			for pos := source(left); pos < to; {
+				until := min(to, pos+review.Frame(10))
+				heard := loud(s, p.Speakers, pos, until, gates)
+				ending = ending && len(heard) > 0
+				if ending {
+					left = at(until)
+				} else if len(heard) > 0 {
+					if len(clip.Lost) == 0 {
+						clip.LostAt = at(pos)
+					}
+					for _, speaker := range heard {
+						if !slices.Contains(clip.Lost, speaker) {
+							clip.Lost = append(clip.Lost, speaker)
+						}
+					}
+				}
+				pos = until
+			}
+			remove(left, min(at(to), p.End, clip.Anchor))
+		} else {
+			for pos := from; pos < to; {
+				until := min(to, pos+review.Frame(10))
+				for _, speaker := range p.Speakers {
+					t := s.Tracks[speaker]
+					lo := (pos - t.PaddingFrames) * 100 / review.PlaybackRate
+					hi := ((until-t.PaddingFrames)*100 + review.PlaybackRate - 1) / review.PlaybackRate
+					if pos < t.PaddingFrames || hi > len(t.Sound.Levels) || slices.Max(t.Sound.Levels[lo:hi]) > gates[speaker] {
+						shorten(pos)
+						clip.Review, run = true, until
+						break
+					}
+				}
+				pos = until
+			}
+			shorten(to)
+		}
 		if apply && (p.Start < p.End || j == len(a.Parts)-1) {
 			parts = append(parts, p)
 		}
@@ -141,4 +171,19 @@ func (a *Arrangement) transition(s *review.Session, start, end, tail, rate int, 
 		a.Clips[j].Output -= clip.Quiet
 	}
 	a.Frames -= clip.Quiet
+}
+
+// Loud lists the speakers with sound that could be speech, 30 dB above
+// their quiet gate. That leaves out most breaths and handling noise.
+func loud(s *review.Session, speakers []int, from, to int, gates []float64) []int {
+	var heard []int
+	for _, i := range speakers {
+		t := s.Tracks[i]
+		lo := max(0, (from-t.PaddingFrames)*100/review.PlaybackRate)
+		hi := min(len(t.Sound.Levels), ((to-t.PaddingFrames)*100+review.PlaybackRate-1)/review.PlaybackRate)
+		if lo < hi && slices.Max(t.Sound.Levels[lo:hi]) > gates[i]+30 {
+			heard = append(heard, i)
+		}
+	}
+	return heard
 }

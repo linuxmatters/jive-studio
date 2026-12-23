@@ -2,6 +2,7 @@ package render_test
 
 import (
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/linuxmatters/jive-studio/internal/media"
@@ -139,6 +140,44 @@ func TestTransitionKeepsUnlabelledSoundAndEarlierSilentMarker(t *testing.T) {
 	}
 	if at, _, whole := a.Speech(2*rate, 2*rate+1, 0); !whole || at != 2*rate {
 		t.Fatal("the unassigned marker moved or lost its anchor")
+	}
+}
+
+func TestClosedGapKeepsTheLastWordAndReportsAReply(t *testing.T) {
+	const rate = review.PlaybackRate
+	var s review.Session
+	s.Tracks = make([]review.Track, 2)
+	for i := range s.Tracks {
+		levels := make([]float64, 700)
+		for j := range levels {
+			levels[j] = -100
+		}
+		s.Tracks[i].Sound.Levels = levels
+	}
+	s.Tracks[0].Words = []transcription.Word{
+		{StartMS: new(int64(500)), EndMS: new(int64(1000))},
+		{StartMS: new(int64(6000)), EndMS: new(int64(6500))},
+	}
+	// The last word sounds for longer than its timing says. A click and a
+	// reply that has no transcript follow it.
+	for j := 50; j < 120; j++ {
+		s.Tracks[0].Sound.Levels[j] = -20
+	}
+	s.Tracks[1].Sound.Levels[200] = -60
+	s.Tracks[1].Sound.Levels[300], s.Tracks[1].Sound.Levels[301] = -30, -30
+	clip := &review.Clip{Rate: rate, Frames: rate, Cue: rate / 2}
+	s.Music.Breaks = []review.Break{{Anchor: 6 * rate, Track: 1, Word: 1, Join: true, Close: true, Clip: clip}}
+	parts, _ := render.Plan(7*rate, 2, rate, nil)
+	a, err := render.Arrange(&s, parts, rate)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := a.Clips[0]
+	if c.Output < review.Frame(1200) || c.Output > review.Frame(1210) {
+		t.Fatalf("the clip starts at frame %d, want the end of the last word near %d", c.Output, review.Frame(1200))
+	}
+	if !slices.Equal(c.Lost, []int{1}) || c.LostAt < review.Frame(2990) || c.LostAt > review.Frame(3000) {
+		t.Fatalf("closing the gap hid a reply: speakers %v at %d", c.Lost, c.LostAt)
 	}
 }
 

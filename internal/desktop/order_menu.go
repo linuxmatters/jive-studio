@@ -56,20 +56,25 @@ func (p *musicPanel) buildMenu(c *guigui.Context, a *guigui.ChildAdder) {
 		})
 	case &p.gap:
 		b := m.Breaks[index]
-		change := func(join, shorten bool) {
-			m.Breaks = slices.Clone(m.Breaks)
-			m.Breaks[index].Join, m.Breaks[index].Shorten = join, shorten
-			r.changeMusic(m)
-		}
-		if !b.Join && r.musicIssue == "" {
-			add("After previous segment", false, func() { change(true, b.Shorten) })
-		}
-		add(gapName(b), true, nil)
-		// A join can sit over a saved shortened gap. Restore that first,
-		// then let the producer restore the original timing separately.
-		if b.Join || b.Shorten {
-			previous := review.Break{Shorten: b.Join && b.Shorten}
-			add("Restore: "+gapName(previous), false, func() { change(false, previous.Shorten) })
+		// Joining can sit over a gap that an older mix shortened. Offer that
+		// treatment too, because it exists only in saved projects.
+		choices := []review.Break{{Join: true, Close: true}, {Join: true}, {Shorten: true}, {}}
+		for _, choice := range choices {
+			name, selected := gapName(choice), gapName(choice) == gapName(b)
+			if choice.Shorten && !b.Shorten {
+				continue
+			}
+			var act func()
+			if !selected && (r.musicIssue == "" || !choice.Join) {
+				act = func() {
+					m.Breaks = slices.Clone(m.Breaks)
+					next := &m.Breaks[index]
+					next.Join, next.Close = choice.Join, choice.Close
+					next.Shorten = b.Shorten && (choice.Join || choice.Shorten)
+					r.changeMusic(m)
+				}
+			}
+			add(name, selected, act)
 		}
 	case &p.lane:
 		p.clipChoices(add)

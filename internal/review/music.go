@@ -53,6 +53,7 @@ type Break struct {
 	Silent  bool  `json:",omitempty"` // This segment never inherits the default sting.
 	Shorten bool  `json:",omitempty"` // Legacy quiet reduction before the cue's lead-in.
 	Join    bool  `json:",omitempty"` // Place the transition at the outgoing programme end.
+	Close   bool  `json:",omitempty"` // With Join, drop everything between the last word and the marker.
 	// Remember the original word when the producer selects it in the
 	// transcript. A later sync correction can move this microphone.
 	Track int    `json:",omitempty"` // One-based. Zero marks a waveform point.

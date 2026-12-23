@@ -207,10 +207,11 @@ func (p *musicPanel) placeBreak(r *studio, b review.Break, moving int) {
 	if moving >= 0 {
 		old := m.Breaks[moving]
 		b.Title = old.Title
-		b.Shorten, b.Join = old.Shorten, old.Join
+		b.Shorten, b.Join, b.Close = old.Shorten, old.Join, old.Close
 		b.Advert, b.Silent, b.Clip = old.Advert, old.Silent, old.Clip
 	} else {
 		b.Join = !b.Advert && b.EffectiveClip(m) != nil
+		b.Close = b.Join
 	}
 	if r.opensProgramme(b, lo) {
 		r.notice = "Segment 1 already starts here"
@@ -330,8 +331,10 @@ func (p *musicPanel) hasGap() bool {
 
 func gapName(b review.Break) string {
 	switch {
+	case b.Close:
+		return "Closed gap"
 	case b.Join:
-		return "After previous segment"
+		return "Gap with sounds"
 	case b.Shorten:
 		return "Shortened gap"
 	default:
@@ -359,6 +362,16 @@ func (p *musicPanel) beforeClip(c *guigui.Context, a *guigui.ChildAdder) {
 				continue
 			}
 			switch {
+			case len(place.Lost) > 0:
+				var names []string
+				for _, i := range place.Lost {
+					names = append(names, r.presenters[i])
+				}
+				message = fmt.Sprintf("Removed sound from %s at %s. Gap with sounds restores it.", strings.Join(names, " and "), clock(place.LostAt))
+				colour = theme.warning.text
+			case b.Close:
+				message = fmt.Sprintf("Removed %.2f s and kept %.2f s after the last word.",
+					float64(place.Quiet)/playbackRate, float64(place.Retained)/playbackRate)
 			case place.Review:
 				message = fmt.Sprintf("Check the %.2f s of sound kept before the %s.", float64(place.Retained)/playbackRate, boundary)
 				colour = theme.warning.text

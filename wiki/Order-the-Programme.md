@@ -23,9 +23,18 @@ The transition panel shows two separate timing decisions: when the clip starts a
 
 ### Set the gap before a bumper
 
-For new segments with a bumper, or when you assign a segment its first bumper, Studio starts the clip after the outgoing segment. It removes quiet between the outgoing speech and the join without cutting the transcript. When an advert shares the marker position, the full advert plays before the bumper. Studio protects earlier music tails and retains unidentified sounds. Check any sound that Studio flags for review under **Before the bumper**.
+For new segments with a bumper, or when you assign a segment its first bumper, Studio closes the gap. The clip starts 150 ms after the last word, without cutting the transcript. When an advert shares the marker position, the full advert plays before the bumper. Studio protects earlier music tails.
 
-Existing segments keep their saved gap treatment. Open the gap menu and choose **After previous segment** to opt in to the joined ends. Choose **Restore: Original gap** to restore the previous gap, or **Restore: Shortened gap** if the segment already had a saved shortened gap. You can then restore the original gap in a second step. Replacing a bumper keeps your gap choice.
+If the closed gap contained loud sound, such as a laugh or a reply that is missing from the transcript, **Before the bumper** names the presenter and the time. Listen to it before you continue. Open the gap menu to choose another treatment:
+
+| Gap | Result |
+| --- | --- |
+| **Closed gap** | Removes everything between the last word and the marker, except 150 ms |
+| **Gap with sounds** | Removes only the quiet parts and keeps every sound, including breaths and clicks |
+| **Shortened gap** | Keeps the treatment from an older project. Appears only where one was saved |
+| **Original gap** | Removes nothing |
+
+Existing segments keep their saved gap. Choose **Closed gap** to close it. Replacing a bumper keeps your gap choice.
 
 ### Set the voice entry point
 

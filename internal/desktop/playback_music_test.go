@@ -114,7 +114,7 @@ func TestShortenedGapKeepsTheAdvertAndSavedVoiceEntry(t *testing.T) {
 		t.Fatalf("missing shared transition: %s", reopened.musicIssue)
 	}
 	ad, sting := p.placements[0], p.placements[1]
-	if ad.Output != review.Frame(2200)-playbackRate/2 || ad.Output+clip.Frames != sting.Output || sting.Output+clip.Cue != p.OutputTime(anchor) {
+	if ad.Output != review.Frame(2200)+review.Frame(150)-playbackRate/2 || ad.Output+clip.Frames != sting.Output || sting.Output+clip.Cue != p.OutputTime(anchor) {
 		t.Fatalf("wrong transition after shortening and reopening: %v", p.placements)
 	}
 	r = studio{editor: reopened}

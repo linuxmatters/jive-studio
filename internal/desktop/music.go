@@ -38,13 +38,13 @@ func (r *studio) changeMusic(m review.Music) bool {
 	}
 	r.stopMusicPreview()
 	prior := r.decisions()
-	// Assigning a first sting also joins the ends for an old, empty
+	// Assigning a first sting also closes the gap for an old, empty
 	// marker. Replacing a clip or changing a cue keeps the producer's choice.
 	if len(m.Breaks) == len(prior.music.Breaks) {
 		m.Breaks = slices.Clone(m.Breaks)
 		for i, b := range m.Breaks {
 			if !b.Advert && b.EffectiveClip(m) != nil && prior.music.Breaks[i].EffectiveClip(prior.music) == nil {
-				m.Breaks[i].Join = true
+				m.Breaks[i].Join, m.Breaks[i].Close = true, true
 			}
 		}
 	}

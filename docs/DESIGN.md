@@ -291,17 +291,31 @@ resolved cue so confirmation alone cannot invalidate the measurement.
 Order draws the music and retained speech against the same output range
 that Preview plays, including the closing words before the outro.
 
-New markers with music and first sting assignments set `Break.Join`.
-The arrangement finds the last retained word end, including partial
-mutes, and protects earlier markers and music tails. It removes only
-measured quiet from retained passages. It leaves 150 ms beside unknown
-sound where available, not at a known word edge. **Check join** points
-to retained sound for preview. If the split crosses speech or an
-unlabelled reply, move the marker. The advert and sting move together.
-Changing the incoming cue changes the overlap, not the outgoing end.
-**After previous segment** opts an old mix in. The gap menu offers
-**Restore: Shortened gap** or **Restore: Original gap** to clear the join
-and return to the previous setting, including legacy shortening.
+New markers with music and first sting assignments set `Break.Join` and
+`Break.Close`. The arrangement finds the last retained word end, including
+partial mutes, and protects earlier markers and music tails. If the split
+crosses speech or an unlabelled reply, move the marker. The advert and sting
+move together. Changing the incoming cue changes the overlap, not the
+outgoing end. The gap menu lists the treatments:
+
+- **Closed gap** (`Close`) drops everything between the last word and the
+  marker except a 150 ms tail. The tail lasts longer while the last word is
+  still sounding. Report any other sound more than 30 dB
+  above the quiet gate, by presenter and time, because the transcript can
+  miss a reply.
+- **Gap with sounds** (`Join` alone) removes only measured quiet and leaves
+  150 ms beside each sound. Saved joins keep it, because opening a project
+  must not retime a mix.
+- **Shortened gap** appears only where an older project saved it.
+- **Original gap** changes nothing.
+
+A marker is better evidence of the end of a segment than a threshold.
+In a finished episode, 24.4 s and 10.7 s separated the last word from the
+marker. Clicks and breaths above -70 dBFS kept 9.35 s and 4.70 s of
+that, and a -50 dBFS threshold would still have kept over a second. The producer's
+own cuts left 0.12 s and 0.15 s. The usual pause for a change of speaker
+was 0.63 s there, which is too long, because the clip takes the place of the
+next speaker.
 
 The [transition arrangement](../internal/render/transition.go) finds
 continuous quiet across the retained voices. Missing measurements and sound

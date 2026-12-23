@@ -19,6 +19,8 @@ type Placement struct {
 	Quiet                 int // Removable frames before this transition.
 	Retained              int // Frames kept after the outgoing word, before the advert or sting.
 	Review                bool
+	Lost                  []int // Speakers heard in a closed gap. A reply may be missing from the transcript.
+	LostAt                int   // Source frame of the first such sound.
 }
 
 type Arrangement struct {
