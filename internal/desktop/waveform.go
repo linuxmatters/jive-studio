@@ -244,6 +244,7 @@ func (w *waveform) Draw(c *guigui.Context, b *guigui.WidgetBounds, dst *ebiten.I
 		fill(x, y, max(2, z-x), h, tint)
 	}
 	step := max(2, u/12)
+	bar := max(3, step) // Bars one pixel wide look dim.
 	for i := range lanes {
 		height := lane(i+1) - lane(i)
 		middle := lane(i) + height/2
@@ -264,15 +265,15 @@ func (w *waveform) Draw(c *guigui.Context, b *guigui.WidgetBounds, dst *ebiten.I
 			}
 		}
 		fill(0, middle, size, 1, color.NRGBA{theme.ink.R, theme.ink.G, theme.ink.B, 14})
-		for x := 0; x < size; x += step {
+		for x := 0; x < size; x += bar {
 			from := start + x*(end-start)/size
-			to := start + min(size, x+step)*(end-start)/size
+			to := start + min(size, x+bar)*(end-start)/size
 			peak := w.peak(i, from, to)
 			if peak < 0.003 {
 				continue
 			}
 			h := max(1, min(height/2-1, int(peak*float32(height)/2)))
-			fill(x, middle-h, step-1, h*2, clr)
+			fill(x, middle-h, bar-1, h*2, clr)
 		}
 	}
 	tab := u / 3
