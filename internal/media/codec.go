@@ -15,9 +15,9 @@ import (
 	"github.com/linuxmatters/ffmpeg-statigo/av"
 )
 
-// Decode reads a local recording at its original rate, averaging stereo channels.
-func Decode(ctx context.Context, path string) ([]float32, int, error) {
-	audio, rate, err := decode(ctx, path, true, math.MaxInt)
+// Decode reads a recording at its original rate, averaging stereo channels.
+func Decode(ctx context.Context, src Source) ([]float32, int, error) {
+	audio, rate, err := decode(ctx, src, true, math.MaxInt)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -25,14 +25,14 @@ func Decode(ctx context.Context, path string) ([]float32, int, error) {
 }
 
 // DecodeChannels returns one sample slice per channel at the recording's original rate.
-func DecodeChannels(ctx context.Context, path string) ([][]float32, int, error) {
-	return decode(ctx, path, false, math.MaxInt)
+func DecodeChannels(ctx context.Context, src Source) ([][]float32, int, error) {
+	return decode(ctx, src, false, math.MaxInt)
 }
 
 // DecodeProfileMusic limits each imported clip to 16,777,216 native frames
 // (128 MiB of stereo samples). Even a small FLAC can expand past that.
-func DecodeProfileMusic(ctx context.Context, path string) ([][]float32, int, error) {
-	return decode(ctx, path, false, 1<<24)
+func DecodeProfileMusic(ctx context.Context, src Source) ([][]float32, int, error) {
+	return decode(ctx, src, false, 1<<24)
 }
 
 // OpenRecording opens a local FLAC or WAV and returns its size in bytes.
@@ -120,15 +120,17 @@ func RecordingDates(path string) []string {
 	return days
 }
 
-func decode(ctx context.Context, path string, mono bool, maxFrames int) ([][]float32, int, error) {
+func decode(ctx context.Context, src Source, mono bool, maxFrames int) ([][]float32, int, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, 0, err
 	}
-	input, bytes, err := OpenRecording(path)
+	path := src.Name()
+	in, err := openSource(src)
 	if err != nil {
 		return nil, 0, err
 	}
-	defer ff.AVFormatCloseInput(&input)
+	defer in.close()
+	input := in.format
 	if _, err := ff.AVFormatFindStreamInfo(input, nil); err != nil {
 		return nil, 0, fmt.Errorf("read %s: %w", path, err)
 	}
@@ -169,7 +171,7 @@ func decode(ctx context.Context, path string, mono bool, maxFrames int) ([][]flo
 	}
 	audio := make([][]float32, output)
 	for i := range audio {
-		audio[i] = make([]float32, 0, max(0, min(expected, bytes*8/int64(output), int64(maxFrames))))
+		audio[i] = make([]float32, 0, max(0, min(expected, in.bytes*8/int64(output), int64(maxFrames))))
 	}
 	consume := func(frame *ff.AVFrame) error {
 		if frame.NbSamples() > maxFrames-len(audio[0]) {
@@ -207,13 +209,13 @@ func decode(ctx context.Context, path string, mono bool, maxFrames int) ([][]flo
 		}
 		_, err := ff.AVReadFrame(input, packet)
 		if errors.Is(err, ff.AVErrorEOF) {
-			if err := ff.WrapErr(input.Pb().Error()); err != nil {
+			if err := errors.Join(in.err, ff.WrapErr(input.Pb().Error())); err != nil {
 				return nil, 0, fmt.Errorf("read %s: %w", path, err)
 			}
 			break
 		}
 		if err != nil {
-			return nil, 0, fmt.Errorf("read %s: %w", path, err)
+			return nil, 0, fmt.Errorf("read %s: %w", path, errors.Join(in.err, err))
 		}
 		if packet.StreamIndex() == index {
 			if packet.Flags()&ff.AVPktFlagCorrupt != 0 {

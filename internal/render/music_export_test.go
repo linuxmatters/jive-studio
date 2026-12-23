@@ -274,7 +274,7 @@ func TestExportFoldsOrLinksStereoAtTheNativeVoiceCue(t *testing.T) {
 			t.Fatal(err)
 		}
 		for _, path := range []string{base + ".flac", base + ".wav"} {
-			got, rate, err := media.DecodeChannels(t.Context(), path)
+			got, rate, err := media.DecodeChannels(t.Context(), media.File(path))
 			if err != nil {
 				t.Fatal(err)
 			}

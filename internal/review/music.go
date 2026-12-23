@@ -144,7 +144,7 @@ func OpenClip(ctx context.Context, path string) (*Clip, error) {
 	if err != nil {
 		return nil, err
 	}
-	pcm, rate, err := media.DecodeChannels(ctx, path)
+	pcm, rate, err := media.DecodeChannels(ctx, media.File(path))
 	if err != nil {
 		return nil, err
 	}
@@ -193,7 +193,7 @@ func (c *Clip) profileTrack() (profile.Track, error) {
 
 func (c *Clip) Decode(ctx context.Context) ([][]float32, int, error) {
 	if c.Role == "" {
-		return media.DecodeChannels(ctx, c.File)
+		return media.DecodeChannels(ctx, media.File(c.File))
 	}
 	track, err := c.profileTrack()
 	if err != nil {

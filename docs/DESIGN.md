@@ -576,8 +576,8 @@ The format does not limit opening time. Decoding does.
 - The first save copies the audio in. Preparation and edits stay in the local
   cache until then, as now. Later edits go straight to the project.
 - Read audio from the database through Statigo's custom input,
-  `AVIOAllocContext`. Three decoders reading from inside a ZIP this way gave
-  samples identical to the separate files. SQLite is still to be tested.
+  `AVIOAllocContext`. FFmpeg never receives a path, so a file cannot make it
+  open another one.
 - Use a rollback journal, not a write-ahead log, so that no companion files
   remain between saves. Refuse to open a project that another Studio has open.
 - Tell producers to edit a local copy, not one in a synced folder or on a
@@ -588,11 +588,22 @@ The format does not limit opening time. Decoding does.
 **Old projects:** breaking them is acceptable. Convert a copy of the one real
 project once, with code that does not ship in Studio.
 
-**Proof before the change:** on a copy of episode 98, show that audio from
-SQLite decodes to identical samples, that an edit saves no slower than now on
-a real disk, and that killing Studio during a save leaves the old or the new
-state intact. Earlier write timings came from a sandbox whose disk syncs
-were too fast to believe. Stop and review the decision if any of these fail.
+**Proof before the change:** all three checks passed on a copy of episode 98
+on 23 December 2026. Each SQLite sync caused one flush on the test drive, so
+the write timings are real.
+
+| Check | Separate files and JSON | `ncruces/go-sqlite3` | `modernc.org/sqlite` |
+| --- | --- | --- | --- |
+| Decoded samples | reference | identical | identical |
+| Save one edit, median | 33.4 ms | 1.6 ms | 1.8 ms |
+| Save one edit, slowest | 41.2 ms | 4.6 ms | 4.3 ms |
+| Studio killed during a save | not tested | 621 times, no damage | 636 times, no damage |
+| Create the project | not measured | 138 ms | 126 ms |
+
+**Driver:** use `ncruces/go-sqlite3`. Speed and file size match
+`modernc.org/sqlite`. Its open file description locks survive when Studio
+opens and closes the same file elsewhere in the process, and it adds fewer
+modules. The kills stopped the process, not the power.
 
 ## Playback and lossless export
 

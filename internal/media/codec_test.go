@@ -18,11 +18,11 @@ func TestStereoRoundTripAndPresenterFoldDown(t *testing.T) {
 		if err := media.EncodeChannels(t.Context(), path, pcm, 48000, 2); err != nil {
 			t.Fatal(err)
 		}
-		stereo, rate, err := media.DecodeChannels(t.Context(), path)
+		stereo, rate, err := media.DecodeChannels(t.Context(), media.File(path))
 		if err != nil {
 			t.Fatal(err)
 		}
-		mono, _, err := media.Decode(t.Context(), path)
+		mono, _, err := media.Decode(t.Context(), media.File(path))
 		if err != nil {
 			t.Fatal(err)
 		}

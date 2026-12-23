@@ -3,7 +3,6 @@ package profile
 import (
 	"cmp"
 	"context"
-	"os"
 	"slices"
 	"strconv"
 	"strings"
@@ -69,19 +68,7 @@ func (s Settings) ClipName(role string) string {
 	return "Bumper " + strings.TrimPrefix(role, "bumper-")
 }
 
-// Decode uses the same restricted file decoder as project recordings.
+// Decode uses the same restricted decoder as project recordings.
 func (t Track) Decode(ctx context.Context) ([][]float32, int, error) {
-	f, err := os.CreateTemp("", "jive-music-*")
-	if err != nil {
-		return nil, 0, err
-	}
-	defer os.Remove(f.Name())
-	_, err = f.Write(t.Audio)
-	if closeErr := f.Close(); err == nil {
-		err = closeErr
-	}
-	if err != nil {
-		return nil, 0, err
-	}
-	return media.DecodeProfileMusic(ctx, f.Name())
+	return media.DecodeProfileMusic(ctx, media.Memory{Label: "profile clip", Data: t.Audio})
 }

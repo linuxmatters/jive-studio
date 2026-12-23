@@ -40,7 +40,7 @@ func checkExport(t *testing.T, s *review.Session, base string, rate int, want []
 		if info, err := os.Stat(path); err != nil || info.Mode().Perm()&0o077 != 0 {
 			t.Fatalf("expected a private file at %s: %v", path, err)
 		}
-		got, hz, err := media.Decode(t.Context(), path)
+		got, hz, err := media.Decode(t.Context(), media.File(path))
 		if err != nil {
 			t.Fatal(err)
 		}

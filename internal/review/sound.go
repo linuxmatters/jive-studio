@@ -34,7 +34,7 @@ next:
 // Analyse measures the source on its own clock, before adding a sync delay.
 func Analyse(ctx context.Context, path string, words []transcription.Word, cueMS int64) (Sound, error) {
 	const rate = 44100
-	pcm, err := media.Load(ctx, path, rate)
+	pcm, err := media.Load(ctx, media.File(path), rate)
 	if err != nil {
 		return Sound{}, err
 	}

@@ -63,7 +63,7 @@ func main() {
 
 func splitAudio(source, name string, endMS int) {
 	ctx := context.Background()
-	channels, rate, err := media.DecodeChannels(ctx, source)
+	channels, rate, err := media.DecodeChannels(ctx, media.File(source))
 	check(err)
 	if rate != 20000 || len(channels) != 2 {
 		log.Fatalf("%s: expected stereo at 20000 Hz", source)

@@ -32,7 +32,7 @@ func TestJoinStudy(t *testing.T) {
 		length := 0
 		for i, name := range []string{"mark", "martin", "popey"} {
 			path := fmt.Sprintf("LMP-%d-%s-LUFS-16-processed.flac", episode, name)
-			samples, rate, err := media.Decode(t.Context(), path)
+			samples, rate, err := media.Decode(t.Context(), media.File(path))
 			if err != nil {
 				t.Fatal(err)
 			}

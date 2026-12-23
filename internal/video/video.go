@@ -36,7 +36,7 @@ func (p *Preview) Frame(n int) *image.RGBA {
 
 // Preview skips long lead-in silence without resetting the spectrum's gain.
 func (e Episode) Preview(ctx context.Context, master string) (*Preview, error) {
-	audio, rate, err := media.DecodeChannels(ctx, master)
+	audio, rate, err := media.DecodeChannels(ctx, media.File(master))
 	if err != nil {
 		return nil, err
 	}
@@ -82,7 +82,7 @@ func (e Episode) Encode(ctx context.Context, master, output string, channels int
 	if report != nil {
 		report(progress)
 	}
-	audio, rate, err := media.DecodeChannels(ctx, master)
+	audio, rate, err := media.DecodeChannels(ctx, media.File(master))
 	if err != nil {
 		return err
 	}
