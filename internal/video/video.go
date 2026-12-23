@@ -68,9 +68,6 @@ func (e Episode) Preview(ctx context.Context, master string) (*Preview, error) {
 	pcm := make([]byte, 4*len(audio[0]))
 	for ch := range 2 {
 		for i, sample := range audio[ch%len(audio)] {
-			if len(audio) == 1 {
-				sample /= math.Sqrt2
-			}
 			value := max(-32768, min(32767, math.Round(float64(sample)*32768)))
 			binary.LittleEndian.PutUint16(pcm[4*i+2*ch:], uint16(int(value)&0xffff))
 		}

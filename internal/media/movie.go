@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"image"
 	"io"
-	"math"
 	"os"
 	"runtime"
 	"strconv"
@@ -161,16 +160,12 @@ func DecodeMovieAudio(ctx context.Context, file *os.File, at time.Duration, rate
 		if first >= last {
 			return nil
 		}
+		// Play mono on both speakers at its own level, as Edit does.
 		left := unsafe.Slice((*float32)(frame.Data().Get(0)), last)
 		right := unsafe.Slice((*float32)(frame.Data().Get(uintptr(channels-1))), last)
 		stereo = stereo[:0]
 		for i := first; i < last; i++ {
-			if channels == 1 {
-				s := left[i] / math.Sqrt2
-				stereo = append(stereo, s, s)
-			} else {
-				stereo = append(stereo, left[i], right[i])
-			}
+			stereo = append(stereo, left[i], right[i])
 		}
 		return write(stereo)
 	}

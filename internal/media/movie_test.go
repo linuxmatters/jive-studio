@@ -61,6 +61,11 @@ func TestMovieSeekThroughOutro(t *testing.T) {
 	if peak == 0 || index != rate/15 {
 		t.Fatalf("outro impulse at sample %d, want %d", index, rate/15)
 	}
+	// The conversion to 44,100 Hz and AAC soften an impulse of 0.5 slightly.
+	// A 3 dB cut for playing mono on two speakers would leave 0.31.
+	if peak < 0.4 {
+		t.Fatalf("mono plays at a peak of %.2f, want about 0.44", peak)
+	}
 	spare, frames := make(chan *image.RGBA, 1), make(chan *image.RGBA)
 	spare <- image.NewRGBA(image.Rect(0, 0, 768, 432))
 	done := make(chan error, 1)
