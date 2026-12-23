@@ -38,6 +38,7 @@ type musicPanel struct {
 	issue                                      bw.TooltipArea
 	marker, jump, lane, gap, wait              tool
 	menu                                       bw.PopupMenu[int]
+	menuRows                                   menuRows
 	menuFor                                    *tool
 	pending                                    func()
 	ruler                                      cueRuler

@@ -14,6 +14,7 @@ type pointMenu struct {
 	guigui.DefaultWidget
 	studio  *studio
 	popup   bw.PopupMenu[int]
+	rows    menuRows
 	correct correctionPanel
 	pending bool
 	at      image.Point
@@ -47,7 +48,7 @@ func (m *pointMenu) build(_ *guigui.Context, a *guigui.ChildAdder, r *studio) {
 	if !m.popup.IsOpen() {
 		return
 	}
-	t := m.target
+	t, size := m.target, r.page.size
 	var selected phrase
 	switch t.kind {
 	case transcriptWord:
@@ -66,16 +67,16 @@ func (m *pointMenu) build(_ *guigui.Context, a *guigui.ChildAdder, r *studio) {
 			add("Correct text", valid, func() { m.pending = valid })
 		}
 		add("Set sync for "+r.presenters[t.track], true, func() { r.setCueAt(t.track, false, t.start) })
-		m.popup.SetItems(items)
+		m.rows.show(&m.popup, size, items...)
 		m.popup.OnItemSelected(func(_ *guigui.Context, i int) { actions[i]() })
 	case turnTimecode:
 		unsynced := !r.session.Synced()
-		m.popup.SetItems([]bw.PopupMenuItem[int]{
-			{Text: "Set Start", Disabled: unsynced},
-			{Text: "Set End", Disabled: unsynced},
-			{Text: "New segment", Disabled: unsynced},
-			{Text: "Ad break", Disabled: unsynced},
-		})
+		m.rows.show(&m.popup, size,
+			bw.PopupMenuItem[int]{Text: "Set Start", Disabled: unsynced},
+			bw.PopupMenuItem[int]{Text: "Set End", Disabled: unsynced},
+			bw.PopupMenuItem[int]{Text: "New segment", Disabled: unsynced},
+			bw.PopupMenuItem[int]{Text: "Ad break", Disabled: unsynced},
+		)
 		m.popup.OnItemSelected(func(_ *guigui.Context, i int) {
 			switch i {
 			case 0:
@@ -89,7 +90,7 @@ func (m *pointMenu) build(_ *guigui.Context, a *guigui.ChildAdder, r *studio) {
 			}
 		})
 	case syncHandle:
-		m.popup.SetItems([]bw.PopupMenuItem[int]{{Text: "Clear sync for " + r.presenters[t.track]}})
+		m.rows.show(&m.popup, size, bw.PopupMenuItem[int]{Text: "Clear sync for " + r.presenters[t.track]})
 		m.popup.OnItemSelected(func(_ *guigui.Context, _ int) {
 			r.setCueAt(t.track, true, r.player.Position())
 		})
@@ -98,7 +99,7 @@ func (m *pointMenu) build(_ *guigui.Context, a *guigui.ChildAdder, r *studio) {
 		if t.kind == endLabel {
 			action = "Clear End"
 		}
-		m.popup.SetItems([]bw.PopupMenuItem[int]{{Text: action}})
+		m.rows.show(&m.popup, size, bw.PopupMenuItem[int]{Text: action})
 		m.popup.OnItemSelected(func(_ *guigui.Context, _ int) {
 			r.placeBoundary(t.kind == startLabel, true, 0)
 		})

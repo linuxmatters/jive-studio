@@ -38,7 +38,7 @@ Use these shortcuts on Linux or macOS. The arrow buttons in the toolbar also nav
 | Smaller text | <kbd>Ctrl</kbd>+<kbd>-</kbd> | <kbd>Command</kbd>+<kbd>-</kbd> |
 | Normal text | <kbd>Ctrl</kbd>+<kbd>0</kbd> | <kbd>Command</kbd>+<kbd>0</kbd> |
 
-The text has three larger sizes above normal. The size applies to the transcript, the episode summary, Show Notes, the video title and description, and the templates in a podcast profile. Studio remembers the size on this computer for every project.
+The text has three larger sizes above normal. The size applies to the transcript, the menus in Edit and Order, the episode summary, Show Notes, the video title and description, and the templates in a podcast profile. Studio remembers the size on this computer for every project.
 
 Page navigation moves one visible transcript page with the caret and playhead together.
 
