@@ -88,7 +88,7 @@ items they change.
   consequences and empty-state hints instead of permanent instructions.
   Keep keyboard focus visible and shortcut hints local.
 - Preserve labels, waveform space and reachable actions at narrow widths.
-  Give the waveforms in Edit a quarter of the window height, because a fixed
+  Give the waveforms in Edit a fifth of the window height, because a fixed
   height stayed small in a large window.
   At wide widths, expand content without separating related controls.
   Keep selection, correction, suggestions and playback marks distinct.

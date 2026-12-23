@@ -285,8 +285,8 @@ func (r *studio) bottom(u, h int) int {
 	if r.mode != editing {
 		return y
 	}
-	// A quarter of the window, or more when many presenters need the room.
-	y -= max(4*u, h/4, min(h/3, r.legend.Len()*u))
+	// A fifth of the window, or more when many presenters need the room.
+	y -= max(4*u, h/5, min(h/3, r.legend.Len()*u))
 	return y
 }
 
