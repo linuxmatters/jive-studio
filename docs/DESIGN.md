@@ -873,9 +873,11 @@ changes automatically.
 
 [Speaker markers](../internal/review/speaker.go) require short, valid word
 ranges supported by measured sound on that microphone. Unsupported words
-break a repetition. Leave brief acknowledgements alone. Mark only sustained
-hesitations, immediate repetitions and longer repeated phrases with a gap
-before the restart. Preserve the ranges of both restart attempts.
+break a repetition. Mark every transcribed `um`, `uh`, `er` and `erm`,
+however short. Mark one to three words repeated within a second, except
+brief acknowledgements and emphasis such as "very, very". Mark a longer
+repeated phrase only with a gap before the restart. Preserve the ranges of
+both restart attempts. Never cut a marked word automatically.
 [Shared markers](../internal/review/conversation.go) require measured sound
 on both microphones and multiple distinct words on each for an overlap.
 Unlabelled sound interrupts a quiet gap but cannot establish overlapping
@@ -888,6 +890,15 @@ The dialogues reused across speakers were not independent samples of each
 speaker. Event detection does not establish editorial relevance. Keep
 sound markers separate from editable words and do not automatically mute
 unexplained sound.
+
+The filler and repetition rules follow a producer's finished edit of a
+33-minute episode. The earlier rules required 400 ms of sound for a filler
+and a comma for a repeated word. They marked 42 places, and the producer cut
+41. The current rules mark 101, and the producer cut 85. Of the 59 new
+places, the producer had cut 44 without a marker. The same edit gave no
+reason to change the other rules. The producer cut none of the 12 shorter
+restarts and 15 of the 17 marked pauses. This is one episode and one
+producer, so repeat the comparison before changing the rules again.
 
 ## Shortening pauses
 

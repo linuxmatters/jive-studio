@@ -6,9 +6,9 @@ import (
 )
 
 type heardWord struct {
-	key              string
-	start, end, loud int64
-	comma, stop      bool
+	key        string
+	start, end int64
+	stop       bool
 }
 
 // SpeakerMarkers finds review candidates on each microphone independently.
@@ -34,21 +34,19 @@ func SpeakerMarkers(tracks []Track) []Marker {
 			if loud >= 50 && loud*3 >= end-start {
 				words[i] = heardWord{
 					key:   strings.ToLower(strings.TrimFunc(w.Text, unicode.IsPunct)),
-					start: start, end: end, loud: loud,
-					comma: strings.HasSuffix(w.Text, ","), stop: strings.ContainsAny(w.Text, ".?!"),
+					start: start, end: end, stop: strings.ContainsAny(w.Text, ".?!"),
 				}
 			}
 		}
 		for i := 0; i < len(words); i++ {
 			w := words[i]
-			kind, length, repeat := "", 1, 0
+			var kind string
+			length, repeat := 1, 0
 			switch w.key {
-			case "", "yeah", "yes", "yep", "no", "okay", "mm-hmm", "uh-huh":
-				continue
+			case "", "yeah", "yes", "yep", "no", "okay", "mm-hmm", "uh-huh", "very", "really":
+				continue // Usually a reply or an emphasis, even when repeated.
 			case "um", "uh", "er", "erm":
-				if w.loud >= 400 && w.loud*3 >= 2*(w.end-w.start) {
-					kind = "Hesitation"
-				}
+				kind = "Hesitation"
 			default:
 				kind, length, repeat = repeatedPhrase(words[i:])
 			}
@@ -97,10 +95,8 @@ func repeatedPhrase(words []heardWord) (kind string, length, repeat int) {
 		if n >= 6 && gap >= 1000 {
 			return "Restart", n, j
 		}
-		if n == j && n <= 3 && gap >= 0 && gap <= 450 {
-			if n > 1 || (words[0].comma && gap > 0 && words[j].end-words[0].start >= 500) {
-				return "Repetition", n, j
-			}
+		if n == j && n <= 3 && gap >= 0 && gap <= 1000 {
+			return "Repetition", n, j
 		}
 	}
 	return "", 0, 0
