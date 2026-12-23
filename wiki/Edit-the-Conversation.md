@@ -49,7 +49,7 @@ Correcting a transcription mistake changes the wording, not the audio. Studio re
 - To correct a single timed word, edit its text directly.
 - To correct a phrase or a repeated name, select the words within one turn, right-click and choose **Correct text**. If a name crosses two turns, correct each part separately.
 
-Enter the replacement and review the matching passages in the episode. Choose **Replace** (or press <kbd>Enter</kbd>) for the selected match, or **Replace all** for every match. Press <kbd>Esc</kbd> or choose **Cancel** to leave the wording unchanged. Undo a batch in one step. Right-clicking selected words offers only correction and sync for the clicked microphone. On an unselected word, only sync appears.
+Enter the replacement and review the matching passages in the episode. Choose **Replace** (or press <kbd>Enter</kbd>) for the selected match, or **Replace all** for every match. Press <kbd>Esc</kbd> or choose **Cancel** to leave the wording unchanged. Undo a batch in one step. Right-clicking selected words offers correction and sync for the clicked microphone. On an unselected word, only sync appears. A cut or muted word also offers Restore.
 
 A red background with a strikethrough marks cut words. A green background marks corrections. Hover over one to see the original wording. Restoring the original wording removes the highlight. You can copy transcript text, but cannot paste new speech into it. Copied text and exported captions contain no highlighting.
 
@@ -82,7 +82,7 @@ The cut shortcut stops at an overlap warning. Use the explicit **Cut all voices*
 
 A suggestion is not a requirement to edit. Leave deliberate pauses, laughter and ordinary breaths where they help the conversation.
 
-Choose **Restore** beside an applied edit to reverse that edit. Its tooltip gives the words or the time that it brings back. During playback, applying or restoring a marker edit replays the affected turn and then continues through the episode. When paused, the edit leaves playback paused. Choose **Play** beside the edit to hear the edited turn once. For a removed turn or shortened pause, Play covers the speech on either side.
+Choose **Restore** beside an applied edit to reverse that edit. Its tooltip gives the words or the time that it brings back. During playback, applying or restoring a marker edit replays the affected turn and then continues through the episode. When paused, the edit leaves playback paused. You can also right-click a cut or muted word and choose **Restore** to reverse the edit that covers it. Choose **Play** beside the edit to hear the edited turn once. For a removed turn or shortened pause, Play covers the speech on either side.
 
 ### Edit the suggestions automatically
 

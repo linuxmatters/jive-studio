@@ -36,6 +36,7 @@ type pointTarget struct {
 	track, start, end int
 	word              int
 	selected          bool
+	restore           marker // The edit that covers this word, if applied.
 }
 
 func (m *pointMenu) blocked() bool { return m.popup.IsOpen() || m.correct.popup.IsOpen() }
@@ -51,19 +52,22 @@ func (m *pointMenu) build(_ *guigui.Context, a *guigui.ChildAdder, r *studio) {
 	switch t.kind {
 	case transcriptWord:
 		var items []bw.PopupMenuItem[int]
-		var valid bool
-		if t.selected {
-			selected, valid = r.selectedPhrase()
-			items = append(items, bw.PopupMenuItem[int]{Text: "Correct text", Disabled: !valid})
+		var actions []func()
+		add := func(text string, enabled bool, act func()) {
+			items = append(items, bw.PopupMenuItem[int]{Text: text, Disabled: !enabled})
+			actions = append(actions, act)
 		}
-		m.popup.SetItems(append(items, bw.PopupMenuItem[int]{Text: "Set sync for " + r.presenters[t.track]}))
-		m.popup.OnItemSelected(func(_ *guigui.Context, i int) {
-			if t.selected && i == 0 {
-				m.pending = valid
-				return
-			}
-			r.setCueAt(t.track, false, t.start)
-		})
+		if t.restore.applied {
+			add(r.restoreTip(t.restore), true, func() { r.actOnMarker(t.restore, false) })
+		}
+		if t.selected {
+			var valid bool
+			selected, valid = r.selectedPhrase()
+			add("Correct text", valid, func() { m.pending = valid })
+		}
+		add("Set sync for "+r.presenters[t.track], true, func() { r.setCueAt(t.track, false, t.start) })
+		m.popup.SetItems(items)
+		m.popup.OnItemSelected(func(_ *guigui.Context, i int) { actions[i]() })
 	case turnTimecode:
 		unsynced := !r.session.Synced()
 		m.popup.SetItems([]bw.PopupMenuItem[int]{
@@ -203,7 +207,8 @@ func (r *studio) pointAt(c *guigui.Context, cursor image.Point) pointTarget {
 			for _, box := range p.speech.AppendBoundsOfTextRange(nil, c, p.textBounds, s.start, s.end) {
 				if cursor.In(box) {
 					w := r.displayedWord(i, j)
-					return pointTarget{kind: transcriptWord, track: turn.Speaker, start: w.Start, selected: selected}
+					restore, _ := r.editAt(i, j)
+					return pointTarget{kind: transcriptWord, track: turn.Speaker, start: w.Start, selected: selected, restore: restore}
 				}
 			}
 		}

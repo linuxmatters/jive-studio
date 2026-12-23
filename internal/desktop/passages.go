@@ -122,6 +122,27 @@ func (e *editor) markerAction(m marker) (action, risk string, target edit) {
 	return
 }
 
+// The largest shared cut comes first, because restoring a smaller edit
+// inside it changes nothing that the producer can hear.
+func (e *editor) editAt(row, j int) (marker, bool) {
+	s, t := e.session, e.turns[row]
+	var found marker
+	if s == nil || !s.Synced() {
+		return found, false
+	}
+	middle := (t.Words[j].Start + t.Words[j].End) / 2
+	for _, c := range s.Cuts {
+		a := edit{c.StartFrame + s.OriginFrame, c.EndFrame + s.OriginFrame, c.MuteTrack - 1}
+		if middle < a.Start || middle >= a.End || a.Speaker >= 0 && a.Speaker != t.Speaker {
+			continue
+		}
+		if !found.applied || a.Speaker < 0 && (found.Speaker >= 0 || a.End-a.Start > found.End-found.Start) {
+			found = marker{edit: a, row: row, applied: true}
+		}
+	}
+	return found, found.applied
+}
+
 // Several edits can share a row, so name the one that Restore reverses.
 func (e *editor) restoreTip(m marker) string {
 	a := m.edit

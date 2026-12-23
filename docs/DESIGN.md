@@ -193,6 +193,9 @@ words need none, because their own style shows the edit.
 Put cut words on red with a strikethrough, because a line alone is hard to
 find at a glance. Red without the line warns about words at risk. Join
 neighbouring cut words into one bar.
+Offer Restore on a right-click of a cut or muted word, because the word is
+where a producer looks for it. Reverse one edit, never a whole row: a row is
+a display unit that can mix deliberate and automatic edits.
 Use original lengths and sentence endings to group timed captions,
 so a longer replacement does not shift the next cue. Keep a corrected
 phrase together over its retained source range.
