@@ -442,7 +442,10 @@ below -60 dBFS into 200 ms of sustained sound at or above -60 dBFS with a
 peak of at least -23 dBFS. Use the first pair of consecutive 10 ms blocks
 within 12 dB of that peak to align the vowel rather than the variable
 initial consonant. Leave the cue unset without this evidence. A manual
-choice uses the clicked word's start. Never recalculate saved points on open.
+choice applies the same rule to the clicked word. The recogniser's word
+starts were 40 to 100 ms early in episode 98, which left voices up to 60 ms
+apart. Ignore a rise more than 50 ms before the word, because it belongs to
+the previous one. Without a clear start, use the word time and say so. Never recalculate saved points on open.
 
 Store each point as a position in the source audio, independent of the
 word's spelling. Subtract that track's sync time from each source time to
@@ -454,6 +457,12 @@ times. Add the latest source cue to the shared clock for display.
 Remember that origin if a cue is cleared. When sync changes, move the
 displayed programme boundaries by the change in origin. Correcting one
 microphone must not move the programme on the other microphones.
+Edits keep their distance from the shared cue, so moving a cue puts them on
+other words. Lock sync after the first cut, mute, segment, Start or End.
+Derive the lock from the edits rather than storing a setting. Show the
+handles in grey and offer only **Unlock sync**, until the next edit. Text
+corrections belong to words, so they do not lock it. Undo covers sync, Start
+and End, in the order that the producer changed them.
 Keep cues and programme boundaries in playback frames. Convert each word
 time from milliseconds once, then add the exact padding for its microphone.
 Use the decoded length, not a duration rounded to milliseconds. Earlier

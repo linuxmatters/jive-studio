@@ -142,6 +142,8 @@ func (r *studio) sessionTools(a *guigui.ChildAdder) {
 		} else {
 			hint = "Already cut   ·   Use Restore beside the cut"
 		}
+	case r.syncUnlocked:
+		hint, colour = "Sync unlocked   ·   Moving it moves every edit to other words", theme.warning.text
 	case !inProgramme:
 		hint = "Outside programme"
 	}
@@ -170,15 +172,15 @@ func (r *studio) sessionTools(a *guigui.ChildAdder) {
 	r.hint.SetEllipsisString("…")
 }
 
-func (r *studio) jumpToCue(track int) {
-	at := r.cueSample(track)
+func (e *editor) jumpToCue(track int) {
+	at := e.cueSample(track)
 	if at < 0 {
-		at = r.player.Position()
+		at = e.player.Position()
 	}
-	r.selectTime(at, at, track)
-	for i, m := range r.markers {
+	e.selectTime(at, at, track)
+	for i, m := range e.markers {
 		if m.title == "Sync" {
-			r.reviewIndex = i
+			e.reviewIndex = i
 			break
 		}
 	}

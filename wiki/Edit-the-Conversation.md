@@ -9,8 +9,12 @@ Skip this section for a solo recording, which has nothing to align.
 Set a common sync cue before cutting, muting or placing programme markers. **Sync needed** lists the microphones that still need a cue.
 
 1. Find the count-in, or another spoken cue audible in every microphone.
-2. Right-click the corresponding word on each microphone and choose **Set sync for** that presenter.
+2. Right-click the corresponding word on each microphone and choose **Set sync for** that presenter. Studio finds the moment that the voice gets loud near the start of the word. If the word has no clear start, Studio uses the transcript time and asks you to check the handle.
 3. Listen to the aligned recordings. To refine a cue, drag its blue handle on that microphone's waveform. Right-click the handle to choose **Clear sync for** that presenter.
+
+The handles always line up once every microphone has a cue. To check the alignment, compare where the voices get loud, not the handles.
+
+Your first cut, mute, segment, Start or End locks sync, because moving it would put every edit on other words. The handles turn grey and the sync commands disappear. If you find a misalignment later, right-click a handle and choose **Unlock sync**. Sync locks again after your next edit. Undo reverses a sync change.
 
 Click a presenter name beside the waveforms to locate their cue. Jumping to the Sync marker also reveals a folded count-in. A microphone with no timed words cannot receive its first cue in the current editor. If Studio reports this, check the source recording and its preparation. See [Getting started](Getting-Started.md).
 

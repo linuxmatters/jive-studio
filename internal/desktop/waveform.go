@@ -133,6 +133,9 @@ func (w *waveform) CursorShape(_ *guigui.Context, b *guigui.WidgetBounds) (ebite
 	if !b.IsHitAtCursor() || w.hotCue < 0 && !w.cueDrag {
 		return ebiten.CursorShapeDefault, false
 	}
+	if w.syncLocked() {
+		return ebiten.CursorShapePointer, true
+	}
 	return ebiten.CursorShapeEWResize, true
 }
 
@@ -317,6 +320,10 @@ func (w *waveform) Draw(c *guigui.Context, b *guigui.WidgetBounds, dst *ebiten.I
 			fill(x-i, u/6-1-i, 2+2*i, 1, theme.ink)
 		}
 	}
+	grip, locked := theme.sync.fill, w.syncLocked()
+	if locked {
+		grip = theme.subtle
+	}
 	for i := range tracks {
 		p, ok := w.cuePoint(i)
 		if !ok {
@@ -326,13 +333,16 @@ func (w *waveform) Draw(c *guigui.Context, b *guigui.WidgetBounds, dst *ebiten.I
 		// above the shared playhead even when all points coincide.
 		x, y := p.X, p.Y
 		h := (lane(i+1) - lane(i)) / 3
-		fill(x, y-h, step, 2*h, theme.sync.fill)
+		fill(x, y-h, step, 2*h, grip)
 		r, edge := min(w.gripRadius, h), theme.paper
 		if i == w.hotCue || w.cueDrag && i == w.selectedTrack {
 			edge = theme.ink
 		}
 		fill(x-r-step, y-r-step, 2*(r+step)+1, 2*(r+step)+1, edge)
-		fill(x-r, y-r, 2*r+1, 2*r+1, theme.sync.fill)
+		fill(x-r, y-r, 2*r+1, 2*r+1, grip)
+		if locked {
+			continue // The dots invite a drag.
+		}
 		for _, dx := range []int{-step, step} {
 			for _, dy := range []int{-step, 0, step} {
 				fill(x+dx, y+dy, max(1, step/2), max(1, step/2), theme.paper)

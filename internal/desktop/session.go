@@ -3,6 +3,7 @@ package desktop
 import (
 	"context"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/linuxmatters/jive-studio/internal/review"
@@ -137,47 +138,23 @@ func (r *studio) setCueAt(track int, clear bool, pos int) {
 	if r.session == nil || track < 0 || track >= len(r.session.Tracks) {
 		return
 	}
-	r.player.Pause()
-	var cue *int
+	r.notice = ""
+	prior := r.decisions()
+	d := prior
+	d.cues = slices.Clone(d.cues)
+	d.cues[track] = nil
 	if !clear {
 		source := pos - r.session.Tracks[track].PaddingFrames
 		if source < 0 || source >= r.sourceLengths[track] {
 			r.notice = "Choose a point inside the recording"
 			return
 		}
-		cue = &source
+		d.cues[track] = &source
 	}
-	next, err := r.session.WithCue(track, cue)
-	if err != nil {
-		r.notice = err.Error()
-		return
-	}
-	e, err := projectReview(context.Background(), next.Episode, &r.editor)
-	if err != nil {
-		r.notice = err.Error()
-		return
-	}
-	if err = next.CheckBounds(e.length); err != nil {
-		r.notice = err.Error()
-		return
-	}
-	if err = next.Save(); err != nil {
-		r.notice = err.Error()
-		return
-	}
-	e.generation = r.generation + 1
-	e.attachSession(next)
-	e.editUndo, e.editRedo = r.editUndo, r.editRedo
-	if !clear {
-		pos = e.cueSample(track)
-	}
-	pos = min(pos, e.length)
-	e.selectTime(pos, pos, track)
-	r.editor = e
-	r.now = pos
-	r.playing = false
-	if !clear && next.Synced() {
+	if slices.EqualFunc(prior.cues, d.cues, sameFrame) {
 		r.jumpToCue(track)
+	} else if r.saveDecisions(d, pos) {
+		r.editUndo, r.editRedo = append(r.editUndo, prior), nil
 	}
 }
 
@@ -192,39 +169,32 @@ func (r *studio) placeBoundary(start, clear bool, frame int) {
 	if r.session == nil || (!clear && !r.session.Synced()) {
 		return
 	}
-	next := *r.session
+	s, prior := r.session, r.decisions()
+	next := prior
 	var at *int
 	if !clear {
 		ms := sampleMS(frame)
-		if edge := next.WordBoundaryMS(ms, start); edge != ms {
+		if edge := s.WordBoundaryMS(ms, start); edge != ms {
 			frame = min(reviewSample(edge), r.length)
 		}
-		at = &frame
+		at = new(frame - s.OriginFrame)
 	}
 	if start {
-		for i, b := range next.Music.Breaks {
+		for i, b := range s.Music.Breaks {
 			if !clear && r.opensProgramme(b, frame) {
-				r.notice = "Move or remove " + next.Music.BreakLabel(i) + " before setting Start here"
+				r.notice = "Move or remove " + s.Music.BreakLabel(i) + " before setting Start here"
 				return
 			}
 		}
-		next.StartFrame = at
+		next.start = at
 	} else {
-		next.EndFrame = at
-	}
-	if err := next.CheckBounds(r.length); err != nil {
-		r.notice = err.Error()
-		return
-	}
-	if err := next.Save(); err != nil {
-		r.notice = err.Error()
-		return
+		next.end = at
 	}
 	r.player.Pause()
 	r.endPreview()
-	r.session = &next
-	r.remixInPlace(r.player.Position())
-	r.saveCountdown = 0
-	r.generation++
-	r.notice = ""
+	if r.saveDecisions(next, r.player.Position()) {
+		r.editUndo, r.editRedo = append(r.editUndo, prior), nil
+		r.generation++
+		r.notice = ""
+	}
 }

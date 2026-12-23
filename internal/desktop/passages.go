@@ -2,6 +2,7 @@ package desktop
 
 import (
 	"cmp"
+	"context"
 	"fmt"
 	"slices"
 	"strings"
@@ -286,17 +287,45 @@ type decisions struct {
 	music       review.Music
 	kept        []review.Cut
 	ignored     []review.Ignored
+	cues        []*int
+	start, end  *int // Relative to the shared sync point, as cuts are.
+}
+
+func sameFrame(a, b *int) bool { return a == b || a != nil && b != nil && *a == *b }
+
+func shifted(at *int, by int) *int {
+	if at == nil {
+		return nil
+	}
+	return new(*at + by)
 }
 
 func (e *editor) decisions() decisions {
-	return decisions{e.session.Cuts, e.session.Corrections, e.session.Music, e.session.Kept, e.session.Ignored}
+	s := e.session
+	return decisions{
+		s.Cuts, s.Corrections, s.Music, s.Kept, s.Ignored,
+		s.CueFrames, shifted(s.StartFrame, -s.OriginFrame), shifted(s.EndFrame, -s.OriginFrame),
+	}
 }
 
 // Write first. A failed save must not change playback or consume an undo.
 func (e *editor) saveDecisions(d decisions, pos int) bool {
 	next := *e.session
+	cuesChanged := !slices.EqualFunc(next.CueFrames, d.cues, sameFrame)
+	if cuesChanged {
+		aligned, err := next.WithCues(d.cues)
+		if err != nil {
+			e.notice = err.Error()
+			return false
+		}
+		next = *aligned
+	}
 	next.Cuts, next.Corrections = d.cuts, d.corrections
 	next.Music, next.Kept, next.Ignored = d.music, d.kept, d.ignored
+	next.StartFrame, next.EndFrame = shifted(d.start, next.OriginFrame), shifted(d.end, next.OriginFrame)
+	if cuesChanged {
+		return e.realign(&next)
+	}
 	if err := next.CheckBounds(e.length); err != nil {
 		e.notice = err.Error()
 		return false
@@ -314,12 +343,16 @@ func (e *editor) saveDecisions(d decisions, pos int) bool {
 			a.Title, b.Title = "", ""
 			return a == b
 		})
+	boundsChanged := !sameFrame(e.session.StartFrame, next.StartFrame) || !sameFrame(e.session.EndFrame, next.EndFrame)
 	ignoredChanged := !slices.Equal(e.session.Ignored, d.ignored)
 	e.session, e.saveCountdown, e.typing = &next, 0, false
+	if cutsChanged || musicChanged || boundsChanged {
+		e.syncUnlocked = false
+	}
 	switch {
 	case cutsChanged:
 		e.applyPassages(pos)
-	case musicChanged:
+	case musicChanged, boundsChanged:
 		e.remixInPlace(pos)
 	case correctionsChanged:
 		p, selected := e.selectedPhrase()
@@ -334,6 +367,56 @@ func (e *editor) saveDecisions(d decisions, pos int) bool {
 		e.refreshMarkers()
 	}
 	return true
+}
+
+// A new clock moves every word on its microphone, so rebuild the editor from
+// the decoded samples. Select the sync point that changed.
+func (e *editor) realign(s *review.Session) bool {
+	track := 0
+	for i := range s.CueFrames {
+		if !sameFrame(s.CueFrames[i], e.session.CueFrames[i]) {
+			track = i
+		}
+	}
+	pos := e.player.Position()
+	e.player.Pause()
+	next, err := projectReview(context.Background(), s.Episode, e)
+	if err == nil {
+		err = s.CheckBounds(next.length)
+	}
+	if err == nil {
+		err = s.Save()
+	}
+	if err != nil {
+		e.notice = err.Error()
+		return false
+	}
+	next.generation = e.generation + 1
+	next.attachSession(s)
+	next.editUndo, next.editRedo, next.syncUnlocked = e.editUndo, e.editRedo, e.syncUnlocked
+	if at := next.cueSample(track); at >= 0 {
+		pos = at
+	}
+	pos = min(pos, next.length)
+	next.selectTime(pos, pos, track)
+	*e = next
+	if s.Synced() {
+		e.jumpToCue(track)
+	}
+	return true
+}
+
+// Every edit keeps its distance from the sync point. Moving that point would
+// put them all on other words, so lock it after the first one.
+func (e *editor) syncLocked() bool {
+	s := e.session
+	return s.Synced() && !e.syncUnlocked &&
+		(len(s.Cuts) > 0 || len(s.Music.Breaks) > 0 || s.StartFrame != nil || s.EndFrame != nil)
+}
+
+func (e *editor) unlockSync() {
+	e.syncUnlocked = true
+	e.generation++
 }
 
 // Programme and clip changes affect playback, not the selected words or microphone.
@@ -377,7 +460,9 @@ func (e *editor) changePassage(a edit, restore bool) bool {
 		cuts = append(cuts, c)
 	}
 	prior := e.decisions()
-	if !e.saveDecisions(decisions{cuts, s.Corrections, s.Music, kept, s.Ignored}, a.Start) {
+	next := prior
+	next.cuts, next.kept = cuts, kept
+	if !e.saveDecisions(next, a.Start) {
 		return false
 	}
 	e.editUndo = append(e.editUndo, prior)

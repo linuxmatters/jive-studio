@@ -92,7 +92,7 @@ func (m *pointMenu) build(_ *guigui.Context, a *guigui.ChildAdder, r *studio) {
 			selected, valid = r.selectedPhrase()
 			add("edit", "Correct text", valid, func() { m.pending = valid })
 		}
-		if t.kind == transcriptWord && !r.session.Solo() {
+		if t.kind == transcriptWord && !r.session.Solo() && !r.syncLocked() {
 			add("sync", "Set sync for "+r.presenters[t.track], true, func() { r.setCueAtWord(t.track, t.start) })
 		}
 		m.rows.show(&m.popup, size, glyphs, items...)
@@ -118,6 +118,11 @@ func (m *pointMenu) build(_ *guigui.Context, a *guigui.ChildAdder, r *studio) {
 			}
 		})
 	case syncHandle:
+		if r.syncLocked() {
+			m.rows.show(&m.popup, size, []string{"sync"}, bw.PopupMenuItem[int]{Text: "Unlock sync"})
+			m.popup.OnItemSelected(func(_ *guigui.Context, _ int) { r.unlockSync() })
+			break
+		}
 		m.rows.show(&m.popup, size, []string{"remove"}, bw.PopupMenuItem[int]{Text: "Clear sync for " + r.presenters[t.track]})
 		m.popup.OnItemSelected(func(_ *guigui.Context, _ int) {
 			r.setCueAt(t.track, true, r.player.Position())

@@ -30,7 +30,8 @@ type editor struct {
 	presenters         []string
 	selectedTrack      int
 	cueDrag            bool
-	wordEnd            int // End of the word clicked in the text, never a waveform position.
+	syncUnlocked       bool // Until the next edit. See syncLocked.
+	wordEnd            int  // End of the word clicked in the text, never a waveform position.
 	notice             string
 	musicIssue         string
 	mixEnd             int // Output frame, including music-only intervals.

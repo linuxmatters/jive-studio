@@ -723,6 +723,10 @@ func (r *studio) waveformSelection(cursor image.Point, pressed, down bool) {
 	}
 	if pressed {
 		if centre, hit := w.hitCue(cursor, track); hit {
+			if r.syncLocked() {
+				r.jumpToCue(track)
+				return
+			}
 			r.cueDrag = true
 			r.cueGrip = centre.Sub(cursor)
 			sample, _ = w.sample(centre)

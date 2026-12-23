@@ -133,8 +133,13 @@ func (s *Session) Synced() bool {
 // WithCue computes a new projection without mutating the playing session.
 // Keep the old one until both the projection and the metadata save succeed.
 func (s Session) WithCue(track int, frame *int) (*Session, error) {
-	s.CueFrames = slices.Clone(s.CueFrames)
-	s.CueFrames[track] = frame
+	cues := slices.Clone(s.CueFrames)
+	cues[track] = frame
+	return s.WithCues(cues)
+}
+
+func (s Session) WithCues(cues []*int) (*Session, error) {
+	s.CueFrames = cues
 	s.Tracks = slices.Clone(s.Tracks)
 	if err := s.rebuild(); err != nil {
 		return nil, err

@@ -85,6 +85,35 @@ func TestCorrectionKeepsSourceWordThroughAudioUndo(t *testing.T) {
 	}
 }
 
+// Undo once skipped Start and moved the sync, which put every edit on other words.
+func TestUndoTakesBackStartBeforeSync(t *testing.T) {
+	open := restartProject(t)
+	r := studio{editor: open()}
+	r.setCueAt(1, false, playbackRate/2)
+	if r.syncLocked() {
+		t.Fatal("locked sync before the first edit")
+	}
+	r.placeBoundary(true, false, 2*playbackRate)
+	want := r.decisions()
+	if want.start == nil || !r.syncLocked() {
+		t.Fatalf("Start did not lock sync: %s", r.notice)
+	}
+	r.editor.history(false)
+	if d := r.decisions(); d.start != nil || *d.cues[1] != playbackRate/2 {
+		t.Fatal("undo moved the sync before it cleared Start")
+	}
+	r.editor.history(false)
+	if d := r.decisions(); *d.cues[1] != 0 || r.session.OriginFrame != 0 || len(r.editUndo) != 0 {
+		t.Fatal("undo did not restore the sync")
+	}
+	r.editor.history(true)
+	r.editor.history(true)
+	r = studio{editor: open()}
+	if got := r.decisions(); *got.cues[1] != *want.cues[1] || !sameFrame(got.start, want.start) {
+		t.Fatal("redo did not save the sync and Start")
+	}
+}
+
 func TestCorrectionDeleteStaysInField(t *testing.T) {
 	r := studio{editor: restartProject(t)()}
 	r.from = strings.Index(r.text, "We put")
