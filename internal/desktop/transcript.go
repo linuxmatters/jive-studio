@@ -88,8 +88,10 @@ func (p *transcript) transitionName() string {
 	return ""
 }
 
+// Leave just enough room for the marker buttons. Looser lines make one
+// sentence look like several rows.
 func (p *transcript) lineHeight(u int) int {
-	return 15 * u / 8
+	return 11 * u / 8
 }
 
 func (p *transcript) Build(c *guigui.Context, a *guigui.ChildAdder) error {

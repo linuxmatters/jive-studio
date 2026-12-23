@@ -65,9 +65,9 @@ func TestFoldKeepsSourceWordsForSelectionAndCorrection(t *testing.T) {
 	open := restartProject(t)
 	e := open()
 	e.session.Tracks[0].Words = []transcription.Word{
-		{Text: "Before", StartMS: new(int64(100)), EndMS: new(int64(300))},
-		{Text: "One", StartMS: new(int64(1400)), EndMS: new(int64(1600))},
-		{Text: "Two", StartMS: new(int64(2900)), EndMS: new(int64(3100))},
+		{Text: "Before.", StartMS: new(int64(100)), EndMS: new(int64(300))},
+		{Text: "One.", StartMS: new(int64(1400)), EndMS: new(int64(1600))},
+		{Text: "Two.", StartMS: new(int64(2900)), EndMS: new(int64(3100))},
 	}
 	if err := e.session.Save(); err != nil {
 		t.Fatal(err)

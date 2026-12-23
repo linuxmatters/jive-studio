@@ -122,6 +122,12 @@ keep the exact dragged interval even inside a word. Highlight simultaneous
 words separately when their text is not adjacent. A gap can contain a
 playhead or selection without containing a word.
 
+**Rows:** end a row at a sentence, a marked pause or a reply from another
+voice. Carry a sentence through a short hesitation, because a new name and
+timecode in mid-sentence interrupt the reader. Limit a row to 50 words, or
+35 at a comma, so that its marker actions stay near the words. Keep the line
+height just above the button height, or wrapped lines look like new rows.
+
 **Page navigation:** page by the height of the visible transcript,
 not a count of turns or seconds. Count wrapped lines and closed folds as
 displayed. Keep the caret near its previous screen position and seek to
@@ -170,7 +176,7 @@ only when the selection identifies it.
 Route editing keys to the correction field while it has focus. Find
 matches in displayed wording, including earlier corrections, within each
 transcript turn. A batch replacement takes one undo step. Cancel changes
-nothing. Corrections are limited to a single turn (up to 28 words).
+nothing. Corrections are limited to a single turn (up to 50 words).
 
 Keep corrections tied to original word references. For a phrase that
 changes the word count, preserve the original range on one microphone.

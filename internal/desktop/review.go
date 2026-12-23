@@ -66,7 +66,7 @@ func projectReview(ctx context.Context, ep review.Episode, previous *editor) (ed
 			}
 		}
 		e.length = max(e.length, padding+e.sourceLengths[i])
-		rows, err := e.reviewTurns(i, t)
+		rows, err := e.reviewTurns(i, ep)
 		if err != nil {
 			return e, err
 		}
@@ -146,8 +146,31 @@ func reviewAudio(ctx context.Context, t review.Track, dst []int16) (int, error) 
 	return len(pcm), nil
 }
 
+// A marked pause and another voice have rows of their own. A sentence that
+// ran past either would show it out of order.
+func interrupted(ep review.Episode, speaker int, from, to int64) bool {
+	for _, m := range ep.Markers {
+		if m.Kind == "Pause" && m.StartMS < to && m.EndMS > from {
+			return true
+		}
+	}
+	for i, t := range ep.Tracks {
+		if i == speaker {
+			continue
+		}
+		for _, w := range t.Words {
+			if w.StartMS != nil && w.EndMS != nil && t.OffsetMS+*w.StartMS < to && t.OffsetMS+*w.EndMS > from {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 // Break long contributions into readable rows, without changing word positions.
-func (e *editor) reviewTurns(speaker int, t review.Track) ([]turn, error) {
+// Keep a sentence together through a short hesitation.
+func (e *editor) reviewTurns(speaker int, ep review.Episode) ([]turn, error) {
+	t := ep.Tracks[speaker]
 	var rows []turn
 	var words []word
 	padding := t.PaddingFrames
@@ -167,7 +190,10 @@ func (e *editor) reviewTurns(speaker int, t review.Track) ([]turn, error) {
 		}
 		if n := len(words); n > 0 {
 			prev := words[n-1]
-			if a-prev.End > playbackRate*3/4 || n >= 28 || (n >= 7 && strings.ContainsAny(prev.Text, ".?!")) || (n >= 18 && strings.ContainsAny(prev.Text, ",;:")) {
+			sentence := strings.ContainsAny(prev.Text, ".?!")
+			gap := a - prev.End
+			if gap > playbackRate*3/4 && (sentence || gap > playbackRate*3/2 || interrupted(ep, speaker, t.OffsetMS+*t.Words[prev.Source].EndMS, t.OffsetMS+*w.StartMS)) ||
+				n >= 50 || n >= 7 && sentence || n >= 35 && strings.ContainsAny(prev.Text, ",;:") {
 				rows = append(rows, turn{speaker, words})
 				words = nil
 			}
