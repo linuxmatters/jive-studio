@@ -34,6 +34,7 @@ type exportPreview struct {
 	restart, play, next                            tool
 	timeline                                       previewTimeline
 	origin                                         string
+	press                                          func() // Play or pause, or nil when neither is possible.
 }
 
 type thumbnailKey struct {
@@ -147,7 +148,11 @@ func (v *exportPreview) configure(c *guigui.Context, a *guigui.ChildAdder, s rev
 	} else if v.playing {
 		glyph, action = "pause", "Pause"
 	}
-	v.play.add(c, a, glyph, action, action, canPlay || v.playing || v.loading != nil, func() { v.toggle(s) })
+	v.press = nil
+	if canPlay || v.playing || v.loading != nil {
+		v.press = func() { v.toggle(s) }
+	}
+	v.play.add(c, a, glyph, action, action+"  Space", v.press != nil, func() { v.press() })
 	v.play.tint(c, theme.accent.fill)
 	v.restart.add(c, a, "beginning", "", "Restart", v.duration > 0, func() { v.seek(0) })
 	v.next.add(c, a, "next", "Next chapter", "Next chapter", i+1 < len(v.timeline.chapters), func() {

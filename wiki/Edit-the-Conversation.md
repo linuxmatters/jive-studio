@@ -24,7 +24,7 @@ Use these shortcuts on Linux or macOS. The arrow buttons in the toolbar also nav
 
 | Action | Linux | macOS |
 | --- | --- | --- |
-| Play or pause | <kbd>Ctrl</kbd>+<kbd>Enter</kbd> | <kbd>Command</kbd>+<kbd>Enter</kbd> |
+| Play or pause | <kbd>Space</kbd> | <kbd>Space</kbd> |
 | Beginning | <kbd>Alt</kbd>+<kbd>Home</kbd> | <kbd>Command</kbd>+<kbd>Option</kbd>+<kbd>Home</kbd> |
 | Previous audible turn | <kbd>Alt</kbd>+<kbd>Left</kbd> | <kbd>Command</kbd>+<kbd>Option</kbd>+<kbd>Left</kbd> |
 | Next audible turn | <kbd>Alt</kbd>+<kbd>Right</kbd> | <kbd>Command</kbd>+<kbd>Option</kbd>+<kbd>Right</kbd> |
@@ -39,6 +39,8 @@ Use these shortcuts on Linux or macOS. The arrow buttons in the toolbar also nav
 | Normal text | <kbd>Ctrl</kbd>+<kbd>0</kbd> | <kbd>Command</kbd>+<kbd>0</kbd> |
 
 The text has three larger sizes above normal. The size applies to the transcript, the menus in Edit and Order, the episode summary, Show Notes, the video title and description, and the templates in a podcast profile. Studio remembers the size on this computer for every project.
+
+If you have selected something, <kbd>Space</kbd> plays the selection. While you type over a word or use a text field, it is an ordinary space.
 
 Page navigation moves one visible transcript page with the caret and playhead together.
 

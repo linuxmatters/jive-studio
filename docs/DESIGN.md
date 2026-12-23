@@ -172,6 +172,13 @@ on a pause, include speech either side. During playback, a successful
 marker action starts at the same point but keeps playing to the end of
 the programme, including music. Do not start playback on a paused edit.
 
+<kbd>Space</kbd> plays or pauses in Edit, Order and the Export preview, as in
+other audio tools. The transcript accepts text over one word at a time, so a
+space there never makes a valid correction. Text fields keep the key. For half
+a second after a typed letter in the transcript, show the Correct text hint
+instead, because the producer is probably typing a second word. Keep
+Ctrl+Enter working, but show only Space.
+
 ### Text, cuts and mutes
 
 A text cut uses the earliest start and latest end of the selected words,

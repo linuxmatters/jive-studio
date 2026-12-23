@@ -522,6 +522,13 @@ func (p *exportPanel) WriteStateKey(_ *guigui.Context, k *guigui.StateKeyWriter)
 	k.WriteInt(p.browser.revision)
 }
 
+func (p *exportPanel) togglePreview() {
+	if p.preview.tab == videoTab && !p.browser.open && p.root.exporting == nil && p.preview.press != nil {
+		p.preview.press()
+		guigui.RequestRebuild()
+	}
+}
+
 func (p *exportPanel) change() {
 	p.dirty = true
 	p.root.notice = ""

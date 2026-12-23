@@ -2,6 +2,7 @@ package desktop
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/linuxmatters/jive-studio/internal/review"
 )
@@ -51,8 +52,18 @@ type editor struct {
 	generation         int
 }
 
+// typedSpace reports whether one space was typed at the caret or over the selection.
+func (e *editor) typedSpace(value string, caret int) bool {
+	return caret > 0 && len(value) == len(e.text)-(e.to-e.from)+1 && value[caret-1] == ' ' &&
+		strings.HasPrefix(e.text, value[:caret-1]) && strings.HasSuffix(e.text, value[caret:])
+}
+
 func (e *editor) correct(value string, a, b int) {
 	if value == e.text {
+		return
+	}
+	if a == b && e.saveCountdown <= 0 && e.typedSpace(value, a) {
+		e.resetText = true // Space plays or pauses. See shortcuts.
 		return
 	}
 	if a != b || !e.correctWord(value, a) {

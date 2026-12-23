@@ -42,7 +42,7 @@ If the export button is unavailable, check the **Required** reasons above Destin
 
 Check the filenames and status of the selected formats. Open **Cover & tags** to inspect the artwork, resolved episode tags, chapter names and programme positions. The format list shows which metadata each selected media format embeds. With MP4 selected, the page also shows the PNG thumbnail that accompanies it.
 
-Choose **Preview**, check the source label and press **Play**.
+Choose **Preview**, check the source label and press **Play** or <kbd>Space</kbd>.
 
 | Source | Playback |
 | --- | --- |

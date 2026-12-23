@@ -176,7 +176,7 @@ func (r *studio) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	if r.playing {
 		glyph, action = "pause", "Pause"
 	}
-	r.play.add(c, a, glyph, "", action+"  "+mod+"Enter", true, r.toggle)
+	r.play.add(c, a, glyph, "", action+"  Space", true, r.toggle)
 	r.play.tint(c, theme.accent.fill)
 	r.beginning.add(c, a, "beginning", "", "Beginning  "+jumpKey+"Home", true, func() { r.navigate(0) })
 	r.previous.add(c, a, "previous", "", "Previous turn  "+jumpKey+"Left", true, func() { r.navigate(-1) })
@@ -465,6 +465,11 @@ func (r *studio) shortcuts(c *guigui.Context) {
 		r.closePanel()
 		return
 	}
+	space := inpututil.IsKeyJustPressed(ebiten.KeySpace) && !commandKey() && !ebiten.IsKeyPressed(ebiten.KeyControl) &&
+		!ebiten.IsKeyPressed(ebiten.KeyAlt) && !ebiten.IsKeyPressed(ebiten.KeyShift)
+	if space && r.mode == exportingMix && r.workspaceInput[exportingMix] == nil {
+		r.exportPanel.togglePreview()
+	}
 	if r.mode == editingShow || r.mode == exportingMix || r.mode == arrangingMusic && c.IsFocusedOrHasFocusedDescendant(&r.musicPanel.chapter) {
 		return
 	}
@@ -489,10 +494,12 @@ func (r *studio) shortcuts(c *guigui.Context) {
 			r.toggle()
 		}
 	case r.mode == arrangingMusic:
-		if enter {
+		if enter || space {
 			r.musicPanel.togglePreview()
 		}
 		return
+	case space && r.saveCountdown <= 0: // Not while typing over a word.
+		r.toggle()
 	case audioKey && inpututil.IsKeyJustPressed(ebiten.KeyPageUp):
 		r.page.pageBy(c, &r.panel, -1)
 	case audioKey && inpututil.IsKeyJustPressed(ebiten.KeyPageDown):

@@ -54,7 +54,7 @@ func (r *studio) buildToolbar(c *guigui.Context, a *guigui.ChildAdder, mod strin
 			glyph = "pause"
 		}
 		r.restart.add(c, a, "previous", "", "Restart transition", p.previewAvailable(), p.restartPreview)
-		r.transition.add(c, a, glyph, p.previewLabel(), "Hear this transition with speech  Enter", p.previewAvailable(), p.togglePreview)
+		r.transition.add(c, a, glyph, p.previewLabel(), "Hear this transition with speech  Space", p.previewAvailable(), p.togglePreview)
 		r.transition.tint(c, theme.accent.fill)
 	case exportingMix:
 		r.buildExportViews(c, a)

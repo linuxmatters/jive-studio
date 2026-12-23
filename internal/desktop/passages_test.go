@@ -401,3 +401,21 @@ func TestAutoEditProtectsEarlierManualEdits(t *testing.T) {
 	e.actOnMarker(e.markers[i], false)
 	checkMarkerTitles(t, e.markers, "Sync", "Repetition", "Hesitation", "Hesitation")
 }
+
+func TestSpaceLeavesCorrectionsAlone(t *testing.T) {
+	e := restartProject(t)()
+	e.from = strings.Index(e.text, "We put")
+	e.to = e.from + len("We put")
+	selected, ok := e.selectedPhrase()
+	if !ok || !e.replace(e.matches(selected), "New York") {
+		t.Fatal("cannot correct the phrase")
+	}
+	// Replacing " Yo" with a space would leave two words, a valid correction.
+	e.from = strings.Index(e.text, " York")
+	e.to = e.from + len(" Yo")
+	want, value := e.text, e.text[:e.from]+" "+e.text[e.to:]
+	e.correct(value, e.from+1, e.from+1)
+	if e.text != want || e.notice != "" {
+		t.Fatalf("Space changed the wording or complained: %q", e.notice)
+	}
+}

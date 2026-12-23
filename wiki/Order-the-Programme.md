@@ -56,7 +56,7 @@ New clips without an explicit entry use the clip end automatically. The resultin
 
 Choose **Play transition** to hear the outgoing speech, the full advert if present, the full bumper and the incoming words. Use **Pause** and **Resume** during playback, or the restart control to listen from the beginning of the transition. Check for retained sounds before the bumper and whether music obscures the next words.
 
-In Order, <kbd>Enter</kbd> or <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (<kbd>Command</kbd>+<kbd>Enter</kbd> on macOS) toggles transition playback when you are outside the Chapter title field. Undo and redo use the [same shortcuts as Edit](Edit-the-Conversation.md#cut-or-mute-audio). Press <kbd>Esc</kbd> to return to Edit when no menu is open.
+Press <kbd>Space</kbd> to play or pause the transition when you are outside the Chapter title field. Undo and redo use the [same shortcuts as Edit](Edit-the-Conversation.md#cut-or-mute-audio). Press <kbd>Esc</kbd> to return to Edit when no menu is open.
 
 ## Move or remove a marker
 
