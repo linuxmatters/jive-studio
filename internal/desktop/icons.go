@@ -164,6 +164,21 @@ func drawSymbol(img *ebiten.Image, name string, clr color.RGBA) {
 		p.LineTo(17*s, 17*s)
 		p.LineTo(7*s, 17*s)
 		p.Close()
+	case "auto": // A wand with yellow sparks.
+		var sparks vector.Path
+		for _, at := range [][3]float32{{14, 6, 3.5}, {5, 5, 2}, {16, 15, 2}} {
+			x, y, r := at[0], at[1], at[2]
+			sparks.MoveTo((x-r)*s, y*s)
+			sparks.LineTo((x+r)*s, y*s)
+			sparks.MoveTo(x*s, (y-r)*s)
+			sparks.LineTo(x*s, (y+r)*s)
+		}
+		stroke.Width = 1.6 * s
+		yellow := &vector.DrawPathOptions{AntiAlias: true}
+		yellow.ColorScale.ScaleWithColor(theme.warning.fill)
+		vector.StrokePath(img, &sparks, stroke, yellow)
+		p.MoveTo(3*s, 17*s)
+		p.LineTo(11*s, 9*s)
 	case "quit":
 		p.Arc(10*s, 11*s, 7*s, -math.Pi/3, 4*math.Pi/3, vector.Clockwise)
 		p.MoveTo(10*s, 2*s)

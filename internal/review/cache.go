@@ -24,6 +24,7 @@ type frameEdits struct {
 	OriginFrame          int
 	StartFrame, EndFrame *int
 	FrameCuts            []Cut        `json:",omitempty"`
+	Kept                 []Cut        `json:",omitempty"`
 	Corrections          []Correction `json:",omitempty"`
 	Music                Music        `json:",omitzero"`
 	Publication          *Publication `json:",omitempty"`
@@ -121,7 +122,7 @@ func OpenSession(ctx context.Context, root string, paths []string, progress func
 		}
 		edits.migrate(edits.Version)
 		s.CueFrames, s.StartFrame, s.EndFrame = edits.CueFrames, edits.StartFrame, edits.EndFrame
-		s.OriginFrame, s.Cuts = edits.OriginFrame, edits.FrameCuts
+		s.OriginFrame, s.Cuts, s.Kept = edits.OriginFrame, edits.FrameCuts, edits.Kept
 		s.Corrections = edits.Corrections
 		s.Music = edits.Music
 		s.Publication = edits.Publication
@@ -486,7 +487,7 @@ func (s *Session) edits(dir string) (frameEdits, error) {
 	music, err := s.Music.relative(dir)
 	return frameEdits{
 		CueFrames: s.CueFrames, OriginFrame: s.OriginFrame, StartFrame: s.StartFrame, EndFrame: s.EndFrame,
-		FrameCuts: s.Cuts, Corrections: s.Corrections, Music: music,
+		FrameCuts: s.Cuts, Kept: s.Kept, Corrections: s.Corrections, Music: music,
 		Publication: s.Publication,
 	}, err
 }

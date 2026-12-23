@@ -889,7 +889,8 @@ break a repetition. Mark every transcribed `um`, `uh`, `er` and `erm`,
 however short, and "you know" when punctuation follows it. Mark one to three words repeated within a second, except
 brief acknowledgements and emphasis such as "very, very". Mark a longer
 repeated phrase only with a gap before the restart. Preserve the ranges of
-both restart attempts. Never cut a marked word automatically.
+both restart attempts. Cut a marked word only when the producer asks, one
+marker at a time or with [Auto edit](#auto-edit).
 [Shared markers](../internal/review/conversation.go) require measured sound
 on both microphones and multiple distinct words on each for an overlap.
 Unlabelled sound interrupts a quiet gap but cannot establish overlapping
@@ -948,10 +949,30 @@ Finding quiet audio does not establish which pauses should be shorter or
 how natural a result sounds. Studio accepts prepared recordings without a
 separate noise-removal stage. Linux Matters uses Jive Vocals for preparation.
 Per-microphone checks protect against
-cancellation but can reject genuine quiet passages. Never shorten all
-pauses by default. A historical release-to-source comparison could not
+cancellation but can reject genuine quiet passages. Never shorten
+pauses until the producer asks. A historical release-to-source comparison could not
 distinguish manual edits from automatic mix truncation or infer speech
 cuts and mutes reliably. The automatic first-cut trials missed edits,
-and contextual timing did not establish naturalness. Automatic drafting
-remains a research direction, not a desktop feature. Opening a project must
-never repeat shortening decisions or reverse a producer's choices.
+and contextual timing did not establish naturalness.
+
+## Auto edit
+
+Agreed: one button in Edit applies the filler, repeat and pause suggestions
+together, so the producer can proof and polish in one pass and restore the
+edits that harm the cadence. The [editor](../internal/desktop/autoedit.go)
+runs it only on request, never when a project opens.
+
+- Leave overlaps and restarts alone, because each needs a choice.
+- Skip a cut that would remove another presenter's words, touch an existing
+  edit or fall outside the programme.
+- Save each result as an ordinary cut with its own Restore. One Undo reverses
+  the whole batch.
+- Save every restored cut in the project as `Kept`. Auto edit skips a
+  marker that contains one, so a second press never reverses a Restore. Compare
+  by range, because the length of a shortened pause can change with the
+  programme bounds. Undo is not a Restore, so it adds nothing to `Kept`.
+
+On the finished episode above, starting without its edits, Auto edit applies
+141 cuts. The producer had also cut 116 of those places. The other 25 are the
+places to listen for. It removes 55 seconds, against 257 seconds in the
+finished edit, so it replaces the repetitive work and not the editorial work.

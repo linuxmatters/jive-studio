@@ -138,17 +138,18 @@ type decisions struct {
 	cuts        []review.Cut
 	corrections []review.Correction
 	music       review.Music
+	kept        []review.Cut
 }
 
 func (e *editor) decisions() decisions {
-	return decisions{e.session.Cuts, e.session.Corrections, e.session.Music}
+	return decisions{e.session.Cuts, e.session.Corrections, e.session.Music, e.session.Kept}
 }
 
 // Write first. A failed save must not change playback or consume an undo.
 func (e *editor) saveDecisions(d decisions, pos int) bool {
 	next := *e.session
 	next.Cuts, next.Corrections = d.cuts, d.corrections
-	next.Music = d.music
+	next.Music, next.Kept = d.music, d.kept
 	if err := next.CheckBounds(e.length); err != nil {
 		e.notice = err.Error()
 		return false
@@ -208,14 +209,18 @@ func (e *editor) changePassage(a edit, restore bool) bool {
 	}
 	origin := s.OriginFrame
 	c := review.Cut{StartFrame: a.Start - origin, EndFrame: a.End - origin, MuteTrack: a.Speaker + 1}
-	cuts := slices.Clone(s.Cuts)
+	same := func(v review.Cut) bool { return v == c }
+	cuts, kept := slices.Clone(s.Cuts), slices.DeleteFunc(slices.Clone(s.Kept), same)
 	if restore {
-		cuts = slices.DeleteFunc(cuts, func(v review.Cut) bool { return v == c })
+		cuts = slices.DeleteFunc(cuts, same)
+		if c.MuteTrack == 0 {
+			kept = append(kept, c)
+		}
 	} else {
 		cuts = append(cuts, c)
 	}
 	prior := e.decisions()
-	if !e.saveDecisions(decisions{cuts, s.Corrections, s.Music}, a.Start) {
+	if !e.saveDecisions(decisions{cuts, s.Corrections, s.Music, kept}, a.Start) {
 		return false
 	}
 	e.editUndo = append(e.editUndo, prior)
@@ -259,17 +264,24 @@ func (e *editor) history(redo bool) {
 	}
 	prior := e.decisions()
 	n := len(*src) - 1
-	caret, row, track := e.from, e.currentRow, e.selectedTrack
-	keepCaret := e.from == e.to && !slices.Equal(prior.cuts, (*src)[n].cuts)
-	if e.saveDecisions((*src)[n], e.player.Position()) {
-		// A cut collapses source time and a mute hides words from caretAt.
-		// The transcript itself has not changed, so keep its original anchor.
-		if keepCaret {
-			e.from, e.to = caret, caret
-			e.currentRow, e.selectedTrack = row, track
-		}
-		e.reveal = false
+	if e.saveInPlace((*src)[n]) {
 		*dst = append(*dst, prior)
 		*src = (*src)[:n]
 	}
+}
+
+func (e *editor) saveInPlace(d decisions) bool {
+	caret, row, track := e.from, e.currentRow, e.selectedTrack
+	keepCaret := e.from == e.to && !slices.Equal(e.session.Cuts, d.cuts)
+	if !e.saveDecisions(d, e.player.Position()) {
+		return false
+	}
+	// A cut collapses source time and a mute hides words from caretAt.
+	// The transcript itself has not changed, so keep its original anchor.
+	if keepCaret {
+		e.from, e.to = caret, caret
+		e.currentRow, e.selectedTrack = row, track
+	}
+	e.reveal = false
+	return true
 }

@@ -79,13 +79,21 @@ A suggestion is not a requirement to edit. Leave deliberate pauses, laughter and
 
 Choose **Restore** beside an applied edit to reverse that edit. During playback, applying or restoring a marker edit replays the affected turn and then continues through the episode. When paused, the edit leaves playback paused. Choose **Review** to hear the edited turn once. For a removed turn or shortened pause, Review plays the speech on either side.
 
+### Edit the suggestions automatically
+
+Choose **Auto edit**, the wand beside the marker arrows, to cut the marked fillers and repeats and shorten the marked pauses in one step. Then listen through and choose **Restore** beside any edit that spoils the cadence.
+
+Auto edit leaves overlaps and restarts for you to decide. It skips any cut that would remove another presenter's words, and anything outside the programme, so set Start and End first. Undo reverses the whole step.
+
+You can choose Auto edit again later. It does not repeat an edit that you restored. It can apply a suggestion that you never acted on.
+
 ### Shorten a pause
 
 Choose **Play** beside a Pause suggestion to hear the gap in context. Once the microphones are aligned, Pause suggestions offer **Shorten**. This removes the middle of the gap across all microphones and leaves at least 400 ms between the words.
 
 Studio keeps a gap close to the usual pause for that speaker, or for a change of speaker. It withholds the action when the gap conflicts with a timed word, programme boundaries, music or an existing edit. The Shorten tooltip says when the gap contains faint sound, such as a breath or a quiet word. Play the gap before you shorten it.
 
-Shorten is a manual edit, not an automatic removal of pauses. Check that a quiet reply or other sound worth keeping has not been lost. Listen to the original and the result, since missing transcript words can hide speech from the checks.
+Studio shortens a pause only when you choose Shorten or Auto edit. Check that a quiet reply or other sound worth keeping has not been lost. Listen to the original and the result, since missing transcript words can hide speech from the checks.
 
 ## Mark the programme
 

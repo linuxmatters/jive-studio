@@ -318,3 +318,41 @@ func TestPlayingMarkerEditAndRestoreReplayThroughProgrammeEnd(t *testing.T) {
 		}
 	}
 }
+
+func TestAutoEditProtectsRepliesAndRestoredWords(t *testing.T) {
+	open := restartProject(t)
+	e := open()
+	word := func(text string, start, end int64) transcription.Word {
+		return transcription.Word{Text: text, StartMS: &start, EndMS: &end}
+	}
+	// The third filler runs over a reply.
+	e.session.Tracks[0].Words = []transcription.Word{
+		word("So", 500, 700), word("um,", 1000, 1200), word("we", 1300, 1500), word("uh,", 2000, 2200),
+		word("put", 2300, 2500), word("er,", 3000, 3400), word("it", 3500, 3700),
+	}
+	e.session.Tracks[1].Words = []transcription.Word{word("Yes", 3100, 3300)}
+	if err := e.session.Save(); err != nil {
+		t.Fatal(err)
+	}
+	e = open()
+	cut := func(start, end int64) review.Cut {
+		return review.Cut{StartFrame: review.Frame(start), EndFrame: review.Frame(end)}
+	}
+	want := []review.Cut{cut(1000, 1200), cut(2000, 2200)}
+	e.autoEdit()
+	if !slices.Equal(e.session.Cuts, want) {
+		t.Fatalf("expected only the fillers that nobody else spoke over, got %v", e.session.Cuts)
+	}
+	e.history(false)
+	if len(e.session.Cuts) != 0 {
+		t.Fatal("one Undo did not reverse the automatic edits")
+	}
+	e.history(true)
+	i := slices.IndexFunc(e.markers, func(m marker) bool { return m.applied })
+	e.actOnMarker(e.markers[i], false)
+	e = open()
+	e.autoEdit()
+	if !slices.Equal(e.session.Cuts, want[1:]) {
+		t.Fatalf("the automatic edit reversed a Restore: %v", e.session.Cuts)
+	}
+}

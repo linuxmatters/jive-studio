@@ -73,7 +73,7 @@ type studio struct {
 	workspaces                  bw.SegmentedControl[editorMode]
 	exportViews                 [len(exportDestinations)]exportView
 	publicationDivider          image.Rectangle
-	restart, transition         tool
+	restart, transition, auto   tool
 	windowTitle                 string
 	save                        tool
 	points                      pointMenu
@@ -234,6 +234,7 @@ func (r *studio) manualTools(c *guigui.Context, a *guigui.ChildAdder, mod string
 	}
 	r.cut.add(c, a, "cut", cut, tip, canCut, func() { r.cutAudio(true) })
 	r.cut.tint(c, tint)
+	r.auto.add(c, a, "auto", "", "Auto edit: cut fillers and repeats, shorten pauses", r.session != nil && r.session.Synced(), r.autoEdit)
 	name, tip := "Mute", "Silence one presenter without removing time"
 	tint = nil
 	if canMute {

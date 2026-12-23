@@ -64,6 +64,7 @@ type Session struct {
 	CueFrames            []*int
 	StartFrame, EndFrame *int
 	Cuts                 []Cut
+	Kept                 []Cut // Restored passages, which automatic edits leave alone.
 	Corrections          []Correction
 	Music                Music
 	Publication          *Publication

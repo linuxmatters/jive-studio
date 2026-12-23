@@ -124,9 +124,12 @@ to finish a manual edit without accepting automatic cuts. Preserve the
 source recordings. Restoring one change after reopening must leave
 later decisions intact.
 
-An automatic first cut remains a proposal. The aim is a playable edit
-rather than a queue of suggestions. Keep uncertain speech, explain each
-edit and let the producer check exceptions, review every change or listen
+**Auto edit** is the first step towards an automatic first cut. The producer
+presses one button to cut fillers and repeats and shorten pauses, then listens
+through and restores whatever harms the cadence. It never runs by itself or
+reverses a Restore. A complete first cut remains a proposal. The aim is a
+playable edit rather than a queue of suggestions. Keep uncertain speech, explain
+each edit and let the producer check exceptions, review every change or listen
 throughout.
 
 For a typical 35-minute Linux Matters episode, the target is a near-final cut in

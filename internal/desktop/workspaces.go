@@ -64,11 +64,11 @@ func (r *studio) buildToolbar(c *guigui.Context, a *guigui.ChildAdder, mod strin
 func (r *studio) layoutToolbar(c *guigui.Context, l *guigui.ChildLayouter, bar image.Rectangle) {
 	u, size := bw.UnitSize(c), bar.Dy()
 	margin, gap, x := u/2, u/4, 2*u
-	tabs, save, step := 17*u/2, 3*u, u
+	tabs, save, step := 17*u/2, 3*u, 3*u/4
 	mute, cut := 9*u/2, 5*u
 	if r.compact {
 		margin, gap, x = u/4, u/8, u/4
-		tabs, save, step = 31*u/4, size, 3*u/4
+		tabs, save = 31*u/4, size
 		mute, cut = 11*u/3, 4*u
 	}
 	box := func(x, width int) image.Rectangle {
@@ -114,7 +114,9 @@ func (r *studio) layoutToolbar(c *guigui.Context, l *guigui.ChildLayouter, bar i
 		n.placeStep(l, 1, row.Add(image.Pt(step+4*u, 0)))
 	}
 	// Reserve space for both longer overlap labels even with no selection.
-	x += 2*step + 4*u + margin
+	x += 2*step + 4*u + gap
+	r.auto.place(l, box(x, size))
+	x += size + gap
 	r.mute.place(l, box(x, mute))
 	r.cut.place(l, box(x+mute+gap, cut))
 }
