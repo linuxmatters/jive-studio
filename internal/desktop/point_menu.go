@@ -57,13 +57,15 @@ func (m *pointMenu) build(_ *guigui.Context, a *guigui.ChildAdder, r *studio) {
 	switch t.kind {
 	case transcriptWord:
 		var items []bw.PopupMenuItem[int]
+		var glyphs []string
 		var actions []func()
-		add := func(text string, enabled bool, act func()) {
+		add := func(glyph, text string, enabled bool, act func()) {
 			items = append(items, bw.PopupMenuItem[int]{Text: text, Disabled: !enabled})
+			glyphs = append(glyphs, glyph)
 			actions = append(actions, act)
 		}
 		if t.restore.applied {
-			add(r.restoreTip(t.restore), true, func() { r.actOnMarker(t.restore, false) })
+			add("restore", r.restoreTip(t.restore), true, func() { r.actOnMarker(t.restore, false) })
 		}
 		synced := r.session.Synced()
 		if t.canCut {
@@ -71,22 +73,22 @@ func (m *pointMenu) build(_ *guigui.Context, a *guigui.ChildAdder, r *studio) {
 			if t.risk == "" {
 				text = fmt.Sprintf("Cut \"%s\"", r.wordsIn(t.audio.edit))
 			}
-			add(text, synced, func() { r.applyMarker(t.audio, edit{t.audio.Start, t.audio.End, -1}) })
+			add("cut", text, synced, func() { r.applyMarker(t.audio, edit{t.audio.Start, t.audio.End, -1}) })
 		}
 		if t.canMute {
-			add("Mute "+r.presenters[t.audio.Speaker], synced, func() { r.applyMarker(t.audio, t.audio.edit) })
+			add("mute", "Mute "+r.presenters[t.audio.Speaker], synced, func() { r.applyMarker(t.audio, t.audio.edit) })
 		}
 		if t.selected {
 			var valid bool
 			selected, valid = r.selectedPhrase()
-			add("Correct text", valid, func() { m.pending = valid })
+			add("edit", "Correct text", valid, func() { m.pending = valid })
 		}
-		add("Set sync for "+r.presenters[t.track], true, func() { r.setCueAt(t.track, false, t.start) })
-		m.rows.show(&m.popup, size, items...)
+		add("sync", "Set sync for "+r.presenters[t.track], true, func() { r.setCueAt(t.track, false, t.start) })
+		m.rows.show(&m.popup, size, glyphs, items...)
 		m.popup.OnItemSelected(func(_ *guigui.Context, i int) { actions[i]() })
 	case turnTimecode:
 		unsynced := !r.session.Synced()
-		m.rows.show(&m.popup, size,
+		m.rows.show(&m.popup, size, []string{"start", "end", "segment", "advert"},
 			bw.PopupMenuItem[int]{Text: "Set Start", Disabled: unsynced},
 			bw.PopupMenuItem[int]{Text: "Set End", Disabled: unsynced},
 			bw.PopupMenuItem[int]{Text: "New segment", Disabled: unsynced},
@@ -105,7 +107,7 @@ func (m *pointMenu) build(_ *guigui.Context, a *guigui.ChildAdder, r *studio) {
 			}
 		})
 	case syncHandle:
-		m.rows.show(&m.popup, size, bw.PopupMenuItem[int]{Text: "Clear sync for " + r.presenters[t.track]})
+		m.rows.show(&m.popup, size, []string{"remove"}, bw.PopupMenuItem[int]{Text: "Clear sync for " + r.presenters[t.track]})
 		m.popup.OnItemSelected(func(_ *guigui.Context, _ int) {
 			r.setCueAt(t.track, true, r.player.Position())
 		})
@@ -114,7 +116,7 @@ func (m *pointMenu) build(_ *guigui.Context, a *guigui.ChildAdder, r *studio) {
 		if t.kind == endLabel {
 			action = "Clear End"
 		}
-		m.rows.show(&m.popup, size, bw.PopupMenuItem[int]{Text: action})
+		m.rows.show(&m.popup, size, []string{"remove"}, bw.PopupMenuItem[int]{Text: action})
 		m.popup.OnItemSelected(func(_ *guigui.Context, _ int) {
 			r.placeBoundary(t.kind == startLabel, true, 0)
 		})

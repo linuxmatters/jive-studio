@@ -401,7 +401,9 @@ and after folding and placing unassigned markers. The samples must match.
 Cut, mute and programme markers require a cue for each
 microphone. Opening or dismissing a menu must not change the project or seek.
 Draw menu items at the transcript's text size and line height, because the
-toolkit's menu text is smaller and its rows are hard to hit.
+toolkit's menu text is smaller and its rows are hard to hit. Give actions in
+Edit the icon of the matching button. Order's menus mostly list choices, so
+keep that space for the tick beside the current one.
 
 Sync acts on the microphone of the word under the pointer, not the caret
 or first speaker in the selection. A track without timed words has no

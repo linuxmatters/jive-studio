@@ -79,7 +79,7 @@ func (p *musicPanel) buildMenu(c *guigui.Context, a *guigui.ChildAdder) {
 	case &p.lane:
 		p.clipChoices(add)
 	}
-	p.menuRows.show(&p.menu, r.page.size, items...)
+	p.menuRows.show(&p.menu, r.page.size, nil, items...)
 	p.menu.OnItemSelected(func(_ *guigui.Context, i int) {
 		p.pending = actions[i]
 	})

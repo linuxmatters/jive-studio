@@ -2,6 +2,7 @@ package desktop
 
 import (
 	"image"
+	"image/color"
 
 	"github.com/guigui-gui/guigui"
 	bw "github.com/guigui-gui/guigui/basicwidget"
@@ -12,13 +13,17 @@ type menuRows struct {
 	guigui.WidgetSlice[*menuRow]
 }
 
-func (m *menuRows) show(popup *bw.PopupMenu[int], size int, items ...bw.PopupMenuItem[int]) {
+// Without glyphs, the items have no icon column.
+func (m *menuRows) show(popup *bw.PopupMenu[int], size int, glyphs []string, items ...bw.PopupMenuItem[int]) {
 	// A closing menu still draws its old rows, so never remove one.
 	m.SetLen(max(m.Len(), len(items)))
 	for i := range items {
 		row := m.At(i)
 		row.text.SetValue(items[i].Text)
-		row.size = size
+		row.size, row.glyph = size, ""
+		if glyphs != nil {
+			row.glyph = glyphs[i]
+		}
 		items[i].Content = row
 	}
 	popup.SetItems(items)
@@ -26,21 +31,32 @@ func (m *menuRows) show(popup *bw.PopupMenu[int], size int, items ...bw.PopupMen
 
 type menuRow struct {
 	guigui.DefaultWidget
-	text bw.Text
-	size int // Index into textSizes.
+	icon  bw.Image
+	text  bw.Text
+	glyph string
+	size  int // Index into textSizes.
 }
 
 func (r *menuRow) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	c.SetPassthrough(r, true)
+	if r.glyph != "" {
+		a.AddWidget(&r.icon)
+	}
 	a.AddWidget(&r.text)
 	r.text.SetVerticalAlign(bw.VerticalAlignMiddle)
 	return nil
 }
 
+func (r *menuRow) iconSize(u int) int { return int(float64(u) * textSizes[r.size] * 4 / 3) }
+
 func (r *menuRow) Measure(c *guigui.Context, _ guigui.Constraints) image.Point {
 	u := bw.UnitSize(c)
 	r.text.SetFontSize(float64(u) * textSizes[r.size])
-	return image.Pt(r.text.Measure(c, guigui.Constraints{}).X+u, 11*u/8)
+	width := r.text.Measure(c, guigui.Constraints{}).X + u
+	if r.glyph != "" {
+		width += r.iconSize(u) + u/3
+	}
+	return image.Pt(width, 11*u/8)
 }
 
 func (r *menuRow) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.ChildLayouter) {
@@ -49,8 +65,18 @@ func (r *menuRow) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.Ch
 	var style bw.TextStyle
 	style.SetColor(state.TextColor(c))
 	r.text.SetBaseStyle(&style)
-	pad := bw.UnitSize(c) / 2
+	u := bw.UnitSize(c)
 	rect := b.Bounds()
-	rect.Min.X += pad
+	rect.Min.X += u / 2
+	if r.glyph != "" {
+		if state == bw.ListItemColorTypeItemDisabled {
+			state = bw.ListItemColorTypeDefault // Guigui dims a disabled image itself.
+		}
+		size := r.iconSize(u)
+		r.icon.SetImage(iconImage(r.glyph, color.RGBAModel.Convert(state.TextColor(c)).(color.RGBA), size))
+		at := image.Pt(rect.Min.X, rect.Min.Y+(rect.Dy()-size)/2)
+		l.LayoutWidget(&r.icon, image.Rectangle{Min: at, Max: at.Add(image.Pt(size, size))})
+		rect.Min.X += size + u/3
+	}
 	l.LayoutWidget(&r.text, rect)
 }

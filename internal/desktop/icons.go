@@ -68,12 +68,18 @@ var (
 		"video":     "\uf1c8",
 		"document":  "\uf15c",
 		"picture":   "\uf1c5",
+		"sync":      "\uf05b",
+		"start":     "\uf024",
+		"end":       "\uf11e",
+		"segment":   "\uf02e",
+		"advert":    "\uf0a1",
 	}
 )
 
 type iconKey struct {
 	name string
 	clr  color.RGBA
+	size int
 }
 
 // Guigui draws an icon as given. Draw each icon in the colour that Guigui
@@ -84,9 +90,12 @@ func icon(c *guigui.Context, name string, tint color.Color) *ebiten.Image {
 	}
 	clr := color.RGBAModel.Convert(basicwidgetdraw.TextColorFromTint(c.ColorMode(), tint)).(color.RGBA)
 	// Guigui sizes button icons to the line height, including the padding.
-	size := bw.LineHeight(c)
-	key := iconKey{name, clr}
-	if img := iconImages[key]; img != nil && img.Bounds().Dx() == size {
+	return iconImage(name, clr, bw.LineHeight(c))
+}
+
+func iconImage(name string, clr color.RGBA, size int) *ebiten.Image {
+	key := iconKey{name, clr, size}
+	if img := iconImages[key]; img != nil {
 		return img
 	}
 	img := ebiten.NewImage(size, size)
