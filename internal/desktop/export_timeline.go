@@ -86,13 +86,9 @@ func (t *previewTimeline) Draw(c *guigui.Context, b *guigui.WidgetBounds, dst *e
 	if !t.preview.video {
 		mid := (r.Min.Y + y - u/2) / 2
 		for i, value := range t.bars {
-			clr := theme.sync.fill
-			if i < len(t.bars)/2 {
-				clr = theme.accent.fill
-			}
 			h := max(2, int(value*float64(mid-r.Min.Y)))
 			left := x + w*i/len(t.bars)
-			vector.FillRect(dst, float32(left), float32(mid-h), float32(max(2, w*2/(3*len(t.bars)))), float32(2*h), clr, false)
+			vector.FillRect(dst, float32(left), float32(mid-h), float32(max(2, w*2/(3*len(t.bars)))), float32(2*h), theme.gradient(value), false)
 		}
 	}
 	if t.preview.duration == 0 {
@@ -105,7 +101,7 @@ func (t *previewTimeline) Draw(c *guigui.Context, b *guigui.WidgetBounds, dst *e
 	fraction := min(1, float64(at)/float64(t.preview.duration))
 	h := float32(u) / 6
 	vector.FillRect(dst, float32(x), float32(y)-h/2, float32(w), h, theme.line, false)
-	vector.FillRect(dst, float32(x), float32(y)-h/2, float32(w)*float32(fraction), h, theme.accent.fill, false)
+	fillGradient(dst, float32(x), float32(y)-h/2, h, w, 0, int(float64(w)*fraction))
 	for _, chapter := range t.chapters {
 		if chapter.Start > 0 {
 			left := x + int(float64(w)*chapter.Start/t.preview.duration.Seconds())

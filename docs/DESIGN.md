@@ -70,6 +70,9 @@ items they change.
   track order, so that a presenter's colour never marks a state. Latte's
   accents are too pale on a light background. Darken each one in its own
   hue until graphics reach 3:1 and small text reaches 4.5:1.
+- Draw export progress and its spectra with one Mauve to Pink to Peach
+  gradient for every pass, because the pass name already tells audio
+  from video. It is the only other use of two presenter colours.
 - Draw pink clips and blue speech against the same horizontal scale.
   Align labels, values and control edges, with more space between tasks
   than within a group.

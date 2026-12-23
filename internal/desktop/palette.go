@@ -25,6 +25,14 @@ type palette struct {
 	warning       tone // Review markers too.
 	candidate     tone
 	presenters    [6]tone // By track order. A presenter colour only ever means a person.
+	stops         [3]color.RGBA
+}
+
+// One gradient for every export pass and spectrum, from 0 to 1.
+func (p *palette) gradient(v float64) color.RGBA {
+	v = 2 * max(0, min(1, v))
+	i := min(1, int(v))
+	return blend(p.stops[i], p.stops[i+1], v-float64(i))
 }
 
 func (p *palette) presenter(track int) tone {
@@ -56,6 +64,7 @@ var (
 			{fill: rgb(0xb4befe)}, // Lavender
 			{fill: rgb(0xeba0ac)}, // Maroon, last because it is close to end
 		},
+		stops: [3]color.RGBA{rgb(0xcba6f7), rgb(0xf5c2e7), rgb(0xfab387)}, // Mauve, Pink, Peach
 	})
 	latte = catppuccin(palette{
 		paper:     rgb(0xeff1f5),
@@ -79,6 +88,7 @@ var (
 			{fill: rgb(0x7287fd)},
 			{fill: rgb(0xe64553)},
 		},
+		stops: [3]color.RGBA{rgb(0x8839ef), rgb(0xea76cb), rgb(0xfe640b)},
 	})
 	theme = &mocha
 )
@@ -108,6 +118,10 @@ func catppuccin(p palette) palette {
 		t.text = darken(official, p.chrome, 4.5)
 		// Ink keeps 4.5:1 on a quarter of any accent in either flavour.
 		t.wash = blend(p.paper, official, 0.25)
+	}
+	// A progress bar lies on its track, not on chrome.
+	for i, stop := range p.stops {
+		p.stops[i] = darken(stop, p.line, 3)
 	}
 	return p
 }
