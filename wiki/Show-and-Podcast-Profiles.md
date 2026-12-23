@@ -6,6 +6,8 @@ A podcast profile stores reusable artwork, music, metadata defaults and publicat
 
 Open **Show** to check the project filename, podcast profile and recordings. Choose **Episode details** to enter information specific to this episode in Export. **Transcription models…** manages the local models for new recording imports.
 
+Studio names each presenter from the part of the filename that differs. For example, `show-42-alice.wav` and `show-42-bob.wav` give Alice and Bob, and suggest episode 42. To correct a name, type over it under Recordings and press <kbd>Enter</kbd>. The name appears in the editor, transcript and captions.
+
 ## Select a profile
 
 1. In Show, choose **Podcast profiles…**.
@@ -14,7 +16,7 @@ Open **Show** to check the project filename, podcast profile and recordings. Cho
 
 A new project starts with the profile you last chose on this computer. Choose **No profile** for an unbranded episode. Changing the profile does not change the assigned clips in Order.
 
-The built-in Linux Matters profile requires a one-time local PIN unlock per user on each computer. Select the profile, enter the PIN and choose **Unlock** before applying it. Matching recording names suggest the profile, but do not unlock or select it. The unlock prevents accidental activation, not access to the built-in assets.
+The built-in Linux Matters profile requires a one-time local PIN unlock per user on each computer. Select the profile, enter the PIN and choose **Unlock** before applying it. The unlock prevents accidental activation, not access to the built-in assets.
 
 Personal profiles do not require a PIN.
 

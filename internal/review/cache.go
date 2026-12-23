@@ -10,11 +10,9 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"strconv"
 	"strings"
-	"unicode"
 
 	"github.com/linuxmatters/jive-studio/internal/profile"
 	"github.com/linuxmatters/jive-studio/internal/transcription"
@@ -62,6 +60,7 @@ func (e *frameEdits) migrate(version int) {
 // Nest the edits so they cannot open and overwrite a new running order.
 type versionedSession struct {
 	Version int
+	Names   []string `json:",omitempty"` // Presenters. A project keeps them with its tracks.
 	Edits   frameEdits
 }
 
@@ -96,6 +95,7 @@ func OpenSession(ctx context.Context, root string, paths []string, progress func
 	s := &Session{dir: dir, Title: filepath.Base(filepath.Dir(paths[0])), recordingHashes: hashes}
 	_, err = os.Stat(dir)
 	fresh := errors.Is(err, os.ErrNotExist)
+	var saved []string
 	switch {
 	case fresh:
 		if err := os.MkdirAll(base, 0o700); err != nil {
@@ -123,6 +123,7 @@ func OpenSession(ctx context.Context, root string, paths []string, progress func
 			return nil, fmt.Errorf("unsupported session version %d", edits.Version)
 		}
 		edits.migrate(edits.Version)
+		saved = edits.Names
 		s.CueFrames, s.StartFrame, s.EndFrame = edits.CueFrames, edits.StartFrame, edits.EndFrame
 		s.OriginFrame, s.Cuts, s.Kept = edits.OriginFrame, edits.FrameCuts, edits.Kept
 		s.Ignored, s.Corrections = edits.Ignored, edits.Corrections
@@ -160,8 +161,13 @@ func OpenSession(ctx context.Context, root string, paths []string, progress func
 			})
 		}
 	}
-	names := make(map[string]int)
-	var prefix string
+	names, title := recordingNames(paths)
+	if len(saved) == len(names) {
+		names = saved
+	}
+	if title != "" {
+		s.Title = title
+	}
 	for i, path := range paths {
 		if err := ctx.Err(); err != nil {
 			return nil, err
@@ -173,27 +179,8 @@ func OpenSession(ctx context.Context, root string, paths []string, progress func
 		if err != nil {
 			return nil, err
 		}
-		stem := processingSuffix.ReplaceAllString(strings.TrimSuffix(filepath.Base(path), filepath.Ext(path)), "")
-		cut := strings.LastIndexAny(stem, "-_") + 1
-		if i == 0 {
-			prefix = stem[:cut]
-		} else if !strings.HasPrefix(stem, prefix) {
-			prefix = ""
-		}
-		name := []rune(stem[cut:])
-		if len(name) == 0 {
-			name = []rune(filepath.Base(path))
-		}
-		name[0] = unicode.ToUpper(name[0])
-		t.Name = string(name)
-		names[t.Name]++
-		if names[t.Name] > 1 {
-			t.Name = fmt.Sprintf("%s %d", t.Name, names[t.Name])
-		}
+		t.Name = names[i]
 		s.Tracks = append(s.Tracks, t)
-	}
-	if len(prefix) > 1 {
-		s.Title = prefix[:len(prefix)-1]
 	}
 	if !fresh {
 		if err := s.checkCorrections(); err != nil {
@@ -374,8 +361,6 @@ func recognise(ctx context.Context, root, dir string, paths []string, model, gpu
 	return lines.Err()
 }
 
-var processingSuffix = regexp.MustCompile(`(?i)(-LUFS-\d+)?-processed$`)
-
 func loadTrack(ctx context.Context, dir string, i int, path string, fresh bool) (Track, error) {
 	prefix := filepath.Join(dir, strconv.Itoa(i))
 	var tr transcription.Transcript
@@ -478,7 +463,11 @@ func (s *Session) Save() error {
 	if err != nil {
 		return err
 	}
-	data, err := json.Marshal(versionedSession{Version: formatVersion, Edits: edits})
+	names := make([]string, len(s.Tracks))
+	for i, t := range s.Tracks {
+		names[i] = t.Name
+	}
+	data, err := json.Marshal(versionedSession{Version: formatVersion, Names: names, Edits: edits})
 	if err != nil {
 		return err
 	}

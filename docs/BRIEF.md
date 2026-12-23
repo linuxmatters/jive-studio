@@ -191,8 +191,8 @@ Profiles share the show name, branding, music, voice entry points, naming, metad
 and publication templates across producers and episodes. Projects without
 a profile remain unbranded.
 
-Studio can suggest Linux Matters from recording names, without unlocking
-the profile or changing an existing edit. A new project starts with the
+Name presenters from what differs between the recording filenames, and let
+the producer rename them. A new project starts with the
 profile that the producer chose last on that computer. Local PIN activation
 prevents accidental selection of the built-in profile. It does not protect embedded
 assets or grant distribution rights. Keep built-in templates fixed.

@@ -32,6 +32,11 @@ type showPanel struct {
 }
 
 func (p *showPanel) focusedInput(c *guigui.Context) *bw.TextInput {
+	for _, row := range p.sources.rows.All() {
+		if c.IsFocusedOrHasFocusedDescendant(&row.name) {
+			return &row.name
+		}
+	}
 	for _, input := range []*bw.TextInput{
 		&p.episode.number.input, &p.episode.title.input, &p.episode.summary.input,
 		&p.website.editor, &p.video.title.input, &p.video.description.input,
@@ -100,8 +105,6 @@ func (p *showPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		p.art.SetImage(nil)
 		if pub.Show != "" {
 			revision = "Saved show name: " + pub.Show
-		} else if pub.Number != "" && pub.Number == r.session.SuggestedNumber() {
-			revision = "Suggested: Linux Matters"
 		}
 	default:
 		name = settings.Name
@@ -229,9 +232,11 @@ type recordingList struct {
 
 type recordingRow struct {
 	guigui.DefaultWidget
-	name, file bw.Text
-	path       exportTip
-	divider    bw.Divider
+	name    bw.TextInput
+	nameTip bw.TooltipArea
+	file    bw.Text
+	path    exportTip
+	divider bw.Divider
 }
 
 func (p *recordingList) Build(c *guigui.Context, a *guigui.ChildAdder) error {
@@ -239,12 +244,19 @@ func (p *recordingList) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	for i, row := range p.rows.All() {
 		track := p.root.session.Tracks[i]
 		a.AddWidget(&row.name)
+		a.AddWidget(&row.nameTip)
 		a.AddWidget(&row.file)
 		a.AddWidget(&row.path.area)
 		a.AddWidget(&row.divider)
-		label(&row.name, track.Name, theme.subtle, 1, false)
+		row.name.SetValue(track.Name)
+		row.name.SetVerticalAlign(bw.VerticalAlignMiddle)
+		row.name.OnValueChanged(func(_ *guigui.Context, text string, committed bool) {
+			if committed && text != track.Name && !p.root.renamePresenter(i, text) {
+				row.name.ForceSetValue(track.Name)
+			}
+		})
+		row.nameTip.SetText("Presenter name for the editor, transcript and captions")
 		label(&row.file, filepath.Base(track.File), theme.ink, 1, false)
-		row.name.SetEllipsisString("…")
 		row.file.SetEllipsisString("…")
 		row.path.set(c, track.File)
 	}
@@ -253,10 +265,7 @@ func (p *recordingList) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 
 func (p *recordingList) Measure(c *guigui.Context, constraints guigui.Constraints) image.Point {
 	width, _ := constraints.FixedWidth()
-	step := bw.UnitSize(c)
-	if !p.root.compact {
-		step += step / 4
-	}
+	step := bw.LineHeight(c) + 2*bw.RoundedCornerRadius(c) + bw.UnitSize(c)/4
 	return image.Pt(width, step*p.rows.Len())
 }
 
@@ -264,7 +273,10 @@ func (p *recordingList) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *gui
 	w, step := b.Bounds().Dx(), b.Bounds().Dy()/p.rows.Len()
 	for i, row := range p.rows.All() {
 		at := b.Bounds().Min.Add(image.Pt(0, i*step))
-		l.LayoutWidget(&row.name, image.Rect(0, 0, w/4-bw.UnitSize(c), step).Add(at))
+		inset := bw.UnitSize(c) / 8
+		name := image.Rect(0, inset, w/4-bw.UnitSize(c)/2, step-inset).Add(at)
+		l.LayoutWidget(&row.name, name)
+		l.LayoutWidget(&row.nameTip, name)
 		file := image.Rect(w/4, 0, w, step).Add(at)
 		l.LayoutWidget(&row.file, file)
 		l.LayoutWidget(&row.path.area, file)

@@ -3,7 +3,6 @@ package review
 import (
 	"errors"
 	"os"
-	"path/filepath"
 	"regexp"
 	"slices"
 	"strconv"
@@ -29,20 +28,6 @@ type Publication struct {
 	Outputs                                 []string
 	Website                                 WebsiteDraft   `json:",omitzero"`
 	MP3                                     MP3Measurement `json:",omitzero"`
-}
-
-var presenterName = regexp.MustCompile(`(?i)^LMP-([0-9]+)-.+\.(flac|wav)$`)
-
-func (s *Session) SuggestedNumber() string {
-	var number string
-	for _, t := range s.Tracks {
-		match := presenterName.FindStringSubmatch(filepath.Base(t.File))
-		if match == nil || number != "" && match[1] != number {
-			return ""
-		}
-		number = match[1]
-	}
-	return number
 }
 
 // InitialPublication never infers a recording date for an old project or cache.

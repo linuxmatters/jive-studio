@@ -597,8 +597,7 @@ A show name is not a profile identity. Separate three kinds of state:
   a separate trust boundary.
 - Project: the identifier, revision, editorial fields and actual choices.
   Start a new import with the profile last chosen on this computer, at its
-  latest revision, or with none if it is locked or deleted. Suggest a match
-  from recording filenames, but never activate it or
+  latest revision, or with none if it is locked or deleted. Never
   reapply defaults on open. Raise `formatVersion` and extend
   `frameEdits.migrate` when introducing incompatible fields.
 
@@ -733,8 +732,8 @@ The [episode renderer](../internal/render/episode.go) uses one lossless
 master and one arrangement for the selected outputs. Compressed audio and
 video encode from a private WAV, not from another compressed output.
 Preserve stereo in the soundtrack, even if the spectrum uses mono.
-Matching recording filenames suggest Linux Matters and
-the episode number. A confirmed show, number, title, date and file
+Suggest the episode number from the start that every recording filename
+shares, but not from a date. A confirmed show, number, title, date and file
 selection travel with the project. The destination is local to the
 exporting computer. Keep unrelated projects free of Linux Matters branding.
 

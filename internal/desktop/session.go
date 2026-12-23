@@ -97,6 +97,22 @@ func (e *editor) cueSample(i int) int {
 
 func sampleMS(pos int) int64 { return review.Milliseconds(pos) }
 
+func (r *studio) renamePresenter(track int, name string) bool {
+	next, err := r.session.Rename(track, name)
+	if err == nil {
+		err = next.Save()
+	}
+	if err != nil {
+		r.notice = err.Error()
+		return false
+	}
+	r.session = next
+	r.presenters[track] = next.Tracks[track].Name
+	r.generation++
+	r.notice = ""
+	return true
+}
+
 func (r *studio) setCueAt(track int, clear bool, pos int) {
 	if r.session == nil || track < 0 || track >= len(r.session.Tracks) {
 		return
