@@ -4,6 +4,8 @@ Open **Edit** to listen, correct the transcript and remove unwanted audio. Studi
 
 ## Align the microphones
 
+Skip this section for a solo recording, which has nothing to align.
+
 Set a common sync cue before cutting, muting or placing programme markers. **Sync needed** lists the microphones that still need a cue.
 
 1. Find the count-in, or another spoken cue audible in every microphone.

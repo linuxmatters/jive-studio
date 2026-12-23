@@ -81,9 +81,9 @@ See [Getting started](wiki/Getting-Started.md) for system requirements and model
 
 ## Quick start
 
-1. Drop two or more FLAC or WAV recordings into Studio, one per presenter.
+1. Drop your FLAC or WAV recordings into Studio, one per presenter.
    Choose **Download and use** if Studio asks for a transcription model.
-2. In **Edit**, find a count-in or another spoken cue shared by all the recordings.
+2. With two or more recordings, open **Edit** and find a count-in or another spoken cue that they share.
    Right-click the matching word on each microphone and choose **Set sync for** that presenter.
 3. Choose **Save**. Studio creates a `.jive` project beside the first recording.
 4. Select a few words from one presenter. Choose **Mute**, listen with **Play** beside it,

@@ -100,6 +100,10 @@ func (s *Session) ExportKey() string {
 
 func (s *Session) initialise() error {
 	s.CueFrames = make([]*int, len(s.Tracks))
+	if s.Solo() {
+		s.CueFrames[0] = new(0)
+		return s.rebuild()
+	}
 	var leader int64
 	for _, t := range s.Tracks {
 		if at := countIn(t.Words); at != 0 {
@@ -116,6 +120,10 @@ func (s *Session) initialise() error {
 	}
 	return s.rebuild()
 }
+
+// Solo reports whether one recording holds the whole conversation. It has
+// nothing to align with, so its sync point stays at the start.
+func (s *Session) Solo() bool { return len(s.Tracks) == 1 }
 
 // Synced reports whether the recordings can share a conversation clock.
 func (s *Session) Synced() bool {
@@ -135,7 +143,7 @@ func (s Session) WithCue(track int, frame *int) (*Session, error) {
 }
 
 func (s *Session) rebuild() error {
-	if len(s.Tracks) < 2 || len(s.CueFrames) != len(s.Tracks) {
+	if len(s.Tracks) == 0 || len(s.CueFrames) != len(s.Tracks) {
 		return fmt.Errorf("need one sync point per recording")
 	}
 	var origin int
@@ -170,8 +178,11 @@ func (s *Session) rebuild() error {
 			t.PaddingFrames = origin - *s.CueFrames[i]
 			t.OffsetMS = syncMS - t.Sound.SyncMS
 		}
-		cue := s.syncMarker(syncMS)
-		s.Markers = append(s.Markers, cue)
+		var cue Marker
+		if !s.Solo() {
+			cue = s.syncMarker(syncMS)
+			s.Markers = append(s.Markers, cue)
+		}
 		// A manual cue may fall anywhere, including after a useful passage.
 		for _, m := range sharedMarkers(s.Tracks) {
 			if m.StartMS < cue.EndMS && m.EndMS > syncMS && m.Kind == "Overlap" {

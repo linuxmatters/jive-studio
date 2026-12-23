@@ -23,8 +23,8 @@ func markerFrame(ms int64, t review.Track) int {
 func projectReview(ctx context.Context, ep review.Episode, previous *editor) (editor, error) {
 	var e editor
 	tracks := make([][]int16, len(ep.Tracks))
-	if len(tracks) < 2 {
-		return e, fmt.Errorf("need presenter tracks")
+	if len(tracks) == 0 {
+		return e, fmt.Errorf("need a recording")
 	}
 	e.sourceLengths = make([]int, len(tracks))
 	var endMS int64

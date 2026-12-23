@@ -1,6 +1,6 @@
 # Getting started
 
-Start with recordings from two or more presenters. Studio prepares the transcript locally, then lets you edit the conversation without changing the recordings. If another producer has already prepared the episode, open their saved project instead.
+Start with one recording per presenter. A solo recording works too. Studio prepares the transcript locally, then lets you edit the conversation without changing the recordings. If another producer has already prepared the episode, open their saved project instead.
 
 ## Install Studio
 
@@ -52,7 +52,7 @@ Selecting a different model affects new preparation, not saved projects or previ
 
 1. Drop the individual recordings from the folder into Studio. If a model is needed, Studio opens Transcription models and resumes preparation after verification.
 2. Wait for Studio to prepare the transcript and waveforms. If preparation fails, read the message and choose **Try again** after resolving the problem.
-3. In Edit, align the same spoken cue on each recording. Studio needs a sync point on every microphone before you can cut, mute or mark the programme. Follow [Align the recordings](Edit-the-Conversation.md) for the controls.
+3. In Edit, align the same spoken cue on each recording. A solo recording needs no alignment, so go to the next step. Otherwise, Studio needs a sync point on every microphone before you can cut, mute or mark the programme. Follow [Align the recordings](Edit-the-Conversation.md) for the controls.
 4. Choose **Save** to create a `.jive` project beside the first recording. See [Save and hand over a project](Project-Handover.md) for the files you need to keep.
 
 Recognition runs locally. The Linux tarball and Debian package use the CPU. The x86-64 Linux Nix package can also use a supported Radeon Vulkan device. On x86-64, recognition requires AVX2, FMA and F16C, not AVX-512. On ARM64 Linux it needs dot product and half-precision floating point instructions. You can still open a prepared project on a computer without those CPU instructions.

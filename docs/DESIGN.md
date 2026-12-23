@@ -97,7 +97,11 @@ items they change.
   as an icon in the default window as well as in narrower ones.
 - Preserve labels, waveform space and reachable actions at narrow widths.
   Give the waveforms in Edit a fifth of the window height, because a fixed
-  height stayed small in a large window.
+  height stayed small in a large window. Give four or more presenters up to a
+  third, and always allow for the Clips lane so that playback never moves the
+  transcript.
+- Treat a solo recording as already in sync, with its point at the start. Hide
+  the Sync marker, handles and commands, because there is nothing to align.
   At wide widths, expand content without separating related controls.
   Keep selection, correction, suggestions and playback marks distinct.
 

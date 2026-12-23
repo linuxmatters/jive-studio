@@ -109,6 +109,9 @@ func (v *importer) open(paths []string, files fs.FS) {
 	}()
 }
 
+// A project that failed to open has nothing to prepare again.
+func (v *importer) canRetry() bool { return len(v.paths) > 0 && !isProject(v.paths) }
+
 // After cancelling preparation, let it clean up before the process exits.
 func (v *importer) wait() {
 	if v.catalogue.pending != nil {
@@ -169,7 +172,7 @@ func (v *importer) Tick(c *guigui.Context, _ *guigui.WidgetBounds) error {
 			v.open(nil, files)
 		} else if commandKey() && inpututil.IsKeyJustPressed(ebiten.KeyO) {
 			v.chooseProject()
-		} else if len(v.paths) > 1 && inpututil.IsKeyJustPressed(ebiten.KeyEnter) {
+		} else if v.canRetry() && inpututil.IsKeyJustPressed(ebiten.KeyEnter) {
 			v.open(v.paths, nil)
 		}
 		return nil
@@ -180,7 +183,7 @@ func (v *importer) Tick(c *guigui.Context, _ *guigui.WidgetBounds) error {
 		v.help.popup.SetOpen(false) // The card explains the screen that is about to change.
 		if r.err != nil {
 			v.paths, v.message = r.paths, "Could not open recordings: "+r.err.Error()
-			if len(r.paths) == 1 && strings.EqualFold(filepath.Ext(r.paths[0]), ".jive") {
+			if isProject(r.paths) {
 				v.message = "Could not open project: " + r.err.Error()
 			}
 			if errors.Is(r.err, transcription.ErrModelRequired) {
@@ -308,7 +311,7 @@ func (p *openingPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		} else {
 			colour = theme.warning.text
 		}
-		if len(v.paths) > 1 {
+		if v.canRetry() {
 			a.AddWidget(&p.retry)
 			p.retry.SetText("Try again")
 			p.retry.OnDown(func(*guigui.Context) { v.open(v.paths, nil) })
@@ -378,7 +381,7 @@ func (p *openingPanel) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guig
 	if p.root.pending == nil {
 		end -= 5 * u
 		x := -7 * u / 2
-		if len(p.root.paths) > 1 {
+		if p.root.canRetry() {
 			x -= 9 * u / 4
 			l.LayoutWidget(&p.retry, image.Rect(x+15*u/2, end+u/2, x+23*u/2, end+2*u).Add(mid))
 		}

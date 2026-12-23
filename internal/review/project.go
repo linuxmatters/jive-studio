@@ -198,7 +198,7 @@ func OpenProject(ctx context.Context, path string) (*Session, error) {
 }
 
 func (s *Session) checkProject() error {
-	if len(s.Tracks) < 2 || len(s.Tracks) != len(s.CueFrames) || len(s.Tracks) != len(s.recordingHashes) {
+	if len(s.Tracks) == 0 || len(s.Tracks) != len(s.CueFrames) || len(s.Tracks) != len(s.recordingHashes) {
 		return errors.New("expected one sync point and content hash per recording")
 	}
 	var origin, longest int

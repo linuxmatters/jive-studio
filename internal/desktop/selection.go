@@ -261,8 +261,8 @@ func (e *editor) cutRisk(a edit, marker bool) string {
 		return affected[0]
 	case n == 2:
 		return affected[0] + " and " + affected[1]
-	case n == 3 && len(e.presenters) == 3:
-		return "all three voices"
+	case n == len(e.presenters):
+		return "all voices"
 	default:
 		return "other voices"
 	}

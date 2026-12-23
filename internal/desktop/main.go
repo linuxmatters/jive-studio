@@ -284,8 +284,9 @@ func (r *studio) bottom(u, h int) int {
 	if r.mode != editing {
 		return y
 	}
-	// A fifth of the window, or more when many presenters need the room.
-	y -= max(4*u, h/5, min(h/3, r.legend.Len()*u))
+	// A fifth of the window, or more when many presenters need the room. Always
+	// allow for the Clips lane, or the transcript would move when it appears.
+	y -= max(4*u, h/5, min(h/3, (len(r.presenters)+1)*u))
 	return y
 }
 

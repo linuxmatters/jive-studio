@@ -23,6 +23,25 @@ func preparedSession(t *testing.T) (*Session, string) {
 	return s, root
 }
 
+func TestSoloRecordingNeedsNoSync(t *testing.T) {
+	root, a, _ := recordings(t)
+	s, err := OpenSession(t.Context(), root, []string{a}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(root, "solo.jive")
+	if err := s.SaveProject(t.Context(), path); err != nil {
+		t.Fatal(err)
+	}
+	got, err := OpenProject(t.Context(), path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !got.Synced() || slices.ContainsFunc(got.Markers, func(m Marker) bool { return m.Kind == "Sync" }) {
+		t.Fatal("a solo recording asked for a sync point")
+	}
+}
+
 func TestMoveProjectWithoutCache(t *testing.T) {
 	s, root := preparedSession(t)
 	ctx := t.Context()

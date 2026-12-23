@@ -77,8 +77,8 @@ type sessionEdits struct {
 
 // OpenSession uses a stable track order for the transcripts, levels and cues.
 func OpenSession(ctx context.Context, root string, paths []string, progress func(string)) (*Session, error) {
-	if len(paths) < 2 {
-		return nil, errors.New("choose at least two recordings")
+	if len(paths) == 0 {
+		return nil, errors.New("choose a recording")
 	}
 	if progress == nil {
 		progress = func(string) {}

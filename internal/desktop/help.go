@@ -69,15 +69,18 @@ func (r *studio) helpCard() helpCard {
 			keys: [][2]string{{"Space", "Play or pause the preview"}, save, back},
 		}
 	}
+	var sync []string
+	if !r.session.Solo() {
+		sync = []string{"Right-click the same spoken cue on each microphone and set sync."}
+	}
 	return helpCard{
 		title:   "Edit",
 		purpose: "Correct the transcript and remove what you do not need.",
-		steps: []string{
-			"Right-click the same spoken cue on each microphone and set sync.",
+		steps: append(sync,
 			"Right-click a timecode to set Start, End and segments.",
 			"Select words, then cut or mute them. Right-click them to correct the text.",
 			"Use Magic Edit for fillers, repeats and pauses, then listen through.",
-		},
+		),
 		colours: true,
 		keys: [][2]string{
 			{"Space", "Play or pause"},

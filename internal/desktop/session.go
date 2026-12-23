@@ -9,10 +9,14 @@ import (
 	"github.com/linuxmatters/jive-studio/internal/transcription"
 )
 
+func isProject(paths []string) bool {
+	return len(paths) == 1 && strings.EqualFold(filepath.Ext(paths[0]), ".jive")
+}
+
 func prepareEditor(ctx context.Context, paths []string, progress func(string)) (editor, error) {
 	var s *review.Session
 	var err error
-	if len(paths) == 1 && strings.EqualFold(filepath.Ext(paths[0]), ".jive") {
+	if isProject(paths) {
 		progress("Opening project")
 		s, err = review.OpenProject(ctx, paths[0])
 	} else {
@@ -87,9 +91,11 @@ func programmeBounds(s *review.Session, length int) (int, int) {
 	return start, end
 }
 
+// The sync point of a microphone, or -1 if it is unset. A solo recording has
+// no sync point to show or move.
 func (e *editor) cueSample(i int) int {
 	s := e.session
-	if s == nil || i < 0 || i >= len(s.CueFrames) || s.CueFrames[i] == nil {
+	if s == nil || s.Solo() || i < 0 || i >= len(s.CueFrames) || s.CueFrames[i] == nil {
 		return -1
 	}
 	return *s.CueFrames[i] + s.Tracks[i].PaddingFrames

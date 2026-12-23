@@ -35,7 +35,8 @@ by music. Producers primarily remove distractions rather than rearrange
 the show. Studio must not require a particular presenter count, naming
 scheme, count-in, segment structure or music arrangement. It must accept
 Jive Vocals outputs without requiring the corresponding raw recordings
-or a noise sample. Use one recording per presenter.
+or a noise sample. Use one recording per presenter, from a
+solo show to a group of six.
 
 ## Desktop experience
 

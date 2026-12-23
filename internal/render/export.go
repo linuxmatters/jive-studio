@@ -68,7 +68,7 @@ func master(ctx context.Context, s *review.Session, report func(media.Progress))
 	if report != nil {
 		report(media.Progress{Stage: "Preparing master", Started: time.Now(), Channels: channels})
 	}
-	if len(s.Tracks) < 2 || !s.Synced() {
+	if len(s.Tracks) == 0 || !s.Synced() {
 		return nil, errors.New("set sync on each microphone before exporting")
 	}
 	type source struct {
