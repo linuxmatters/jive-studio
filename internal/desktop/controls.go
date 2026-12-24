@@ -8,54 +8,122 @@ import (
 
 	"github.com/guigui-gui/guigui"
 	bw "github.com/guigui-gui/guigui/basicwidget"
+	"github.com/guigui-gui/guigui/basicwidget/basicwidgetdraw"
+	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/hajimehoshi/ebiten/v2/inpututil"
+	"github.com/hajimehoshi/ebiten/v2/vector"
 )
 
+// A navigator is one row of the arrow group: a chevron at each end, and an icon
+// with the count between them.
 type navigator struct {
-	steps [2]bw.Text
-	tips  [2]bw.TooltipArea
-	count bw.Text
+	steps    [2]chevron
+	tips     [2]bw.TooltipArea
+	count    bw.Text
+	countTip bw.TooltipArea
 }
 
 func (n *navigator) add(a *guigui.ChildAdder, prev, next, total int, hints [2]string, jump func(int)) {
 	a.AddWidget(&n.count)
-	n.count.SetHorizontalAlign(bw.HorizontalAlignCenter)
+	a.AddWidget(&n.countTip)
 	for i, index := range [2]int{prev, next} {
-		t, tip := &n.steps[i], &n.tips[i]
-		a.AddWidget(t)
-		a.AddWidget(tip)
-		arrow := [2]string{" ↑ ", " ↓ "}[i]
-		clr := theme.line
-		t.SetHotspotRanges(nil)
+		s := &n.steps[i]
+		a.AddWidget(s)
+		a.AddWidget(&n.tips[i])
+		n.tips[i].SetText(hints[i])
+		s.down, s.act = i == 1, nil
 		if index >= 0 && index < total {
-			clr = theme.ink
-			t.SetHotspotRanges([]bw.TextRange{{EndInBytes: len(arrow)}})
-			t.OnHotspotDown(func(*guigui.Context, bw.TextRange) { jump(index) })
+			s.act = func() { jump(index) }
 		}
-		label(t, arrow, clr, 1.15, true)
-		t.SetHorizontalAlign(bw.HorizontalAlignCenter)
-		tip.SetText(hints[i])
 	}
 }
 
-func (n *navigator) placeStep(l *guigui.ChildLayouter, i int, box image.Rectangle) {
-	l.LayoutWidget(&n.steps[i], box)
-	l.LayoutWidget(&n.tips[i], box)
+func (n *navigator) place(l *guigui.ChildLayouter, row image.Rectangle, u int) {
+	for i, x := range [2]int{row.Min.X, row.Max.X - 5*u/4} {
+		box := image.Rect(x, row.Min.Y, x+5*u/4, row.Max.Y)
+		l.LayoutWidget(&n.steps[i], box)
+		l.LayoutWidget(&n.tips[i], box)
+	}
+	row.Min.X += 5 * u / 4
+	row.Max.X -= 9 * u / 8
+	l.LayoutWidget(&n.countTip, row)
+	row.Min.X += 9 * u / 8
+	l.LayoutWidget(&n.count, row)
 }
 
 func (n *navigator) setCount(name string, current, total int) {
-	var count string
-	if current >= 0 && current < total {
-		count = fmt.Sprintf("%s %d/%d", name, current+1, total)
-		if len(count) > 14 {
-			count = fmt.Sprintf("%d/%d", current+1, total)
-		}
-	} else {
-		count = fmt.Sprintf("%d %s", total, strings.ToLower(name))
-		if total != 1 {
-			count += "s"
-		}
+	count, tip := fmt.Sprint(total), fmt.Sprintf("%d %s", total, strings.ToLower(name))
+	if total != 1 {
+		tip += "s"
 	}
-	label(&n.count, count, theme.subtle, 0.93, false)
+	if current >= 0 && current < total {
+		count = fmt.Sprintf("%d/%d", current+1, total)
+		tip = fmt.Sprintf("%s %d of %d", name, current+1, total)
+	}
+	scale := 0.92
+	if len(count) > 7 { // 1000 markers or more.
+		scale = 0.72
+	}
+	label(&n.count, count, theme.ink, scale, false)
+	n.countTip.SetText(tip)
+}
+
+// A chevron moves to the previous or next place. Without an action it is dim.
+type chevron struct {
+	guigui.DefaultWidget
+	down bool
+	act  func()
+}
+
+func (v *chevron) WriteStateKey(_ *guigui.Context, k *guigui.StateKeyWriter) {
+	k.WriteBool(v.down)
+	k.WriteBool(v.act != nil)
+}
+
+func (v *chevron) HandlePointingInput(_ *guigui.Context, b *guigui.WidgetBounds) guigui.HandleInputResult {
+	if v.act == nil || !b.IsHitAtCursor() || !inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft) {
+		return guigui.HandleInputResult{}
+	}
+	v.act()
+	return guigui.HandleInputByWidget(v)
+}
+
+func (v *chevron) CursorShape(*guigui.Context, *guigui.WidgetBounds) (ebiten.CursorShapeType, bool) {
+	return ebiten.CursorShapePointer, v.act != nil
+}
+
+func (v *chevron) Draw(c *guigui.Context, b *guigui.WidgetBounds, dst *ebiten.Image) {
+	r, q := b.Bounds(), float32(bw.UnitSize(c))/7
+	x, y, rise := float32(r.Min.X+r.Max.X)/2, float32(r.Min.Y+r.Max.Y)/2, q/2
+	clr := theme.ink
+	if v.act == nil {
+		clr = theme.line
+	}
+	if v.down {
+		rise = -rise
+	}
+	var path vector.Path
+	path.MoveTo(x-1.3*q, y+rise)
+	path.LineTo(x, y-rise)
+	path.LineTo(x+1.3*q, y+rise)
+	op := &vector.DrawPathOptions{AntiAlias: true}
+	op.ColorScale.ScaleWithColor(clr)
+	vector.StrokePath(dst, &path, &vector.StrokeOptions{Width: q / 2, LineCap: vector.LineCapRound, LineJoin: vector.LineJoinRound}, op)
+}
+
+// drawArrows draws the surface and icons behind the two rows of arrows.
+func (r *studio) drawArrows(c *guigui.Context, dst *ebiten.Image) {
+	u, g := bw.UnitSize(c), r.arrows
+	basicwidgetdraw.DrawRoundedRect(c, dst, g.Inset(-1), theme.line, 2*u/5+1)
+	basicwidgetdraw.DrawRoundedRect(c, dst, g, theme.raised, 2*u/5)
+	middle := (g.Min.Y + g.Max.Y) / 2
+	vector.FillRect(dst, float32(g.Min.X), float32(middle), float32(g.Dx()), 1, theme.line, false)
+	size := 5 * u / 8
+	for i, glyph := range [2]string{"start", "segment"} {
+		var op ebiten.DrawImageOptions
+		op.GeoM.Translate(float64(g.Min.X+7*u/4-size/2), float64(middle+(2*i-1)*g.Dy()/4-size/2))
+		dst.DrawImage(iconImage(glyph, [2]tone{theme.warning, theme.accent}[i].fill, size), &op)
+	}
 }
 
 func (r *studio) segmentTools(a *guigui.ChildAdder) {

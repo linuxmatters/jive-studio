@@ -61,10 +61,12 @@ func (r *studio) buildToolbar(c *guigui.Context, a *guigui.ChildAdder, mod strin
 	}
 }
 
+func arrowsWidth(u int) int { return 11 * u / 2 }
+
 func (r *studio) layoutToolbar(c *guigui.Context, l *guigui.ChildLayouter, bar image.Rectangle) {
 	u, size := bw.UnitSize(c), toolWidth(c, r.compact)
 	margin, gap, x := u/2, u/4, 2*u
-	tabs, save, step := 17*u/2, 3*u, 3*u/4
+	tabs, save := 17*u/2, 3*u
 	mute, cut := 9*u/2, 5*u
 	if r.tight {
 		save = size
@@ -90,7 +92,7 @@ func (r *studio) layoutToolbar(c *guigui.Context, l *guigui.ChildLayouter, bar i
 		return
 	}
 	history := 2*size + gap + margin
-	transport := 4*size + 3*gap + 2*step + 4*u
+	transport := 4*size + 3*gap + arrowsWidth(u)
 	if r.mode == arrangingMusic {
 		transport = size + gap + 11*u/2
 	}
@@ -107,17 +109,17 @@ func (r *studio) layoutToolbar(c *guigui.Context, l *guigui.ChildLayouter, bar i
 		t.place(l, box(x+i*(size+gap), size))
 	}
 	x += 4*size + 3*gap
-	// Keep both counts labelled without taking a line from the transcript.
-	height := 7 * u / 8
+	// Leave the same gap on both sides of the arrows.
+	width, middle := arrowsWidth(u), bar.Min.Y+bar.Dy()/2
+	r.arrows = image.Rect(bar.Min.X+x+2*u/5, middle-7*u/8, bar.Min.X+x+width-2*u/5+gap, middle+7*u/8)
 	for i, n := range []*navigator{&r.markerNav, &r.segmentNav} {
-		y := bar.Min.Y + bar.Dy()/2 + u/12 + (i-1)*height
-		row := image.Rect(bar.Min.X+x, y, bar.Min.X+x+step, y+height)
-		n.placeStep(l, 0, row)
-		l.LayoutWidget(&n.count, image.Rect(row.Max.X, y, row.Max.X+4*u, y+height))
-		n.placeStep(l, 1, row.Add(image.Pt(step+4*u, 0)))
+		row := r.arrows
+		row.Min.Y += i * row.Dy() / 2
+		row.Max.Y = row.Min.Y + r.arrows.Dy()/2
+		n.place(l, row, u)
 	}
 	// Reserve space for both longer overlap labels even with no selection.
-	x += 2*step + 4*u + gap
+	x += width + gap
 	r.mute.place(l, box(x, mute))
 	x += mute + gap
 	r.cut.place(l, box(x, cut))

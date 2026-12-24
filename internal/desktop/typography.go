@@ -3,6 +3,8 @@ package desktop
 import (
 	"bytes"
 	_ "embed"
+	"encoding/binary"
+	"math"
 
 	"github.com/guigui-gui/guigui"
 	bw "github.com/guigui-gui/guigui/basicwidget"
@@ -35,8 +37,32 @@ func init() {
 	})
 }
 
+// Guigui centres a line on the largest ascent and descent of every font that
+// it could use, so one tall symbol font moves all text. Give each font the same
+// line, with capital letters in its middle. The ascent is Inter's, which Guigui
+// always adds. The difference is the height of Work Sans capitals.
+const lineAscent, lineDescent = 0.97, 0.31
+
+func levelFont(data []byte) []byte {
+	data = bytes.Clone(data)
+	be := binary.BigEndian
+	tables := map[string][]byte{}
+	for i := range int(be.Uint16(data[4:])) {
+		entry := data[12+16*i:]
+		tables[string(entry[:4])] = data[be.Uint32(entry[8:]):]
+	}
+	em := float64(be.Uint16(tables["head"][18:]))
+	line := []int16{int16(math.Round(lineAscent * em)), int16(math.Round(-lineDescent * em))}
+	for table, at := range map[string]int{"hhea": 4, "OS/2": 68} {
+		if _, err := binary.Encode(tables[table][at:], be, line); err != nil {
+			panic(err)
+		}
+	}
+	return data
+}
+
 func fontFace(data []byte) *text.GoTextFaceSource {
-	src, err := text.NewGoTextFaceSource(bytes.NewReader(data))
+	src, err := text.NewGoTextFaceSource(bytes.NewReader(levelFont(data)))
 	if err != nil {
 		panic(err)
 	}

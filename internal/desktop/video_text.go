@@ -1,7 +1,6 @@
 package desktop
 
 import (
-	"bytes"
 	"context"
 	_ "embed"
 	"image"
@@ -9,7 +8,6 @@ import (
 
 	"github.com/guigui-gui/guigui"
 	bw "github.com/guigui-gui/guigui/basicwidget"
-	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"github.com/linuxmatters/jive-studio/internal/profile"
 	"github.com/linuxmatters/jive-studio/internal/render"
 	"github.com/linuxmatters/jive-studio/internal/review"
@@ -23,10 +21,7 @@ var videoMath []byte
 
 func init() {
 	for _, data := range [][]byte{videoSymbols, videoMath} {
-		src, err := text.NewGoTextFaceSource(bytes.NewReader(data))
-		if err != nil {
-			panic(err)
-		}
+		src := fontFace(data)
 		bw.RegisterFaceSourceEntries(func(_ *guigui.Context, entries *bw.FaceSourceEntryAdder) {
 			entries.Add(bw.FaceSourceEntry{FaceSource: src})
 		})

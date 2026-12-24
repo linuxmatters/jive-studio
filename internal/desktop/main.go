@@ -93,6 +93,7 @@ type studio struct {
 	undo, redo, play, cut, mute tool
 	beginning, previous, next   tool
 	markerNav, segmentNav       navigator
+	arrows                      image.Rectangle
 	panel                       bw.Panel
 	page                        transcript
 	overview                    waveform
@@ -363,6 +364,9 @@ func (r *studio) Draw(c *guigui.Context, b *guigui.WidgetBounds, dst *ebiten.Ima
 	}
 	if r.player == nil {
 		block(13*u/4, bottom+3*u/2, rect.Dx()-17*u/4, rect.Dy()-bottom-3*u/2-u/3, theme.paper)
+	}
+	if r.mode == editing {
+		r.drawArrows(c, dst)
 	}
 	if r.compact {
 		return

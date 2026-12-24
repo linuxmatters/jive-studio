@@ -22,8 +22,8 @@ Click a presenter name beside the waveforms to locate their cue. Jumping to the 
 
 The transcript timecodes identify positions in the source recordings. Click a timecode to seek. During playback, the elapsed display shows programme time and total duration within the programme, and source time outside it. Hover over the display for exact times.
 
-- Use the marker arrows to jump between suggestions and edits. Choose **Play**, the icon at the right of a suggestion, to listen before deciding whether to act. Its tooltip names the suggestion.
-- Use the separate segment arrows to jump to programme segments. They include Segment 1 and segments without clips, skip advert markers and pause at the destination. The segment counter shows your position and the total number of segments.
+- Use the marker arrows, beside the yellow flag, to jump between suggestions and edits. Choose **Play**, the icon at the right of a suggestion, to listen before deciding whether to act. Its tooltip names the suggestion.
+- Use the segment arrows, beside the green bookmark, to jump to programme segments. They include Segment 1 and segments without clips, skip advert markers and pause at the destination. The segment counter shows your position and the total number of segments.
 - During playback, the spoken line stays near the middle of the transcript where space permits. Scroll to read elsewhere. Following resumes when the spoken line returns to the centre or you resume playback.
 
 Use these shortcuts on Linux or macOS. The arrow buttons in the toolbar also navigate between audible turns and markers.

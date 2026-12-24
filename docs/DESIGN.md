@@ -58,6 +58,12 @@ Save, in fixed positions. Reserve the centre for playback and navigation
 in Edit and Order, and view selection in Export. Keep actions beside the
 items they change.
 
+Put the marker and segment arrows in one rounded group with a row for each and
+the same gap on both sides, so that they do not touch another button. Show an
+icon and a count between the chevrons, because the words took the room of the
+gap. The tooltips carry the words. (Built on 24 December 2026, not yet
+reviewed.)
+
 - Use blue for selection, green for the main action, success and corrected
   words, and yellow for review. Give blockers a stronger treatment and a direct
   repair. Label states and warnings rather than relying on colour alone.
@@ -80,6 +86,10 @@ items they change.
   that every computer shows the same layout. Do not offer a font setting. A
   system font could break a layout, and one clear default is simpler.
   Profile fonts apply only to cover art, thumbnails and videos.
+- Give every bundled font the same ascent and descent when Studio loads it, in
+  the [font setup](../internal/desktop/typography.go). Guigui centres a line on
+  the largest values of all the fonts that it could use, so one symbol font
+  moved the text in every button 2.5 pixels up.
 - Let the producer enlarge the transcript and publication text, not the whole
   window. At 125%, a scaled toolbar no longer fits the smallest window. The
   transcript rows already have room for text 28% larger, because the review
@@ -1243,22 +1253,6 @@ These rules apply to every screen:
 - Download, removal, import and save errors stay visible beside the action that
   failed, with a way to try again.
 - Everything ships inside the one Studio binary. Do not call another program.
-
-### Button text and toolbar
-
-Text sits about 2.5 pixels above the middle of a button at 1150 x 760. **Done**
-in the model dialogue has 10 pixels above its letters and 15 below. Buttons and
-text fields share the fault, so correct it once in the
-[font setup](../internal/desktop/typography.go), not in each button. Do this
-first, because it moves text on every other screen.
-
-The marker and segment arrows touch the buttons beside them. Put them in one
-rounded group with two rows and a clear gap on both sides. A chevron at each
-end moves to the previous or next place. Between the chevrons, show a yellow
-flag and "12/166" for markers, and a green bookmark and "2/3" for segments. The
-tooltips carry the words. The code is `navigator` and `segmentTools` in
-[controls](../internal/desktop/controls.go), and `layoutToolbar` in
-[the editor](../internal/desktop/main.go).
 
 ### Languages
 
