@@ -9,7 +9,6 @@ import (
 	"math"
 	"os"
 	"runtime"
-	"slices"
 	"strings"
 	"time"
 	"unsafe"
@@ -21,8 +20,11 @@ import (
 	"golang.org/x/image/draw"
 )
 
-// Preview contains interleaved stereo PCM (signed 16-bit little-endian at
-// review.PlaybackRate) and the corresponding section of the animation.
+// A Span is a range of pictures of the full video.
+type Span struct{ From, To int }
+
+// Preview contains the spans one after the other, as interleaved stereo PCM
+// (signed 16-bit little-endian at review.PlaybackRate) and their pictures.
 type Preview struct {
 	Audio   []byte
 	Frames  int
@@ -34,8 +36,9 @@ func (p *Preview) Frame(n int) *image.RGBA {
 	return p.picture.draw(n)
 }
 
-// Preview skips long lead-in silence without resetting the spectrum's gain.
-func (e Episode) Preview(ctx context.Context, master string) (*Preview, error) {
+// Preview analyses the whole master, as Encode does, because the height of each
+// bar depends on the sound before it and on the loudest one.
+func (e Episode) Preview(ctx context.Context, master string, spans []Span) (*Preview, error) {
 	audio, rate, err := media.DecodeChannels(ctx, media.File(master))
 	if err != nil {
 		return nil, err
@@ -44,35 +47,41 @@ func (e Episode) Preview(ctx context.Context, master string) (*Preview, error) {
 	if err != nil {
 		return nil, err
 	}
-	first := 0
-	for n, frame := range bars {
-		if slices.Max(frame[:]) >= 30 {
-			first = max(0, n-FPS/2)
-			break
+	var kept []heights
+	var pcm []byte
+	for _, span := range spans {
+		span.To = min(span.To, len(bars))
+		if span.From >= span.To {
+			return nil, errors.New("preview outside the programme")
 		}
+		kept = append(kept, bars[span.From:span.To]...)
+		start := media.Frames(span.From, FPS, rate)
+		end := min(len(audio[0]), media.Frames(span.To, FPS, rate))
+		// Whole pictures keep the sound of the next span in time.
+		length := (span.To - span.From) * review.PlaybackRate / FPS
+		part := make([]byte, 4*length)
+		for ch := range 2 {
+			samples, err := media.Resample(ctx, audio[ch%len(audio)][start:end], rate, review.PlaybackRate)
+			if err != nil {
+				return nil, err
+			}
+			samples = samples[:min(length, len(samples))]
+			for i, sample := range samples {
+				// A short fade stops a click between two spans, which
+				// sounds like a fault in the edit.
+				const fade = review.PlaybackRate / 100
+				gain := min(1, float64(i)/fade, float64(len(samples)-1-i)/fade)
+				value := max(-32768, min(32767, math.Round(float64(sample)*gain*32768)))
+				binary.LittleEndian.PutUint16(part[4*i+2*ch:], uint16(int(value)&0xffff))
+			}
+		}
+		pcm = append(pcm, part...)
 	}
-	count := min(len(bars), 8*FPS)
-	first = min(first, len(bars)-count)
-	img, err := e.picture(bars[first : first+count])
+	img, err := e.picture(kept)
 	if err != nil {
 		return nil, err
 	}
-	start := media.Frames(first, FPS, rate)
-	end := min(len(audio[0]), media.Frames(first+count, FPS, rate))
-	for ch, samples := range audio {
-		audio[ch], err = media.Resample(ctx, samples[start:end], rate, review.PlaybackRate)
-		if err != nil {
-			return nil, err
-		}
-	}
-	pcm := make([]byte, 4*len(audio[0]))
-	for ch := range 2 {
-		for i, sample := range audio[ch%len(audio)] {
-			value := max(-32768, min(32767, math.Round(float64(sample)*32768)))
-			binary.LittleEndian.PutUint16(pcm[4*i+2*ch:], uint16(int(value)&0xffff))
-		}
-	}
-	return &Preview{Audio: pcm, Frames: count, picture: img}, nil
+	return &Preview{Audio: pcm, Frames: len(kept), picture: img}, nil
 }
 
 // Encode uses the first working H.264 encoder. Only analyse mixes channels.

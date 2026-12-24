@@ -36,8 +36,9 @@ type previewPlayer struct {
 }
 
 type previewResult struct {
-	clip *video.Preview
-	err  error
+	clip  *video.Preview
+	joins []render.Join
+	err   error
 }
 
 func (p *previewPlayer) closeStream() {
@@ -100,8 +101,8 @@ func (v *exportPreview) toggle(s review.Session) {
 		ready := make(chan previewResult, 1)
 		v.loading, v.cancel, v.issue = ready, cancel, ""
 		v.workers.Go(func() {
-			clip, err := render.Preview(ctx, &s)
-			ready <- previewResult{clip, err}
+			clip, joins, err := render.Preview(ctx, &s)
+			ready <- previewResult{clip, joins, err}
 		})
 	}
 }
@@ -121,7 +122,9 @@ func (v *exportPreview) seek(at time.Duration) {
 			v.issue = err.Error()
 		}
 	}
-	guigui.RequestRedraw(&v.timeline)
+	if v.clip == nil {
+		guigui.RequestRedraw(&v.timeline)
+	}
 }
 
 // Decode independently so a slow frame never stalls the audio device.
@@ -194,13 +197,14 @@ func (v *exportPreview) tick() {
 	case r := <-v.loading:
 		v.closeStream()
 		if r.err != nil {
-			v.issue = "Could not prepare sample: " + r.err.Error()
+			v.issue = "Could not prepare the preview: " + r.err.Error()
 			return
 		}
 		v.clip, v.lastFrame = r.clip, -1
 		v.player = audio.CurrentContext().NewPlayerFromBytes(r.clip.Audio)
 		v.duration = time.Duration(len(r.clip.Audio)/4) * time.Second / playbackRate
 		v.playing = true
+		v.reel.ready(r.joins)
 		v.player.Play()
 	case err := <-v.failed:
 		v.closeStream()
@@ -238,9 +242,12 @@ func (v *exportPreview) tick() {
 	elapsed := min(v.position, v.duration-time.Second/playbackRate) - v.offset
 	n := media.Frames(int(elapsed), int(time.Second), playbackRate) * video.FPS / playbackRate
 	if n != v.lastFrame {
-		guigui.RequestRedraw(&v.timeline)
+		if v.clip == nil {
+			guigui.RequestRedraw(&v.timeline)
+		}
 		switch {
 		case v.clip != nil:
+			guigui.RequestRedraw(v.reel.cards.At(v.reel.current()))
 			v.upload(v.clip.Frame(min(n, v.clip.Frames-1)))
 		case v.frames != nil:
 			for v.lastFrame < n {

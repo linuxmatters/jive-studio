@@ -99,6 +99,10 @@ func clipPeaks(samples [][]float32) []float32 {
 }
 
 func drawClipWave(dst *ebiten.Image, wave image.Rectangle, peaks []float32, step int) {
+	drawWave(dst, wave, peaks, step, theme.music.fill)
+}
+
+func drawWave(dst *ebiten.Image, wave image.Rectangle, peaks []float32, step int, colour color.Color) {
 	if len(peaks) == 0 {
 		return
 	}
@@ -108,7 +112,7 @@ func drawClipWave(dst *ebiten.Image, wave image.Rectangle, peaks []float32, step
 		from := x * len(peaks) / wave.Dx()
 		to := min(x+step, wave.Dx()) * len(peaks) / wave.Dx()
 		peak := slices.Max(peaks[from:max(from+1, to)])
-		drawPeak(dst, wave.Min.X+x, mid, min(step-1, wave.Dx()-x), wave.Dy(), peak, theme.music.fill)
+		drawPeak(dst, wave.Min.X+x, mid, min(step-1, wave.Dx()-x), wave.Dy(), peak, colour)
 	}
 }
 

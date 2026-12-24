@@ -80,21 +80,27 @@ func Thumbnail(p review.Publication, language string) (*image.RGBA, error) {
 }
 
 // Preview uses the same native-rate master and graphics as the final video.
-func Preview(ctx context.Context, s *review.Session) (*video.Preview, error) {
+func Preview(ctx context.Context, s *review.Session) (*video.Preview, []Join, error) {
 	dir, err := os.MkdirTemp("", "jive-preview-")
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	defer os.RemoveAll(dir)
 	mix, err := master(ctx, s, nil)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	wav := filepath.Join(dir, "mix.wav")
 	if err := mix.encode(ctx, wav, nil); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	return picture(Details(s), s.Language()).Preview(ctx, wav)
+	joins := Joins(s, mix.arrangement, mix.rate)
+	spans := make([]video.Span, len(joins))
+	for i, j := range joins {
+		spans[i] = j.Span
+	}
+	clip, err := picture(Details(s), s.Language()).Preview(ctx, wav, spans)
+	return clip, joins, err
 }
 
 // Result is final for this file when Progress reaches one, Skipped or Err is set.

@@ -519,6 +519,9 @@ func (p *exportPanel) WriteStateKey(_ *guigui.Context, k *guigui.StateKeyWriter)
 }
 
 func (p *exportPanel) togglePreview() {
+	if p.preview.joined() && p.preview.reel.ring.shown {
+		return // Space belongs to the control with the focus.
+	}
 	if p.preview.tab == videoTab && !p.browser.open && p.root.exporting == nil && p.preview.press != nil {
 		p.preview.press()
 		guigui.RequestRebuild()

@@ -53,7 +53,7 @@ solo show to a group of six.
   language. Agreed on 24 December 2026, and accepted that this adds one click.
 - Give the opening screen, New project, Transcription models and Podcast
   profiles the whole window. Each is a task of its own, and small dialogues made
-  them dense. See the [approved screens](DESIGN.md#screens-and-languages-for-the-first-release).
+  them dense. See [Opening screen and New project](DESIGN.md#opening-screen-and-new-project).
 - Keep one editable transcript and horizontal waveforms visible together.
   Use the familiar, fixed time scale below the transcript, without an
   alternative vertical layout or a layout switch. Selection must not move
@@ -264,8 +264,8 @@ authorise replacement or deletion.
 - Show cover, thumbnail and animated video preview. With MP4 off, play
   the full current mix with a display that follows the audio. With MP4
   on, play the current exported video where possible. Distinguish a
-  short sample, an old export and a verified file. Without a current video,
-  the sample plays every join: the intro, the start of each later segment and
+  preview of the joins, an old export and a verified file. Without a current
+  video, the preview plays every join: the intro, the start of each later segment and
   the outro. The joins are what a producer needs to check before a long export.
 - Embed chapters where players support them. Require an explicit choice
   to embed reviewed captions in each video export. Offer WebVTT, feed

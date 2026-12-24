@@ -10,6 +10,7 @@ import (
 	"github.com/linuxmatters/jive-studio/internal/render"
 	"github.com/linuxmatters/jive-studio/internal/review"
 	"github.com/linuxmatters/jive-studio/internal/transcription"
+	"github.com/linuxmatters/jive-studio/internal/video"
 )
 
 func TestBreakNeedsAnAudibleAnchorAndAClearSplit(t *testing.T) {
@@ -61,6 +62,34 @@ func TestBreakNeedsAnAudibleAnchorAndAClearSplit(t *testing.T) {
 	a, err := arrange()
 	if err != nil || a.Frames != 9*rate || len(a.Clips) != 1 || a.Clips[0].Output != 7*rate/2 {
 		t.Fatalf("restored break: %+v, %v", a, err)
+	}
+}
+
+func TestPreviewFollowsAdvertsAndMovedMarkers(t *testing.T) {
+	const rate = review.PlaybackRate
+	s := review.Session{Tracks: make([]review.Track, 1)}
+	s.Tracks[0].Sound.Levels = slices.Repeat([]float64{-90}, 6000)
+	advert := &review.Clip{Rate: rate, Channels: 1, Frames: 10 * rate}
+	// The producer added the later segment first, and an advert before the other.
+	s.Music.Breaks = []review.Break{
+		{Title: "Two", Anchor: 40 * rate, Silent: true},
+		{Title: "One", Anchor: 20 * rate, Silent: true},
+		{Anchor: 20 * rate, Advert: true, Clip: advert},
+	}
+	parts, _ := render.Plan(60*rate, 1, rate, nil)
+	mix, err := render.Arrange(&s, parts, rate)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The advert moves the first join from 20 to 30 seconds, and all the later ones.
+	want := []render.Join{
+		{Name: "Start", Span: video.Span{To: 8 * video.FPS}},
+		{Name: "Segment 2", Title: "One", Span: video.Span{From: 55 * video.FPS / 2, To: 71 * video.FPS / 2}},
+		{Name: "Segment 3", Title: "Two", Span: video.Span{From: 95 * video.FPS / 2, To: 111 * video.FPS / 2}},
+		{Name: "End", Title: "The last words", Span: video.Span{From: 62 * video.FPS, To: 70 * video.FPS}},
+	}
+	if got := render.Joins(&s, mix, rate); !slices.Equal(got, want) {
+		t.Errorf("got %+v, want %+v", got, want)
 	}
 }
 

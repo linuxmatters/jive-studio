@@ -564,6 +564,22 @@ with the last profile and no word about it. The rules are:
   recordings exists. That review opens with its own edits and its own profile,
   and a notice says so.
 
+**Rules for every screen.** Martin approved the drawings of the opening screen,
+New project, Transcription models, Podcast profiles and the preview on 24
+December 2026. The drawings are in `testdata/design` on Martin's computer. Git
+ignores that folder, because the drawings show episode artwork and transcript
+text. Its `README.md` explains a tool that takes pictures of Studio without a
+window. When you change a screen:
+
+- Check 940 x 560, 1150 x 760 and 1640 x 940, in the dark and light themes. No
+  text may overlap or lose its end.
+- Make every control work with the keyboard and show its focus. A dropped file
+  does what it does on the screen behind it.
+- Never use movement as the only way to give information.
+- Keep download, removal, import and save errors visible beside the action that
+  failed, with a way to try again.
+- Ship everything inside the one Studio binary. Do not call another program.
+
 **Keyboard.** Guigui does not move focus with <kbd>Tab</kbd>, and its buttons do
 not answer to <kbd>Enter</kbd>. A screen that fills the window therefore uses
 the [controls and focus ring](../internal/desktop/screen.go) of Studio. The ring
@@ -857,8 +873,8 @@ including format-specific omissions. With MP4 selected it also shows the
 thumbnail, so all the artwork is in one view.
 Use the [preview player](../internal/desktop/export_player.go) to play
 the full current audio mix when MP4 is off. With MP4 selected, decode a
-verified current video export or label the temporary animation as a
-short sample. Use the audio clock to advance frames and chapter
+verified current video export, or [play the joins](#preview-every-join) of the
+current edit. Use the audio clock to advance frames and chapter
 navigation. Stop the previous source when switching modes. Seek the
 video and audio streams to the same frame boundary.
 Keep this playback separate from running export jobs.
@@ -934,6 +950,33 @@ the opening segment starts at zero. For later chapters use the bumper start afte
 any shared advert, or the retained boundary without a bumper. Captions
 follow the voice, not the bumper. Recalculate both on export.
 
+### Preview every join
+
+This screen has passed engineering checks at three window sizes in both themes.
+Martin has not reviewed it.
+
+Without a current MP4, the [preview](../internal/desktop/export_reel.go) plays
+every join of the current edit: the intro, the start of each later segment and
+the outro. The producer needs to check these places before a long export. A
+card for each join shows its name, chapter title and waveforms, pink for the
+clip and blue for the voice. Select a card to play from there. When more joins
+exist than fit, the cards scroll sideways.
+
+- [Each join](../internal/render/joins.go) lasts about 8 seconds. It starts 2.5
+  seconds before the clip or the voice, and continues for at least 2 seconds
+  after the voice enters. It is longer when the voice enters late.
+- An advert belongs to the segment after it and has no card of its own.
+- A join without a clip still has a card. An episode without an intro or outro
+  clip has **Start** and **End** instead.
+- A long chapter title is shortened on its card.
+
+Studio mixes, decodes and analyses the whole master, then keeps only the
+[pictures and audio of the joins](../internal/video/video.go). The colours, text
+and spectrum are therefore the same as in the exported video. A 10 ms fade on
+each side of a change between two joins prevents a click. Preparing four joins
+of a 33-minute episode took 2.9 to 3.1 seconds, against 3.0 and 3.2 seconds for
+one place of 8 seconds.
+
 ### Statigo media integration
 
 Studio uses the `github.com/linuxmatters/ffmpeg-statigo` Go bindings
@@ -987,7 +1030,7 @@ the isolated recogniser, model downloader or native file chooser.
   earlier point. Reset the decoder on seek, distinct from draining it at
   end of input. Discard preroll and AAC padding. Use the audio position
   at 44,100 Hz to choose a picture from three reusable buffers. Keep the
-  current mix and short sample independent of any earlier export.
+  current mix and the preview of the joins independent of any earlier export.
 
 At every stage, use the existing private staging area and the destination
 checks above. Never let a codec open or remove the producer's target.
@@ -1481,48 +1524,3 @@ On the finished episode above, starting without its edits, Magic Edit applies
 141 cuts. The producer had also cut 116 of those places. The other 25 are the
 places to listen for. It removes 55 seconds, against 257 seconds in the
 finished edit, so it replaces the repetitive work and not the editorial work.
-
-## Screens and languages for the first release
-
-Martin approved these designs on 24 December 2026. This section holds only the
-parts that are not built yet, and it takes precedence over older text about the
-same screens. When you build a part, move its lasting rules to the section that they change,
-remove them here, and mark the screen as unreviewed until Martin accepts it.
-
-The approved drawings are in `testdata/design` on Martin's computer. Git ignores
-that folder, because the drawings show episode artwork and transcript text. Its
-`README.md` explains the drawings and a tool that takes pictures of Studio
-without a window. Match the layout, spacing and colours of the drawings. Use
-Guigui widgets, the [palette](../internal/desktop/palette.go) and the drawing
-code of the [import card](../internal/desktop/preparing.go) before you write
-something new.
-
-These rules apply to every screen:
-
-- Check 940 x 560, 1150 x 760 and 1640 x 940, in the dark and light themes. No
-  text may overlap or lose its end.
-- Every control works with the keyboard and shows its focus. <kbd>Esc</kbd>
-  goes back. A dropped file does what it does on the screen behind it.
-- Movement never carries information on its own.
-- Download, removal, import and save errors stay visible beside the action that
-  failed, with a way to try again.
-- Everything ships inside the one Studio binary. Do not call another program.
-
-### Preview every join
-
-The preview shows 8 seconds from one place. Without a current full MP4, play
-about 8 seconds around every join instead: the intro, the start of each later
-segment, and the outro. The title is "Preview", with "The four joins of this
-edit" and the total length.
-
-Under the picture, one card for each join has its name, the chapter title and a
-small waveform, pink for the clip and blue for the voice. Select a card to play
-from there. The controls are previous, play or pause, and next. More joins than
-fit scroll sideways. A join without a clip still gets a card. With one segment
-and no clips, play 8 seconds from the start and the end.
-
-[`video.Episode.Preview`](../internal/video/video.go) already decodes and
-analyses the whole master, then keeps 8 seconds of it. Preparing the preview of
-a 33-minute episode took 3.0 and 3.2 seconds, so more joins should add little.
-Measure it again with every join. The colours, the text and the spectrum must be
-the same as in the exported video.

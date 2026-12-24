@@ -179,7 +179,7 @@ func TestMovieDrawingsAndTimestamps(t *testing.T) {
 	}
 }
 
-func TestPreviewSkipsSilenceWithoutLosingStereo(t *testing.T) {
+func TestPreviewKeepsSpansAndStereo(t *testing.T) {
 	const rate = 48000
 	master := filepath.Join(t.TempDir(), "master.wav")
 	samples := make([]int32, 2*rate*11)
@@ -189,7 +189,7 @@ func TestPreviewSkipsSilenceWithoutLosingStereo(t *testing.T) {
 	if err := media.EncodeChannels(t.Context(), master, samples, rate, 2); err != nil {
 		t.Fatal(err)
 	}
-	clip, err := (video.Episode{Title: "Sample"}).Preview(t.Context(), master)
+	clip, err := (video.Episode{Title: "Sample"}).Preview(t.Context(), master, []video.Span{{From: 45, To: 165}, {From: 210, To: 330}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -201,7 +201,7 @@ func TestPreviewSkipsSilenceWithoutLosingStereo(t *testing.T) {
 			t.Fatal("audio leaked into silent channel")
 		}
 		if binary.LittleEndian.Uint16(clip.Audio[i+2:]) != 0 {
-			if i < review.PlaybackRate || i > 4*review.PlaybackRate {
+			if at := i / 4; at < review.PlaybackRate/2-100 || at > review.PlaybackRate/2+200 {
 				t.Fatalf("unexpected lead-in: %d samples", i/4)
 			}
 			return

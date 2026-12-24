@@ -33,6 +33,7 @@ type exportPreview struct {
 	heading, source, show, title, chapter, message bw.Text
 	restart, play, next                            tool
 	timeline                                       previewTimeline
+	reel                                           previewReel
 	origin                                         string
 	press                                          func() // Play or pause, or nil when neither is possible.
 }
@@ -42,7 +43,7 @@ type thumbnailKey struct {
 	show, title, number string
 }
 
-// Cover & tags and the short sample share one rendered thumbnail.
+// Cover & tags and the preview of the joins share one rendered thumbnail.
 func (v *exportPreview) thumbnailImage(pub review.Publication) (*ebiten.Image, error) {
 	key := thumbnailKey{pub.Profile.Ref, pub.Show, pub.Title, pub.Number}
 	if v.thumbnail != nil && v.thumbnailKey == key {
@@ -80,42 +81,50 @@ func (v *exportPreview) bind(s review.Session, video bool) {
 	v.duration, v.timeline.chapters = 0, nil
 	switch {
 	case f.Path == "":
-		v.origin = "Current edit · Up to 8 seconds"
+		v.origin = ""
 	case f.Protected != "" || f.Key == "":
-		v.origin = "Unverified MP4 · Sample of current edit"
+		v.origin = "Unverified MP4"
 	default:
-		v.origin = "Earlier MP4 · Sample of current edit"
+		v.origin = "Earlier MP4"
 	}
+	v.reel.preview = v
+	v.reel.bind(&s)
 }
 
 func (v *exportPreview) configure(c *guigui.Context, a *guigui.ChildAdder, s review.Session, canPlay, video bool) {
 	pub := *s.Publication
+	if !v.bound || v.video != video || video && v.revision != v.root.exportPanel.browser.revision {
+		v.stop()
+		v.bind(s, video)
+	}
+	if v.joined() {
+		v.press = nil
+		if canPlay || v.playing || v.loading != nil {
+			v.press = func() { v.toggle(s) }
+		}
+		img, err := v.thumbnailImage(pub)
+		if err != nil {
+			v.issue = err.Error()
+		}
+		if v.clip != nil {
+			img = v.frame
+		}
+		if v.issue != "" {
+			img = nil
+		}
+		v.image.SetImage(img)
+		a.AddWidget(&v.reel)
+		return
+	}
 	a.AddWidget(&v.heading)
 	a.AddWidget(&v.source)
 	a.AddWidget(&v.message)
 	v.source.SetHorizontalAlign(bw.HorizontalAlignEnd)
 	v.message.SetHorizontalAlign(bw.HorizontalAlignCenter)
-	if !v.bound || v.video != video || video && v.revision != v.root.exportPanel.browser.revision {
-		v.stop()
-		v.bind(s, video)
-	}
-	sample := video && v.movie.Path == "" && v.clip == nil
-	if sample {
-		img, err := v.thumbnailImage(pub)
-		if err != nil {
-			v.issue = err.Error()
-		}
-		v.image.SetImage(img)
-	}
 	heading := "Audio preview"
 	if video {
-		heading = "Short sample"
-		if v.movie.Path != "" {
-			heading = "Video preview"
-		}
-		if !sample {
-			v.image.SetImage(v.frame)
-		}
+		heading = "Video preview"
+		v.image.SetImage(v.frame)
 	} else {
 		cover, _ := v.root.exportPanel.cover.coverImage(pub)
 		v.image.SetImage(cover)
@@ -139,13 +148,11 @@ func (v *exportPreview) configure(c *guigui.Context, a *guigui.ChildAdder, s rev
 	}
 	label(&v.chapter, chapter, theme.sync.text, 1, false)
 	glyph, action := "play", "Play"
-	if v.loading != nil {
-		glyph, action = "cancel", "Cancel"
-	} else if v.playing {
+	if v.playing {
 		glyph, action = "pause", "Pause"
 	}
 	v.press = nil
-	if canPlay || v.playing || v.loading != nil {
+	if canPlay || v.playing {
 		v.press = func() { v.toggle(s) }
 	}
 	v.play.add(c, a, glyph, action, action+"  Space", v.press != nil, func() { v.press() })
@@ -156,22 +163,24 @@ func (v *exportPreview) configure(c *guigui.Context, a *guigui.ChildAdder, s rev
 	})
 	label(&v.heading, heading, theme.ink, 1.3, true)
 	label(&v.source, v.origin, theme.subtle, 1, false)
-	message, colour := v.issue, theme.warning.text
-	if v.loading != nil {
-		message, colour = "Preparing a short sample of the current edit…", theme.subtle
-	} else if sample && message == "" {
-		message, colour = "Play up to 8 seconds of the current edit.", theme.subtle
-	}
 	if v.issue != "" {
 		v.image.SetImage(nil)
 	}
-	label(&v.message, message, colour, 1, false)
+	label(&v.message, v.issue, theme.warning.text, 1, false)
 	if v.image.HasImage() {
 		a.AddWidget(&v.image)
 	}
 }
 
+// joined reports whether the preview plays the joins, because there is no
+// current video.
+func (v *exportPreview) joined() bool { return v.video && v.movie.Path == "" }
+
 func (v *exportPreview) layout(c *guigui.Context, l *guigui.ChildLayouter, r image.Rectangle) {
+	if v.joined() {
+		l.LayoutWidget(&v.reel, r)
+		return
+	}
 	u := bw.UnitSize(c)
 	r = r.Inset(min(10*u/9, r.Dx()/26))
 	if extra := (r.Dx() - 35*u) / 2; extra > 0 {

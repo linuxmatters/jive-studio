@@ -46,9 +46,11 @@ Choose **Preview**, check the source label and press **Play** or <kbd>Space</kbd
 | Source | Playback |
 | --- | --- |
 | Current MP4 | Studio verifies and plays the existing, full exported video. |
-| Current edit | Without a current MP4, Studio renders a short sample of up to eight seconds. |
-| Earlier or unverified MP4 | Studio identifies the existing file and offers a short sample of the current edit, not playback of the old file. |
+| Current edit | Without a current MP4, Studio plays about eight seconds around every join of the edit. |
+| Earlier or unverified MP4 | Studio identifies the existing file and plays the joins of the current edit, not the old file. |
 | Current mix | When MP4 is unticked, Studio plays the full current audio mix, even without a rendered file. The thumbnail and embedded caption controls are hidden. |
+
+The joins are the intro, the start of each later segment and the outro. A card under the picture shows the name, chapter title and waveforms of each join, with the clip in pink and the voice in blue. Select a card to play from there, or use the previous, play and next buttons. When there are more joins than fit, use **‹** and **›** beside the cards or scroll. An advert plays with the segment that follows it. Without an intro or outro clip, the cards are **Start** and **End**.
 
 In a full preview, drag the playhead to seek, or use **Next chapter**, Pause and Restart. The preview follows the finished programme's timing, including music and adverts. The movie follows the audio clock. You can seek between keyframes and play through the final partial picture.
 
