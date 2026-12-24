@@ -26,8 +26,8 @@ func (r *studio) helpCard() helpCard {
 			title:   "Jive Studio",
 			purpose: "Edit a podcast through its transcript.",
 			steps: []string{
-				"Drop one FLAC or WAV per presenter, or open a project.",
-				"Show: choose the podcast profile.",
+				"New project: add one FLAC or WAV per presenter.",
+				"Choose the podcast profile and the language.",
 				"Edit: sync the microphones, then cut, mute and correct.",
 				"Order: place the music and name the chapters. Then export.",
 			},
@@ -245,7 +245,9 @@ func (v *importer) toggleHelp() {
 }
 
 func (v *importer) buildHelp(c *guigui.Context, a *guigui.ChildAdder) {
-	v.helpButton.add(c, a, "help", "", "Help  F1", true, v.toggleHelp)
+	if v.child.session != nil {
+		v.helpButton.add(c, a, "help", "", "Help  F1", true, v.toggleHelp)
+	}
 	if p := &v.help; p.popup.IsOpen() {
 		a.AddWidget(&p.popup)
 		p.popup.SetContent(p)

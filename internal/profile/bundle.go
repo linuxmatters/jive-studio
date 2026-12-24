@@ -284,9 +284,9 @@ func Remember(id string) error {
 	return publish(dir, lastUsed, []byte(id))
 }
 
-// Last returns the profile chosen most recently, or none if it is
-// deleted or unavailable. A missing profile must not block an import.
-func Last(ctx context.Context) Settings {
+// Last returns the name and date of the profile chosen most recently, or none
+// if it is deleted. A missing profile must not block a new project.
+func Last() Settings {
 	dir, err := directory()
 	if err != nil {
 		return Settings{}
@@ -295,7 +295,7 @@ func Last(ctx context.Context) Settings {
 	if err != nil {
 		return Settings{}
 	}
-	s, err := Load(ctx, string(id))
+	s, err := Installed(string(id))
 	if err != nil {
 		return Settings{}
 	}

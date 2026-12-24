@@ -20,14 +20,28 @@ func (ch *fileChooser) file(title, suggested string, message *string, accept fun
 	ch.choosePath(title, suggested, false, message, accept)
 }
 
+func (ch *fileChooser) files(title string, message *string, accept func([]string)) {
+	ch.ask(message, func() (func(), error) {
+		paths, err := dialog.ChooseFiles(title)
+		return func() { accept(paths) }, err
+	})
+}
+
 func (ch *fileChooser) choosePath(title, suggested string, folder bool, message *string, accept func(string)) {
+	ch.ask(message, func() (func(), error) {
+		path, err := dialog.Choose(title, suggested, folder)
+		return func() { accept(path) }, err
+	})
+}
+
+func (ch *fileChooser) ask(message *string, choose func() (func(), error)) {
 	if ch.pending != nil {
 		return
 	}
 	done := make(chan func(), 1)
 	ch.pending = done
 	go func() {
-		path, err := dialog.Choose(title, suggested, folder)
+		apply, err := choose()
 		// Only the importer tick may change the editor or apply the selection.
 		done <- func() {
 			switch {
@@ -35,7 +49,7 @@ func (ch *fileChooser) choosePath(title, suggested string, folder bool, message 
 			case err != nil:
 				*message = "Cannot open file chooser: " + err.Error()
 			default:
-				accept(path)
+				apply()
 			}
 		}
 	}()

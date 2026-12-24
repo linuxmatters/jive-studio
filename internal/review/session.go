@@ -79,6 +79,7 @@ type Session struct {
 	Music                Music
 	Publication          *Publication
 	Clipped              []string // Recordings with peaks above full scale before conversion.
+	Resumed              bool     // The producer already worked on these recordings.
 	store                *store
 	dir                  string // The preparation cache. Empty once the project is saved.
 	speech               float64

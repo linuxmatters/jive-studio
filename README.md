@@ -28,7 +28,7 @@ drafts. Studio works locally and leaves the original recordings untouched.
 ## Features
 
 - **Show:** Reuse artwork, intro music, bumpers and templates across episodes.
-- **Edit:** Transcribe English speech locally, follow the conversation on aligned
+- **Edit:** Transcribe speech in 13 languages locally, follow the conversation on aligned
   waveforms and correct a name without changing the audio.
 - **Order:** Name chapters, place adverts and listen to the next voice come in
   over the music. Adjust the timing without cutting the original tracks.
@@ -82,7 +82,8 @@ See [Getting started](wiki/Getting-Started.md) for system requirements and model
 ## Quick start
 
 1. Drop your FLAC or WAV recordings into Studio, one per presenter.
-   Choose **Download and use** if Studio asks for a transcription model.
+   Check the podcast profile and the language, and download a transcription model if Studio needs one.
+   Then choose **Create project**.
 2. With two or more recordings, open **Edit** and find a count-in or another spoken cue that they share.
    Right-click the matching word on each microphone and choose **Set sync for** that presenter.
 3. Choose **Save**. Studio creates one `.jive` project beside the first recording. It holds the whole episode, including the audio.

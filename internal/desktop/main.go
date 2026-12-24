@@ -105,7 +105,7 @@ type studio struct {
 	cueGrip                     image.Point
 }
 
-func Run(paths []string) (err error) {
+func Run(version string, paths []string) (err error) {
 	if err := setStudioIcon(); err != nil {
 		return err
 	}
@@ -117,7 +117,7 @@ func Run(paths []string) (err error) {
 		paths[i] = abs
 	}
 	ctx, cancel := context.WithCancel(context.Background())
-	loader := newImport(ctx, paths)
+	loader := newImport(ctx, version, paths)
 	loader.child.page.size = savedTextSize()
 	defer func() {
 		cancel()

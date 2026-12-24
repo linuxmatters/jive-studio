@@ -17,9 +17,9 @@ var (
 	numberPart       = regexp.MustCompile(`^\pL*(\d{1,4})$`)
 )
 
-// recordingNames separates what the filenames share from what differs. The
+// RecordingNames separates what the filenames share from what differs. The
 // difference names each presenter. The shared start names the episode.
-func recordingNames(paths []string) (names []string, title string) {
+func RecordingNames(paths []string) (names []string, title string) {
 	stems := make([]string, len(paths))
 	parts := make([][][]int, len(paths))
 	shortest := 0
@@ -103,7 +103,7 @@ func (s *Session) SuggestedNumber() string {
 	for i, t := range s.Tracks {
 		paths[i] = t.File
 	}
-	_, title := recordingNames(paths)
+	_, title := RecordingNames(paths)
 	words := namePart.FindAllString(datePart.ReplaceAllString(title, ""), -1)
 	for _, word := range slices.Backward(words) {
 		if match := numberPart.FindStringSubmatch(word); match != nil {

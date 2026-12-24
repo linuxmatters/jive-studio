@@ -34,12 +34,13 @@ type menuRow struct {
 	icon  bw.Image
 	text  bw.Text
 	glyph string
-	size  int // Index into textSizes.
+	flag  string // A language, in place of the glyph.
+	size  int    // Index into textSizes.
 }
 
 func (r *menuRow) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	c.SetPassthrough(r, true)
-	if r.glyph != "" {
+	if r.glyph != "" || r.flag != "" {
 		a.AddWidget(&r.icon)
 	}
 	a.AddWidget(&r.text)
@@ -53,7 +54,7 @@ func (r *menuRow) Measure(c *guigui.Context, _ guigui.Constraints) image.Point {
 	u := bw.UnitSize(c)
 	r.text.SetFontSize(float64(u) * textSizes[r.size])
 	width := r.text.Measure(c, guigui.Constraints{}).X + u
-	if r.glyph != "" {
+	if r.glyph != "" || r.flag != "" {
 		width += r.iconSize(u) + u/3
 	}
 	return image.Pt(width, 11*u/8)
@@ -77,6 +78,13 @@ func (r *menuRow) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.Ch
 		at := image.Pt(rect.Min.X, rect.Min.Y+(rect.Dy()-size)/2)
 		l.LayoutWidget(&r.icon, image.Rectangle{Min: at, Max: at.Add(image.Pt(size, size))})
 		rect.Min.X += size + u/3
+	}
+	if r.flag != "" {
+		size := r.iconSize(u) * 7 / 8
+		r.icon.SetImage(flagImage(r.flag))
+		at := image.Pt(rect.Min.X, rect.Min.Y+(rect.Dy()-3*size/4)/2)
+		l.LayoutWidget(&r.icon, image.Rectangle{Min: at, Max: at.Add(image.Pt(size, 3*size/4))})
+		rect.Min.X += size + u/2
 	}
 	l.LayoutWidget(&r.text, rect)
 }

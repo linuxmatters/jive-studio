@@ -22,7 +22,7 @@ func TestNamesComeFromWhatDiffers(t *testing.T) {
 		{[]string{"Garden Chat 12.wav"}, []string{"Presenter"}, "Garden Chat 12", "12"},
 		{[]string{"---.wav"}, []string{"---.wav"}, "", ""},
 	} {
-		names, title := recordingNames(test.files)
+		names, title := RecordingNames(test.files)
 		s := &Session{}
 		for _, file := range test.files {
 			s.Tracks = append(s.Tracks, Track{File: file})

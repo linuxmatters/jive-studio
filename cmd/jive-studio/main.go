@@ -37,7 +37,7 @@ func main() {
 		return
 	}
 	configureDesktop()
-	if err := desktop.Run(flag.Args()); err != nil {
+	if err := desktop.Run(version, flag.Args()); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}

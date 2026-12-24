@@ -36,9 +36,17 @@ func openProject(t *testing.T, path string) *Session {
 	return s
 }
 
+func imported(language string, paths ...string) Import {
+	in := Import{Language: language}
+	for _, path := range paths {
+		in.Recordings = append(in.Recordings, Recording{Path: path})
+	}
+	return in
+}
+
 func openSession(t *testing.T, root string, paths ...string) *Session {
 	t.Helper()
-	s, err := OpenSession(t.Context(), root, paths, "en", nil)
+	s, err := OpenSession(t.Context(), root, imported("en", paths...), nil)
 	if err != nil {
 		t.Fatal(err)
 	}

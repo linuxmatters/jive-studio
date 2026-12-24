@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/linuxmatters/jive-studio/internal/profile"
 	"github.com/linuxmatters/jive-studio/internal/review"
 	"github.com/linuxmatters/jive-studio/internal/transcription"
 )
@@ -15,35 +16,44 @@ func isProject(paths []string) bool {
 	return len(paths) == 1 && strings.EqualFold(filepath.Ext(paths[0]), ".jive")
 }
 
-func prepareEditor(ctx context.Context, paths []string, progress func(review.Progress)) (editor, error) {
-	var last review.Progress
-	var s *review.Session
-	var err error
-	if isProject(paths) {
-		progress(review.Progress{Stage: "Opening project"})
-		s, err = review.OpenProject(ctx, paths[0])
-	} else {
-		var root string
-		root, err = transcription.StudioRoot()
-		if err != nil {
-			return editor{}, err
-		}
-		language := transcription.LastLanguage(root)
-		if err := transcription.RememberLanguage(root, language); err != nil {
-			return editor{}, err
-		}
-		loadFace(language)
-		s, err = review.OpenSession(ctx, root, paths, language, func(p review.Progress) {
-			last = p
-			progress(p)
-		})
-	}
+func openProject(ctx context.Context, path string) (editor, error) {
+	s, err := review.OpenProject(ctx, path)
 	if err != nil {
 		return editor{}, err
 	}
-	loadFace(s.Language())
+	return finish(ctx, s)
+}
+
+// createProject starts from the choices that the producer confirmed.
+func createProject(ctx context.Context, in review.Import, profileID string, progress func(review.Progress)) (editor, error) {
+	root, err := transcription.StudioRoot()
+	if err != nil {
+		return editor{}, err
+	}
+	if profileID != "" {
+		if in.Profile, err = profile.Load(ctx, profileID); err != nil {
+			return editor{}, err
+		}
+	}
+	if err := errors.Join(profile.Remember(profileID), transcription.RememberLanguage(root, in.Language)); err != nil {
+		return editor{}, err
+	}
+	loadFace(in.Language)
+	var last review.Progress
+	s, err := review.OpenSession(ctx, root, in, func(p review.Progress) {
+		last = p
+		progress(p)
+	})
+	if err != nil {
+		return editor{}, err
+	}
 	last.Stage = "Preparing the editor"
 	progress(last)
+	return finish(ctx, s)
+}
+
+func finish(ctx context.Context, s *review.Session) (editor, error) {
+	loadFace(s.Language())
 	e, err := prepareSession(ctx, s)
 	if err != nil {
 		return editor{}, errors.Join(err, s.Close()) // The producer can try again.

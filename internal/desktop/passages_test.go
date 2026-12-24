@@ -54,7 +54,7 @@ func restartProject(t *testing.T, prepare ...func([]review.Track)) func() editor
 		if err := last.Close(); err != nil {
 			t.Fatal(err)
 		}
-		e, err := prepareEditor(t.Context(), []string{project}, func(review.Progress) {})
+		e, err := openProject(t.Context(), project)
 		if err != nil {
 			t.Fatal(err)
 		}

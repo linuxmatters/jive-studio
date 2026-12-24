@@ -28,7 +28,7 @@ type modelPanel struct {
 	ctx                                 context.Context
 	dir, active, status, retry, confirm string
 	prepared, device, details           string
-	resume                              func()
+	damaged                             string // A model file that failed verification.
 	rows                                [2]modelRow
 	title, intro, language, project     bw.Text
 	projectTip                          bw.TooltipArea
@@ -53,7 +53,7 @@ type modelRow struct {
 func modelName(id string) string {
 	switch id {
 	case "cohere":
-		return "Cohere Transcribe 2 2B"
+		return "Cohere Transcribe 2"
 	case "nano":
 		return "Cohere Transcribe 2 Nano"
 	}
@@ -73,10 +73,25 @@ func languageName(code string) string {
 	return code
 }
 
-func (v *importer) showModels() {
-	p := &v.catalogue
+// findModels looks at the models on this computer again.
+func (v *importer) findModels() error {
 	dir, err := transcription.ModelDir()
 	if err != nil {
+		return err
+	}
+	v.catalogue.ctx, v.catalogue.dir = v.ctx, dir
+	if v.catalogue.pending == nil {
+		v.catalogue.refresh()
+	}
+	return nil
+}
+
+func (v *importer) showModels() {
+	p := &v.catalogue
+	if p.pending == nil {
+		p.status, p.retry = "", ""
+	}
+	if err := v.findModels(); err != nil {
 		if v.child.session != nil {
 			v.child.notice = err.Error()
 		} else {
@@ -84,8 +99,7 @@ func (v *importer) showModels() {
 		}
 		return
 	}
-	p.ctx, p.dir = v.ctx, dir
-	p.status, p.retry, p.confirm, p.prepared, p.details = "", "", "", "", ""
+	p.confirm, p.prepared, p.details = "", "", ""
 	if v.child.session != nil {
 		v.child.player.Pause()
 		v.child.endPreview()
@@ -102,8 +116,58 @@ func (v *importer) showModels() {
 			p.device = prep.Device
 		}
 	}
-	p.refresh()
 	p.popup.SetOpen(true)
+}
+
+// A modelState describes the transcription model to New project.
+type modelState struct {
+	glyph        string
+	colour       color.RGBA
+	text, action string
+	act          func()
+	note         string // What failed, beside the action that tries again.
+	done         float64
+}
+
+func (p *modelPanel) state() modelState {
+	name := modelName(p.current.ID)
+	switch {
+	case p.pending != nil:
+		s := modelState{glyph: "download", colour: theme.accent.fill, text: "Checking " + name, action: "Cancel", act: p.cancel}
+		if n := p.received.Load(); n > 0 {
+			s.text = fileSize(n) + " of " + fileSize(p.current.Bytes)
+			s.done = float64(n) / float64(p.current.Bytes)
+		}
+		return s
+	case p.active != "":
+		return modelState{glyph: "check", colour: theme.accent.fill, text: modelName(p.active) + " is ready"}
+	}
+	m := transcription.DesktopModels[0]
+	s := modelState{glyph: "waveform", colour: theme.subtle, text: "Studio needs a model", action: "Download " + fileSize(m.Bytes), note: p.status}
+	for i := range p.rows {
+		if r := &p.rows[i]; r.installed && r.model.ID != p.damaged {
+			m, s.text, s.action = r.model, modelName(r.model.ID), "Use this model"
+		}
+	}
+	if p.status != "" {
+		s.action = "Try again"
+	}
+	s.act = func() { p.choose(m) }
+	return s
+}
+
+func fileSize(n int64) string {
+	if n < 1e9 {
+		return fmt.Sprintf("%d MB", n/1e6)
+	}
+	return fmt.Sprintf("%.2f GB", float64(n)/1e9)
+}
+
+func (p *modelPanel) writeProgress(k *guigui.StateKeyWriter) {
+	k.WriteBool(p.pending != nil)
+	k.WriteInt64(p.received.Load() / 1e6)
+	k.WriteString(p.status)
+	k.WriteString(p.active)
 }
 
 func (p *modelPanel) refresh() {
@@ -119,9 +183,9 @@ func (p *modelPanel) refresh() {
 		}
 		if !installed {
 			p.active = ""
-		} else if info.Size() != m.Bytes || p.resume != nil {
-			p.active, p.retry = "", m.ID
-			p.status = "Verification failed. Remove this file and download it again, or use the other model."
+		} else if info.Size() != m.Bytes || p.damaged == m.ID {
+			p.active, p.retry, p.damaged = "", m.ID, m.ID
+			p.status = "The file of " + modelName(m.ID) + " is damaged. Try again to replace it."
 		}
 	}
 	if !p.rows[0].installed && p.rows[1].installed {
@@ -134,18 +198,21 @@ func (p *modelPanel) choose(m transcription.Model) {
 	ctx, cancel := context.WithCancel(p.ctx)
 	done := make(chan string, 1)
 	p.pending, p.cancel, p.current = done, cancel, m
+	damaged := p.damaged == m.ID
+	p.damaged = ""
 	p.received.Store(0)
 	p.status, p.retry, p.confirm = "", "", ""
 	go func() {
 		err := transcription.CheckRuntime(ctx)
+		if err == nil && damaged {
+			err = os.Remove(filepath.Join(p.dir, m.File))
+		}
 		if err == nil {
 			err = m.Select(ctx, p.dir, p)
 		}
 		switch {
-		case err == nil:
+		case err == nil, errors.Is(err, context.Canceled):
 			done <- ""
-		case errors.Is(err, context.Canceled):
-			done <- "Cancelled. Your previous choice has not changed."
 		default:
 			if _, ok := errors.AsType[*url.Error](err); ok {
 				done <- "Could not reach the model source. Check your connection and retry."
@@ -178,29 +245,25 @@ func (p *modelPanel) HandleButtonInput(*guigui.Context, *guigui.WidgetBounds) gu
 	return guigui.AbortHandlingInputByWidget(p)
 }
 
-func (p *modelPanel) Tick(*guigui.Context, *guigui.WidgetBounds) error {
+// poll takes the result of a download. The producer can leave the screen that
+// started it.
+func (p *modelPanel) poll() {
 	select {
 	case status := <-p.pending:
 		p.pending = nil
 		p.cancel()
-		switch {
-		case status != "":
+		p.received.Store(0)
+		p.refresh()
+		if status != "" {
 			p.status, p.retry = status, p.current.ID
-		case p.resume != nil:
-			p.popup.SetOpen(false)
-			p.resume()
-		default:
-			p.refresh()
 		}
+		guigui.RequestRebuild()
 	default:
 	}
-	return nil
 }
 
 func (p *modelPanel) WriteStateKey(_ *guigui.Context, k *guigui.StateKeyWriter) {
-	k.WriteBool(p.pending != nil)
-	k.WriteInt64(p.received.Load() / 1e6)
-	k.WriteString(p.status)
+	p.writeProgress(k)
 }
 
 func (p *modelPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
@@ -213,9 +276,6 @@ func (p *modelPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	label(&p.language, "Import language: English", theme.subtle, 1, false)
 	p.language.SetHorizontalAlign(bw.HorizontalAlignEnd)
 	intro := "Choose a model for new recordings. Saved projects and transcripts stay unchanged."
-	if p.resume != nil {
-		intro = "Choose a model for these recordings. Preparation starts after Studio verifies the file."
-	}
 	label(&p.intro, intro, theme.ink, 1, false)
 	if p.prepared != "" {
 		a.AddWidget(&p.project)

@@ -20,7 +20,6 @@ import (
 )
 
 type importResult struct {
-	paths  []string
 	editor editor
 	err    error
 }
@@ -28,14 +27,17 @@ type importResult struct {
 type importer struct {
 	guigui.DefaultWidget
 	ctx        context.Context
+	version    string
 	dark       <-chan bool // The Linux desktop's preference. Nil elsewhere.
 	pending    <-chan importResult
 	cancel     context.CancelFunc
 	progress   atomic.Pointer[review.Progress]
-	paths      []string
+	chosen     string // The profile for the project that Studio creates.
 	message    string
 	ticks      int
 	child      studio
+	welcome    welcome
+	project    newProject
 	opening    openingPanel
 	catalogue  modelPanel
 	profiles   profilePanel
@@ -43,30 +45,35 @@ type importer struct {
 	help       helpPanel
 	helpButton tool
 	leaving    quitPanel
+	covered    bool // At the last tick, so that Esc closes only one thing.
 }
 
+// openingPanel is the card that shows the progress of opening or importing.
 type openingPanel struct {
 	guigui.DefaultWidget
-	root                                 *importer
-	popup                                bw.Popup
-	heading, detail                      bw.Text
-	project, retry, models, showProfiles bw.Button
-	focus                                *bw.Button
-	divider                              bw.Divider
-	cancel                               bw.Button
-	live                                 preparing
+	root            *importer
+	popup           bw.Popup
+	heading, detail bw.Text
+	cancel          bw.Button
+	live            preparing
 }
 
-func newImport(ctx context.Context, paths []string) *importer {
-	v := &importer{ctx: ctx}
+func newImport(ctx context.Context, version string, paths []string) *importer {
+	v := &importer{ctx: ctx, version: version}
 	v.profiles.chooser, v.profiles.root = &v.child.chooser, &v.child
-	v.opening.root = v
-	v.leaving.root = v
-	v.opening.popup.SetOpen(true)
-	if len(paths) != 0 {
-		v.open(paths, nil)
-	}
+	v.welcome.root, v.project.root, v.opening.root, v.leaving.root = v, v, v, v
+	v.receive(paths)
 	return v
+}
+
+// receive takes the files from the command line or from a drop.
+func (v *importer) receive(paths []string) {
+	switch {
+	case isProject(paths):
+		v.openProject(paths[0])
+	case len(paths) != 0:
+		v.project.show(paths)
+	}
 }
 
 func droppedPaths(files fs.FS) ([]string, error) {
@@ -86,37 +93,49 @@ func droppedPaths(files fs.FS) ([]string, error) {
 }
 
 func (v *importer) chooseProject() {
-	v.child.chooser.file("Open project", "", &v.message, func(path string) {
+	v.child.chooser.file("Open project", "", v.notice(), func(path string) {
 		if !strings.EqualFold(filepath.Ext(path), ".jive") {
-			v.message = "Choose a .jive project or drop recordings into Studio."
+			*v.notice() = "Choose a .jive project, or start a new project from recordings."
 			return
 		}
-		v.open([]string{path}, nil)
+		v.openProject(path)
 	})
 }
 
-func (v *importer) open(paths []string, files fs.FS) {
+// notice is the message of the screen in view.
+func (v *importer) notice() *string {
+	if v.project.open {
+		return &v.project.message
+	}
+	return &v.message
+}
+
+func (v *importer) openProject(path string) {
+	v.prepare("Opening project", func(ctx context.Context, _ func(review.Progress)) (editor, error) {
+		return openProject(ctx, path)
+	})
+}
+
+func (v *importer) create(in review.Import, profileID string) {
+	v.chosen = profileID
+	v.prepare("Checking recordings", func(ctx context.Context, progress func(review.Progress)) (editor, error) {
+		return createProject(ctx, in, profileID, progress)
+	})
+}
+
+func (v *importer) prepare(stage string, work func(context.Context, func(review.Progress)) (editor, error)) {
 	done := make(chan importResult, 1)
 	ctx, cancel := context.WithCancel(v.ctx)
 	v.cancel, v.opening.live = cancel, preparing{}
-	v.catalogue.resume = nil
-	v.pending, v.paths, v.message = done, nil, "Checking recordings"
+	v.pending, v.message, v.project.message = done, stage, ""
 	v.progress.Store(nil)
+	v.opening.popup.SetOpen(true)
 	// Preparation must not wait for the next UI tick, even when minimised.
 	go func() {
-		r := importResult{paths: paths}
-		if files != nil {
-			r.paths, r.err = droppedPaths(files)
-		}
-		if r.err == nil {
-			r.editor, r.err = prepareEditor(ctx, r.paths, func(p review.Progress) { v.progress.Store(&p) })
-		}
-		done <- r
+		e, err := work(ctx, func(p review.Progress) { v.progress.Store(&p) })
+		done <- importResult{e, err}
 	}()
 }
-
-// A project that failed to open has nothing to prepare again.
-func (v *importer) canRetry() bool { return len(v.paths) > 0 && !isProject(v.paths) }
 
 // After cancelling preparation, let it clean up before the process exits.
 func (v *importer) wait() {
@@ -150,11 +169,14 @@ func (v *importer) Tick(c *guigui.Context, _ *guigui.WidgetBounds) error {
 		c.SetPreferredColorMode(mode)
 	default:
 	}
+	v.catalogue.poll()
+	defer func() { v.covered = v.hidden() }()
 	if ch := &v.child.chooser; ch.pending != nil {
 		select {
 		case apply := <-ch.pending:
 			ch.pending = nil
 			apply()
+			guigui.RequestRebuild()
 		default:
 		}
 		return nil
@@ -175,38 +197,27 @@ func (v *importer) Tick(c *guigui.Context, _ *guigui.WidgetBounds) error {
 	}
 	if v.pending == nil {
 		if files := ebiten.DroppedFiles(); files != nil {
-			v.open(nil, files)
+			if paths, err := droppedPaths(files); err != nil {
+				*v.notice() = "Could not take these files: " + err.Error()
+			} else {
+				v.receive(paths)
+			}
+			guigui.RequestRebuild()
 		} else if commandKey() && inpututil.IsKeyJustPressed(ebiten.KeyO) {
 			v.chooseProject()
-		} else if v.canRetry() && inpututil.IsKeyJustPressed(ebiten.KeyEnter) {
-			v.open(v.paths, nil)
 		}
 		return nil
 	}
 	select {
 	case r := <-v.pending:
-		v.pending = nil
+		v.pending, v.message = nil, ""
 		v.cancel()
 		v.help.popup.SetOpen(false) // The card explains the screen that is about to change.
+		v.opening.popup.SetOpen(false)
 		if r.err != nil {
-			v.paths, v.message = r.paths, "Could not open recordings: "+r.err.Error()
-			if isProject(r.paths) {
-				v.message = "Could not open project: " + r.err.Error()
-			}
-			if errors.Is(r.err, context.Canceled) {
-				v.message = "Preparation cancelled."
-			}
-			if errors.Is(r.err, transcription.ErrModelRequired) {
-				v.message = transcription.ErrModelRequired.Error()
-				v.catalogue.resume = func() { v.open(v.paths, nil) }
-				v.showModels()
-			}
-			if e, ok := errors.AsType[*fs.PathError](r.err); ok {
-				v.message = "Could not open " + filepath.Base(e.Path) + ": " + e.Err.Error()
-			}
+			*v.notice() = v.failure(r.err)
 			return nil
 		}
-		v.opening.popup.SetOpen(false)
 		v.child.editor = r.editor
 		v.child.showModels = v.showModels
 		v.child.showPanel.profiles = &v.profiles
@@ -215,6 +226,10 @@ func (v *importer) Tick(c *guigui.Context, _ *guigui.WidgetBounds) error {
 		if names := r.editor.session.Clipped; len(names) != 0 {
 			v.child.notice = "Peaks above full scale are now clipped in " + strings.Join(names, " and ")
 		}
+		if s := r.editor.session; v.project.open && s.Resumed && s.Publication.Profile.ID != v.chosen {
+			v.child.notice = "This is your earlier work on these recordings, with its own profile. Change the profile in Show"
+		}
+		v.project.leave()
 	default:
 		if p := v.progress.Load(); p != nil {
 			v.message = p.Stage
@@ -228,9 +243,37 @@ func (v *importer) Tick(c *guigui.Context, _ *guigui.WidgetBounds) error {
 	return nil
 }
 
+func (v *importer) failure(err error) string {
+	switch {
+	case errors.Is(err, context.Canceled):
+		return ""
+	case errors.Is(err, transcription.ErrModelRequired):
+		// The worker reads the whole file, so it finds damage that the size hides.
+		v.catalogue.damaged = v.catalogue.active
+		v.catalogue.refresh()
+		return "Studio could not use the transcription model."
+	}
+	if e, ok := errors.AsType[*fs.PathError](err); ok {
+		return "Could not open " + filepath.Base(e.Path) + ": " + e.Err.Error()
+	}
+	if v.project.open {
+		return "Could not create the project: " + err.Error()
+	}
+	return "Could not open the project: " + err.Error()
+}
+
+// hidden reports that something covers the screen, so its keys must wait.
+func (v *importer) hidden() bool {
+	return v.child.chooser.pending != nil || v.pending != nil || v.catalogue.popup.IsOpen() || v.profiles.popup.IsOpen() ||
+		v.leaving.popup.IsOpen() || v.help.popup.IsOpen()
+}
+
+func (v *importer) front() bool { return !v.covered && !v.hidden() }
+
 func (v *importer) WriteStateKey(_ *guigui.Context, k *guigui.StateKeyWriter) {
 	k.WriteBool(v.child.chooser.pending != nil)
 	k.WriteBool(v.child.session != nil)
+	k.WriteBool(v.project.open)
 	k.WriteBool(v.opening.popup.IsOpen())
 	k.WriteBool(v.catalogue.popup.IsOpen())
 	k.WriteBool(v.profiles.popup.IsOpen())
@@ -238,7 +281,6 @@ func (v *importer) WriteStateKey(_ *guigui.Context, k *guigui.StateKeyWriter) {
 	k.WriteBool(v.help.popup.IsOpen())
 	k.WriteBool(v.pending != nil)
 	k.WriteString(v.message)
-	k.WriteInt(len(v.paths))
 	k.WriteInt(len(v.opening.live.now.Tracks))
 	k.WriteString(v.opening.live.now.Language)
 }
@@ -253,11 +295,19 @@ func (v *importer) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	c.SetPassthrough(v, v.child.chooser.pending != nil)
 	covered := v.catalogue.popup.IsOpen() || v.profiles.popup.IsOpen() || v.leaving.popup.IsOpen()
 	open := covered || v.help.popup.IsOpen()
-	// Build the project first. Its focus handler must be registered
-	// when Models takes focus, or the text input session keeps typing.
-	a.AddWidget(&v.child)
-	c.SetEnabled(&v.child, v.child.session != nil)
-	c.SetPassthrough(&v.child, open || v.opening.popup.IsOpen())
+	switch {
+	case v.child.session != nil:
+		// Build the project first. Its focus handler must be registered
+		// when Models takes focus, or the text input session keeps typing.
+		a.AddWidget(&v.child)
+		c.SetPassthrough(&v.child, open)
+	case v.project.open && v.pending == nil:
+		a.AddWidget(&v.project)
+		c.SetPassthrough(&v.project, open)
+	default:
+		a.AddWidget(&v.welcome)
+		c.SetPassthrough(&v.welcome, open)
+	}
 	v.buildQuit(c, a)
 	if p := &v.opening; p.popup.IsOpen() {
 		a.AddWidget(&p.popup)
@@ -278,8 +328,8 @@ func (v *importer) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		p.popup.OnClose(func(c *guigui.Context, _ bw.PopupCloseReason) {
 			if v.child.session != nil {
 				c.SetFocused(&v.child.showPanel.pick.button, true)
-			} else {
-				v.opening.focus = &v.opening.showProfiles
+			} else if v.project.open {
+				v.project.loadProfiles()
 			}
 		})
 	}
@@ -292,73 +342,28 @@ func (v *importer) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		p.popup.OnClose(func(c *guigui.Context, _ bw.PopupCloseReason) {
 			if v.child.session != nil {
 				c.SetFocused(&v.child.showPanel.models.button, true)
-			} else if v.pending == nil {
-				v.opening.focus = &v.opening.models
 			}
 		})
 	}
 	return nil
 }
 
-// The card fades out after the editor opens, so keep its content until then.
-func (p *openingPanel) busy() bool { return p.root.pending != nil || p.root.child.session != nil }
-
 // The card shows the recordings when Studio must transcribe them.
-func (p *openingPanel) preparing() bool {
-	return p.busy() && len(p.live.now.Tracks) != 0
-}
+func (p *openingPanel) preparing() bool { return len(p.live.now.Tracks) != 0 }
 
-func (p *openingPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
-	v := p.root
+func (p *openingPanel) Build(_ *guigui.Context, a *guigui.ChildAdder) error {
 	a.AddWidget(&p.heading)
-	if !p.preparing() {
-		a.AddWidget(&p.detail)
-	}
-	title, detail, colour := "Jive Studio", v.message, theme.subtle
-	if p.busy() {
-		title = "Preparing review"
-		if p.preparing() {
-			a.AddWidget(&p.cancel)
-			p.cancel.SetText("Cancel")
-			p.cancel.OnDown(func(*guigui.Context) { v.cancel() })
-		}
-	} else {
-		a.AddWidget(&p.project)
-		p.project.SetText("Open project…")
-		p.project.SetIcon(icon(c, "folder", theme.accent.fill))
-		p.project.SetTintColor(theme.accent.fill)
-		p.project.OnDown(func(*guigui.Context) { v.chooseProject() })
-		a.AddWidget(&p.divider)
-		a.AddWidget(&p.showProfiles)
-		p.showProfiles.SetText(profilesTitle + "…")
-		p.showProfiles.SetIcon(icon(c, "microphone", nil))
-		p.showProfiles.OnDown(func(*guigui.Context) { v.profiles.open(nil) })
-		a.AddWidget(&p.models)
-		p.models.SetText(modelsTitle + "…")
-		p.models.SetIcon(icon(c, "waveform", nil))
-		p.models.OnDown(func(*guigui.Context) { v.showModels() })
-		// OnClose runs while this popup is hidden. Only visible buttons can take focus.
-		if p.focus != nil {
-			c.SetFocused(p.focus, true)
-			p.focus = nil
-		}
-		if detail == "" {
-			detail = "Drop a .jive project or one FLAC or WAV per presenter."
-		} else {
-			colour = theme.warning.text
-		}
-		if v.canRetry() {
-			a.AddWidget(&p.retry)
-			p.retry.SetText("Try again")
-			p.retry.OnDown(func(*guigui.Context) { v.open(v.paths, nil) })
-		}
-	}
-	label(&p.heading, title, theme.ink, 1.5, true)
-	label(&p.detail, detail, colour, 1, false)
+	label(&p.heading, "Preparing review", theme.ink, 1.5, true)
 	p.heading.SetHorizontalAlign(bw.HorizontalAlignCenter)
+	if p.preparing() {
+		a.AddWidget(&p.cancel)
+		p.cancel.SetText("Cancel")
+		p.cancel.OnDown(func(*guigui.Context) { p.root.cancel() })
+		return nil
+	}
+	a.AddWidget(&p.detail)
+	label(&p.detail, p.root.message, theme.subtle, 1, false)
 	p.detail.SetHorizontalAlign(bw.HorizontalAlignCenter)
-	p.detail.SetMultiline(true)
-	p.detail.SetWrapMode(bw.WrapModeNormal)
 	return nil
 }
 
@@ -374,16 +379,22 @@ func (v *importer) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.C
 		at := b.Bounds().Min.Add(b.Bounds().Size().Sub(size).Div(2))
 		l.LayoutWidget(&v.catalogue.popup, image.Rectangle{Min: at, Max: at.Add(size)})
 	}
-	l.LayoutWidget(&v.child, b.Bounds())
-	bar := toolbarBounds(c, b.Bounds())
-	width, gap, margin := endTools(c, v.child.compact)
-	bar.Max.X -= margin
-	bar.Min.X = bar.Max.X - width
-	v.quit.place(l, bar)
-	v.helpButton.place(l, bar.Sub(image.Pt(width+gap, 0)))
+	switch {
+	case v.child.session != nil:
+		l.LayoutWidget(&v.child, b.Bounds())
+	case v.project.open && v.pending == nil:
+		l.LayoutWidget(&v.project, b.Bounds())
+	default:
+		l.LayoutWidget(&v.welcome, b.Bounds())
+	}
+	help, quit := v.corner(c, b.Bounds())
+	if v.child.session != nil {
+		v.quit.place(l, quit)
+		v.helpButton.place(l, help)
+	}
 	if v.help.popup.IsOpen() {
 		size := v.help.Measure(c, guigui.Constraints{})
-		at := image.Pt(bar.Max.X-size.X, bar.Max.Y+bw.UnitSize(c)/2)
+		at := image.Pt(quit.Max.X-size.X, quit.Max.Y+bw.UnitSize(c)/2)
 		l.LayoutWidget(&v.help.popup, image.Rectangle{Min: at, Max: at.Add(size)})
 	}
 	if v.leaving.popup.IsOpen() {
@@ -398,18 +409,26 @@ func (v *importer) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.C
 	}
 }
 
+// corner gives the places of Help and Quit.
+func (v *importer) corner(c *guigui.Context, app image.Rectangle) (help, quit image.Rectangle) {
+	if v.child.session == nil {
+		u := bw.UnitSize(c)
+		quit = image.Rect(app.Max.X-7*u/4, app.Min.Y+u/2, app.Max.X-u/2, app.Min.Y+7*u/4)
+		return quit.Sub(image.Pt(3*u/2, 0)), quit
+	}
+	bar := toolbarBounds(c, app)
+	width, gap, margin := endTools(c, v.child.compact)
+	bar.Max.X -= margin
+	bar.Min.X = bar.Max.X - width
+	return bar.Sub(image.Pt(width+gap, 0)), bar
+}
+
 func (p *openingPanel) Measure(c *guigui.Context, _ guigui.Constraints) image.Point {
 	u := bw.UnitSize(c)
 	if p.preparing() {
 		return image.Pt(28*u, 23*u/4+p.live.height(u))
 	}
-	w := 18 * u
-	height := min(6*u, p.detail.Measure(c, guigui.FixedWidthConstraints(w-2*u)).Y)
-	h := 6*u + height
-	if !p.busy() {
-		h += 5 * u
-	}
-	return image.Pt(w, h)
+	return image.Pt(18*u, 13*u/2)
 }
 
 func (p *openingPanel) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.ChildLayouter) {
@@ -421,39 +440,18 @@ func (p *openingPanel) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guig
 		return
 	}
 	l.LayoutWidget(&p.heading, image.Rect(-w/2, 3*u, w/2, 9*u/2).Add(mid))
-	end := h - u
-	if !p.busy() {
-		end -= 5 * u
-		x := -7 * u / 2
-		if p.root.canRetry() {
-			x -= 9 * u / 4
-			l.LayoutWidget(&p.retry, image.Rect(x+15*u/2, end+u/2, x+23*u/2, end+2*u).Add(mid))
-		}
-		l.LayoutWidget(&p.project, image.Rect(x, end+u/2, x+7*u, end+2*u).Add(mid))
-		l.LayoutWidget(&p.divider, image.Rect(-w/2+u, h-3*u, w/2-u, h-3*u+1).Add(mid))
-		profiles := p.showProfiles.Measure(c, guigui.Constraints{}).X
-		models := p.models.Measure(c, guigui.Constraints{}).X
-		x = -(profiles + u/2 + models) / 2
-		l.LayoutWidget(&p.showProfiles, image.Rect(x, h-9*u/4, x+profiles, h-u).Add(mid))
-		x += profiles + u/2
-		l.LayoutWidget(&p.models, image.Rect(x, h-9*u/4, x+models, h-u).Add(mid))
-	}
-	l.LayoutWidget(&p.detail, image.Rect(-w/2+u, 9*u/2, w/2-u, end).Add(mid))
+	l.LayoutWidget(&p.detail, image.Rect(-w/2+u, 9*u/2, w/2-u, 11*u/2).Add(mid))
 }
 
 func (p *openingPanel) Draw(c *guigui.Context, b *guigui.WidgetBounds, dst *ebiten.Image) {
 	u := bw.UnitSize(c)
-	mid := b.Bounds().Min.Add(image.Pt(b.Bounds().Dx()/2, 7*u/4))
-	if !p.busy() {
-		drawStudioIcon(dst, mid, 9*u/4)
-		return
-	}
 	if p.preparing() {
 		r := b.Bounds().Inset(u)
 		r.Min.Y += 7 * u / 4
 		p.live.draw(liveCanvas{c, dst, u}, r, p.root.ticks)
 		return
 	}
+	mid := b.Bounds().Min.Add(image.Pt(b.Bounds().Dx()/2, 7*u/4))
 	for i, h := range []int{4, 8, 12, 7, 4} {
 		height := h*u/6 + int(float64(u)*math.Sin(float64(p.root.ticks)/10-float64(i))/2)
 		x, y := mid.X+(i-2)*2*u/5-u/8, mid.Y-height/2

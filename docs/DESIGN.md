@@ -531,6 +531,47 @@ Clearing a cue disables shared editing and export but retains existing edits.
 Reopening and selective restoration must preserve the original samples and
 boundaries. That check does not establish whether an edit sounds natural.
 
+### Opening screen and New project
+
+These screens have passed engineering checks at three window sizes in both
+themes. Martin has not reviewed them.
+
+**[Opening screen](../internal/desktop/welcome.go).** It fills the window and
+has no toolbar, because there is nothing to edit yet. It offers **New project**
+and **Open project** as two large cards, then **Podcast profiles** and
+**Transcription models**. It shows `main.version`, or "Development version" for
+`dev`. The waveforms behind the text move only while the window has the
+keyboard. Without it, Studio used 1% of one processor core in a virtual display.
+
+**[New project](../internal/desktop/new_project.go).** Nothing starts before
+**Create project**. A dropped recording once started a transcription at once,
+with the last profile and no word about it. The rules are:
+
+- Recordings from the command line, the file chooser or a drop come here. A
+  `.jive` opens at once from the command line or a drop.
+- The rows have the order and the colours that the project will have. The names
+  come from [the filenames](../internal/review/names.go).
+- Up to three goroutines read the recordings. The import uses their
+  measurements again when the size and modification time are the same.
+- The last profile is selected at first. **No profile** means none, and never the
+  last one. A profile that the producer makes with **New…** becomes the choice.
+- The language is always visible, with its flag and its name. The last language
+  is selected at first. The list has every offered language, and not Arabic.
+- With no installed model, the producer downloads the recommended one here. The
+  progress, a failure and **Try again** stay on the same line.
+- A disabled **Create project** always has the reason beside it.
+- **Create project** needs a model, even when an earlier review of the same
+  recordings exists. That review opens with its own edits and its own profile,
+  and a notice says so.
+
+**Keyboard.** Guigui does not move focus with <kbd>Tab</kbd>, and its buttons do
+not answer to <kbd>Enter</kbd>. A screen that fills the window therefore uses
+the [controls and focus ring](../internal/desktop/screen.go) of Studio. The ring
+appears with the first <kbd>Tab</kbd>. <kbd>Esc</kbd> goes back.
+
+The [flags](../internal/desktop/flags/README.md) come from flag-icons under the
+MIT licence. Never show a flag without the name of the language.
+
 ### One project file
 
 **Decision:** make `.jive` a SQLite database that holds everything the
@@ -678,8 +719,8 @@ A show name is not a profile identity. Separate two kinds of state:
 - Computer: the installed profiles. Each holds reusable settings and assets,
   not episode data, local paths or model weights.
 - Project: its own copy of the profile, the editorial fields and the actual
-  choices. Start a new import with the profile last chosen on this computer, or
-  with none if it is deleted. Never reapply defaults on open. Raise
+  choices. New project proposes the profile last chosen on this computer, or
+  none if it is deleted. Never reapply defaults on open. Raise
   `formatVersion` when introducing incompatible fields.
 
 Studio has no built-in profile. The Linux Matters profile was once part of
@@ -945,7 +986,8 @@ utilities that the producer has to install.
 
 - **File selection.** The [local adaptation](../third_party/dialog)
   of `github.com/hajimehoshi/dialog` runs GTK 3 on one locked thread and
-  schedules an AppKit sheet on the main queue. The importer applies one result at a time in `Tick`. Cancel
+  schedules an AppKit sheet on the main queue. New project can choose several
+  recordings at once. The importer applies one result at a time in `Tick`. Cancel
   leaves the selection intact. An accepted empty path or failed GTK
   initialisation is an error. Save As still refuses to replace a file.
 - **Preferences.** Select conventional Control shortcuts on Linux and
@@ -1062,7 +1104,7 @@ models only. Keep three concerns separate:
   and memory on named hardware. Distinguish tested languages from publisher
   claims. Dictation scores alone do not establish suitability for editing.
 
-The opening dialogue, file chooser, dropped projects and command line
+The opening screen, file chooser, dropped projects and command line
 share one project reader. The pinned Guigui uses one application root.
 Use its `basicwidget.Popup` for the modal model dialogue as in the
 [correction popup](../internal/desktop/point_menu.go). Do not launch
@@ -1383,9 +1425,9 @@ finished edit, so it replaces the repetitive work and not the editorial work.
 
 ## Screens and languages for the first release
 
-Martin approved these designs on 24 December 2026. Nothing in this section is
-built yet, and it takes precedence over older text about the same screens. When
-you build a part, move its lasting rules to the section that they change,
+Martin approved these designs on 24 December 2026. This section holds only the
+parts that are not built yet, and it takes precedence over older text about the
+same screens. When you build a part, move its lasting rules to the section that they change,
 remove them here, and mark the screen as unreviewed until Martin accepts it.
 
 The approved drawings are in `testdata/design` on Martin's computer. Git ignores
@@ -1406,58 +1448,6 @@ These rules apply to every screen:
 - Download, removal, import and save errors stay visible beside the action that
   failed, with a way to try again.
 - Everything ships inside the one Studio binary. Do not call another program.
-
-### Languages
-
-The recogniser, the worker and the saved project already carry the language.
-See [Local transcription and timing](#local-transcription-and-timing). The
-choice must always be visible in New project.
-
-Studio offers every language of the models except Arabic. See
-[Languages in the transcript](#languages-in-the-transcript).
-
-### Opening screen and New project
-
-**Opening screen.** Today a small card covers an editor with nothing in it. Use
-the whole window and hide the toolbar. Show the icon, "Jive Studio" and the
-version, over slow waveforms in the presenters' colours that fade towards the
-middle. Offer two large cards:
-
-- **New project**: "Start from your recordings, one FLAC or WAV for each
-  presenter."
-- **Open project**: "Carry on with a .jive project that you saved earlier."
-
-Below them, "or drop recordings or a project anywhere in this window", then
-**Podcast profiles** and **Transcription models**. **Help** and the red **Quit**
-symbol stay at the top right. `main.version` must reach the desktop. Stop the
-movement when the window is not in use, so that an idle Studio stays quiet.
-
-**New project.** Today a dropped recording starts a transcription at once, with
-the last profile and no word about it. Nothing starts now until **Create
-project**:
-
-- *Recordings*, on the left: one row for each presenter, with colour, name,
-  waveform and a remove button, then the number of presenters and the length. A
-  drop area with **Choose files…** adds more. The names still come from
-  [the filenames](../internal/review/names.go).
-- *Podcast profile*, on the right: a tile with cover art for each profile, then
-  **No profile** and **New…**. A green tick marks the choice. The last profile
-  is selected at first.
-- *Transcription*: the flag and name of the language, which open a list of the
-  languages, and the state of the model. With no model installed, offer the
-  recommended download here with its size, and show its progress.
-- **Cancel** and **Create project**. State what is missing beside a disabled
-  **Create project**.
-
-Recordings dropped on the opening screen come here. A dropped `.jive` opens at
-once. Recordings given on the command line come here too. Reading the waveforms
-must not block the screen, and the import must not measure them again.
-
-The [file chooser](../third_party/dialog) returns one file. Add a call that
-returns several, with `gtk_file_chooser_set_select_multiple` on Linux and
-`allowsMultipleSelection` on macOS.
-
-Languages that Studio cannot yet show correctly must not appear in the list.
 
 ### Transcription models screen
 

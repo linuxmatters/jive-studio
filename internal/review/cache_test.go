@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/linuxmatters/jive-studio/internal/media"
+	"github.com/linuxmatters/jive-studio/internal/profile"
 	"github.com/linuxmatters/jive-studio/internal/transcription"
 )
 
@@ -79,7 +80,7 @@ func TestInterruptedImportDoesNotPublishPartialSession(t *testing.T) {
 	t.Setenv("STUDIO_TEST_WORKER", "interrupt")
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
-	_, err := OpenSession(ctx, root, paths, "en", func(p Progress) {
+	_, err := OpenSession(ctx, root, imported("en", paths...), func(p Progress) {
 		if len(p.Tracks) != 0 && p.Tracks[0].Done == 1 {
 			cancel()
 		}
@@ -126,10 +127,25 @@ func TestModelChoiceAppliesOnlyToFreshImports(t *testing.T) {
 	}
 }
 
+func TestNoProfileIgnoresTheLastOne(t *testing.T) {
+	freshComputer(t)
+	last, err := profile.Save(t.Context(), profile.Settings{Name: "Another show"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := profile.Remember(last.ID); err != nil {
+		t.Fatal(err)
+	}
+	root, a, b := recordings(t)
+	if s := openSession(t, root, a, b); s.Publication.Profile.ID != "" {
+		t.Fatalf("a project without a profile uses %q", s.Publication.Profile.Name)
+	}
+}
+
 func TestSecondLanguageHasItsOwnTranscript(t *testing.T) {
 	root, a, b := recordings(t)
 	closeSession(t, openSession(t, root, a, b))
-	s, err := OpenSession(t.Context(), root, []string{a, b}, "de", nil)
+	s, err := OpenSession(t.Context(), root, imported("de", a, b), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -156,7 +172,7 @@ func TestSessionRejectsReplacedRecording(t *testing.T) {
 	if err := s.CheckRecordings(t.Context()); err == nil {
 		t.Fatal("returned stale words after a recording changed while loading")
 	}
-	if _, err := OpenSession(t.Context(), root, []string{a, b}, "en", nil); err == nil {
+	if _, err := OpenSession(t.Context(), root, imported("en", a, b), nil); err == nil {
 		t.Fatal("reused timings after a same-length replacement without a recogniser")
 	}
 }

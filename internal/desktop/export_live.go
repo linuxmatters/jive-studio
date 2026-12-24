@@ -91,7 +91,7 @@ type liveCanvas struct {
 	u   int
 }
 
-func (c liveCanvas) face(scale float64) text.Face {
+func (c liveCanvas) face(scale float64, bold bool) text.Face {
 	sources := []*text.GoTextFaceSource{interfaceFace, bw.DefaultFaceSourceEntry().FaceSource}
 	if face := localFace(c.ctx); face != nil {
 		sources = append(sources, face)
@@ -100,7 +100,7 @@ func (c liveCanvas) face(scale float64) text.Face {
 	for i, source := range sources {
 		face := &text.GoTextFace{Source: source, Size: float64(c.u) * scale / 2}
 		face.SetFeature(text.MustParseTag("tnum"), 1)
-		if scale > 1 {
+		if bold {
 			face.SetVariation(text.MustParseTag("wght"), 650)
 		}
 		faces[i] = face
@@ -112,13 +112,19 @@ func (c liveCanvas) face(scale float64) text.Face {
 	return face
 }
 
-func (c liveCanvas) width(value string) int {
-	width, _ := text.Measure(value, c.face(1), 0)
+func (c liveCanvas) width(value string) int { return c.measure(value, 1, false) }
+
+func (c liveCanvas) measure(value string, scale float64, bold bool) int {
+	width, _ := text.Measure(value, c.face(scale, bold), 0)
 	return int(math.Ceil(width))
 }
 
 func (c liveCanvas) write(value string, x, y int, scale float64, clr color.RGBA, align text.Align) int {
-	face := c.face(scale)
+	return c.put(value, x, y, scale, clr, scale > 1, align)
+}
+
+func (c liveCanvas) put(value string, x, y int, scale float64, clr color.RGBA, bold bool, align text.Align) int {
+	face := c.face(scale, bold)
 	var op text.DrawOptions
 	op.PrimaryAlign, op.SecondaryAlign = align, text.AlignCenter
 	op.GeoM.Translate(float64(x), float64(y))

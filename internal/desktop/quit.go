@@ -123,14 +123,17 @@ func (p *quitPanel) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.
 	}
 }
 
-// The button stays in the header of every workspace and the opening screen.
+// The button stays in the toolbar of every workspace. The opening screen has
+// its own.
 func (v *importer) buildQuit(c *guigui.Context, a *guigui.ChildAdder) {
 	tip := "Quit  Ctrl+Q"
 	if runtime.GOOS == "darwin" {
 		tip = "Quit  Command+Q"
 	}
-	v.quit.add(c, a, "quit", "", tip, true, v.leaving.request)
-	v.quit.tint(c, theme.end.fill)
+	if v.child.session != nil {
+		v.quit.add(c, a, "quit", "", tip, true, v.leaving.request)
+		v.quit.tint(c, theme.end.fill)
+	}
 	if p := &v.leaving; p.popup.IsOpen() {
 		a.AddWidget(&p.popup)
 		p.popup.SetContent(p)

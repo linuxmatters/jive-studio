@@ -14,7 +14,7 @@ Studio names each presenter from the part of the filename that differs. For exam
 2. Select the profile you want.
 3. Choose **Use profile** to apply it to this episode.
 
-A new project starts with the profile you last chose on this computer. Choose **No profile** for an unbranded episode. Changing to another profile does not change the assigned clips in Order.
+New project proposes the profile you last chose on this computer. Choose another one there, or **No profile** for an unbranded episode. Changing to another profile does not change the assigned clips in Order.
 
 Studio has no built-in profiles. Create your own, or choose **Import…** to install a `.jive-profile` bundle from a co-host.
 

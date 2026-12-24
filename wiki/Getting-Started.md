@@ -32,12 +32,12 @@ When you try an unfamiliar editing or export action, use a disposable copy of th
 
 ## Choose a transcription model
 
-Open **Transcription models…** from the opening dialogue or Show. Choose one of the following models and select **Download and use**:
+Open **Transcription models…** from the opening screen or Show. Choose one of the following models and select **Download and use**:
 
 - Cohere Transcribe 2 2B (recommended, 2.31 GB).
 - Cohere Transcribe 2 Nano (smaller and faster, 504 MB).
 
-The dialogue groups installed and available models. Expand **Details** to compare supported languages, conversion source, licence and measured English recognition accuracy, timing and speed. Studio currently recognises English, regardless of the model's other supported languages.
+The dialogue groups installed and available models. Expand **Details** to compare supported languages, conversion source, licence and measured English recognition accuracy, timing and speed. Both models understand the same languages.
 
 Studio shows download progress and verifies the model before use. Choose **Cancel** to stop a download, **Retry** after a failure or **Use** to select an installed model. **Remove** deletes the model weights after confirmation, not your recordings, transcripts or edits.
 
@@ -50,10 +50,14 @@ Selecting a different model affects new preparation, not saved projects or previ
 
 ## Import your first episode
 
-1. Drop the individual recordings from the folder into Studio. If a model is needed, Studio opens Transcription models and resumes preparation after verification.
-2. Wait for Studio to prepare the transcript and waveforms. Each recording has a row, and its waveform fills with colour as Studio transcribes it. Studio also shows the time left and some of the words that it heard. Choose **Cancel** to stop. If preparation fails, read the message and choose **Try again** after resolving the problem.
-3. In Edit, align the same spoken cue on each recording. A solo recording needs no alignment, so go to the next step. Otherwise, Studio needs a sync point on every microphone before you can cut, mute or mark the programme. Follow [Align the recordings](Edit-the-Conversation.md) for the controls.
-4. Choose **Save** to create a `.jive` project beside the first recording. See [Save and hand over a project](Project-Handover.md) for the files you need to keep.
+1. Drop the individual recordings from the folder into Studio, or choose **New project** and then **Choose files…**. Studio shows each presenter with a waveform. It does not start yet.
+2. Check the podcast profile. Choose **No profile** for an episode without one, or **New…** to make one.
+3. Check the language that the presenters speak. Studio offers Chinese, Dutch, English, French, German, Greek, Italian, Japanese, Korean, Polish, Portuguese, Spanish and Vietnamese. A project has one language.
+4. If Studio needs a model, choose **Download** beside the message.
+5. Choose **Create project**. If the button is not available, the reason is beside it.
+6. Wait for Studio to prepare the transcript and waveforms. Each recording has a row, and its waveform fills with colour as Studio transcribes it. Studio also shows the time left and some of the words that it heard. Choose **Cancel** to stop. If preparation fails, New project keeps your choices and shows the reason. Resolve the problem and choose **Create project** again.
+7. In Edit, align the same spoken cue on each recording. A solo recording needs no alignment, so go to the next step. Otherwise, Studio needs a sync point on every microphone before you can cut, mute or mark the programme. Follow [Align the recordings](Edit-the-Conversation.md) for the controls.
+8. Choose **Save** to create a `.jive` project beside the first recording. See [Save and hand over a project](Project-Handover.md) for the files you need to keep.
 
 Recognition runs locally. The Linux tarball and Debian package use the CPU. The x86-64 Linux Nix package can also use a supported Radeon Vulkan device. On x86-64, recognition requires AVX2, FMA and F16C, not AVX-512. On ARM64 Linux it needs dot product and half-precision floating point instructions. You can still open a prepared project on a computer without those CPU instructions.
 
@@ -61,7 +65,7 @@ With a verified model, you can import recordings offline. Studio only downloads 
 
 ## Open an existing project
 
-Choose **Open project…** in the opening dialogue and select the `.jive` file. You can also drop the project into the opening window or press <kbd>Ctrl</kbd>+<kbd>O</kbd> to open the file chooser. On macOS, use <kbd>Command</kbd> instead of <kbd>Ctrl</kbd>.
+Choose **Open project** on the opening screen and select the `.jive` file. You can also drop the project into the window or press <kbd>Ctrl</kbd>+<kbd>O</kbd> to open the file chooser. On macOS, use <kbd>Command</kbd> instead of <kbd>Ctrl</kbd>.
 
 When using the development launcher, you can pass the filename:
 

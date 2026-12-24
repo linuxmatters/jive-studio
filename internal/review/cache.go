@@ -69,18 +69,57 @@ func (r *reporter) stage(name string) {
 	r.update(func(p *Progress) { p.Stage, p.Started = name, time.Now() })
 }
 
-// OpenSession transcribes new recordings in the given language. It uses a stable track order for the transcripts, levels and cues.
-func OpenSession(ctx context.Context, root string, paths []string, language string, progress func(Progress)) (*Session, error) {
-	if len(paths) == 0 {
+// Import is what the producer chose for a new project.
+type Import struct {
+	Recordings []Recording
+	Language   string
+	Profile    profile.Settings // Empty for none.
+}
+
+// Recording is one source file. Its sound can wait until the import.
+type Recording struct {
+	Path  string
+	Sound Sound
+	file  os.FileInfo // When Studio measured the sound.
+}
+
+// Measure reads the sound of a recording, so that the import does not.
+func Measure(ctx context.Context, path string) (Recording, error) {
+	info, err := os.Stat(path)
+	if err != nil {
+		return Recording{}, err
+	}
+	sound, err := Analyse(ctx, path)
+	return Recording{path, sound, info}, err
+}
+
+func (r Recording) sound(ctx context.Context) (Sound, error) {
+	info, err := os.Stat(r.Path)
+	if err != nil || r.file == nil || info.Size() != r.file.Size() || !info.ModTime().Equal(r.file.ModTime()) {
+		return Analyse(ctx, r.Path)
+	}
+	s := r.Sound
+	s.Levels = slices.Clone(s.Levels) // The session rounds its own.
+	return s, nil
+}
+
+// OpenSession transcribes new recordings. It uses a stable track order for the
+// transcripts, levels and cues.
+func OpenSession(ctx context.Context, root string, in Import, progress func(Progress)) (*Session, error) {
+	if len(in.Recordings) == 0 {
 		return nil, errors.New("choose a recording")
 	}
 	if progress == nil {
 		progress = func(Progress) {}
 	}
 	report := &reporter{send: progress}
+	recordings, language := slices.Clone(in.Recordings), in.Language
+	slices.SortFunc(recordings, func(a, b Recording) int { return strings.Compare(a.Path, b.Path) })
+	paths := make([]string, len(recordings))
+	for i, r := range recordings {
+		paths[i] = r.Path
+	}
 	report.now.Language = language
-	paths = slices.Clone(paths)
-	slices.Sort(paths)
 	report.stage("Checking recordings")
 	key, hashes, err := recordingKey(ctx, paths, language)
 	if err != nil {
@@ -90,18 +129,22 @@ func OpenSession(ctx context.Context, root string, paths []string, language stri
 	dir := filepath.Join(base, key)
 	if _, err := os.Stat(filepath.Join(dir, preparedName)); err == nil {
 		report.stage("Loading saved review")
-		return openPrepared(ctx, dir, nil)
+		s, err := openPrepared(ctx, dir, nil)
+		if err == nil {
+			s.Resumed = true
+		}
+		return s, err
 	} else if !errors.Is(err, os.ErrNotExist) {
 		return nil, err
 	}
-	names, title := recordingNames(paths)
+	names, title := RecordingNames(paths)
 	report.update(func(p *Progress) {
 		p.Stage = "Preparing waveforms"
 		for _, name := range names {
 			p.Tracks = append(p.Tracks, TrackProgress{Name: name})
 		}
 	})
-	sounds, err := analyseAll(ctx, paths, report)
+	sounds, err := analyseAll(ctx, recordings, report)
 	if err != nil {
 		return nil, err
 	}
@@ -154,7 +197,7 @@ func OpenSession(ctx context.Context, root string, paths []string, language stri
 	// Only new imports start in mono. A zero in a saved mix follows the clips.
 	s.Music.Channels = 1
 	p := s.initialPublication(true)
-	p.Profile = profile.Last(ctx)
+	p.Profile = in.Profile
 	p.Show, p.Hosts = p.Profile.Name, p.Profile.Hosts
 	s.Publication = &p
 	if err := s.initialise(); err != nil {
@@ -344,17 +387,17 @@ func recognise(ctx context.Context, root, dir string, paths []string, model, lan
 // maxAnalyses limits the memory that decoded recordings need at one time.
 const maxAnalyses = 3
 
-func analyseAll(ctx context.Context, paths []string, report *reporter) ([]Sound, error) {
+func analyseAll(ctx context.Context, recordings []Recording, report *reporter) ([]Sound, error) {
 	ctx, cancel := context.WithCancelCause(ctx)
 	defer cancel(nil)
-	sounds := make([]Sound, len(paths))
+	sounds := make([]Sound, len(recordings))
 	slots := make(chan struct{}, maxAnalyses)
 	var workers sync.WaitGroup
-	for i, path := range paths {
+	for i, r := range recordings {
 		workers.Go(func() {
 			slots <- struct{}{}
 			defer func() { <-slots }()
-			sound, err := Analyse(ctx, path)
+			sound, err := r.sound(ctx)
 			if err != nil {
 				cancel(err) // The first failure stops the other recordings.
 				return

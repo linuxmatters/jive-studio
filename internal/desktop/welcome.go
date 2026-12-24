@@ -1,0 +1,172 @@
+package desktop
+
+import (
+	"image"
+	"math"
+
+	"github.com/guigui-gui/guigui"
+	bw "github.com/guigui-gui/guigui/basicwidget"
+	"github.com/guigui-gui/guigui/basicwidget/basicwidgetdraw"
+	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/hajimehoshi/ebiten/v2/text/v2"
+)
+
+// welcome fills the window until a project is open. It also stays behind the
+// card that shows the progress of an import.
+type welcome struct {
+	guigui.DefaultWidget
+	root            *importer
+	ring            focusRing
+	begin, resume   control
+	profiles, model control
+	help, quit      control
+	ticks           int
+}
+
+func (w *welcome) Tick(c *guigui.Context, _ *guigui.WidgetBounds) error {
+	// An idle window in the background must stay quiet.
+	if ebiten.IsFocused() {
+		w.ticks++
+		if w.ticks%2 == 0 {
+			guigui.RequestRedraw(w)
+		}
+	}
+	if w.root.front() {
+		w.ring.keys(c)
+	}
+	return nil
+}
+
+func (w *welcome) WriteStateKey(_ *guigui.Context, k *guigui.StateKeyWriter) {
+	k.WriteBool(w.root.pending != nil)
+	k.WriteString(w.root.message)
+	w.ring.writeStateKey(k)
+}
+
+func (w *welcome) Build(_ *guigui.Context, a *guigui.ChildAdder) error {
+	v := w.root
+	w.ring.reset()
+	w.help.glyph, w.help.act = "help", v.toggleHelp
+	w.quit.act = v.leaving.request
+	w.quit.paint = func(c liveCanvas, r image.Rectangle, over bool) {
+		surface := theme.end.wash
+		if over {
+			surface = blend(surface, theme.end.fill, 0.25)
+		}
+		c.box(r, surface, blend(theme.line, theme.end.fill, 0.4), 1)
+		c.glyph("quit", r.Min.Add(r.Size().Div(2)), 4*c.u/5, theme.end.text)
+	}
+	if v.pending != nil {
+		a.AddWidget(&w.help)
+		a.AddWidget(&w.quit)
+		return nil
+	}
+	w.begin.act = func() { v.project.show(nil) }
+	w.begin.paint = welcomeCard("microphone", "New project", "Start from your recordings, one", "FLAC or WAV for each presenter.", func() tone { return theme.accent })
+	w.resume.act = v.chooseProject
+	w.resume.paint = welcomeCard("folder", "Open project", "Carry on with a .jive project", "that you saved earlier.", func() tone { return theme.sync })
+	w.profiles.glyph, w.profiles.text = "cover", profilesTitle
+	w.profiles.act = func() { v.profiles.open(nil) }
+	w.model.glyph, w.model.text = "waveform", modelsTitle
+	w.model.act = v.showModels
+	for _, button := range []*control{&w.begin, &w.resume, &w.profiles, &w.model, &w.help, &w.quit} {
+		w.ring.add(a, button)
+	}
+	return nil
+}
+
+func welcomeCard(glyph, title, first, second string, colour func() tone) func(liveCanvas, image.Rectangle, bool) {
+	return func(c liveCanvas, r image.Rectangle, over bool) {
+		u, tone, strength := c.u, colour(), 0.55
+		if over {
+			strength = 1
+		}
+		c.box(r, theme.chrome, blend(theme.line, tone.fill, strength), 1)
+		icon := image.Rect(u, u, 3*u, 3*u).Add(r.Min)
+		basicwidgetdraw.DrawRoundedRect(c.ctx, c.dst, icon, tone.wash, u/2)
+		c.glyph(glyph, icon.Min.Add(image.Pt(u, u)), 5*u/4, tone.fill)
+		c.put(title, r.Min.X+15*u/4, r.Min.Y+2*u, 1.55, theme.ink, true, text.AlignStart)
+		c.put(first, r.Min.X+u, r.Min.Y+17*u/4, 1.05, theme.subtle, false, text.AlignStart)
+		c.put(second, r.Min.X+u, r.Min.Y+21*u/4, 1.05, theme.subtle, false, text.AlignStart)
+	}
+}
+
+// arrange returns the middle of the window and the top of the two parts.
+func (w *welcome) arrange(r image.Rectangle, u int) (middle, title, cards int) {
+	title = r.Min.Y + max(u, (r.Dy()-20*u)/2)
+	return (r.Min.X + r.Max.X) / 2, title, title + 8*u
+}
+
+func (w *welcome) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.ChildLayouter) {
+	help, quit := w.root.corner(c, b.Bounds())
+	w.ring.place(l, &w.help, help)
+	w.ring.place(l, &w.quit, quit)
+	if w.root.pending != nil {
+		return
+	}
+	u := bw.UnitSize(c)
+	x, _, y := w.arrange(b.Bounds(), u)
+	w.ring.place(l, &w.begin, image.Rect(x-27*u/2, y, x-u/2, y+7*u))
+	w.ring.place(l, &w.resume, image.Rect(x+u/2, y, x+27*u/2, y+7*u))
+	y += 7*u + 9*u/4
+	w.ring.place(l, &w.profiles, image.Rect(x-8*u, y, x-u/4, y+5*u/4))
+	w.ring.place(l, &w.model, image.Rect(x+u/4, y, x+8*u, y+5*u/4))
+}
+
+func (w *welcome) Draw(ctx *guigui.Context, b *guigui.WidgetBounds, dst *ebiten.Image) {
+	r, u := b.Bounds(), bw.UnitSize(ctx)
+	c := liveCanvas{ctx, dst, u}
+	c.fill(r, theme.paper)
+	w.backdrop(c, r)
+	if w.root.pending != nil {
+		return
+	}
+	x, y, cards := w.arrange(r, u)
+	drawStudioIcon(dst, image.Pt(x, y+2*u), 4*u)
+	c.put("Jive Studio", x, y+5*u, 2.6, theme.ink, true, text.AlignCenter)
+	version := "Version " + w.root.version
+	if w.root.version == "dev" {
+		version = "Development version"
+	}
+	c.put(version, x, y+13*u/2, 1, theme.subtle, false, text.AlignCenter)
+	if w.root.message == "" {
+		c.put("or drop recordings or a project anywhere in this window", x, cards+8*u, 1.05, theme.subtle, false, text.AlignCenter)
+	} else {
+		c.note(w.root.message, x, cards+8*u, 27*u, theme.warning.text, text.AlignCenter)
+	}
+	w.ring.draw(c)
+}
+
+// The backdrop is a slow waveform for each of three presenters. It fades
+// towards the middle, where the text is.
+func (w *welcome) backdrop(c liveCanvas, r image.Rectangle) {
+	step, height := c.u/5, r.Dy()/5
+	for i := range 3 {
+		middle := r.Min.Y + r.Dy()*(i+1)/4 + height/3
+		moved := float64(w.ticks) / 60 * float64(i+1)
+		first := int(moved)
+		shift := int((moved - float64(first)) * float64(step))
+		for n := 0; n*step-shift < r.Dx(); n++ {
+			x := n*step - shift
+			away := math.Abs(2*float64(x)/float64(r.Dx()) - 1)
+			strength := 0.55 * max(0, min(1, (away-0.5)*2.4))
+			if strength == 0 {
+				continue
+			}
+			h := max(2, int(murmur(n+first, i+1)*float64(height)))
+			c.fill(image.Rect(r.Min.X+x, middle-h/2, r.Min.X+x+step-2, middle-h/2+h), blend(theme.paper, theme.presenter(i).fill, strength))
+		}
+	}
+}
+
+// murmur looks like speech: phrases with pauses, different for each voice.
+func murmur(i, voice int) float64 {
+	x, s := float64(i), float64(voice)
+	phrase := math.Sin(x/17+s*2.1) + 0.7*math.Sin(x/7.3+s*5) + 0.4*math.Sin(x/41+s)
+	if phrase < -0.15 {
+		return 0.03
+	}
+	noise := math.Abs(math.Sin(x*12.9898+s*78.233) * 43758.5453)
+	noise -= math.Floor(noise)
+	return min(1, (0.25+0.5*noise)*(0.5+0.35*phrase))
+}
