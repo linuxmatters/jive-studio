@@ -143,9 +143,9 @@ in English. None of this is built yet.
 "The same in every language" means the same features. It does not promise the
 same accuracy, because the models are better in some languages than in others.
 
-The rest of this section is a proposal that Martin has seen and has not yet
-reviewed in the application. Keep three languages apart, because a German
-producer can edit an English podcast for a client:
+Martin asked for this plan to be built on 24 December 2026. He has not reviewed
+the screens, because they do not exist yet. Keep three languages apart, because
+a German producer can edit an English podcast for a client:
 
 - **Interface:** belongs to the person at this computer. It follows the desktop
   until the producer chooses another language. Do not store it in a `.jive` file
@@ -160,8 +160,12 @@ two languages use them. Show English for a text that has no translation.
 
 Magic Edit cuts what the word lists mark, so a wrong word in a list damages an
 episode. A speaker who checks one complete episode is worth more than a longer
-list. Mark a language as a draft until a speaker has reviewed it in the
-application. The [technical plan](DESIGN.md#interface-languages) has the
+list.
+
+Agreed on 24 December 2026: release machine translations before a speaker has
+reviewed them. All 13 languages then arrive together, and producers can report
+the mistakes. Mark such a language as a draft until a speaker has reviewed it in
+the application. The [technical plan](DESIGN.md#interface-languages) has the
 tools and the order of work.
 
 ## Manual editing and an automatic first cut
@@ -352,7 +356,7 @@ producer acceptance or permission for wider distribution.
 - Which language should be tested first with a complete episode from a
   producer who speaks it?
 - Who can review the interface and the word lists in each of the other 12
-  languages? Can Studio release a language that no speaker has reviewed?
+  languages?
 - How should a producer align a clap or a recording without timed words?
   How should they place Start and End within silence?
 - Do joins sound natural when the editor preserves unlabelled audio?

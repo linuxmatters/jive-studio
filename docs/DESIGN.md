@@ -1498,7 +1498,8 @@ declares. Nobody has checked this.
 3. Move the texts into go-i18n messages, with dates, plurals and the lint check.
 4. Add the choice of language with German, which tests the space, and Japanese,
    which tests the fonts and text input.
-5. Add the other 10 languages as drafts.
+5. Add the other 10 languages as machine translations, marked as drafts. Studio
+   can be released from here.
 6. A speaker of each language reviews the interface, the word lists and one
    complete episode.
 
