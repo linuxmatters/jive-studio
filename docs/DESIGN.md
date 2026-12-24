@@ -209,8 +209,9 @@ A text cut uses the earliest start and latest end of the selected words,
 including intervening silence. When it leaves a pause of 40 ms or more on each
 side, extend it over the shorter pause, except for 20 ms beside the next word.
 Then one natural pause stays instead of two. Stop at a timed word, 60 ms of voice
-on any microphone, another cut or the programme bounds. Do the same for the cut
-of a marker and for Magic Edit. A waveform selection and a mute stay exact.
+on any microphone or another cut. Silence between a word and the start or end of
+the programme is not such a pause, so that cut stays exact. Do the same for the
+cut of a marker and for Magic Edit. A waveform selection and a mute stay exact.
 If an unselected audible word overlaps the selection, require confirmation that
 the cut removes all voices. A waveform selection already includes every
 microphone. A mute targets one microphone only when the selection identifies it.

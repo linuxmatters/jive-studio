@@ -138,9 +138,13 @@ func (s *Session) OnePause(start, end int) (int, int) {
 			s.voice = append(s.voice, speech-15)
 		}
 	}
-	lo, hi := 0, 0
-	for _, t := range s.Tracks {
-		hi = max(hi, t.PaddingFrames+Frame(t.Sound.DurationMS))
+	lo, hi := 0, s.frameLimit()
+	from, to := lo, hi
+	if s.StartFrame != nil {
+		from = *s.StartFrame
+	}
+	if s.EndFrame != nil {
+		to = *s.EndFrame
 	}
 	limit := func(a, b int) {
 		// Sound that continues past the cut leaves no pause there.
@@ -150,12 +154,6 @@ func (s *Session) OnePause(start, end int) (int, int) {
 		if b > end {
 			hi = min(hi, max(a, end))
 		}
-	}
-	if s.StartFrame != nil {
-		limit(0, *s.StartFrame)
-	}
-	if s.EndFrame != nil {
-		limit(*s.EndFrame, max(hi, *s.EndFrame))
 	}
 	for _, c := range s.Cuts {
 		if c.MuteTrack == 0 {
@@ -199,8 +197,8 @@ func (s *Session) OnePause(start, end int) (int, int) {
 	}
 	before, after := start-lo, hi-end
 	switch {
-	case min(before, after) < Frame(40):
-		return start, end
+	case min(before, after) < Frame(40), lo <= from, hi >= to:
+		return start, end // Silence at an edge of the programme is not a pause.
 	case before < after:
 		return lo + Frame(20), end
 	}
