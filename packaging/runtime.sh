@@ -14,6 +14,10 @@ extract() {
 
 # Same sources and archives as nix/package.nix.
 statigo=be64a644da808f433d03b56b24b7d094ec39f3c5
+extract "https://codeload.github.com/linuxmatters/ffmpeg-statigo/tar.gz/$statigo" \
+    aceb034f69b88fa294a2573c9c51f0fed7a71cefdd69b6dbd5ac7b0a0b824b30 third_party/ffmpeg-statigo 1
+# The linters read the source and need no library.
+if [[ ${1:-} == source ]]; then exit; fi
 case "$(go env GOOS)/$(go env GOARCH)" in
     linux/amd64)
         platform=linux-amd64
@@ -29,8 +33,6 @@ case "$(go env GOOS)/$(go env GOARCH)" in
         ;;
     *) echo "Unsupported release target" >&2; exit 1 ;;
 esac
-extract "https://codeload.github.com/linuxmatters/ffmpeg-statigo/tar.gz/$statigo" \
-    aceb034f69b88fa294a2573c9c51f0fed7a71cefdd69b6dbd5ac7b0a0b824b30 third_party/ffmpeg-statigo 1
 extract "https://github.com/linuxmatters/ffmpeg-statigo/releases/download/lib-8.1.3.0/ffmpeg-$platform.tar.gz" \
     "$ffmpeg" third_party/ffmpeg-statigo/lib 0
 
