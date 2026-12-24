@@ -153,7 +153,7 @@ func (p *transcript) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		audioCut := commandKey() && !shift && !transportModifier() && (letterHeld(ebiten.KeyK) || letterHeld(ebiten.KeyL))
 		markerJump := held(ebiten.KeyArrowUp) || held(ebiten.KeyArrowDown)
 		jump := transportModifier() && (markerJump || held(ebiten.KeyArrowLeft) || held(ebiten.KeyArrowRight) || held(ebiten.KeyHome))
-		audioDelete := held(ebiten.KeyDelete) && (p.from != p.to || p.window.start < p.window.end)
+		audioDelete := p.deleteKey(held) && (p.from != p.to || p.window.start < p.window.end)
 		if paste || history || audioCut || jump || audioDelete || held(ebiten.KeyEnter) || held(ebiten.KeyNumpadEnter) {
 			return guigui.HandleInputByWidget(t)
 		}

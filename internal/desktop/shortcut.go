@@ -1,6 +1,7 @@
 package desktop
 
 import (
+	"runtime"
 	"strings"
 
 	"github.com/hajimehoshi/ebiten/v2"
@@ -31,4 +32,26 @@ func letterPressed(letter ebiten.Key) bool {
 
 func letterHeld(letter ebiten.Key) bool {
 	return ebiten.IsKeyPressed(letterKey(letter, ebiten.KeyName))
+}
+
+// deleteKey reports whether the key that cuts the selected audio is down. The
+// delete key of a Mac laptop is Backspace, which also corrects letters in a word.
+func (e *editor) deleteKey(down func(ebiten.Key) bool) bool {
+	return down(ebiten.KeyDelete) || runtime.GOOS == "darwin" && down(ebiten.KeyBackspace) && !e.withinWord()
+}
+
+// withinWord reports whether the text selection is a caret or a part of one word.
+func (e *editor) withinWord() bool {
+	if e.window.start < e.window.end {
+		return false
+	}
+	if e.from == e.to {
+		return true
+	}
+	for _, s := range e.spans[e.textRow()] {
+		if s.start <= e.from && e.to <= s.end {
+			return s != span{e.from, e.to}
+		}
+	}
+	return false
 }

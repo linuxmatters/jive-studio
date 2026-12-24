@@ -572,7 +572,7 @@ func (r *studio) shortcuts(c *guigui.Context) {
 		r.page.pageBy(c, &r.panel, -1)
 	case audioKey && inpututil.IsKeyJustPressed(ebiten.KeyPageDown):
 		r.page.pageBy(c, &r.panel, 1)
-	case r.mode == editing && r.session != nil && inpututil.IsKeyJustPressed(ebiten.KeyDelete):
+	case r.mode == editing && r.session != nil && r.deleteKey(inpututil.IsKeyJustPressed):
 		r.cutAudio(false)
 	case enter && r.reviewIndex >= 0:
 		second := r.secondAttempt.end > 0 || ebiten.IsKeyPressed(ebiten.KeyShift) && r.hasSecondAttempt()

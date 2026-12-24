@@ -1,6 +1,7 @@
 package desktop
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/hajimehoshi/ebiten/v2"
@@ -25,6 +26,27 @@ func TestLetterKeyFollowsLayout(t *testing.T) {
 	} {
 		if got := letterKey(test.letter, func(k ebiten.Key) string { return test.names[k] }); got != test.wantedKey {
 			t.Errorf("%s: %v is on %v, want %v", test.layout, test.letter, got, test.wantedKey)
+		}
+	}
+}
+
+// On a Mac, one key corrects letters and cuts words. A correction must not cut audio.
+func TestMacDeleteKeepsCorrectionsInWord(t *testing.T) {
+	e := restartProject(t)()
+	at := strings.Index(e.text, "We put")
+	for _, test := range []struct {
+		name     string
+		from, to int
+		within   bool
+	}{
+		{"caret", at + 1, at + 1, true},
+		{"part of a word", at + 3, at + 5, true},
+		{"one word", at + 3, at + 6, false},
+		{"two words", at, at + 6, false},
+	} {
+		e.from, e.to = test.from, test.to
+		if got := e.withinWord(); got != test.within {
+			t.Errorf("%s: within a word is %v, want %v", test.name, got, test.within)
 		}
 	}
 }

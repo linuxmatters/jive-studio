@@ -89,7 +89,7 @@ If a transcript cut would remove other timed speech outside your text selection,
 
 | Action | Linux | macOS |
 | --- | --- | --- |
-| Cut selection | <kbd>Ctrl</kbd>+<kbd>K</kbd> or <kbd>Delete</kbd> | <kbd>Command</kbd>+<kbd>K</kbd> |
+| Cut selection | <kbd>Ctrl</kbd>+<kbd>K</kbd> or <kbd>Delete</kbd> | <kbd>Command</kbd>+<kbd>K</kbd> or <kbd>Delete</kbd> |
 | Mute the selected presenter | <kbd>Ctrl</kbd>+<kbd>L</kbd> | <kbd>Command</kbd>+<kbd>L</kbd> |
 | Undo | <kbd>Ctrl</kbd>+<kbd>Z</kbd> | <kbd>Command</kbd>+<kbd>Z</kbd> |
 | Redo | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> or <kbd>Ctrl</kbd>+<kbd>Y</kbd> | <kbd>Command</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> or <kbd>Command</kbd>+<kbd>Y</kbd> |
