@@ -1,5 +1,5 @@
 name: Prepare the native build
-description: Install Go and the system packages, then build or restore Statigo, CrispASR and SoXR.
+description: Install Go and the system packages, then download Statigo and build SoXR, or restore both.
 
 runs:
   using: composite
@@ -17,17 +17,16 @@ runs:
       if: runner.os == 'macOS'
       shell: bash
       run: brew install cmake pkgconf
-    - name: Restore Statigo, CrispASR and SoXR
+    - name: Restore Statigo and SoXR
       id: cache
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: |
-          build/crisp
           build/soxr
           build/soxr-0.1.3-Source.tar.xz
           third_party/ffmpeg-statigo
-        key: native-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('packaging/runtime.sh', 'packaging/crispasr*', 'packaging/notices/arm64-check.patch') }}
-    - name: Prepare Statigo, CrispASR and SoXR
+        key: media-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('packaging/runtime.sh', 'packaging/notices/arm64-check.patch') }}
+    - name: Prepare Statigo and SoXR
       if: steps.cache.outputs.cache-hit != 'true'
       shell: bash
       run: bash packaging/runtime.sh

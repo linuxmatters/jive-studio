@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # Populate a clean native checkout. Never extract over the Nix shell's link.
-mkdir -p third_party build/bin build/crisp
+mkdir -p third_party build
 mkdir third_party/ffmpeg-statigo
 
 extract() {
@@ -33,7 +33,6 @@ extract "https://codeload.github.com/linuxmatters/ffmpeg-statigo/tar.gz/$statigo
     aceb034f69b88fa294a2573c9c51f0fed7a71cefdd69b6dbd5ac7b0a0b824b30 third_party/ffmpeg-statigo 1
 extract "https://github.com/linuxmatters/ffmpeg-statigo/releases/download/lib-8.1.3.0/ffmpeg-$platform.tar.gz" \
     "$ffmpeg" third_party/ffmpeg-statigo/lib 0
-bash packaging/crispasr.sh build/crisp
 
 # Use the same source and Apple silicon fix as the pinned Nix package.
 mkdir build/soxr-src
