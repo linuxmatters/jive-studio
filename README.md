@@ -16,24 +16,31 @@
 </p>
 <!-- tailor:social-community:end -->
 
-Jive Studio is a desktop editor for podcasts with a separate recording for each presenter.
-If someone coughs while another person is talking, select the cough on the waveform
-and mute just that presenter. To remove a false start, select the words in the
-transcript and cut them from every recording. Everyone stays in sync.
+**Edit your podcast by editing the words.**
 
-We built Studio for [Linux Matters](https://linuxmatters.sh/). You can use it for
-your own show, from the first transcript to the finished audio, video and publication
-drafts. Studio works locally and leaves the original recordings untouched.
+Give Jive Studio a recording of each presenter, and it turns the conversation into text.
+Cut a sentence from the transcript and it goes from every recording, with everyone still
+in sync. Someone coughs over the best line of the show? Mute the cough and keep the line.
+
+Studio takes you all the way to a published episode, with music, chapters, cover art, video,
+captions and show notes. Transcription runs on your own computer, so there is no account and
+nothing to upload. It is free, open source, and made for any podcast by the team behind
+[Linux Matters](https://linuxmatters.sh/).
 
 ## Features
 
-- **Show:** Reuse artwork, intro music, bumpers and templates across episodes.
-- **Edit:** Transcribe speech in 13 languages locally, follow the conversation on aligned
-  waveforms and correct a name without changing the audio.
-- **Order:** Name chapters, place adverts and listen to the next voice come in
-  over the music. Adjust the timing without cutting the original tracks.
-- **Export:** Check the mix, cover and tags. Create audio, video, captions and
-  a Markdown transcript. Prepare Show Notes and a video description with chapter times.
+- **Magic Edit:** Cut fillers and repeated words, and shorten long pauses, in one click.
+  It skips any cut that would remove another presenter's words. Restore one edit, or undo them all.
+- **Suggestions:** Find false starts, people talking over each other, and sounds such as
+  laughs and coughs. Listen before you decide.
+- **Automatic sync:** Start with a spoken count-in, and Studio lines up the recordings.
+- **Clean cuts:** Studio leaves one natural pause and smooths each join. Your original recordings never change.
+- **Local transcription:** Transcribe 13 languages, with no graphics card needed.
+- **Music that fits:** Studio sets the music below the voices. You choose where the next voice comes in.
+- **Podcast profiles:** Set up artwork, music and templates once for every episode.
+- **Ready to publish:** Export MP3, M4A, Opus, FLAC, WAV, video, captions, chapters and a transcript.
+  Copy the show notes and the video description.
+- **One project file:** Open the whole episode on another computer, without the recordings or a transcription model.
 
 <!-- tailor:social-stats:start -->
 <p align="center">
@@ -82,19 +89,17 @@ See [Getting started](wiki/Getting-Started.md) for system requirements and model
 
 ## Quick start
 
-1. Drop your FLAC or WAV recordings into Studio, one per presenter.
-   Check the podcast profile and the language, and download a transcription model if Studio needs one.
-   Then choose **Create project**.
-2. With two or more recordings, open **Edit** and find a count-in or another spoken cue that they share.
-   Right-click the matching word in each recording and choose **Set sync for** that presenter.
-3. Choose **Save**. Studio creates one `.jive` project beside the first recording. It holds the whole episode, including the audio.
-4. Select a few words from one presenter. Choose **Mute**, listen with **Play** beside it,
-   then choose **Restore** to bring the voice back.
-5. Open **Export** to inspect the filenames and preview the programme.
-   For the full audio mix, untick MP4, choose **Preview** and press **Play**.
+1. Drop in one FLAC or WAV recording per presenter. Check the podcast profile and the language,
+   then choose **Create project**. The first time, Studio offers a transcription model to download.
+2. In **Edit**, check the sync. If Studio found no count-in, right-click the same spoken word
+   in each recording and choose **Set sync for** that presenter.
+3. Right-click the timecodes to set the start, the end and the segments.
+4. Choose **Magic Edit**, then read through. Select words to cut or mute them.
+5. In **Order**, add music and name the chapters.
+6. In **Export**, add the episode details, listen to the preview and create the files.
 
-Returning to an episode? Open the saved `.jive` project rather than importing
-the recordings again. You do not need a model or a network connection to resume editing.
+Choose **Save** at any time to keep the episode in one `.jive` file.
+[Your first episode](wiki/Getting-Started.md) explains each step.
 
 ## Documentation
 
