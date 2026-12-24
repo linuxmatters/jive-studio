@@ -9,8 +9,6 @@ import (
 	"github.com/linuxmatters/jive-studio/internal/media"
 )
 
-const sampleRate = 16000
-
 func decode(ctx context.Context, path string, limit time.Duration) ([]float32, error) {
 	pcm, err := media.Load(ctx, media.File(path), sampleRate)
 	if err != nil {

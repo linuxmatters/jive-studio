@@ -1,10 +1,12 @@
 package review
 
 import (
+	"slices"
 	"strings"
 	"unicode"
 
 	"github.com/linuxmatters/jive-studio/internal/language"
+	"github.com/linuxmatters/jive-studio/internal/transcription"
 )
 
 type heardWord struct {
@@ -21,8 +23,10 @@ func SpeakerMarkers(tracks []Track) []Marker {
 	for speaker, track := range tracks {
 		usual, _ := track.loudness()
 		// Keep unsupported words in place so a missing time cannot join two runs.
-		words, keys := make([]heardWord, len(track.Words)), make([]string, len(track.Words))
-		for i, w := range track.Words {
+		// A reply is neither a filler nor a repeat, and it must not divide one.
+		spoken := slices.DeleteFunc(slices.Clone(track.Words), func(w transcription.Word) bool { return w.Added })
+		words, keys := make([]heardWord, len(spoken)), make([]string, len(spoken))
+		for i, w := range spoken {
 			if w.StartMS == nil || w.EndMS == nil {
 				continue
 			}

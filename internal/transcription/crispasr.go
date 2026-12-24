@@ -16,6 +16,7 @@ import (
 	"context"
 	"fmt"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 	"unicode"
@@ -63,9 +64,13 @@ func (e *Engine) Close() {
 	e.session = nil
 }
 
+// firstPass is the usual share of the time that the first pass takes.
+const firstPass = 0.8
+
 // Transcribe returns the transcript in one of the model's languages and the
 // time spent in recognition, excluding model loading and audio decoding. A zero limit reads the entire track. After
-// each part, it reports the share of the track that is ready and the new words.
+// each part, it reports the share of the work that is ready and the new words.
+// A second pass adds the short replies that the first one missed.
 func (e *Engine) Transcribe(ctx context.Context, path, code string, limit time.Duration, report func(done float64, heard []Word)) (Transcript, time.Duration, error) {
 	pcm, err := decode(ctx, path, limit)
 	if err != nil {
@@ -84,8 +89,23 @@ func (e *Engine) Transcribe(ctx context.Context, path, code string, limit time.D
 			return Transcript{}, 0, err
 		}
 		offset += n
-		report(float64(offset)/float64(len(pcm)), t.Words[known:])
+		report(firstPass*float64(offset)/float64(len(pcm)), t.Words[known:])
 	}
+	found, quiet := unheard(pcm, t.Words), make([]float32, 4*sampleRate/10)
+	for i, s := range found {
+		if err := ctx.Err(); err != nil {
+			return Transcript{}, 0, err
+		}
+		alone := Transcript{Track: t.Track}
+		clip := slices.Concat(quiet, pcm[s.clipStart:s.clipEnd], quiet) // Alone, between silence.
+		if err := e.recognise(&alone, clip, s.clipStart-len(quiet), lang, language.Spaced(code)); err != nil {
+			return Transcript{}, 0, err
+		}
+		found[i].heard = alone.Words
+		report(firstPass+(1-firstPass)*float64(i)/float64(len(found)), nil)
+	}
+	t.Words = addReplies(t.Words, found, language.SpeechOf(code))
+	report(1, nil)
 	return t, time.Since(start), nil
 }
 

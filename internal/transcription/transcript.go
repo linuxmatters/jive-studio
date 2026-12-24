@@ -18,4 +18,5 @@ type Word struct {
 	Text    string
 	StartMS *int64
 	EndMS   *int64
+	Added   bool `json:",omitempty"` // A reply that only the second pass heard.
 }

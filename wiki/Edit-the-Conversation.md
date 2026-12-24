@@ -77,7 +77,7 @@ You can also right-click the selected words and choose **Cut** or **Mute**. Righ
 
 For a mute, select words from one presenter or start a waveform selection on that presenter's microphone.
 
-If a transcript cut would remove other timed speech outside your text selection, Studio names the affected voices. Listen before choosing **Cut all voices**. An untranscribed reply can escape this warning.
+If a transcript cut would remove other timed speech outside your text selection, Studio names the affected voices. Listen before choosing **Cut all voices**. A quiet reply that is missing from the transcript can escape this warning.
 
 **A waveform selection already includes every microphone.** Check all the tracks before cutting. Studio does not ask for the same overlap confirmation or turn a cut into a mute.
 

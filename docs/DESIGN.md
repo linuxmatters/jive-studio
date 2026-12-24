@@ -1631,12 +1631,33 @@ The English list follows a producer's edit, which is probably incomplete, as des
 | Spanish | | eh | [Rodríguez and Torres, 2003][es] | No |
 | Vietnamese | ờm | | Wiktionary | No |
 
-The numbers, replies and words of emphasis come from the translations of "one"
+The numbers, the words that people repeat and the words of emphasis come from the translations of "one"
 to "four", "yes", "no", "OK" and "very" in the English Wiktionary. The words
 that grammar repeats come from the [repeated word rules][lt] of LanguageTool
 for German, Italian, Portuguese, Spanish and Dutch, and from Wiktionary for
 Greek "σιγά-σιγά".
 
+The [second pass](#recognise-short-replies-in-a-second-pass) has its own list of
+replies for each language. No speaker has checked these lists either, and only
+the English list has a test with recordings.
+
+| Language | Source of the replies |
+| --- | --- |
+| English | The replies found in LMP-97 and LMP-98, and Wiktionary |
+| German | [Pilán and others, 2023][r1], [Knudsen and others, 2020][r2] |
+| French | [Pilán and others, 2023][r1], [Prévot and others, 2013][r3] |
+| Italian | [Pilán and others, 2023][r1], [Sbranna and others, 2022][r4] |
+| Dutch | [Knudsen and others, 2020][r2], Wiktionary |
+| Spanish | [Liesenfeld and Dingemanse, 2022][r5], [Amador Moreno and others, 2013][r6], Wiktionary |
+| Korean, Polish | [Liesenfeld and Dingemanse, 2022][r5], Wiktionary |
+| Chinese, Greek, Japanese, Portuguese, Vietnamese | Wiktionary |
+
+[r1]: https://arxiv.org/abs/2309.15656
+[r2]: https://pmc.ncbi.nlm.nih.gov/articles/PMC7677452/
+[r3]: https://aclanthology.org/W13-4011.pdf
+[r4]: https://www.isca-archive.org/speechprosody_2022/sbranna22_speechprosody.pdf
+[r5]: https://www.isca-archive.org/interspeech_2022/liesenfeld22_interspeech.pdf
+[r6]: https://dspace.mic.ul.ie/mic7/server/api/core/bitstreams/77922beb-9d2f-4367-a969-317400fe4d2e/content
 [zh]: https://nlp.stanford.edu/pubs/zhao2005pauses.pdf
 [fr]: https://fr.wiktionary.org/wiki/euh
 [de]: https://de.wiktionary.org/wiki/%C3%A4hm
@@ -1841,31 +1862,55 @@ after the producer sets it.
 
 ### Recognise short replies in a second pass
 
-After the full pass, find sound that has no word on its own microphone and
-recognise each stretch alone. Add the result only when every word is on a short
-list of replies for the language, such as "yeah" and "mm-hmm". Never change,
-move or remove a word of the full pass.
+Delivered in WW-1165, not yet heard by Martin. After the full pass of a
+recording, [`unheard`](../internal/transcription/replies.go) finds sound that has
+no word on that microphone, and the recogniser reads each stretch alone. Studio
+adds the result only when every word is on the
+[list of replies](#fillers-repeats-and-the-count-in) for the language, such as
+"yeah" and "mm-hmm". It never changes, moves or removes a word of the full pass.
 
 This differs from the rejected retries, which replaced or averaged the times of
 existing words. The list is necessary. Of 21 other texts in LMP-97, the raw
-recording gave the same text only twice. On 75 faint sounds without speech, the
-recogniser wrote "Thank you" five times and never a reply. Its confidence value
-was 1.0 for every reply, so it cannot separate good results from bad ones.
-
-The trial used these values:
+recording gave the same text only twice, and in the first trial the recogniser
+wrote "Thank you" for five of 75 faint sounds. Its confidence value was 1.0 for
+every reply, so it cannot separate good results from bad ones.
 
 - Sound: 5 ms blocks above a level 22 dB below the loud speech of that
   microphone (the 97th percentile of blocks above -100 dBFS).
 - A stretch: at least 100 ms of sound, joined across gaps of up to 120 ms, and
-  at least 60 ms from a word.
+  at least 60 ms from a word. Between two words with an untimed word between
+  them, there is no stretch, because that word can be the sound.
 - The clip: 100 ms more on each side, but never into a neighbouring word, with
   400 ms of silence before and after it.
+- The time of the reply is the time of the sound. Several words share it equally.
 
-It took 13 to 15 seconds for each episode, against 64 seconds for the full pass
-of LMP-97. The time on a processor without a GPU is unknown.
+A reply looks and behaves like any other word: the producer can cut, mute or
+correct it, Studio warns before a cut removes it, and exports contain it. The
+saved word has the mark `Added`. The search for fillers and repeats ignores
+these words, so a reply is never marked and never divides a repeat.
 
-Only a new transcription gets the replies. A saved project keeps its words. The
-lists for the other 12 languages have no evidence yet.
+| Recording | Replies added | Words of the full pass | Full pass | Second pass |
+| --- | --- | --- | --- | --- |
+| LMP-97 processed | 77 | 6,149, all the same | 64 s | 8 s |
+| LMP-98 processed | 76 | 5,708, all the same | 61 s | 13 s |
+| LMP-97 raw | 62 | 6,150, all the same | 65 s | 10 s |
+| LMP-98 raw | 68 | 5,722, all the same | 61 s | 9 s |
+
+Without a GPU, a part of LMP-97 with 18 minutes of recordings took 60 s for the
+full pass and 5 s for the second one. That part has more sound without a word
+than the whole episode. So the second pass takes 8% to 21% of the time of the
+full pass on this computer.
+
+Of the 155 words added to the processed recordings, 131 have a word in the raw
+transcript at the same place. On 75 faint sounds without speech, the pass added
+nothing. The sync points did not move. One overlap marker and one pause marker
+appeared, and one overlap marker became longer. In one place, three words share 120 ms, which
+is too short for speech.
+
+The progress of an import counts the second pass as a fifth of the work of each
+recording. Only a new transcription gets the replies. A saved project and a
+transcript that Studio already has keep their words, until the producer chooses
+**Transcribe again**. The other 12 languages have no test with recordings.
 
 ### Remove one of the two pauses
 

@@ -3,7 +3,9 @@
 Compare recognition and word timing on separate microphones using human word
 labels from the HCRC Map Task Corpus. Keep the original recognition words and
 times: the word-edge timing ranking of the two catalogue models reversed on
-replication.
+replication. These results are from before the
+[second pass for replies](DESIGN.md#recognise-short-replies-in-a-second-pass).
+To repeat them, leave out the words that a transcript marks as `Added`.
 Neither model consistently met the study targets of 95% of starts and 90% of
 word ranges within 100 ms.
 
