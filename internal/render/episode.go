@@ -65,18 +65,18 @@ func Metadata(p review.Publication) encoder.Metadata {
 	}
 }
 
-func picture(p review.Publication) video.Episode {
+func picture(p review.Publication, language string) video.Episode {
 	n, _ := strconv.Atoi(p.Number)
 	settings := p.Profile
 	return video.Episode{
-		Title: p.Title, Number: n,
+		Title: p.Title, Language: language, Number: n,
 		Background: settings.Background, ThumbnailBackground: settings.Thumbnail,
 		Regular: settings.Regular, Bold: settings.Bold, TextColour: settings.TextColour, BarColour: settings.BarColour,
 	}
 }
 
-func Thumbnail(p review.Publication) (*image.RGBA, error) {
-	return picture(p).Thumbnail()
+func Thumbnail(p review.Publication, language string) (*image.RGBA, error) {
+	return picture(p, language).Thumbnail()
 }
 
 // Preview uses the same native-rate master and graphics as the final video.
@@ -94,7 +94,7 @@ func Preview(ctx context.Context, s *review.Session) (*video.Preview, error) {
 	if err := mix.encode(ctx, wav, nil); err != nil {
 		return nil, err
 	}
-	return picture(Details(s)).Preview(ctx, wav)
+	return picture(Details(s), s.Language()).Preview(ctx, wav)
 }
 
 // Result is final for this file when Progress reaches one, Skipped or Err is set.
@@ -278,7 +278,7 @@ func (m *programmeMaster) write(ctx context.Context, s *review.Session, p review
 		var err error
 		if ext == ".mp4" {
 			result.key = movieKey(*s, captions)
-			err = picture(p).Encode(ctx, wav, path, m.channels, timeline, progress)
+			err = picture(p, s.Language()).Encode(ctx, wav, path, m.channels, timeline, progress)
 		} else {
 			if ext == ".mp3" {
 				snapshot := *s
@@ -296,7 +296,7 @@ func (m *programmeMaster) write(ctx context.Context, s *review.Session, p review
 		}
 		return err
 	case ".png":
-		img, err := Thumbnail(p)
+		img, err := Thumbnail(p, s.Language())
 		if err != nil {
 			return err
 		}

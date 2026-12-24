@@ -240,10 +240,16 @@ func (v *importer) WriteStateKey(_ *guigui.Context, k *guigui.StateKeyWriter) {
 	k.WriteString(v.message)
 	k.WriteInt(len(v.paths))
 	k.WriteInt(len(v.opening.live.now.Tracks))
+	k.WriteString(v.opening.live.now.Language)
 }
 
 func (v *importer) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	usePalette(c.ColorMode())
+	code := v.opening.live.now.Language
+	if s := v.child.session; s != nil {
+		code = s.Language()
+	}
+	useLanguage(c, code)
 	c.SetPassthrough(v, v.child.chooser.pending != nil)
 	covered := v.catalogue.popup.IsOpen() || v.profiles.popup.IsOpen() || v.leaving.popup.IsOpen()
 	open := covered || v.help.popup.IsOpen()

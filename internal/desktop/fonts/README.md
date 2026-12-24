@@ -1,7 +1,8 @@
 # Interface fonts
 
 Studio's own windows use these fonts. Cover art, thumbnails and videos use
-the fonts of the podcast profile.
+the fonts of the podcast profile. The [fallback fonts](../../fonts/README.md)
+add Chinese, Japanese and Korean.
 
 | File | Source | Licence |
 | --- | --- | --- |

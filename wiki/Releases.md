@@ -108,7 +108,7 @@ After native verification and approval to publish:
 
 Only the release job can write to the repository. After publication it records the version in `nix/version` on a separate commit and moves `latest` there. It does not change `main` or the version tag.
 
-Before wider distribution, check redistribution rights for the [video fonts](../internal/video/README.md), [interface fonts](../internal/desktop/fonts/README.md), media libraries, recogniser and model downloads.
+Before wider distribution, check redistribution rights for the [video fonts](../internal/video/README.md), [interface fonts](../internal/desktop/fonts/README.md), [fallback fonts](../internal/fonts/README.md), media libraries, recogniser and model downloads.
 
 ## Package links
 

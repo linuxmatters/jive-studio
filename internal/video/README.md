@@ -17,3 +17,5 @@ exact length of the final partial frame.
 Poppins Regular and Bold come from Visualiser's `internal/renderer/assets`, unmodified.
 Copyright 2020 The Poppins Project Authors.
 Distribute the fonts with the [SIL Open Font License 1.1](assets/OFL.txt).
+The [fallback fonts](../fonts/README.md) draw the letters that Poppins or the
+font of a profile lacks.

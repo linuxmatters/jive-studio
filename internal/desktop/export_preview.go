@@ -48,7 +48,7 @@ func (v *exportPreview) thumbnailImage(pub review.Publication) (*ebiten.Image, e
 	if v.thumbnail != nil && v.thumbnailKey == key {
 		return v.thumbnail, nil
 	}
-	img, err := render.Thumbnail(pub)
+	img, err := render.Thumbnail(pub, v.root.session.Language())
 	if err != nil {
 		return nil, err
 	}

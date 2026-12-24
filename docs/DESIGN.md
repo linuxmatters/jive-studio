@@ -20,6 +20,8 @@ should be one that we distribute and support.
 | Responsibility | Source |
 | --- | --- |
 | Desktop, icons, fonts and editor tests | `internal/desktop` |
+| Written rules of each language | `internal/language` |
+| Fonts for letters that the other fonts lack | `internal/fonts` |
 | Safe pause suggestions | Analysis in `internal/review`, actions in `internal/desktop` |
 | Synthetic presenter pair | `tools/fixtures` |
 | Reference recognition and offline preparation | `tools/transcribe` |
@@ -85,7 +87,9 @@ reviewed.)
 - Embed Work Sans for the interface and Fira Code for publication text, so
   that every computer shows the same layout. Do not offer a font setting. A
   system font could break a layout, and one clear default is simpler.
-  Profile fonts apply only to cover art, thumbnails and videos.
+  Profile fonts apply only to cover art, thumbnails and videos. See
+  [Languages in the transcript](#languages-in-the-transcript) for the letters
+  that these fonts lack.
 - Give every bundled font the same ascent and descent when Studio loads it, in
   the [font setup](../internal/desktop/typography.go). Guigui centres a line on
   the largest values of all the fonts that it could use, so one symbol font
@@ -1178,6 +1182,64 @@ reason to change the other rules. The producer cut none of the 12 shorter
 restarts and 15 of the 17 marked pauses. This is one episode and one
 producer, so repeat the comparison before changing the rules again.
 
+### Languages in the transcript
+
+These rules have passed engineering checks with short FLEURS recordings in all
+13 languages. No speaker of the other 12 languages has reviewed them, and
+Martin has not reviewed the screens.
+
+**One place for the rules.** The [language package](../internal/language/language.go)
+holds the marks that end a sentence or a clause, the space between two words
+and the width of a character. Speaker markers, transcript rows, corrections,
+captions, the Markdown transcript, the import card and video titles all use it.
+Add a rule there, not in one of them.
+
+- Chinese and Japanese have no space between words. Two names in Latin letters
+  still need one, as in "Linux Matters".
+- The recogniser times Chinese and Japanese by character, so a transcript row
+  there holds twice as many "words".
+- A Chinese, Japanese or Korean character counts as two columns in a caption,
+  because it is that wide on the screen.
+- A Greek question ends with a semicolon.
+- A thumbnail title has two lines. Without spaces, break near the middle, but
+  not inside a katakana word or before a closing mark.
+- A correction keeps the times of its original words in every language, because
+  it names words by position and not by their text.
+
+**Fonts.** Guigui's own Inter font supplies the Greek letters that Work Sans
+lacks, and Work Sans supplies the Vietnamese letters that Fira Code lacks. Noto
+Sans CJK supplies Chinese, Japanese and Korean everywhere. It makes the binary
+about 20 MB larger, which Martin accepted, because Studio must show a
+transcript that it can make without a font from the desktop.
+
+- Choose the Chinese, Japanese or Korean form of a character from the language
+  of the project. Guigui looks for fonts again only when the locale changes, so
+  the project's language becomes the locale of the window.
+- Unpack the font only for a project or a desktop in one of these languages. It
+  takes 0.2 seconds, so do it before the window needs the font. In other
+  projects, a Chinese, Japanese or Korean name in the interface shows boxes.
+- Do not import Guigui's `cjkfont` package. It unpacks the font at every start
+  and adds it to every window, which moves the text in the buttons.
+- In a video or thumbnail, the font of the profile comes first. Noto Sans and
+  Noto Sans CJK draw only the [letters that it lacks](../internal/video/letters.go).
+  A title that needs neither is drawn exactly as before.
+
+**Arabic is not offered.** On 24 December 2026, a test showed rows of real
+Arabic recognition in the transcript, with Noto Sans Arabic. Recognition works,
+but the row is wrong:
+
+- The words read from right to left only while one font draws the whole line. A
+  Latin name splits the sentence, and its second half then stands to the right
+  of its first half.
+- A full stop stands at the wrong end of the sentence.
+- Letters such as ن and ي take their end-of-word form inside a word.
+
+Arabic needs a right-to-left paragraph direction in Guigui's text widget, for
+the order, wrapping, alignment, caret and selection. Ebitengine has that
+setting, but Guigui does not pass it on. It also needs the cause of the wrong
+letter forms, which is not known, and a video renderer that shapes text. Ask
+Martin before Studio offers it.
+
 ## Shortening pauses
 
 The manual **Shorten** action applies a reversible cut to a Pause marker.
@@ -1288,44 +1350,8 @@ The recogniser, the worker and the saved project already carry the language.
 See [Local transcription and timing](#local-transcription-and-timing). The
 choice must always be visible in New project.
 
-**Words and punctuation.** Several rules assume Latin text:
-
-- The [speaker markers](../internal/review/speaker.go), the
-  [transcript rows](../internal/desktop/review.go), the import card and the
-  [captions](../internal/render/text.go) look for `.`, `?` and `!`, and some
-  look only at the last byte. Accept the full-width marks of Chinese and
-  Japanese and the Arabic question mark and comma.
-- Transcript rows, captions, the Markdown transcript and
-  [corrections](../internal/desktop/correction.go) join words with a space.
-  Chinese and Japanese need none.
-
-Put these rules in one place that every consumer uses. A correction must never
-move a word's time, in any language.
-
-**Fonts.** Each bundled font lacks some letters:
-
-| Font | Used for | Missing |
-| --- | --- | --- |
-| Work Sans | Interface and transcript | Greek, Arabic, Chinese, Japanese, Korean |
-| Fira Code | Publication text | Vietnamese, Arabic, Chinese, Japanese, Korean |
-| Poppins | Video titles and thumbnails | Greek, Vietnamese, Arabic, Chinese, Japanese, Korean |
-
-Guigui ships Noto Sans CJK for Chinese, Japanese and Korean in `cjkfont`. It
-adds 19.8 MB to the download. Accept that, because Studio must show a transcript
-that it can make, without a font from the desktop. Choose the Chinese, Japanese
-or Korean form of a character from the project's language. Use Noto Sans, under
-the Open Font Licence, for the other gaps, and keep each licence with its font.
-A profile's own video font still comes first, and a bundled font fills only the
-letters that it lacks.
-
-**Arabic.** Arabic is the largest risk. It reads from right to left and joins
-its letters. A search of Guigui's text widgets found no support for text in that
-direction, and the [video renderer](../internal/video/picture.go) places letters
-one at a time, so it cannot join them. Ebitengine already includes a shaping
-library. Prove one transcript row first: joined letters, correct order, a number
-or Latin name inside the line, selection and the caret. If the proof fails,
-finish the other 13 languages. Then report what Arabic needs, and ask Martin
-before Studio offers it.
+Studio offers every language of the models except Arabic. See
+[Languages in the transcript](#languages-in-the-transcript).
 
 **Fillers, repeats and the count-in.** The filler words, the short replies and
 the count-in "one two three four" are English. Magic Edit cuts what these rules

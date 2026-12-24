@@ -32,6 +32,7 @@ func prepareEditor(ctx context.Context, paths []string, progress func(review.Pro
 		if err := transcription.RememberLanguage(root, language); err != nil {
 			return editor{}, err
 		}
+		loadFace(language)
 		s, err = review.OpenSession(ctx, root, paths, language, func(p review.Progress) {
 			last = p
 			progress(p)
@@ -40,6 +41,7 @@ func prepareEditor(ctx context.Context, paths []string, progress func(review.Pro
 	if err != nil {
 		return editor{}, err
 	}
+	loadFace(s.Language())
 	last.Stage = "Preparing the editor"
 	progress(last)
 	e, err := prepareSession(ctx, s)

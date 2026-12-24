@@ -91,11 +91,23 @@ type liveCanvas struct {
 	u   int
 }
 
-func (c liveCanvas) face(scale float64) *text.GoTextFace {
-	face := &text.GoTextFace{Source: interfaceFace, Size: float64(c.u) * scale / 2}
-	face.SetFeature(text.MustParseTag("tnum"), 1)
-	if scale > 1 {
-		face.SetVariation(text.MustParseTag("wght"), 650)
+func (c liveCanvas) face(scale float64) text.Face {
+	sources := []*text.GoTextFaceSource{interfaceFace, bw.DefaultFaceSourceEntry().FaceSource}
+	if face := localFace(c.ctx); face != nil {
+		sources = append(sources, face)
+	}
+	faces := make([]text.Face, len(sources))
+	for i, source := range sources {
+		face := &text.GoTextFace{Source: source, Size: float64(c.u) * scale / 2}
+		face.SetFeature(text.MustParseTag("tnum"), 1)
+		if scale > 1 {
+			face.SetVariation(text.MustParseTag("wght"), 650)
+		}
+		faces[i] = face
+	}
+	face, err := text.NewMultiFace(faces...)
+	if err != nil {
+		panic(err)
 	}
 	return face
 }

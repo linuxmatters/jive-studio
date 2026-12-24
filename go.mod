@@ -9,6 +9,7 @@ replace github.com/linuxmatters/ffmpeg-statigo => ./third_party/ffmpeg-statigo
 replace github.com/hajimehoshi/dialog => ./third_party/dialog
 
 require (
+	github.com/go-text/typesetting v0.3.5
 	github.com/godbus/dbus/v5 v5.2.4
 	github.com/golang/freetype v0.0.0-20170609003504-e2365dfdc4a0
 	github.com/guigui-gui/guigui v0.2.0-alpha.0.20261213083211-215086d5f85d
@@ -18,6 +19,7 @@ require (
 	github.com/ncruces/go-sqlite3 v0.39.0
 	golang.org/x/image v0.47.0
 	golang.org/x/sys v0.51.0
+	golang.org/x/text v0.44.0
 )
 
 require (
@@ -25,11 +27,9 @@ require (
 	github.com/ebitengine/hideconsole v1.0.0 // indirect
 	github.com/ebitengine/oto/v3 v3.5.1 // indirect
 	github.com/ebitengine/purego v0.11.3 // indirect
-	github.com/go-text/typesetting v0.3.5 // indirect
 	github.com/hajimehoshi/iro v0.4.0 // indirect
 	github.com/jfreymuth/pulse v0.1.3 // indirect
 	github.com/ncruces/go-sqlite3-wasm/v6 v6.8.35500 // indirect
 	github.com/ncruces/julianday v1.0.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
-	golang.org/x/text v0.44.0 // indirect
 )

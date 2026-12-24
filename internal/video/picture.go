@@ -17,8 +17,11 @@ import (
 	"golang.org/x/image/draw"
 	"golang.org/x/image/font"
 	"golang.org/x/image/font/opentype"
+	"golang.org/x/image/font/sfnt"
 	"golang.org/x/image/math/f64"
 	"golang.org/x/image/math/fixed"
+
+	"github.com/linuxmatters/jive-studio/internal/language"
 )
 
 //go:embed assets
@@ -38,6 +41,7 @@ const (
 // Episode selects the text and artwork for both pictures.
 type Episode struct {
 	Title                           string
+	Language                        string // Of the title, to break it and to choose the form of a character.
 	Number                          int
 	Background, ThumbnailBackground []byte
 	Regular, Bold                   []byte
@@ -48,38 +52,44 @@ type faceAt func(float64, font.Hinting) (font.Face, error)
 
 // Retain the original rasteriser for the bundled Poppins fonts. Only
 // parse producer-supplied fonts with the same reader used on import.
-func typefaceFor(typeface string, custom []byte) (faceAt, error) {
+func typefaceFor(typeface string, custom []byte) (faceAt, func(rune) bool, error) {
 	if len(custom) != 0 {
 		tf, err := opentype.Parse(custom)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
+		}
+		var buffer sfnt.Buffer
+		has := func(r rune) bool {
+			i, err := tf.GlyphIndex(&buffer, r)
+			return err == nil && i != 0
 		}
 		return func(size float64, hint font.Hinting) (font.Face, error) {
 			return opentype.NewFace(tf, &opentype.FaceOptions{Size: size, DPI: 72, Hinting: hint})
-		}, nil
+		}, has, nil
 	}
 	data, err := assets.ReadFile("assets/Poppins-" + typeface + ".ttf")
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	tf, err := truetype.Parse(data)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	return func(size float64, hint font.Hinting) (font.Face, error) {
 		return truetype.NewFace(tf, &truetype.Options{Size: size, Hinting: hint}), nil
-	}, nil
+	}, func(r rune) bool { return tf.Index(r) != 0 }, nil
 }
 
 func (e Episode) canvas(background, typeface string, scaler draw.Scaler) (*image.RGBA, faceAt, error) {
-	raw, custom := e.Background, e.Regular
+	raw, custom, weight := e.Background, e.Regular, float32(400)
 	if background == "thumb" {
-		raw, custom = e.ThumbnailBackground, e.Bold
+		raw, custom, weight = e.ThumbnailBackground, e.Bold, 700
 	}
-	face, err := typefaceFor(typeface, custom)
+	face, has, err := typefaceFor(typeface, custom)
 	if err != nil {
 		return nil, nil, err
 	}
+	face = complete(face, has, e.Title, e.Language, weight)
 	img := image.NewRGBA(image.Rect(0, 0, width, height))
 	if len(raw) == 0 {
 		draw.Draw(img, img.Bounds(), image.Black, image.Point{}, draw.Src)
@@ -116,12 +126,10 @@ func (e Episode) Thumbnail() (*image.RGBA, error) {
 	if err != nil {
 		return nil, err
 	}
-	words := strings.Fields(e.Title)
-	if len(words) == 0 {
+	line1, line2 := language.Halves(e.Language, e.Title)
+	if line1 == "" {
 		return img, nil
 	}
-	mid := max(1, len(words)/2)
-	line1, line2 := strings.Join(words[:mid], " "), strings.Join(words[mid:], " ")
 	for size := 150; size > 0; size -= 2 {
 		face, err := tf(float64(size), font.HintingNone)
 		if err != nil {

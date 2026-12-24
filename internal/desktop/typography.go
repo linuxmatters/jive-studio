@@ -5,10 +5,14 @@ import (
 	_ "embed"
 	"encoding/binary"
 	"math"
+	"sync"
 
 	"github.com/guigui-gui/guigui"
 	bw "github.com/guigui-gui/guigui/basicwidget"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
+	"golang.org/x/text/language"
+
+	"github.com/linuxmatters/jive-studio/internal/fonts"
 )
 
 //go:embed fonts/WorkSans.ttf
@@ -21,7 +25,8 @@ var workSansItalic []byte
 var firaCode []byte
 
 // Studio's own type, not the fonts of a podcast profile. Guigui's bundled
-// face and the video symbols still supply any glyph missing here.
+// face and the video symbols still supply any glyph missing here, which
+// includes Greek.
 var (
 	interfaceFace = fontFace(workSans)
 	// Only the transcript uses italics, to mark muted words.
@@ -35,6 +40,48 @@ func init() {
 		entries.SetPriority(bw.FaceSourceEntryPriorityHigh)
 		entries.Add(bw.FaceSourceEntry{FaceSource: interfaceFace})
 	})
+	bw.RegisterFaceSourceEntries(func(c *guigui.Context, entries *bw.FaceSourceEntryAdder) {
+		if face := localFace(c); face != nil {
+			entries.SetPriority(bw.FaceSourceEntryPriorityLow)
+			entries.Add(bw.FaceSourceEntry{FaceSource: face})
+		}
+	})
+}
+
+// Chinese, Japanese and Korean share characters that each writes in its own
+// form. Load a font only for a project or a desktop that uses one of them.
+var cjkFaces = map[string]func() *text.GoTextFaceSource{
+	"ja": sync.OnceValue(func() *text.GoTextFaceSource { return fontFace(fonts.CJK("ja")) }),
+	"ko": sync.OnceValue(func() *text.GoTextFaceSource { return fontFace(fonts.CJK("ko")) }),
+	"zh": sync.OnceValue(func() *text.GoTextFaceSource { return fontFace(fonts.CJK("zh")) }),
+}
+
+// Unpacking a font would hold up the window, so load it before the locale
+// asks for it.
+func loadFace(code string) {
+	if load := cjkFaces[code]; load != nil {
+		load()
+	}
+}
+
+// Guigui looks for fonts again only when the locale changes, so the language
+// of the project becomes the locale.
+func useLanguage(c *guigui.Context, code string) {
+	var locales []language.Tag
+	if cjkFaces[code] != nil {
+		locales = []language.Tag{language.MustParse(code)}
+	}
+	c.SetAppLocales(locales)
+}
+
+func localFace(c *guigui.Context) *text.GoTextFaceSource {
+	for _, locale := range c.AppendLocales(nil) {
+		base, _ := locale.Base()
+		if load := cjkFaces[base.String()]; load != nil {
+			return load()
+		}
+	}
+	return nil
 }
 
 // Guigui centres a line on the largest ascent and descent of every font that
