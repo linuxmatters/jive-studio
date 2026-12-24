@@ -74,14 +74,13 @@ def verify_linux(studio, version, work):
     search.mkdir()
     (search / "true").symlink_to("/usr/bin/true")
     exited = "+++ exited with 0 +++"
-    worker = str(Path(studio).resolve())
-    check = ["--studio-worker", "check"]
     recordings = [str(work / name) for name in ("fern.wav", "moss.wav")]
     # The model check precedes decoding. No weights or media are needed.
     for path in recordings:
         Path(path).touch()
+    prepare = ["--studio-worker", "prepare", "cohere", "en", str(work / "prepared"), *recordings]
 
-    def trace(label, args, gui=False):
+    def trace(label, args, gui=False, code=0):
         prefix = work / label
         env = {"HOME": str(work), "JIVE_STUDIO_ROOT": str(work), "PATH": str(search)}
         if gui:
@@ -95,7 +94,7 @@ def verify_linux(studio, version, work):
             # timeout signals the group. strace with -o stays until every tracee exits.
             command = ["/usr/bin/timeout", "-k", "5", "5", *command]
         result = subprocess.run(command, env=env, cwd=work, capture_output=True, text=True, timeout=30, check=False)
-        if result.returncode != (124 if gui else 0) or "strace:" in result.stderr:
+        if result.returncode != (124 if gui else code) or "strace:" in result.stderr:
             sys.exit(f"{label} failed ({result.returncode}): {result.stderr}")
         return prefix, result.stdout
 
@@ -104,9 +103,11 @@ def verify_linux(studio, version, work):
     inspect(prefix, search, [(control[0], control, True, exited),
                             ("/studio-missing", ["/studio-missing"], False, "+++ exited with 127 +++"),
                             ("/usr/bin/true", ["/usr/bin/true"], True, exited)], control=True)
-    for label, args in (("version", ["--version"]), ("worker", check)):
-        prefix, output = trace(label, [studio, *args])
-        inspect(prefix, search, [(studio, [studio, *args], True, exited)])
+    # Exit status 3 reports a missing model.
+    for label, args, code in (("version", ["--version"], 0), ("worker", ["--studio-worker", "check"], 0),
+                              ("prepare", prepare, 3)):
+        prefix, output = trace(label, [studio, *args], code=code)
+        inspect(prefix, search, [(studio, [studio, *args], True, f"+++ exited with {code} +++")])
         if label == "version" and f"Version: {version}" not in output.splitlines():
             sys.exit(f"Unexpected version: {output}")
         if label == "worker" and not re.match(r"CrispASR [0-9]", output):
@@ -115,21 +116,14 @@ def verify_linux(studio, version, work):
 
     for label in ("glx", "egl"):
         prefix, _ = trace(label, [studio, *recordings], gui=True)
-        sessions = work / "renders/prepared/sessions"
-        created = re.findall(r'mkdir(?:at)?\(.*?"(' + re.escape(str(sessions)) + r'/\.preparing-\d+)"',
-                             "\n".join(p.read_text() for p in work.glob(label + ".*")))
-        if len(created) != 1:
-            sys.exit(f"Expected one temporary session, found {created}")
-        prepare = [worker, "--studio-worker", "prepare", "cohere", created[0], *recordings]
-        expected = [(studio, [studio, *recordings], True, "+++ killed by SIGTERM +++"),
-                    (worker, [worker, *check], True, exited),
-                    (worker, prepare, True, "+++ exited with 3 +++")]
+        # New project opens with the recordings. Nothing is prepared before Create project.
+        expected = [(studio, [studio, *recordings], True, "+++ killed by SIGTERM +++")]
         if label == "glx":
             expected.append(("/usr/bin/glxinfo", ["glxinfo"], True, exited))
         libraries = inspect(prefix, search, expected)
         if not any(name.startswith(f"lib{label.upper()}.so") for name in libraries):
             sys.exit(f"Missing {label} loader evidence")
-        print(f"{label}: {len(libraries)} libraries, worker check and missing weights verified,",
+        print(f"{label}: {len(libraries)} libraries,",
               "/usr/bin/glxinfo (no arguments)" if label == "glx" else "glxinfo not found")
 
 
