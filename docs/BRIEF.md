@@ -26,6 +26,12 @@ interface. Prefer one good default to another switch.
 The workflow starts with recorded tracks and ends with local delivery
 files and publication text. Recording, live calls, audio processing
 before editing, publishing and simultaneous editing are not requirements.
+
+**Decision (24 December 2026):** Studio does not record and does not include
+Jive Vocals. Either would make Studio larger than it needs to be. Presenters
+record in another application, and Vocals stays a separate application that
+prepares the tracks. Studio accepts finished tracks from any source.
+
 An automatic first cut is a product aspiration, not a prerequisite for
 manual editing.
 
@@ -263,10 +269,6 @@ Leave the producer's original recordings untouched. Accept a larger file and
 a second copy of the audio in return. One producer edits at a time. Merging
 two edited copies is out of scope.
 
-When Studio includes Jive Vocals, the producer drops in source recordings
-and the project keeps only the processed audio. The producer keeps the
-originals, because changing the processing later needs them.
-
 ## Podcast profiles
 
 Profiles share the show name, usual spoken language, branding, music, voice entry
@@ -373,7 +375,4 @@ producer acceptance or permission for wider distribution.
   another model?
 - How much of an automatic draft can a producer trust without listening
   throughout?
-- Should Studio integrate Jive Vocals or continue to accept prepared
-  tracks? Would local recording and group calls belong in a separate
-  application? Is drift correction necessary when real recordings show
-  evidence of drift?
+- Is drift correction necessary when real recordings show evidence of drift?

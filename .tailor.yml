@@ -180,7 +180,7 @@ social:
     header: false
     preferred_links: [bluesky, mastodon, linkedin]
     community: telegram
-    packages: [apt, rpm, pkg, apk, flatpak, brew, scoop, nix]
+    packages: [] # Add the keys when Haberdasher lists the first release.
     demo: false
     stats: true
     star_history:

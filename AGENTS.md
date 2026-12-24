@@ -1,6 +1,6 @@
 # Jive Studio
 
-Jive Studio is a private Linux Matters project for editing multi-presenter podcasts through the transcript.
+Jive Studio is a Linux Matters project for editing multi-presenter podcasts through the transcript.
 
 ## Build and test
 
@@ -28,7 +28,7 @@ Jive Studio is a private Linux Matters project for editing multi-presenter podca
   Explain the rationale alongside each decision and distinguish agreed choices from proposals.
 - Keep the public recognition benchmark procedure, attribution, licence and scoring rules in `docs/RECOGNITION-BENCHMARK.md`.
   Put repeatable development checks in `wiki/Development.md` and release checks in `wiki/Releases.md`.
-  Leave superseded assessments and obsolete research protocols in private Git history, not in the working tree.
+  Leave superseded assessments and obsolete research protocols in Git history, not in the working tree.
 - Track work and producer acceptance in the Linear project `Jive Studio`, not in per-task proposal or goal files.
   Summarise the result, platform, commit and remaining checks on the relevant issue.
 - Keep the production editor in `internal/desktop` and shared review analysis in `internal/review`.
@@ -37,7 +37,8 @@ Jive Studio is a private Linux Matters project for editing multi-presenter podca
   Keep `tools/transcribe/prepare.sh` for offline transcription research.
 - Treat separate presenter tracks and stings as one conversation. Preserve the source recordings when applying edits.
 - Prefer a clear default over another switch.
-- Leave recording, the user interface toolkit, speech recognition and Vocals integration open until the project records a decision.
+- Do not add recording or Jive Vocals to Studio. Both belong in separate applications, and Studio accepts finished tracks.
+- Leave the user interface toolkit and speech recognition open until the project records a decision.
 - For media work, start by reading the Go implementations in `../jive-encoder`, `../jive-visualiser` and `../jive-vocals`.
   Use only the [ffmpeg-statigo Go bindings](docs/DESIGN.md#statigo-media-integration) for FFmpeg work.
   Do not run `ffmpeg`, `ffprobe`, `lame` or other media commands, even in tests or packaging.

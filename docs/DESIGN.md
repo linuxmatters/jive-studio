@@ -34,7 +34,7 @@ recognition command and Studio's private worker use the same recognition
 library. Neither the reference command nor the generator belongs in desktop
 packages.
 Retain development tools only for current checks. Retire obsolete studies
-and protocols to private Git history, which preserves source code but not
+and protocols to Git history, which preserves source code but not
 ignored recordings, weights or listening answers.
 
 Use the [development build](../wiki/Development.md#build-and-check-a-change)

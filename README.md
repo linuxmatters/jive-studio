@@ -40,23 +40,9 @@ drafts. Studio works locally and leaves the original recordings untouched.
 
 ## Install
 
-To try Studio now, [run from source with Nix and Just](wiki/Getting-Started.md#install-studio).
-
-Choose your platform for installation instructions and updates from
-the [Wimpy's World package repositories](https://wimpys.world/).
+Studio has no release yet. To try it now, [run from source with Nix and Just](wiki/Getting-Started.md#install-studio).
 
 <!-- tailor:social-packages:start -->
-<p align="center">
-  <a href="https://apt.wimpys.world/#jive-studio"><picture><source media="(prefers-color-scheme: dark)" srcset="pages/social/pkg-apt-dark.svg"><img src="pages/social/pkg-apt-light.svg" alt="Debian and Ubuntu"></picture></a>
-  <a href="https://rpm.wimpys.world/#jive-studio"><picture><source media="(prefers-color-scheme: dark)" srcset="pages/social/pkg-rpm-dark.svg"><img src="pages/social/pkg-rpm-light.svg" alt="Fedora and openSUSE"></picture></a>
-  <a href="https://pkg.wimpys.world/#jive-studio"><picture><source media="(prefers-color-scheme: dark)" srcset="pages/social/pkg-pkg-dark.svg"><img src="pages/social/pkg-pkg-light.svg" alt="Arch Linux"></picture></a>
-  <a href="https://apk.wimpys.world/#jive-studio"><picture><source media="(prefers-color-scheme: dark)" srcset="pages/social/pkg-apk-dark.svg"><img src="pages/social/pkg-apk-light.svg" alt="Alpine Linux"></picture></a>
-  <br>
-  <a href="https://flatpak.wimpys.world/#jive-studio"><picture><source media="(prefers-color-scheme: dark)" srcset="pages/social/pkg-flatpak-dark.svg"><img src="pages/social/pkg-flatpak-light.svg" alt="Flatpak"></picture></a>
-  <a href="https://brew.wimpys.world/#jive-studio"><picture><source media="(prefers-color-scheme: dark)" srcset="pages/social/pkg-brew-dark.svg"><img src="pages/social/pkg-brew-light.svg" alt="macOS (Homebrew)"></picture></a>
-  <a href="https://scoop.wimpys.world/#jive-studio"><picture><source media="(prefers-color-scheme: dark)" srcset="pages/social/pkg-scoop-dark.svg"><img src="pages/social/pkg-scoop-light.svg" alt="Windows (Scoop)"></picture></a>
-  <a href="https://nix.wimpys.world/#jive-studio"><picture><source media="(prefers-color-scheme: dark)" srcset="pages/social/pkg-nix-dark.svg"><img src="pages/social/pkg-nix-light.svg" alt="Nix and NixOS"></picture></a>
-</p>
 <!-- tailor:social-packages:end -->
 
 <details>
