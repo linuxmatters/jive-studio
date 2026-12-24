@@ -32,7 +32,7 @@ settings schemas, ALSA, X11, GL, EGL and your distribution's package for
 `glxinfo`. Extract the archive and run `./jive-studio/jive-studio`.
 
 Test the Flatpak with
-`flatpak install --user ./jive-studio-0.1.0-x86_64.flatpak`. It can read and
+`flatpak install --user ./jive-studio-0.1.0-$(uname -m).flatpak`. It can read and
 write your files, but it keeps its models and settings in
 `~/.var/app/sh.linuxmatters.jive-studio/`, apart from other installations.
 
