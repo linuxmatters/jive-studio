@@ -150,8 +150,8 @@ these two languages gets the form that Studio has.
 "The same in every language" means the same features. It does not promise the
 same accuracy, because the models are better in some languages than in others.
 
-Martin asked for this plan to be built on 24 December 2026. He has not reviewed
-the screens in any language except the earlier English ones. Keep three
+Martin asked for this plan to be built on 24 December 2026, and accepted the
+result that day. The wording still needs a speaker of each language. Keep three
 languages apart, because a German producer can edit an English podcast for a
 client:
 

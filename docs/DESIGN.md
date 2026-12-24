@@ -559,7 +559,7 @@ boundaries. That check does not establish whether an edit sounds natural.
 ### Opening screen and New project
 
 These screens have passed engineering checks at three window sizes in both
-themes. Martin has not reviewed them.
+themes. Martin accepted them on 24 December 2026.
 
 **[Opening screen](../internal/desktop/welcome.go).** It fills the window and
 has no toolbar, because there is nothing to edit yet. It offers **New project**
@@ -850,7 +850,7 @@ purpose.
   installed profile.
 - Deleting a profile removes its files. It cannot affect a project.
 
-These details are built, but Martin has not reviewed them:
+Martin accepted these details on 24 December 2026:
 
 - Offer **Update profile** in Show when the installed version is newer. It
   replaces branding, templates and profile clips in one save, so an episode
@@ -869,8 +869,9 @@ These details are built, but Martin has not reviewed them:
 
 The [list](../internal/desktop/profile_panel.go) and the
 [editor](../internal/desktop/profile_editor.go) fill the window. They have
-passed engineering checks at three window sizes in both themes. Martin has not
-reviewed them. The [simpler profiles](#simpler-profiles) rules still apply.
+passed engineering checks at three window sizes in both themes. Martin accepted
+them on 24 December 2026. The [simpler profiles](#simpler-profiles) rules still
+apply.
 
 **List.** One profile is large, with its cover, the date of its last change and
 its clips as small waveforms. The others are tiles below it, and arrows show the
@@ -998,7 +999,7 @@ follow the voice, not the bumper. Recalculate both on export.
 ### Preview every join
 
 This screen has passed engineering checks at three window sizes in both themes.
-Martin has not reviewed it.
+Martin accepted it on 24 December 2026.
 
 Without a current MP4, the [preview](../internal/desktop/export_reel.go) plays
 every join of the current edit: the intro, the start of each later segment and
@@ -1172,9 +1173,9 @@ Virtual Metal timing does not establish acceleration on physical hardware.
 
 Native Mac packaging and relocated worker checks have passed, including
 Launch Services invocation. Native ARM Linux checks establish startup and
-the CPU guard, not desktop or recognition parity. Physical Apple silicon
-import, playback, Finder, AppKit, shortcuts, hardware recognition and
-VideoToolbox encoding remain separate checks.
+the CPU guard, not desktop or recognition parity. Martin confirmed on
+24 December 2026 that Studio was tested extensively on a Mac. No complete trace
+of the processes that Studio starts there exists.
 
 Every build applies [crispasr-loops.patch](../packaging/crispasr-loops.patch).
 On near silence, the decoder can repeat one word until its output is full.
@@ -1247,8 +1248,8 @@ Apply a new selection to fresh preparations. Record the model revision,
 language and runtime used. Do not silently prepare an existing session
 again: until the first save, the cache holds corrections and edits against
 the original words. Retain cached analysis and unplaced words. Linux import
-checks cover CPU and acceleration; physical Mac interaction and independent
-producer handover remain outstanding.
+checks cover CPU and acceleration. Handover to an independent producer remains
+outstanding.
 
 State the language of an import once, for the whole project. The models can also
 detect it, but short clips do better with a stated language, and a wrong guess
@@ -1352,7 +1353,7 @@ test cuts that do not depend on a producer's edit.
 ### Transcription models screen
 
 This screen has passed engineering checks at three window sizes in both themes.
-Martin has not reviewed it.
+Martin accepted it on 24 December 2026.
 
 The [screen](../internal/desktop/models.go) answers three questions: which model
 to choose, what it costs, and whether it knows the language. It is a popup that
@@ -1381,8 +1382,8 @@ fills the window, so the project behind it keeps its place.
 ### Languages in the transcript
 
 These rules have passed engineering checks with short FLEURS recordings in all
-13 languages. No speaker of the other 12 languages has reviewed them, and
-Martin has not reviewed the screens.
+13 languages. Martin accepted the screens on 24 December 2026. No speaker of the
+other 12 languages has reviewed the rules.
 
 **One place for the rules.** The [language package](../internal/language/language.go)
 holds the marks that end a sentence or a clause, the space between two words
@@ -1760,8 +1761,8 @@ edit is probably incomplete, so treat these counts as provisional.
 ## Cleaner cuts and missed speech
 
 Agreed and built on 24 December 2026. WW-1161 tracks the work, and WW-1163 to
-WW-1167 hold one part each, in the order below. Nobody has listened to the
-results yet.
+WW-1167 hold one part each, in the order below. Martin accepted the work on the
+same day. No listening result is recorded for these cuts.
 
 ### What the measurements show
 
