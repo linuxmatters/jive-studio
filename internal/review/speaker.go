@@ -16,10 +16,11 @@ type heardWord struct {
 // SpeakerMarkers finds review candidates on each microphone independently.
 func SpeakerMarkers(tracks []Track) []Marker {
 	var markers []Marker
-	stops := language.Stops(Episode{Tracks: tracks}.Language())
+	code := Episode{Tracks: tracks}.Language()
+	stops, speech := language.Stops(code), language.SpeechOf(code)
 	for speaker, track := range tracks {
 		// Keep unsupported words in place so a missing time cannot join two runs.
-		words := make([]heardWord, len(track.Words))
+		words, keys := make([]heardWord, len(track.Words)), make([]string, len(track.Words))
 		for i, w := range track.Words {
 			if w.StartMS == nil || w.EndMS == nil {
 				continue
@@ -40,24 +41,24 @@ func SpeakerMarkers(tracks []Track) []Marker {
 					start: start, end: end, stop: strings.ContainsAny(w.Text, stops),
 					tail: strings.ContainsAny(w.Text, language.Commas+stops),
 				}
+				keys[i] = words[i].key
 			}
 		}
 		for i := 0; i < len(words); i++ {
 			w := words[i]
-			var kind string
-			length, repeat := 1, 0
-			switch w.key {
-			case "", "yeah", "yes", "yep", "no", "okay", "mm-hmm", "uh-huh", "very", "really":
+			if w.key == "" || speech.Doubled(w.key) {
 				continue // Usually a reply or an emphasis, even when repeated.
-			case "um", "uh", "er", "erm":
-				kind = "Hesitation"
+			}
+			var kind string
+			var length, repeat int
+			switch n, apart := speech.Filler(keys[i:]); {
+			case n > 0 && (!apart || setApart(words, i, i+n-1)):
+				kind, length = "Hesitation", n
+			// Punctuation separates the filler from "do you know the way".
+			case w.key == "you" && i+1 < len(words) && words[i+1].key == "know" && words[i+1].tail:
+				kind, length = "Hesitation", 2
 			default:
-				// Punctuation separates the filler from "do you know the way".
-				if w.key == "you" && i+1 < len(words) && words[i+1].key == "know" && words[i+1].tail {
-					kind, length = "Hesitation", 2
-				} else {
-					kind, length, repeat = repeatedPhrase(words[i:])
-				}
+				kind, length, repeat = repeatedPhrase(words[i:], speech.ShortestRepeat)
 			}
 			if kind == "" {
 				continue
@@ -81,7 +82,15 @@ func SpeakerMarkers(tracks []Track) []Marker {
 	return markers
 }
 
-func repeatedPhrase(words []heardWord) (kind string, length, repeat int) {
+// A mark on each side shows that a sound with a second meaning is a hesitation.
+// A sentence of its own is a reply.
+func setApart(words []heardWord, first, last int) bool {
+	return words[last].tail && !words[last].stop && (first == 0 || words[first-1].tail)
+}
+
+// A phrase that starts with a doubled word is one long repeat of that word, so
+// it does not count when shortest rules out single words.
+func repeatedPhrase(words []heardWord, shortest int) (kind string, length, repeat int) {
 	if words[0].stop {
 		return "", 0, 0
 	}
@@ -104,7 +113,8 @@ func repeatedPhrase(words []heardWord) (kind string, length, repeat int) {
 		if n >= 6 && gap >= 1000 {
 			return "Restart", n, j
 		}
-		if n == j && n <= 3 && gap >= 0 && gap <= 1000 {
+		phrase := shortest == 1 || shortest > 1 && n >= shortest && words[1].key != words[0].key
+		if phrase && n == j && n <= 3 && gap >= 0 && gap <= 1000 {
 			return "Repetition", n, j
 		}
 	}

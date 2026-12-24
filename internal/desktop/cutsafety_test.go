@@ -96,7 +96,7 @@ func trialEditor(t *testing.T, ids []string, cues []int64) editor {
 		if tr.Track != filepath.Base(path) {
 			t.Fatal("wrong recording", tr.Track)
 		}
-		sound, err := review.Analyse(t.Context(), path, tr.Words, 0)
+		sound, err := review.Analyse(t.Context(), path)
 		checkStudy(t, err)
 		if d := sound.DurationMS - tr.DurationMS; d < -1 || d > 1 {
 			t.Fatal("wrong duration", id, d)

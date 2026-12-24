@@ -354,7 +354,7 @@ func analyseAll(ctx context.Context, paths []string, report *reporter) ([]Sound,
 		workers.Go(func() {
 			slots <- struct{}{}
 			defer func() { <-slots }()
-			sound, err := Analyse(ctx, path, nil, 0)
+			sound, err := Analyse(ctx, path)
 			if err != nil {
 				cancel(err) // The first failure stops the other recordings.
 				return

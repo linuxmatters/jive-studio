@@ -7,32 +7,48 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/linuxmatters/jive-studio/internal/language"
 	"github.com/linuxmatters/jive-studio/internal/media"
 	"github.com/linuxmatters/jive-studio/internal/transcription"
 )
 
 // Only the leader says all four numbers. Do not use the earlier instruction
 // to count to four as the cue for the other microphones.
-func countIn(words []transcription.Word) int64 {
+func countIn(code string, words []transcription.Word) int64 {
+	speech, keys := language.SpeechOf(code), spoken(words)
 	var cue int64
 next:
-	for i := 3; i < len(words); i++ {
-		for j, number := range [...]string{"one", "two", "three", "four"} {
-			w := words[i-3+j]
-			if w.StartMS == nil || !strings.EqualFold(strings.TrimFunc(w.Text, unicode.IsPunct), number) {
+	for i := range words {
+		at := i // The place of the last number.
+		for number, next := 1, i; number <= 4; number++ {
+			n := speech.Number(keys[next:], number)
+			if n == 0 {
 				continue next
 			}
+			at, next = next, next+n
 		}
 		if cue != 0 {
 			return 0
 		}
-		cue = *words[i].StartMS
+		cue = *words[at].StartMS
 	}
 	return cue
 }
 
+// Lists the words as the language rules expect them. A word without a time is
+// empty, because it cannot carry a cue.
+func spoken(words []transcription.Word) []string {
+	keys := make([]string, len(words))
+	for i, w := range words {
+		if w.StartMS != nil {
+			keys[i] = strings.ToLower(strings.TrimFunc(w.Text, unicode.IsPunct))
+		}
+	}
+	return keys
+}
+
 // Analyse measures the source on its own clock, before adding a sync delay.
-func Analyse(ctx context.Context, path string, words []transcription.Word, cueMS int64) (Sound, error) {
+func Analyse(ctx context.Context, path string) (Sound, error) {
 	const rate = 44100
 	pcm, err := media.Load(ctx, media.File(path), rate)
 	if err != nil {
@@ -47,7 +63,6 @@ func Analyse(ctx context.Context, path string, words []transcription.Word, cueMS
 		}
 		sound.Levels = append(sound.Levels, max(-120, 10*math.Log10(energy/float64(len(frame)))))
 	}
-	sound.SyncMS = cueOnset(words, cueMS, sound.Levels)
 	return sound, nil
 }
 
@@ -88,16 +103,17 @@ func fitWords(words []transcription.Word, levels []float64) {
 
 const cueBlocks = 20 // 200 ms of sustained sound
 
-func cueOnset(words []transcription.Word, cueMS int64, levels []float64) int64 {
+func cueOnset(code string, words []transcription.Word, cueMS int64, levels []float64) int64 {
 	if cueMS == 0 {
 		return 0
 	}
+	speech, keys := language.SpeechOf(code), spoken(words)
 	var start int64
-	for _, w := range words {
+	for i, w := range words {
 		if w.StartMS == nil || *w.StartMS < cueMS-1000 || *w.StartMS > cueMS+1000 {
 			continue
 		}
-		if strings.EqualFold(strings.TrimFunc(w.Text, unicode.IsPunct), "four") {
+		if speech.Number(keys[i:], 4) > 0 {
 			if start != 0 {
 				return 0
 			}
@@ -128,8 +144,8 @@ func soundOnset(start int64, levels []float64) int64 {
 
 // The /f/ in "four" varies in length and level. Align the first
 // sustained rise into the vowel rather than the start of the hiss.
-func spokenCue(words []transcription.Word, cueMS int64, levels []float64) int64 {
-	return vowelOnset(cueOnset(words, cueMS, levels), levels)
+func spokenCue(code string, words []transcription.Word, cueMS int64, levels []float64) int64 {
+	return vowelOnset(cueOnset(code, words, cueMS, levels), levels)
 }
 
 // SyncOnset finds the sync point for a word that the producer chose. The word

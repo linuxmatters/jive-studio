@@ -129,7 +129,7 @@ func (s *Session) initialise() error {
 	}
 	var leader int64
 	for _, t := range s.Tracks {
-		if at := countIn(t.Words); at != 0 {
+		if at := countIn(s.Language(), t.Words); at != 0 {
 			if leader != 0 {
 				return s.rebuild() // The leader is ambiguous. Use manual points.
 			}
@@ -137,7 +137,7 @@ func (s *Session) initialise() error {
 		}
 	}
 	for i, t := range s.Tracks {
-		if at := spokenCue(t.Words, leader, t.Sound.Levels); at != 0 {
+		if at := spokenCue(s.Language(), t.Words, leader, t.Sound.Levels); at != 0 {
 			s.CueFrames[i] = new(Frame(at))
 		}
 	}

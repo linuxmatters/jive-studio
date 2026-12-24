@@ -450,7 +450,8 @@ or first speaker in the selection. A track without timed words has no
 word to click for its initial cue.
 This remains an [open question](BRIEF.md#open-product-questions).
 [Automatic count-in suggestions](../internal/review/sound.go) require one
-leader count-in and unambiguous evidence of a spoken "four" within one second of the
+leader count-in, in the [words of the project's language](#fillers-repeats-and-the-count-in),
+and unambiguous evidence of a spoken "four" within one second of the
 leader's cue on each track. Within 250 ms of the word start, find a single rise from 50 ms of quiet
 below -60 dBFS into 200 ms of sustained sound at or above -60 dBFS with a
 peak of at least -23 dBFS. Use the first pair of consecutive 10 ms blocks
@@ -1240,6 +1241,68 @@ setting, but Guigui does not pass it on. It also needs the cause of the wrong
 letter forms, which is not known, and a video renderer that shapes text. Ask
 Martin before Studio offers it.
 
+### Fillers, repeats and the count-in
+
+Magic Edit cuts what these rules mark, so a missed filler is better than a
+damaged sentence. Each language has its own short lists in the
+[language package](../internal/language/speech.go). There is no settings screen
+for them.
+
+- *Fillers* begin with sounds that are never words. A sound that also has a
+  meaning counts only with a comma on each side. A sentence of its own is a
+  reply.
+- *Words that people repeat on purpose* never start a repetition. They are
+  replies, emphasis and ordinary grammar: "nous nous levons" in French and
+  "Leute, die die Musik lieben" in German are correct.
+- *Repeated words*: Chinese and Japanese have no repetition marker, because
+  the recogniser times them by character and one word fills the three places of
+  the rule. Korean needs two words and Vietnamese three, because many
+  Vietnamese words have two parts. A restart needs six words in every language.
+- *The count-in* is the numbers one to four, as words or digits. English takes
+  only words, so that an earlier episode keeps its result. When Studio finds no
+  count-in, the producer chooses a sync word.
+- Pauses and overlaps do not depend on the language.
+
+A sound left out on purpose: "mm" and "hum" also agree, Chinese "嗯" and
+Vietnamese "ừ" mean yes, and Chinese "那个", Korean "그" and Japanese "あの" are
+the word "that".
+
+No speaker has checked a list yet. When one does, write the date in the table.
+The English list follows a producer's finished edit, as described in
+[Local transcription and timing](#local-transcription-and-timing).
+
+| Language | Fillers | Only between commas | Source of the fillers | Checked |
+| --- | --- | --- | --- | --- |
+| Chinese | | 呃 | [Zhao and Jurafsky, 2005][zh], Wiktionary | No |
+| Dutch | eh, ehm, uh, uhm, euh | | Wiktionary | No |
+| English | um, uh, er, erm | | Finished edit of one episode | Yes |
+| French | euh | | [Wiktionnaire][fr] | No |
+| German | äh, ähm, öh, öhm | | [German Wiktionary][de] | No |
+| Greek | εε, εεμ | | [Michalis][el], a study of spoken grammar | No |
+| Italian | ehm | | Wiktionary | No |
+| Japanese | えーと, えーっと | ええと, ええっと | Wiktionary | No |
+| Korean | | 음 | Wiktionary | No |
+| Polish | yyy | | [GeWiss transcription rules][pl] | No |
+| Portuguese | aa, aam, amm, uum | | [Moniz and others, 2007][pt], [HESITA][pt2] | No |
+| Spanish | | eh | [Rodríguez and Torres, 2003][es] | No |
+| Vietnamese | ờm | | Wiktionary | No |
+
+The numbers, replies and words of emphasis come from the translations of "one"
+to "four", "yes", "no", "OK" and "very" in the English Wiktionary. The words
+that grammar repeats come from the [repeated word rules][lt] of LanguageTool
+for German, Italian, Portuguese, Spanish and Dutch, and from Wiktionary for
+Greek "σιγά-σιγά".
+
+[zh]: https://nlp.stanford.edu/pubs/zhao2005pauses.pdf
+[fr]: https://fr.wiktionary.org/wiki/euh
+[de]: https://de.wiktionary.org/wiki/%C3%A4hm
+[el]: https://www.eshop.ins-auth.gr/images/companies/1/archive/MEG_PLIRI/MEG_35_374_387.pdf
+[pl]: https://czasopisma.uwr.edu.pl/slin/article/view/4680
+[pt]: https://doi.org/10.21437/Interspeech.2007-695
+[pt2]: https://aclanthology.org/L14-1473.pdf
+[es]: https://gtts.ehu.eus/gtts/NT/fulltext/RodriguezEtal03a.pdf
+[lt]: https://github.com/languagetool-org/languagetool
+
 ## Shortening pauses
 
 The manual **Shorten** action applies a reversible cut to a Pause marker.
@@ -1352,25 +1415,6 @@ choice must always be visible in New project.
 
 Studio offers every language of the models except Arabic. See
 [Languages in the transcript](#languages-in-the-transcript).
-
-**Fillers, repeats and the count-in.** The filler words, the short replies and
-the count-in "one two three four" are English. Magic Edit cuts what these rules
-mark, so a wrong word list damages speech.
-
-- Give each language its own list. Begin with sounds that are never words, such
-  as "äh" and "ähm" in German or "euh" in French. Do not add a word that also
-  has a meaning, unless punctuation decides it, as it does for "you know".
-- Keep a source for each list. Mark a list as unchecked in this document until
-  a speaker of the language has confirmed it.
-- Do not mark a single repeated word in Chinese, Japanese, Korean or Vietnamese.
-  Repetition is ordinary grammar there. Keep the rule for longer phrases.
-- Find the count-in from the first four numbers of the language, as words or
-  digits. When Studio does not find it, the producer chooses a sync word, as
-  now.
-- Pauses and overlaps do not depend on the language.
-
-The English results must not change. Compare the markers and the transcript of a
-prepared English episode before and after.
 
 ### Opening screen and New project
 
