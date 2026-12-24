@@ -108,8 +108,11 @@ func projectReview(ctx context.Context, ep review.Episode, previous *editor) (ed
 		if a.Start >= a.End {
 			return e, fmt.Errorf("empty %s marker at %d ms", m.Kind, m.StartMS)
 		}
-		if m.Kind == review.PauseMarker {
-			e.turns = append(e.turns, turn{-1, []word{{Start: a.Start, End: a.End}}})
+		switch m.Kind {
+		case review.PauseMarker:
+			e.turns = append(e.turns, turn{pauseRow, []word{{Start: a.Start, End: a.End}}})
+		case review.SoundMarker:
+			e.turns = append(e.turns, turn{soundRow(m.Speaker), []word{{Start: a.Start, End: a.End}}})
 		}
 		e.markers = append(e.markers, marker{edit: a, kind: m.Kind})
 	}
@@ -178,11 +181,11 @@ func reviewAudio(ctx context.Context, t review.Track, dst []int16) (int, error) 
 	return len(pcm), nil
 }
 
-// A marked pause and another voice have rows of their own. A sentence that
+// A marked pause, a sound and another voice have rows of their own. A sentence that
 // ran past either would show it out of order.
 func interrupted(ep review.Episode, speaker int, from, to int64) bool {
 	for _, m := range ep.Markers {
-		if m.Kind == review.PauseMarker && m.StartMS < to && m.EndMS > from {
+		if (m.Kind == review.PauseMarker || m.Kind == review.SoundMarker) && m.StartMS < to && m.EndMS > from {
 			return true
 		}
 	}
@@ -247,7 +250,16 @@ func (e *editor) reviewTurns(speaker int, ep review.Episode) ([]turn, error) {
 func markerRow(rows []turn, kind string, a edit) int {
 	best, extent := -1, 0
 	for i, t := range rows {
-		if (t.Speaker < 0) != (kind == review.PauseMarker) || a.Speaker >= 0 && t.Speaker != a.Speaker {
+		var match bool
+		switch kind {
+		case review.PauseMarker:
+			match = t.Speaker == pauseRow
+		case review.SoundMarker:
+			match = t.Speaker == soundRow(a.Speaker)
+		default:
+			match = t.Speaker >= 0 && (a.Speaker < 0 || t.Speaker == a.Speaker)
+		}
+		if !match {
 			continue
 		}
 		overlap := min(t.end(), a.End) - max(t.start(), a.Start)

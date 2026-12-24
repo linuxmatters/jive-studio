@@ -50,7 +50,7 @@ func (m inlineMarker) name() string {
 		})
 	case review.SyncMarker:
 		return locale.Say(syncText)
-	case review.PauseMarker:
+	case review.PauseMarker, review.SoundMarker:
 		return locale.Say(i18n.Message{
 			ID:          "play-this-edit",
 			Description: "A button that plays one edit with some sound around it.",
@@ -78,6 +78,8 @@ func (m marker) ignoreText() string {
 		return locale.Say(i18n.Message{ID: "ignore-this-hesitation", Other: "Ignore this hesitation"})
 	case review.OverlapMarker:
 		return locale.Say(i18n.Message{ID: "ignore-this-overlap", Other: "Ignore this overlap"})
+	case review.SoundMarker:
+		return locale.Say(i18n.Message{ID: "ignore-this-sound", Other: "Ignore this sound"})
 	}
 	return locale.Say(i18n.Message{ID: "ignore-this-pause", Other: "Ignore this pause"})
 }
@@ -92,6 +94,8 @@ func (m marker) showText() string {
 		return locale.Say(i18n.Message{ID: "show-this-hesitation-again", Other: "Show this hesitation again"})
 	case review.OverlapMarker:
 		return locale.Say(i18n.Message{ID: "show-this-overlap-again", Other: "Show this overlap again"})
+	case review.SoundMarker:
+		return locale.Say(i18n.Message{ID: "show-this-sound-again", Other: "Show this sound again"})
 	}
 	return locale.Say(i18n.Message{ID: "show-this-pause-again", Other: "Show this pause again"})
 }

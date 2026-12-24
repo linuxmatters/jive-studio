@@ -42,6 +42,21 @@ func restartProject(t *testing.T, prepare ...func([]review.Track)) func() editor
 	for _, change := range prepare {
 		change(s.Tracks)
 	}
+	for _, track := range s.Tracks {
+		if slices.Min(track.Sound.Levels) < 0 {
+			continue // The test set the levels.
+		}
+		for i := range track.Sound.Levels {
+			track.Sound.Levels[i] = -31 // Too loud for a pause, too quiet for a sound.
+		}
+		for _, w := range track.Words {
+			if w.StartMS != nil {
+				for i := *w.StartMS / 10; i < *w.EndMS/10; i++ {
+					track.Sound.Levels[i] = -20
+				}
+			}
+		}
+	}
 	project := filepath.Join(dir, "edits.jive")
 	if err := s.SaveProject(t.Context(), project); err != nil {
 		t.Fatal(err)
@@ -440,6 +455,25 @@ func TestAutoEditKeepsARestoredPause(t *testing.T) {
 	e.autoEdit()
 	if len(e.session.Cuts) != 0 {
 		t.Fatalf("Magic Edit repeated a restored cut: %v", e.session.Cuts)
+	}
+}
+
+func TestAutoEditLeavesSoundWithoutWords(t *testing.T) {
+	e := restartProject(t, func(tracks []review.Track) {
+		for i := range tracks {
+			tracks[i].Words = []transcription.Word{{Text: "Hello", StartMS: new(int64(500)), EndMS: new(int64(900))}}
+			for j := range tracks[i].Sound.Levels {
+				tracks[i].Sound.Levels[j] = -120
+				if j >= 50 && j < 90 || i == 1 && j >= 200 && j < 260 { // The second presenter laughs.
+					tracks[i].Sound.Levels[j] = -20
+				}
+			}
+		}
+	})()
+	checkMarkerTitles(t, e.markers, "Sync", "Sound")
+	e.autoEdit()
+	if len(e.session.Cuts) != 0 {
+		t.Fatalf("Magic Edit changed a sound without words: %v", e.session.Cuts)
 	}
 }
 

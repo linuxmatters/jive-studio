@@ -106,6 +106,12 @@ Magic Edit leaves overlaps and restarts for you to decide. It skips any cut that
 
 You can choose Magic Edit again later. It does not repeat an edit that you restored, cut words that you corrected or remove both halves of a repetition. It can apply a suggestion that you never acted on, so choose **Ignore** for any that you want to keep.
 
+### Check a sound without words
+
+A line such as **Mark   Sound   1.31 s** shows where a presenter made a sound that has no words in the transcript. It can be a laugh, a cough or speech that the transcript misses. Choose **Preview** to hear it in context.
+
+Studio suggests no edit for a sound, and Magic Edit leaves it alone. To silence a cough, click the line to select the sound on that microphone, then choose **Mute**. To dismiss the marker, right-click its button and choose **Ignore this sound**.
+
 ### Shorten a pause
 
 Choose **Play** beside a Pause suggestion to hear the gap in context. Once the microphones are aligned, Pause suggestions offer **Shorten**. This removes the middle of the gap across all microphones and leaves at least 400 ms between the words.

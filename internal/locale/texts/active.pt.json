@@ -1329,6 +1329,10 @@
     "hash": "sha1-d19c62e7daa993bbe240915cb86b8b933801a696",
     "other": "Ignorar este recomeço"
   },
+  "ignore-this-sound": {
+    "hash": "sha1-12da2c057c04c4f52f18f72714532f8000d349e0",
+    "other": "Ignorar este som"
+  },
   "import-ask": {
     "hash": "sha1-44c21a0c70a84a3b6314f6c0f7faca9d34d9d6f2",
     "other": "Importar…"
@@ -2745,6 +2749,10 @@
     "hash": "sha1-d6ef82bdea7cd04d796d8769d503c21ee4b9b97f",
     "other": "Selecionar esta pausa em todas as faixas"
   },
+  "select-this-sound": {
+    "hash": "sha1-a67db082f06fa3d3798fff59031d5e3548f5a858",
+    "other": "Som sem palavras. Selecionar no microfone de {{.Name}}"
+  },
   "select-words-then-cut-or-mute-them-right": {
     "hash": "sha1-6ed101b0e40b7a75b69df8730d141771dcc8fd9d",
     "other": "Selecione palavras e corte ou silencie. Clique com o botão direito para corrigir o texto."
@@ -2885,6 +2893,10 @@
     "hash": "sha1-576f64761342978cd6f1b6ba7981e283c12d7bcb",
     "other": "Mostrar de novo este recomeço"
   },
+  "show-this-sound-again": {
+    "hash": "sha1-9ff291dd31469fb7ad2a65bacdd1261e7129a7d8",
+    "other": "Mostrar de novo este som"
+  },
   "silence-one-presenter-without-removing-time": {
     "hash": "sha1-ab997b40956d84b46c0df77318f2eae078f4a650",
     "other": "Silenciar um apresentador sem tirar tempo"
@@ -2904,6 +2916,10 @@
   "smallest-and-fastest": {
     "hash": "sha1-58afb8e789cf283da58ada78d55c98e9e7c45c85",
     "other": "O menor e mais rápido"
+  },
+  "sound-seconds": {
+    "hash": "sha1-8beea75d53bd8d986200977361192c2d3ef97dcb",
+    "other": "{{.Name}}   Som   {{.Seconds}} s"
   },
   "source-dates-differ": {
     "hash": "sha1-e1e06ab404196021abe5c052f7cf8829bb2b7ce8",

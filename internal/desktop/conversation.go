@@ -1,7 +1,12 @@
 package desktop
 
+// A pause and a sound without words have rows without a speaker.
+const pauseRow = -1
+
+func soundRow(track int) int { return -2 - track }
+
 type turn struct {
-	Speaker int
+	Speaker int // A track, pauseRow or a soundRow.
 	Words   []word
 }
 

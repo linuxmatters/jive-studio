@@ -22,6 +22,7 @@ func SpeakerMarkers(tracks []Track) []Marker {
 	stops, speech := language.Stops(code), language.SpeechOf(code)
 	for speaker, track := range tracks {
 		usual, _ := track.loudness()
+		markers = append(markers, soundMarkers(speaker, track, usual-10)...)
 		// Keep unsupported words in place so a missing time cannot join two runs.
 		// A reply is neither a filler nor a repeat, and it must not divide one.
 		spoken := slices.DeleteFunc(slices.Clone(track.Words), func(w transcription.Word) bool { return w.Added })
@@ -124,4 +125,55 @@ func repeatedPhrase(words []heardWord, shortest int) (kind string, length, repea
 		}
 	}
 	return "", 0, 0
+}
+
+// soundMarkers finds 400 ms or more of sound that has no word, such as a laugh,
+// a cough or missed speech. It names no kind of sound and suggests no edit.
+func soundMarkers(speaker int, t Track, limit float64) []Marker {
+	const least, gap, edge = 40, 12, 60 // Two lengths in 10 ms blocks, then ms.
+	covered := make([]bool, len(t.Sound.Levels))
+	cover := func(from, to int64) {
+		for i := max(0, from/10); i < min(int64(len(covered)), (to+9)/10); i++ {
+			covered[i] = true
+		}
+	}
+	var last int64
+	known := true
+	for _, w := range t.Words {
+		if w.StartMS == nil || w.EndMS == nil {
+			known = false // It can be anywhere before the next word.
+			continue
+		}
+		if !known {
+			cover(last, *w.StartMS)
+		}
+		cover(*w.StartMS-edge, *w.EndMS+edge) // The time of a word is an estimate.
+		last, known = max(last, *w.EndMS), true
+	}
+	if !known {
+		cover(last, t.Sound.DurationMS)
+	}
+	var markers []Marker
+	first, end, sound := 0, 0, 0
+	add := func() {
+		if sound >= least {
+			markers = append(markers, Marker{
+				Kind: SoundMarker, Speaker: speaker,
+				StartMS: t.OffsetMS + int64(first)*10, EndMS: t.OffsetMS + min(int64(end)*10, t.Sound.DurationMS),
+			})
+		}
+	}
+	for i, level := range t.Sound.Levels {
+		if covered[i] || level < limit {
+			continue
+		}
+		if i-end > gap || slices.Contains(covered[end:i], true) {
+			add()
+			first, sound = i, 0
+		}
+		end = i + 1
+		sound++
+	}
+	add()
+	return markers
 }

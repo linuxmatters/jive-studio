@@ -93,7 +93,8 @@ of success.
 Retain fillers, repetitions and abandoned starts in the transcript.
 Show short replies such as "yeah" and "mm-hmm" as words.
 Aim to show laughs, coughs, claps, overlaps and long pauses with their
-duration. Identifying a sound does not mean it should be removed.
+duration. Studio shows a longer sound without words, but does not say what it is.
+Identifying a sound does not mean it should be removed.
 
 Calculate silence thresholds from the programme, not a fixed decibel
 setting for the producer to adjust. A quiet recording must get the same

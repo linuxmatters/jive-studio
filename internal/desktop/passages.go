@@ -236,7 +236,7 @@ func (e *editor) editAt(row, j int) (marker, bool) {
 // Several edits can share a row, so name the one that Restore reverses.
 func (e *editor) restoreTip(m marker) string {
 	a := m.edit
-	if t := e.turns[m.row]; a.Speaker < 0 && t.Speaker < 0 && a.Start >= t.start() && a.End <= t.end() {
+	if t := e.turns[m.row]; a.Speaker < 0 && t.Speaker == pauseRow && a.Start >= t.start() && a.End <= t.end() {
 		length := e.duration(edit{t.start(), t.end(), -1}) + a.End - a.Start
 		return locale.Say(i18n.Message{ID: "restore-the-pause", Other: "Restore the pause to {{.Seconds}} s"}, locale.With{"Seconds": locale.Decimal(float64(length)/playbackRate, 2)})
 	}

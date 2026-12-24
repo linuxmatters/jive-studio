@@ -378,7 +378,7 @@ func (p *transcript) styleWords(styles *bw.TextStyles, i int, selection edit) bo
 		}
 		overlapWord := false
 		for _, m := range p.inline {
-			if m.End <= w.Start || m.Start >= w.End || m.kind == review.PauseMarker || m.applied {
+			if m.End <= w.Start || m.Start >= w.End || m.kind == review.PauseMarker || m.kind == review.SoundMarker || m.applied {
 				continue
 			}
 			if m.Speaker >= 0 && m.Speaker != turn.Speaker && m.kind != review.OverlapMarker {
@@ -444,6 +444,10 @@ func stampTone(t turn) tone {
 }
 
 func (p *transcript) pauseTool(a *guigui.ChildAdder, r *row, t turn) {
+	if t.Speaker != pauseRow {
+		p.soundTool(a, r, t)
+		return
+	}
 	duration := p.duration(edit{t.start(), t.end(), -1})
 	selected := p.window.start < p.window.end && p.window.start < t.end() && p.window.end > t.start()
 	selectPause := func() { p.selectTime(t.start(), t.end(), -1) }
@@ -467,12 +471,38 @@ func (p *transcript) pauseTool(a *guigui.ChildAdder, r *row, t turn) {
 			Other:       "Pause   {{.Before}} s → {{.After}} s",
 		}, locale.With{"Before": locale.Decimal(float64(t.end()-t.start())/playbackRate, 2), "After": locale.Decimal(float64(duration)/playbackRate, 2)})
 	}
+	r.gapLine(a, text, tip, clr, selected, selectPause)
+}
+
+// A sound can be a laugh, a cough or missed speech, so only name the presenter.
+func (p *transcript) soundTool(a *guigui.ChildAdder, r *row, t turn) {
+	track := soundRow(t.Speaker) // The same sum gives the track back.
+	name := p.presenters[track]
+	clr := theme.presenter(track).text
+	selected := p.selectedTrack == track && p.window.start < t.end() && p.window.end > t.start()
+	if selected {
+		clr = theme.sync.text
+	}
+	r.gapLine(a, locale.Say(i18n.Message{
+		ID:          "sound-seconds",
+		Description: "Name is a presenter. The sound has no words, for example a laugh or a cough.",
+		Other:       "{{.Name}}   Sound   {{.Seconds}} s",
+	}, locale.With{"Name": name, "Seconds": locale.Decimal(float64(t.end()-t.start())/playbackRate, 2)}),
+		locale.Say(i18n.Message{
+			ID:          "select-this-sound",
+			Description: "Name is a presenter. The sound has no words, for example a laugh or a cough.",
+			Other:       "Sound without words. Select it on {{.Name}}'s microphone",
+		}, locale.With{"Name": name}), clr, selected,
+		func() { p.selectTime(t.start(), t.end(), track) })
+}
+
+func (r *row) gapLine(a *guigui.ChildAdder, text, tip string, clr color.Color, selected bool, choose func()) {
 	a.AddWidget(&r.pause)
 	a.AddWidget(&r.gapTip)
 	r.gapTip.SetText(tip)
 	label(&r.pause, text, clr, 1, selected)
 	r.pause.SetHotspotRanges([]bw.TextRange{{EndInBytes: len(text)}})
-	r.pause.OnHotspotDown(func(*guigui.Context, bw.TextRange) { selectPause() })
+	r.pause.OnHotspotDown(func(*guigui.Context, bw.TextRange) { choose() })
 }
 
 func (p *transcript) WriteStateKey(_ *guigui.Context, k *guigui.StateKeyWriter) {

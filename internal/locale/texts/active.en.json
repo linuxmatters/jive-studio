@@ -661,6 +661,7 @@
     "description": "The presenter started a sentence again.",
     "other": "Ignore this restart"
   },
+  "ignore-this-sound": "Ignore this sound",
   "import-ask": {
     "description": "A button that opens a file chooser.",
     "other": "Import…"
@@ -1413,6 +1414,10 @@
   "select-individual-recordings-from-one-folder": "select individual recordings from one folder",
   "select-mp3-and-review-export-settings": "Select MP3 and review export settings",
   "select-this-pause-on-all-tracks": "Select this pause on all tracks",
+  "select-this-sound": {
+    "description": "Name is a presenter. The sound has no words, for example a laugh or a cough.",
+    "other": "Sound without words. Select it on {{.Name}}'s microphone"
+  },
   "select-words-then-cut-or-mute-them-right": "Select words, then cut or mute them. Right-click them to correct the text.",
   "selected-for-deletion": "Selected for deletion",
   "selected-mp3-has-changed": "Selected MP3 has changed",
@@ -1481,6 +1486,7 @@
   "show-this-pause-again": "Show this pause again",
   "show-this-repetition-again": "Show this repetition again",
   "show-this-restart-again": "Show this restart again",
+  "show-this-sound-again": "Show this sound again",
   "silence-one-presenter-without-removing-time": "Silence one presenter without removing time",
   "single-quotes": {
     "description": "Part of a list of problems in a text, after \"Check:\".",
@@ -1492,6 +1498,10 @@
   },
   "skip-existing": "Skip existing",
   "smallest-and-fastest": "Smallest and fastest",
+  "sound-seconds": {
+    "description": "Name is a presenter. The sound has no words, for example a laugh or a cough.",
+    "other": "{{.Name}}   Sound   {{.Seconds}} s"
+  },
   "source-dates-differ": "Source dates differ",
   "source-time": {
     "description": "A time in the recordings, before the edits.",

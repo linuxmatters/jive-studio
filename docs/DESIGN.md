@@ -1759,10 +1759,9 @@ edit is probably incomplete, so treat these counts as provisional.
 
 ## Cleaner cuts and missed speech
 
-Agreed on 24 December 2026 and not built yet. WW-1161 tracks the work, and
-WW-1163 to WW-1167 hold one part each, in the order below. When a part ships,
-move its contract to the section that describes that behaviour, and keep only
-the evidence here.
+Agreed and built on 24 December 2026. WW-1161 tracks the work, and WW-1163 to
+WW-1167 hold one part each, in the order below. Nobody has listened to the
+results yet.
 
 ### What the measurements show
 
@@ -1963,12 +1962,37 @@ listener.
 
 ### Mark sound without words
 
-Mark sound of 400 ms or more that still has no word after the second pass, on the
-microphone that recorded it. It can be laughter, a cough or missed speech. The
-marker only points to the place: it offers no cut, and Magic Edit ignores it.
-The producer can ignore it like any other suggestion.
+Delivered in WW-1167, not yet reviewed by Martin.
+[`soundMarkers`](../internal/review/speaker.go) marks 400 ms or more of sound that
+still has no word after the second pass, on the microphone that recorded it. It
+can be laughter, a cough or missed speech, so the marker names only the presenter
+and the length. It offers no cut and no mute, and Magic Edit leaves it alone.
 
-There were 22 such places in LMP-98 and 28 in LMP-97, before the marker existed.
+- Count sound that reaches 10 dB below the speech of that microphone, the limit
+  that a filler must also reach. Join sounds up to 120 ms apart, and count only
+  the blocks with sound.
+- Leave 60 ms beside each timed word, because its time is an estimate. Skip the
+  place of a word without a time.
+- Give each sound a row, as a pause has, because no words exist to hold the
+  buttons. The row divides the turn of a presenter who stopped for more than
+  750 ms. During playback, highlight the presenter who talks over the sound.
+- A click on the row selects the sound on its microphone. The producer can then
+  use Mute, for example for a cough.
+- The marker arrows visit it, and Ignore hides the button and saves the choice.
+  The previous version opens such a project and passes over the unknown kind.
+
+| | LMP-97 | LMP-98 | LMP-97 raw | LMP-98 raw |
+| --- | ---: | ---: | ---: | ---: |
+| Sound markers | 24 | 27 | 27 | 24 |
+| For each hour after the sync point | 37 | 39 | 43 | 40 |
+| Over a timed word on that microphone | 0 | 0 | 0 | 0 |
+
+The first trial found 28 places in LMP-97 and 22 in LMP-98. It counted only the
+sound that the recogniser read as nothing or as "ha". The markers also hold
+sounds that it reads as "yeah" when it hears them with more silence around them.
+At 15 dB below speech there were 40 and 42 markers, and most of the extra ones
+were faint.
+
 Broader rules in an earlier study raised the prompts without a matching event
 from 1 to 42 in 46 minutes, so the limit of 400 ms matters. Keep the marker only
 if a producer finds it useful.

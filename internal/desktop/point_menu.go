@@ -278,7 +278,7 @@ func (e *editor) markersOn(markers []marker, speaker int, w word) []marker {
 	return found
 }
 
-// A pause has no words, and after Play the pointer is on a marker's buttons.
+// A pause or a sound has no words, and after Play the pointer is on a marker's buttons.
 func (r *studio) markerPoint(i int, row *row) pointTarget {
 	t := pointTarget{kind: markerButtons}
 	if len(row.indices) > 0 {
@@ -287,7 +287,7 @@ func (r *studio) markerPoint(i int, row *row) pointTarget {
 		}
 	}
 	for _, m := range r.ignored {
-		if m.kind == review.PauseMarker && m.row == i {
+		if (m.kind == review.PauseMarker || m.kind == review.SoundMarker) && m.row == i {
 			t.ignored = append(t.ignored, m)
 		}
 	}

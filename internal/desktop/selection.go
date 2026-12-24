@@ -34,13 +34,17 @@ func (e *editor) rowAt(pos int) int {
 // interruption must not take the highlight away from the main speaker.
 func (e *editor) playbackRow(pos int) int {
 	row := e.rowAt(pos)
-	if e.turns[row].Speaker < 0 {
+	t := e.turns[row]
+	if t.Speaker == pauseRow {
 		return row
 	}
 	for i := row; i >= 0; i-- {
 		if e.audible(i, pos, pos+1) {
 			return i
 		}
+	}
+	if t.Speaker < 0 && pos < t.end() {
+		return row // A sound that nobody talks over.
 	}
 	for row > 0 && len(e.live[row]) == 0 {
 		row--

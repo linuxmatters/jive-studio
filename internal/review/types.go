@@ -51,6 +51,7 @@ const (
 	RepetitionMarker = "Repetition"
 	HesitationMarker = "Hesitation"
 	OverlapMarker    = "Overlap"
+	SoundMarker      = "Sound"
 )
 
 // Marker points at a candidate on the shared clock, never an edit decision.
