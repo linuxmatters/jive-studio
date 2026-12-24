@@ -223,3 +223,47 @@ func TestProgrammeStaysRelativeToSync(t *testing.T) {
 		t.Fatal("changing the first cue moved the programme on the unchanged microphone")
 	}
 }
+
+func TestFirstSaveKeepsOnlyTheTranscripts(t *testing.T) {
+	root, a, b := preparedRecordings(t) // No recogniser from here on.
+	s := openSession(t, root, a, b)
+	s.Corrections = []Correction{{Track: 0, Word: 2, Text: "café"}}
+	if err := s.Save(); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.SaveProject(t.Context(), filepath.Join(root, "episode.jive")); err != nil {
+		t.Fatal(err)
+	}
+	if next := openSession(t, root, a, b); next.Resumed || len(next.Corrections) != 0 {
+		t.Fatal("a new import brought back the edits from before the first save")
+	}
+}
+
+func TestTranscribeAgainKeepsEarlierWorkUntilComplete(t *testing.T) {
+	root, a, b := preparedRecordings(t)
+	s := openSession(t, root, a, b)
+	s.Corrections = []Correction{{Track: 0, Word: 2, Text: "café"}}
+	if err := s.Save(); err != nil {
+		t.Fatal(err)
+	}
+	closeSession(t, s)
+	again := imported("en", a, b)
+	again.Fresh = true
+	if _, err := OpenSession(t.Context(), root, again, nil); err == nil {
+		t.Fatal("transcribed without a recogniser")
+	}
+	kept := openSession(t, root, a, b)
+	if len(kept.Corrections) != 1 {
+		t.Fatal("a failed transcription destroyed the earlier work")
+	}
+	closeSession(t, kept)
+	t.Setenv("STUDIO_TEST_WORKER", "")
+	next, err := OpenSession(t.Context(), root, again, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer closeSession(t, next)
+	if len(next.Corrections) != 0 {
+		t.Fatal("the new transcript kept corrections to the old words")
+	}
+}

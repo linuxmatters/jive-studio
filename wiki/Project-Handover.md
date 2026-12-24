@@ -8,7 +8,7 @@ Choose **Save** or press <kbd>Ctrl</kbd>+<kbd>S</kbd> (<kbd>Command</kbd>+<kbd>S
 
 The first save copies the recordings, assigned clips and podcast profile into the project. FLAC files are copied unchanged. WAV files become FLAC. This loses nothing from 16-bit and 24-bit files. Studio tells you if a 32-bit float file has peaks above full scale, because they are clipped.
 
-Before the first save, Studio stores preparation and edits in a local cache. The first project save requires a folder that supports hard links. Do not move the recordings before the first save, because the cached edits do not move with them.
+Before the first save, Studio stores preparation and edits in a local cache. The first project save requires a folder that supports hard links. Do not move the recordings before the first save, because the cached edits do not move with them. After the first save, the cache keeps only the transcripts, and the project file holds the only copy of your edits. Include it in your backups.
 
 Studio saves further edits automatically. Use Save before handing over the project to keep any pending corrections and publication drafts. Reopen the `.jive` file rather than the recordings.
 

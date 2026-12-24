@@ -74,6 +74,7 @@ type Import struct {
 	Recordings []Recording
 	Language   string
 	Profile    profile.Settings // Empty for none.
+	Fresh      bool             // Transcribe again and replace the work in the cache.
 }
 
 // Recording is one source file. Its sound can wait until the import.
@@ -103,6 +104,60 @@ func (r Recording) sound(ctx context.Context) (Sound, error) {
 	return s, nil
 }
 
+// Cached is the work that this computer holds on the same recordings in the
+// same language.
+type Cached struct {
+	Transcripts bool
+	Model       string // Of the transcripts.
+	Review      bool   // Edits from before the first save.
+}
+
+// FindCached finds nothing when a recording is unreadable. OpenSession then
+// gives the reason.
+func FindCached(ctx context.Context, root string, paths []string, language string) Cached {
+	paths = slices.Sorted(slices.Values(paths))
+	key, _, err := recordingKey(ctx, paths, language)
+	if err != nil {
+		return Cached{}
+	}
+	dir := filepath.Join(sessions(root), key)
+	var c Cached
+	c.Model, c.Transcripts = cachedModel(dir, paths)
+	_, err = os.Stat(filepath.Join(dir, preparedName))
+	c.Review = err == nil
+	return c
+}
+
+func cachedModel(dir string, paths []string) (string, bool) {
+	var model string
+	for i := range paths {
+		tr, err := readTranscript(dir, i, paths[i])
+		if err != nil {
+			return "", false
+		}
+		model = tr.Preparation.Model
+	}
+	return model, true
+}
+
+func sessions(root string) string { return filepath.Join(root, "renders", "prepared", "sessions") }
+
+// tidy removes what no import can use: waveforms from an earlier version of
+// Studio, and the folders of imports that were killed.
+func tidy(base string) {
+	sounds, _ := filepath.Glob(filepath.Join(base, "*", "*.sound.json"))
+	for _, path := range sounds {
+		_ = os.Remove(path)
+	}
+	unfinished, _ := filepath.Glob(filepath.Join(base, ".preparing-*"))
+	for _, dir := range unfinished {
+		// Another Studio can be working in a newer one.
+		if info, err := os.Stat(dir); err == nil && time.Since(info.ModTime()) > 24*time.Hour {
+			_ = os.RemoveAll(dir)
+		}
+	}
+}
+
 // OpenSession transcribes new recordings. It uses a stable track order for the
 // transcripts, levels and cues.
 func OpenSession(ctx context.Context, root string, in Import, progress func(Progress)) (*Session, error) {
@@ -125,9 +180,20 @@ func OpenSession(ctx context.Context, root string, in Import, progress func(Prog
 	if err != nil {
 		return nil, err
 	}
-	base := filepath.Join(root, "renders", "prepared", "sessions")
+	base := sessions(root)
+	tidy(base)
 	dir := filepath.Join(base, key)
-	if _, err := os.Stat(filepath.Join(dir, preparedName)); err == nil {
+	prepared := filepath.Join(dir, preparedName)
+	if in.Fresh {
+		// Hold the earlier work, so that no other Studio edits it meanwhile.
+		old, err := openStore(ctx, prepared)
+		if errors.Is(err, errInUse) {
+			return nil, fmt.Errorf("these recordings are %w", errInUse)
+		}
+		if err == nil {
+			defer func() { _ = old.close() }()
+		}
+	} else if _, err := os.Stat(prepared); err == nil {
 		report.stage("Loading saved review")
 		s, err := openPrepared(ctx, dir, nil)
 		if err == nil {
@@ -148,9 +214,9 @@ func OpenSession(ctx context.Context, root string, in Import, progress func(Prog
 	if err != nil {
 		return nil, err
 	}
-	// Keep transcripts from an earlier version of Studio, which had no database.
+	// After the first save, only the transcripts remain here.
 	work := dir
-	if _, err := os.Stat(dir); errors.Is(err, os.ErrNotExist) {
+	if _, ok := cachedModel(dir, paths); in.Fresh || !ok {
 		if err := os.MkdirAll(base, 0o700); err != nil {
 			return nil, err
 		}
@@ -162,8 +228,6 @@ func OpenSession(ctx context.Context, root string, in Import, progress func(Prog
 		if err := transcribe(ctx, root, work, paths, language, report); err != nil {
 			return nil, err
 		}
-	} else if err != nil {
-		return nil, err
 	}
 	s := &Session{Title: filepath.Base(filepath.Dir(paths[0])), recordingHashes: hashes}
 	if title != "" {
@@ -210,11 +274,28 @@ func OpenSession(ctx context.Context, root string, in Import, progress func(Prog
 		return nil, err
 	}
 	if work != dir {
-		if err := os.Rename(work, dir); err != nil {
+		if err := publish(work, dir); err != nil {
 			return nil, err
 		}
 	}
 	return openPrepared(ctx, dir, s.Clipped)
+}
+
+// publish replaces earlier work only now that the new work is complete.
+func publish(work, dir string) error {
+	old := work + "-old"
+	err := os.Rename(dir, old)
+	if errors.Is(err, os.ErrNotExist) {
+		return os.Rename(work, dir)
+	}
+	if err != nil {
+		return err
+	}
+	if err := os.Rename(work, dir); err != nil {
+		return errors.Join(err, os.Rename(old, dir))
+	}
+	_ = os.RemoveAll(old) // The next import tries again.
+	return nil
 }
 
 func openPrepared(ctx context.Context, dir string, clipped []string) (*Session, error) {
@@ -411,15 +492,20 @@ func analyseAll(ctx context.Context, recordings []Recording, report *reporter) (
 	return sounds, context.Cause(ctx)
 }
 
-func loadTrack(dir string, i int, path string, sound Sound) (Track, error) {
+func readTranscript(dir string, i int, path string) (transcription.Transcript, error) {
 	var tr transcription.Transcript
 	if err := readJSON(filepath.Join(dir, strconv.Itoa(i)+".json"), &tr); err != nil {
-		return Track{}, err
+		return tr, err
 	}
 	if tr.Track != filepath.Base(path) || tr.DurationMS <= 0 {
-		return Track{}, fmt.Errorf("invalid transcript for %s", path)
+		return tr, fmt.Errorf("invalid transcript for %s", path)
 	}
-	if err := checkWords(path, tr.Words, tr.DurationMS); err != nil {
+	return tr, checkWords(path, tr.Words, tr.DurationMS)
+}
+
+func loadTrack(dir string, i int, path string, sound Sound) (Track, error) {
+	tr, err := readTranscript(dir, i, path)
+	if err != nil {
 		return Track{}, err
 	}
 	if d := sound.DurationMS - tr.DurationMS; d < -1 || d > 1 || len(sound.Levels) == 0 {

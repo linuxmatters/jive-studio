@@ -510,6 +510,25 @@ everything into one [project file](#one-project-file). From then on, Studio
 reads and writes only that file. Opening it needs no recogniser, no network
 and none of the original files.
 
+**Decision (24 December 2026):** the first save removes the cached review and
+keeps the raw transcripts, about 0.3 MB for three recordings. A cached review of
+the same recordings takes 8 MB, mostly a copy of the podcast profile, and a WAV
+import adds its audio. The project then holds the only copy of the edits, and a
+new import of the same recordings does not bring back the edits from before the
+first save. Never delete a cached review by age, because it can hold the only
+copy of someone's edits.
+
+The cache key has the paths, the content and the language, but not the model.
+With the model in the key, unsaved edits would seem to disappear after a change
+of model. New project shows what the cache holds and offers
+[a new transcription](#opening-screen-and-new-project) instead. It replaces the
+entry only when the new transcript is complete, so a cancelled or failed run
+loses nothing. An import also removes waveform files that earlier versions left
+in the cache, and the folders of imports that were killed more than a day ago.
+
+Keep the raw transcripts as JSON. The transcription process hands over one file
+for each recording, and reading three takes 2 ms.
+
 Studio does not read projects from before the single file, or edits in an old
 preparation cache. It does reuse the transcripts in an old cache. Opening a
 project does not infer a recording date from the timestamps of its copies.
@@ -560,9 +579,12 @@ with the last profile and no word about it. The rules are:
 - With no installed model, the producer downloads the recommended one here. The
   progress, a failure and **Try again** stay on the same line.
 - A disabled **Create project** always has the reason beside it.
-- **Create project** needs a model, even when an earlier review of the same
-  recordings exists. That review opens with its own edits and its own profile,
-  and a notice says so.
+- When this computer already holds work on the same recordings in the same
+  language, the model line says so and offers **Transcribe again**. Unsaved
+  edits stay the first choice, and a warning appears before a new transcript
+  replaces them. A transcript without edits is the first choice only when the
+  selected model made it. Neither needs an installed model.
+- Unsaved edits open with their own profile, and a notice says so.
 
 **Rules for every screen.** Martin approved the drawings of the opening screen,
 New project, Transcription models, Podcast profiles and the preview on 24
@@ -1200,7 +1222,7 @@ directory. This redirects models and preparation caches, not show profiles.
 
 Apply a new selection to fresh preparations. Record the model revision,
 language and runtime used. Do not silently prepare an existing session
-again: the recording-based cache holds corrections and edits against
+again: until the first save, the cache holds corrections and edits against
 the original words. Retain cached analysis and unplaced words. Linux import
 checks cover CPU and acceleration; physical Mac interaction and independent
 producer handover remain outstanding.

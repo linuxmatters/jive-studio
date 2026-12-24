@@ -87,6 +87,11 @@ type newProject struct {
 	menuRows                       menuRows
 	menuOpen                       bool
 	slots                          chan struct{}
+	cached                         review.Cached
+	found                          chan review.Cached // While Studio looks for it.
+	sought                         string             // What it belongs to.
+	stopLooking                    context.CancelFunc
+	again                          *bool // Transcribe again, or nil until the producer chooses.
 }
 
 type recording struct {
@@ -119,6 +124,92 @@ func (p *newProject) leave() {
 		r.cancel()
 	}
 	p.recordings = nil
+	p.look()
+}
+
+// wanted identifies the recordings and the language that the producer chose.
+func (p *newProject) wanted() string {
+	if len(p.recordings) == 0 {
+		return ""
+	}
+	return p.language + "\x00" + strings.Join(p.paths(), "\x00")
+}
+
+func (p *newProject) paths() []string {
+	paths := make([]string, len(p.recordings))
+	for i, r := range p.recordings {
+		paths[i] = r.path
+	}
+	return paths
+}
+
+// look finds the work that this computer already holds on these recordings.
+func (p *newProject) look() {
+	if want := p.wanted(); want != p.sought {
+		if p.stopLooking != nil {
+			p.stopLooking()
+		}
+		p.sought, p.cached, p.again, p.found, p.stopLooking = want, review.Cached{}, nil, nil, nil
+		root, err := transcription.StudioRoot()
+		if want == "" || err != nil {
+			return
+		}
+		ctx, cancel := context.WithCancel(p.root.ctx)
+		found, paths, language := make(chan review.Cached, 1), p.paths(), p.language
+		p.found, p.stopLooking = found, cancel
+		go func() { found <- review.FindCached(ctx, root, paths, language) }()
+	}
+	select {
+	case p.cached = <-p.found:
+		p.found = nil
+		p.stopLooking()
+	default:
+	}
+}
+
+func (p *newProject) held() bool { return p.cached.Transcripts || p.cached.Review }
+
+// reuses reports that the project starts from work on this computer. A
+// transcript from another model gives way to the selected model, but earlier
+// edits stay until the producer says otherwise.
+func (p *newProject) reuses() bool {
+	active := p.root.catalogue.active
+	switch {
+	case !p.held():
+		return false
+	case active == "":
+		return true
+	case p.again != nil:
+		return !*p.again
+	}
+	return p.cached.Review || p.cached.Model == active
+}
+
+// transcript says where the words come from, and offers the other source.
+func (p *newProject) transcript() modelState {
+	s := p.root.catalogue.state()
+	if !p.held() {
+		return s
+	}
+	choose := func(again bool) func() { return func() { p.again = &again } }
+	if p.reuses() {
+		s = modelState{glyph: "check", colour: theme.accent.fill, text: "Transcript is ready"}
+		if p.cached.Review {
+			s.text = "Your earlier edits"
+		}
+		if p.root.catalogue.active != "" {
+			s.action, s.act = "Transcribe again", choose(true)
+		}
+		return s
+	}
+	keep := "Use the last one"
+	if p.cached.Review {
+		keep, s.note = "Keep them", "This replaces your earlier edits."
+	}
+	if s.act == nil {
+		s.text, s.action, s.act = "New transcript", keep, choose(false)
+	}
+	return s
 }
 
 func (p *newProject) add(paths []string) {
@@ -155,11 +246,7 @@ func (p *newProject) arrive() {
 	if len(p.recordings) == 0 {
 		return
 	}
-	paths := make([]string, len(p.recordings))
-	for i, r := range p.recordings {
-		paths[i] = r.path
-	}
-	names, _ := review.RecordingNames(paths)
+	names, _ := review.RecordingNames(p.paths())
 	for i, r := range p.recordings {
 		r.name = names[i]
 	}
@@ -207,6 +294,7 @@ func (p *newProject) Tick(c *guigui.Context, _ *guigui.WidgetBounds) error {
 			guigui.RequestRedraw(p)
 		}
 	}
+	p.look()
 	menu := p.menuOpen
 	p.menuOpen = p.menu.IsOpen()
 	if !p.root.front() || menu || p.menuOpen {
@@ -232,6 +320,11 @@ func (p *newProject) WriteStateKey(_ *guigui.Context, k *guigui.StateKeyWriter) 
 	k.WriteString(p.profile)
 	k.WriteString(p.language)
 	k.WriteString(p.message)
+	k.WriteString(p.sought)
+	k.WriteBool(p.found != nil)
+	k.WriteBool(p.cached.Transcripts)
+	k.WriteBool(p.cached.Review)
+	k.WriteBool(p.reuses())
 	p.root.catalogue.writeProgress(k)
 	p.ring.writeStateKey(k)
 }
@@ -249,18 +342,18 @@ func (p *newProject) missing() string {
 	switch {
 	case len(p.recordings) == 0:
 		return "Add a recording to begin"
-	case m.pending != nil:
+	case m.pending != nil && !p.reuses():
 		return "Waiting for the transcription model"
-	case m.active == "":
+	case m.active == "" && !p.reuses():
 		return "Choose a transcription model"
-	case reading:
+	case reading || p.found != nil || p.sought != p.wanted():
 		return "Reading the recordings"
 	}
 	return ""
 }
 
 func (p *newProject) start() {
-	in := review.Import{Language: p.language}
+	in := review.Import{Language: p.language, Fresh: p.held() && !p.reuses()}
 	for _, r := range p.recordings {
 		in.Recordings = append(in.Recordings, r.measured)
 	}
@@ -299,7 +392,7 @@ func (p *newProject) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	}
 	p.speaks.act = func() { p.menu.SetOpen(true) }
 	p.ring.add(a, &p.speaks)
-	if state := v.catalogue.state(); state.act != nil {
+	if state := p.transcript(); state.act != nil {
 		p.model.text, p.model.act = state.action, state.act
 		p.ring.add(a, &p.model)
 	}
@@ -439,7 +532,7 @@ func (p *newProject) plan(b image.Rectangle, u int) newProjectPlan {
 	}
 	v.right, v.tiles = v.split+3*u/2, v.top+7*u/4
 	height := 13 * u / 4
-	if state := p.root.catalogue.state(); state.note != "" {
+	if state := p.transcript(); state.note != "" {
 		height += 3 * u / 2
 	}
 	width, k := r.Max.X-v.right, p.inView
@@ -511,7 +604,7 @@ func (p *newProject) Draw(ctx *guigui.Context, b *guigui.WidgetBounds, dst *ebit
 	c.put(about, v.right, v.note, 0.98, theme.subtle, false, text.AlignStart)
 	heading("Transcription", v.right, v.note+7*u/4)
 	c.box(v.card, theme.chrome, theme.line, 1)
-	state, y := p.root.catalogue.state(), v.card.Min.Y+9*u/4
+	state, y := p.transcript(), v.card.Min.Y+9*u/4
 	c.glyph(state.glyph, image.Pt(v.card.Min.X+5*u/4, y), 3*u/4, state.colour)
 	x, end := v.card.Min.X+9*u/4, v.card.Max.X-u/2
 	if state.act != nil {

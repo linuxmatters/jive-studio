@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -68,7 +69,8 @@ func (s *Session) Save() error {
 }
 
 // SaveProject copies the recordings, clips and profile into a new project.
-// Later saves go there, not to the preparation cache.
+// Later saves go there. The preparation cache keeps only the transcripts, so
+// that a new import does not bring back edits from before this save.
 func (s *Session) SaveProject(ctx context.Context, path string) error {
 	path, err := filepath.Abs(path)
 	if err != nil {
@@ -108,7 +110,10 @@ func (s *Session) SaveProject(ctx context.Context, path string) error {
 	}
 	next.store, next.dir, next.speech = st, "", s.SpeechPower()
 	if s.store != nil {
-		_ = s.store.close() // The cache is complete. Its last save succeeded.
+		_ = s.store.close() // The project now holds everything.
+	}
+	if s.dir != "" {
+		_ = os.Remove(filepath.Join(s.dir, preparedName))
 	}
 	*s = next
 	return nil

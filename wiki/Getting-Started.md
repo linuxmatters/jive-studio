@@ -46,7 +46,7 @@ Studio stores downloads in the same place whether you run it from source or inst
 - Linux: `~/.config/jive-studio/models/`, or `$XDG_CONFIG_HOME/jive-studio/models/` if you set `XDG_CONFIG_HOME`.
 - macOS: `~/Library/Application Support/jive-studio/models/`.
 
-Selecting a different model affects new preparation, not saved projects or previously prepared transcripts.
+Selecting a different model does not change saved projects. To transcribe the same recordings with another model, start a new project from them. **New project** shows when Studio already has a transcript or unsaved edits of these recordings, and offers **Transcribe again**. A new transcript replaces unsaved edits, but only when it is complete.
 
 ## Import your first episode
 

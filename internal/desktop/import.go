@@ -230,6 +230,7 @@ func (v *importer) Tick(c *guigui.Context, _ *guigui.WidgetBounds) error {
 		v.opening.popup.SetOpen(false)
 		if r.err != nil {
 			*v.notice() = v.failure(r.err)
+			v.project.sought = "" // The import can have changed the cache.
 			return nil
 		}
 		v.child.editor = r.editor
