@@ -18,7 +18,16 @@ mcp:
 
 repository:
   description: A transcript-based audio editor for multi-presenter podcasts.
-  homepage: ""
+  homepage: "https://github.com/linuxmatters/jive-studio/wiki"
+  topics:
+    - audio
+    - captions
+    - linux
+    - macos
+    - podcast
+    - podcast-editor
+    - speech-to-text
+    - transcription
   has_wiki: true
   has_discussions: false
   has_projects: false

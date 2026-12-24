@@ -79,6 +79,9 @@ with pkgs;
   mobile
   brotli
   miniserve
+  ffmpeg-headless
+  imagemagick
+  vorbis-tools
   git-lfs
   android-tools
   nodejs

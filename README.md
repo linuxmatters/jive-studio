@@ -4,15 +4,15 @@
 
 <!-- tailor:social-links:start -->
 <p align="center">
-  <a href="https://bsky.app/profile/wimpys.world"><picture><source media="(prefers-color-scheme: dark)" srcset="pages/social/link-bluesky-dark.svg"><img src="pages/social/link-bluesky-light.svg" alt="Bluesky"></picture></a>
-  <a href="https://wimpysworld.social/@martin"><picture><source media="(prefers-color-scheme: dark)" srcset="pages/social/link-mastodon-dark.svg"><img src="pages/social/link-mastodon-light.svg" alt="Mastodon"></picture></a>
-  <a href="https://linkedin.com/in/martinwimpress"><picture><source media="(prefers-color-scheme: dark)" srcset="pages/social/link-linkedin-dark.svg"><img src="pages/social/link-linkedin-light.svg" alt="LinkedIn"></picture></a>
+  <a href="https://bsky.app/profile/wimpys.world"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/linuxmatters/jive-studio/social-assets/link-bluesky-dark.svg"><img src="https://raw.githubusercontent.com/linuxmatters/jive-studio/social-assets/link-bluesky-light.svg" alt="Bluesky"></picture></a>
+  <a href="https://wimpysworld.social/@martin"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/linuxmatters/jive-studio/social-assets/link-mastodon-dark.svg"><img src="https://raw.githubusercontent.com/linuxmatters/jive-studio/social-assets/link-mastodon-light.svg" alt="Mastodon"></picture></a>
+  <a href="https://linkedin.com/in/martinwimpress"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/linuxmatters/jive-studio/social-assets/link-linkedin-dark.svg"><img src="https://raw.githubusercontent.com/linuxmatters/jive-studio/social-assets/link-linkedin-light.svg" alt="LinkedIn"></picture></a>
 </p>
 <!-- tailor:social-links:end -->
 
 <!-- tailor:social-community:start -->
 <p align="center">
-  <a href="https://t.me/joinchat/Plfd07auVLayNLBD"><picture><source media="(prefers-color-scheme: dark)" srcset="pages/social/community-dark.svg"><img src="pages/social/community-light.svg" alt="Telegram community"></picture></a>
+  <a href="https://t.me/joinchat/Plfd07auVLayNLBD"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/linuxmatters/jive-studio/social-assets/community-dark.svg"><img src="https://raw.githubusercontent.com/linuxmatters/jive-studio/social-assets/community-light.svg" alt="Telegram community"></picture></a>
 </p>
 <!-- tailor:social-community:end -->
 
@@ -36,6 +36,9 @@ drafts. Studio works locally and leaves the original recordings untouched.
   a Markdown transcript. Prepare Show Notes and a video description with chapter times.
 
 <!-- tailor:social-stats:start -->
+<p align="center">
+  <a href="https://github.com/linuxmatters/jive-studio/pulse"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/linuxmatters/jive-studio/social-assets/stats-dark.svg"><img src="https://raw.githubusercontent.com/linuxmatters/jive-studio/social-assets/stats-light.svg" alt="Jive Studio statistics"></picture></a>
+</p>
 <!-- tailor:social-stats:end -->
 
 ## Install
@@ -61,7 +64,7 @@ See [Getting started](wiki/Getting-Started.md) for system requirements and model
 
 <!-- tailor:social-sponsors:start -->
 <p align="center">
-  <a href="https://github.com/sponsors/flexiondotorg"><picture><source media="(prefers-color-scheme: dark)" srcset="pages/social/sponsors-dark.svg"><img src="pages/social/sponsors-light.svg" alt="Jive Studio sponsors"></picture></a>
+  <a href="https://github.com/sponsors/flexiondotorg"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/linuxmatters/jive-studio/social-assets/sponsors-dark.svg"><img src="https://raw.githubusercontent.com/linuxmatters/jive-studio/social-assets/sponsors-light.svg" alt="Jive Studio sponsors"></picture></a>
 </p>
 <!-- tailor:social-sponsors:end -->
 
@@ -94,13 +97,19 @@ See the [support guide](SUPPORT.md) and [contributing guide](CONTRIBUTING.md).
 Use a synthetic example when reporting a problem. Keep private audio and transcripts out of issues.
 
 <!-- tailor:social-stars:start -->
+<p align="center">
+  <a href="https://github.com/linuxmatters/jive-studio"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/linuxmatters/jive-studio/social-assets/stars-dark.svg"><img src="https://raw.githubusercontent.com/linuxmatters/jive-studio/social-assets/stars-light.svg" alt="Jive Studio star history"></picture></a>
+</p>
 <!-- tailor:social-stars:end -->
 
 <!-- tailor:social-contributors:start -->
+<p align="center">
+  <a href="https://github.com/linuxmatters/jive-studio/graphs/contributors"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/linuxmatters/jive-studio/social-assets/contributors-dark.svg"><img src="https://raw.githubusercontent.com/linuxmatters/jive-studio/social-assets/contributors-light.svg" alt="Jive Studio contributors"></picture></a>
+</p>
 <!-- tailor:social-contributors:end -->
 
 <!-- tailor:social-footer:start -->
 <p align="center">
-  <a href="https://tailor.wimpys.world"><picture><source media="(prefers-color-scheme: dark)" srcset="pages/social/footer-dark.svg"><img src="pages/social/footer-light.svg" alt="Fitted by Tailor"></picture></a>
+  <a href="https://tailor.wimpys.world"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/linuxmatters/jive-studio/social-assets/footer-dark.svg"><img src="https://raw.githubusercontent.com/linuxmatters/jive-studio/social-assets/footer-light.svg" alt="Fitted by Tailor"></picture></a>
 </p>
 <!-- tailor:social-footer:end -->

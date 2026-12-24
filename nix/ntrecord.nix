@@ -70,6 +70,7 @@ let
 in
 pkgs.lib.optionals (sources ? ${system}) [ ntrecord ]
 ++ (with pkgs; [
+  ffmpeg-headless
   gifsicle
   gifski
   oxipng

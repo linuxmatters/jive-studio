@@ -18,6 +18,6 @@ og *args:
         --accent '#feb81e'
         --title 'Jive Studio'
         --tagline 'A transcript-based audio editor for multi-presenter podcasts.'
-        --footer 'github.com/linuxmatters/jive-studio'
+        --footer 'github.com/linuxmatters/jive-studio/wiki'
     )
     exec tailor-og ${args[@]+"${args[@]}"} "$@"
