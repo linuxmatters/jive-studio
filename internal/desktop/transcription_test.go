@@ -31,7 +31,7 @@ func TestCountIn(t *testing.T) {
 				t.Fatal(err)
 			}
 			defer engine.Close()
-			track, _, err := engine.Transcribe(t.Context(), path, 90*time.Second, func(float64, []transcription.Word) {})
+			track, _, err := engine.Transcribe(t.Context(), path, "en", 90*time.Second, func(float64, []transcription.Word) {})
 			if err != nil {
 				t.Fatal(err)
 			}

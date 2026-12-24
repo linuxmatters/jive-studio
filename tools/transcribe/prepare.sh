@@ -46,4 +46,4 @@ if [[ ! -v GGML_DISABLE_VULKAN && -r "$icd" && ":${VK_DRIVER_FILES-$icd}:" == *"
 else
     export GGML_DISABLE_VULKAN=1
 fi
-"${offline[@]}" "$work/transcribe" prepare cohere "$@"
+"${offline[@]}" "$work/transcribe" prepare cohere en "$@"

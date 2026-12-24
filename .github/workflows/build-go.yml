@@ -111,19 +111,19 @@ jobs:
           export JIVE_STUDIO_ROOT="$PWD" GUIGUI_DEBUG=emulateclipboard OMP_NUM_THREADS=8 OPENBLAS_NUM_THREADS=1
           unset DISPLAY WAYLAND_DISPLAY
           worker() {
-            PATH="$PWD/empty" "$app" --studio-worker prepare nano "$PWD/$1" "$PWD"/pair/*.wav
+            PATH="$PWD/empty" "$app" --studio-worker prepare nano en "$PWD/$1" "$PWD"/pair/*.wav
           }
           if worker missing; then exit 1; else test "$?" = 3; fi
           curl -fsSL --retry 3 -o models/cohere-transcribe-2-nano-q8_0.gguf \
             https://huggingface.co/cstr/cohere-transcribe-2.0-nano-GGUF/resolve/e6ea048e799a67d0d41085ccb48d72f34a6aaecb/cohere-transcribe-2-nano-q8_0.gguf
           # Both entry points verify the catalogue digest before opening the weights.
           ./transcribe check
-          GGML_METAL_DEVICES=0 ./transcribe prepare nano reference "$PWD"/pair/*.wav
+          GGML_METAL_DEVICES=0 ./transcribe prepare nano en reference "$PWD"/pair/*.wav
           GGML_METAL_DEVICES=0 worker installed
           # Launch Services must resolve the relocated bundle to the same executable.
           open -n -W --env "JIVE_STUDIO_ROOT=$PWD" --env GUIGUI_DEBUG=emulateclipboard \
             --env GGML_METAL_DEVICES=0 --env OMP_NUM_THREADS=8 --env OPENBLAS_NUM_THREADS=1 \
-            "$PWD/Moved app/Jive Studio.app" --args --studio-worker prepare nano "$PWD/launched" "$PWD"/pair/*.wav
+            "$PWD/Moved app/Jive Studio.app" --args --studio-worker prepare nano en "$PWD/launched" "$PWD"/pair/*.wav
           for track in 0 1; do
             cmp "reference/$track.json" "installed/$track.json"
             cmp "reference/$track.json" "launched/$track.json"

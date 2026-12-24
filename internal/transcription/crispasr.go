@@ -9,10 +9,6 @@ package transcription
 
 // The session API reports the ABI version, not the library release.
 extern const char *whisper_version(void);
-
-static crispasr_session_result *english(crispasr_session *s, const float *pcm, int n) {
-	return crispasr_session_transcribe_lang(s, pcm, n, "en");
-}
 */
 import "C"
 
@@ -22,7 +18,11 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 	"unsafe"
+
+	"github.com/linuxmatters/jive-studio/internal/language"
 )
 
 // Engine holds one local model. Transcribe tracks sequentially before Close.
@@ -63,22 +63,24 @@ func (e *Engine) Close() {
 	e.session = nil
 }
 
-// Transcribe returns the transcript and time spent in recognition, excluding
-// model loading and audio decoding. A zero limit reads the entire track. After
+// Transcribe returns the transcript in one of the model's languages and the
+// time spent in recognition, excluding model loading and audio decoding. A zero limit reads the entire track. After
 // each part, it reports the share of the track that is ready and the new words.
-func (e *Engine) Transcribe(ctx context.Context, path string, limit time.Duration, report func(done float64, heard []Word)) (Transcript, time.Duration, error) {
+func (e *Engine) Transcribe(ctx context.Context, path, code string, limit time.Duration, report func(done float64, heard []Word)) (Transcript, time.Duration, error) {
 	pcm, err := decode(ctx, path, limit)
 	if err != nil {
 		return Transcript{}, 0, err
 	}
 	t := Transcript{Track: filepath.Base(path), DurationMS: int64(len(pcm)) * 1000 / sampleRate}
+	lang := C.CString(code)
+	defer C.free(unsafe.Pointer(lang))
 	start := time.Now()
 	for offset := 0; offset < len(pcm); {
 		if err := ctx.Err(); err != nil {
 			return Transcript{}, 0, err
 		}
 		n, known := chunkSize(pcm[offset:]), len(t.Words)
-		if err := e.recognise(&t, pcm[offset:offset+n], offset); err != nil {
+		if err := e.recognise(&t, pcm[offset:offset+n], offset, lang, language.Spaced(code)); err != nil {
 			return Transcript{}, 0, err
 		}
 		offset += n
@@ -87,8 +89,8 @@ func (e *Engine) Transcribe(ctx context.Context, path string, limit time.Duratio
 	return t, time.Since(start), nil
 }
 
-func (e *Engine) recognise(t *Transcript, pcm []float32, offset int) error {
-	result := C.english(e.session, (*C.float)(&pcm[0]), C.int(len(pcm)))
+func (e *Engine) recognise(t *Transcript, pcm []float32, offset int, lang *C.char, spaced bool) error {
+	result := C.crispasr_session_transcribe_lang(e.session, (*C.float)(&pcm[0]), C.int(len(pcm)), lang)
 	if result == nil {
 		return fmt.Errorf("%s: recognition failed at sample %d", t.Track, offset)
 	}
@@ -108,25 +110,65 @@ func (e *Engine) recognise(t *Transcript, pcm []float32, offset int) error {
 			end := C.crispasr_session_result_word_t1(result, i, j)
 			words[j] = sourceWord(label, offset, len(pcm), int64(start), int64(end))
 		}
-		t.Words = append(t.Words, segmentWords(text, words)...)
+		t.Words = append(t.Words, segmentWords(text, words, spaced)...)
 	}
 	return nil
 }
 
 // A failed alignment in one part of a Cohere segment can leave only
 // some words timed. Keep the full text without guessing which words match.
-func segmentWords(text string, words []Word) []Word {
+func segmentWords(text string, words []Word, spaced bool) []Word {
 	var aligned strings.Builder
 	for _, w := range words {
 		aligned.WriteString(w.Text)
 	}
 	fields := strings.Fields(text)
-	if len(fields) == 0 || strings.Join(fields, "") == strings.Join(strings.Fields(aligned.String()), "") {
+	joined := strings.Join(fields, "")
+	if joined != strings.Join(strings.Fields(aligned.String()), "") {
+		if !spaced {
+			fields = strings.Split(joined, "")
+		}
+		words = make([]Word, len(fields))
+		for i, field := range fields {
+			words[i].Text = field
+		}
+	}
+	if spaced {
 		return words
 	}
-	untimed := make([]Word, len(fields))
-	for i, field := range fields {
-		untimed[i].Text = field
+	return joinPieces(text, words)
+}
+
+// joinPieces puts the pieces of one word together. The text holds the same
+// characters as the pieces, and it also holds the spaces.
+func joinPieces(text string, pieces []Word) []Word {
+	var words []Word
+	for _, p := range pieces {
+		p.Text = strings.Join(strings.Fields(p.Text), "")
+		if p.Text == "" {
+			continue
+		}
+		rest := strings.TrimLeftFunc(text, unicode.IsSpace)
+		split := len(rest) < len(text)
+		for range p.Text {
+			rest = strings.TrimLeftFunc(rest, unicode.IsSpace)
+			_, size := utf8.DecodeRuneInString(rest)
+			rest = rest[size:]
+		}
+		text = rest
+		if len(words) == 0 || split || !language.OneWord(words[len(words)-1].Text, p.Text) {
+			words = append(words, p)
+			continue
+		}
+		w := &words[len(words)-1]
+		w.Text += p.Text
+		mark := strings.IndexFunc(p.Text, func(r rune) bool { return !unicode.IsPunct(r) }) < 0
+		switch {
+		case w.StartMS != nil && p.EndMS != nil:
+			w.EndMS = p.EndMS
+		case !mark:
+			w.StartMS, w.EndMS = nil, nil // Half a word has no known range.
+		}
 	}
-	return untimed
+	return words
 }

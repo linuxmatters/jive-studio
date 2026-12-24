@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 )
 
@@ -84,6 +85,23 @@ func Selected(dir string) Model {
 		}
 	}
 	return DesktopModels[0]
+}
+
+// LastLanguage is the language of the newest import on this computer.
+func LastLanguage(root string) string {
+	data, _ := os.ReadFile(filepath.Join(root, "language"))
+	if code := string(data); slices.Contains(cohereLanguages, code) {
+		return code
+	}
+	return "en"
+}
+
+// RememberLanguage makes this language the first choice for the next import.
+func RememberLanguage(root, code string) error {
+	if err := os.MkdirAll(root, 0o700); err != nil {
+		return err
+	}
+	return os.WriteFile(filepath.Join(root, "language"), []byte(code), 0o600)
 }
 
 // Select records a choice only after verifying the complete file.

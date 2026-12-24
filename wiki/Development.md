@@ -70,7 +70,7 @@ BASH_ENV='' go build -tags "$JIVE_STUDIO_TAGS" -o "$work/" ./tools/transcribe ./
 "$work/transcribe" check
 ```
 
-`transcribe prepare nano|cohere OUTPUT TRACK [TRACK ...]` writes numbered transcripts starting at `0.json`. Choose one model identifier. Missing weights return exit status 3.
+`transcribe prepare nano|cohere LANGUAGE OUTPUT TRACK [TRACK ...]` writes numbered transcripts starting at `0.json`. Choose one model identifier and one language code from the catalogue, such as `en`. Missing weights return exit status 3.
 
 ### Word timing benchmark
 

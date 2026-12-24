@@ -1085,6 +1085,34 @@ the original words. Retain cached analysis and unplaced words. Linux import
 checks cover CPU and acceleration; physical Mac interaction and independent
 producer handover remain outstanding.
 
+State the language of an import once, for the whole project. The models can also
+detect it, but short clips do better with a stated language, and a wrong guess
+would waste the whole import. Start from the language used last on this
+computer, and from English before the first choice. The project keeps the
+language of its transcript in `Preparation.Language`. An older project without
+one is English.
+
+Studio finds an earlier preparation by a hash of the recordings and the
+language. Without the language, the same recordings in another language would
+open the old transcript. English adds nothing to the hash, so work from before
+other languages still opens.
+
+The models time Chinese and Japanese by piece and the other languages by word. A
+name in Latin letters or a number inside a Chinese or Japanese sentence also
+arrives in pieces, such as `sat`, `ell` and `ite`. Studio joins those pieces
+with the spaces of the full text, so that one name stays one word for a cut or a
+correction. The [language rules](../internal/language/language.go) decide
+where a word ends.
+
+On 24 December 2026, Transcribe 2 2B read six short
+[FLEURS](https://huggingface.co/datasets/google/fleurs) recordings (CC BY 4.0) in
+each of the 14 languages, on a Radeon 8060S. Every transcript was in the right
+language and script, and every word had a time. The word error rate was 0.9% to
+5.8% in ten languages. It was 14% in Arabic, where most of the differences are
+vowel marks, and 21% in Korean, where most are spaces and numerals. The character error rate was 0.6% in Chinese
+and 4.1% in Japanese. These samples are too small to rank languages. They do not
+show that Studio suits a complete episode in a language.
+
 Show progress for every recording during an import. Measure the levels first,
 so that each waveform is on the card before recognition starts. The recogniser
 already works in parts of up to 30 seconds. After each part, the worker writes
@@ -1256,27 +1284,12 @@ These rules apply to every screen:
 
 ### Languages
 
-English is fixed today in three places: the C function in
-[the recogniser](../internal/transcription/crispasr.go), the saved record in
-[the worker](../internal/transcription/worker.go), and the label in
-[the model dialogue](../internal/desktop/models.go). Projects already save the
-language of their transcript in `Preparation.Language`.
-
-**Recognition.** The producer states the language, once for a project. The
-models can also detect it, but short clips do better with a stated language,
-and a wrong guess would waste the whole import. Pass the language to the worker
-process and to the recogniser. Start from the language used last on this
-computer, and from English before the first choice. The choice is always
-visible in New project.
-
-The local preparation is found by a hash of the recordings alone, in
-[`recordingKey`](../internal/review/cache.go). Add the language, or the same
-recordings in another language would open the old transcript.
+The recogniser, the worker and the saved project already carry the language.
+See [Local transcription and timing](#local-transcription-and-timing). The
+choice must always be visible in New project.
 
 **Words and punctuation.** Several rules assume Latin text:
 
-- `segmentWords` in the recogniser finds words at spaces. The models time
-  Chinese and Japanese by token and the other languages by word.
 - The [speaker markers](../internal/review/speaker.go), the
   [transcript rows](../internal/desktop/review.go), the import card and the
   [captions](../internal/render/text.go) look for `.`, `?` and `!`, and some
@@ -1332,12 +1345,6 @@ mark, so a wrong word list damages speech.
 
 The English results must not change. Compare the markers and the transcript of a
 prepared English episode before and after.
-
-Check recognition with short public recordings that have a reference text, such
-as [FLEURS](https://huggingface.co/datasets/google/fleurs). Confirm the licence
-first, and keep the recordings outside the checkout. A correct short sentence
-proves that the language reaches the model. It does not prove that Studio suits
-a complete episode in that language.
 
 ### Opening screen and New project
 

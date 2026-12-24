@@ -68,8 +68,8 @@ func (r *reporter) stage(name string) {
 	r.update(func(p *Progress) { p.Stage, p.Started = name, time.Now() })
 }
 
-// OpenSession uses a stable track order for the transcripts, levels and cues.
-func OpenSession(ctx context.Context, root string, paths []string, progress func(Progress)) (*Session, error) {
+// OpenSession transcribes new recordings in the given language. It uses a stable track order for the transcripts, levels and cues.
+func OpenSession(ctx context.Context, root string, paths []string, language string, progress func(Progress)) (*Session, error) {
 	if len(paths) == 0 {
 		return nil, errors.New("choose a recording")
 	}
@@ -80,7 +80,7 @@ func OpenSession(ctx context.Context, root string, paths []string, progress func
 	paths = slices.Clone(paths)
 	slices.Sort(paths)
 	report.stage("Checking recordings")
-	key, hashes, err := recordingKey(ctx, paths)
+	key, hashes, err := recordingKey(ctx, paths, language)
 	if err != nil {
 		return nil, err
 	}
@@ -114,7 +114,7 @@ func OpenSession(ctx context.Context, root string, paths []string, progress func
 			return nil, err
 		}
 		defer os.RemoveAll(work)
-		if err := transcribe(ctx, root, work, paths, report); err != nil {
+		if err := transcribe(ctx, root, work, paths, language, report); err != nil {
 			return nil, err
 		}
 	} else if err != nil {
@@ -134,7 +134,7 @@ func OpenSession(ctx context.Context, root string, paths []string, progress func
 	}
 	report.stage("Storing the audio")
 	// Inference can take minutes. Never publish timings under a stale key.
-	after, _, err := recordingKey(ctx, paths)
+	after, _, err := recordingKey(ctx, paths, language)
 	if err != nil {
 		return nil, err
 	}
@@ -199,7 +199,7 @@ func (s *Session) checkedHashes(ctx context.Context) ([]string, error) {
 	for i, track := range s.Tracks {
 		paths[i] = track.File
 	}
-	key, hashes, err := recordingKey(ctx, paths)
+	key, hashes, err := recordingKey(ctx, paths, s.Language())
 	if err != nil {
 		return nil, err
 	}
@@ -209,7 +209,9 @@ func (s *Session) checkedHashes(ctx context.Context) ([]string, error) {
 	return hashes, nil
 }
 
-func recordingKey(ctx context.Context, paths []string) (string, []string, error) {
+// recordingKey names the local preparation of these recordings. English adds
+// nothing, so that Studio still finds the work from before it had languages.
+func recordingKey(ctx context.Context, paths []string, language string) (string, []string, error) {
 	key := sha256.New()
 	var hashes []string
 	var files []os.FileInfo
@@ -247,17 +249,20 @@ func recordingKey(ctx context.Context, paths []string) (string, []string, error)
 		hashes = append(hashes, hash)
 		fmt.Fprintf(key, "%q%s", path, hash)
 	}
+	if language != "en" {
+		fmt.Fprint(key, language)
+	}
 	return fmt.Sprintf("%x", key.Sum(nil)), hashes, nil
 }
 
-func transcribe(ctx context.Context, root, dir string, paths []string, report *reporter) error {
+func transcribe(ctx context.Context, root, dir string, paths []string, language string, report *reporter) error {
 	if err := transcription.CheckRuntime(ctx); err != nil {
 		return err
 	}
 	model := transcription.Selected(filepath.Join(root, "models"))
 	report.stage("Checking the model")
 	if name := transcription.GPU(ctx); name != "" {
-		err := recognise(ctx, root, dir, paths, model.ID, name, report)
+		err := recognise(ctx, root, dir, paths, model.ID, language, name, report)
 		if err == nil || errors.Is(err, transcription.ErrModelRequired) || ctx.Err() != nil {
 			return err
 		}
@@ -268,11 +273,11 @@ func transcribe(ctx context.Context, root, dir string, paths []string, report *r
 			}
 		})
 	}
-	return recognise(ctx, root, dir, paths, model.ID, "", report)
+	return recognise(ctx, root, dir, paths, model.ID, language, "", report)
 }
 
-func recognise(ctx context.Context, root, dir string, paths []string, model, gpu string, report *reporter) error {
-	cmd, err := transcription.Command(ctx, gpu, append([]string{"prepare", model, dir}, paths...)...)
+func recognise(ctx context.Context, root, dir string, paths []string, model, language, gpu string, report *reporter) error {
+	cmd, err := transcription.Command(ctx, gpu, append([]string{"prepare", model, language, dir}, paths...)...)
 	if err != nil {
 		return err
 	}

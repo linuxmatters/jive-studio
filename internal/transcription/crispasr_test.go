@@ -8,7 +8,7 @@ import "testing"
 // timing to the wrong occurrence.
 func TestPartialAlignmentPreservesSpeech(t *testing.T) {
 	timed := sourceWord("I", 0, sampleRate, 5, 20)
-	words := segmentWords("I I", []Word{timed})
+	words := segmentWords("I I", []Word{timed}, true)
 	if len(words) != 2 {
 		t.Fatalf("got %d words, want both occurrences", len(words))
 	}

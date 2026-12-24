@@ -28,10 +28,10 @@ func TestMain(m *testing.M) {
 	if os.Args[2] != "prepare" {
 		return
 	}
-	for i := range os.Args[5:] {
-		data := fmt.Sprintf(`{"Track":"mic.wav","Preparation":{"Model":"%s"},"DurationMS":1000,"Words":[{"Text":"%d","StartMS":20,"EndMS":100},{"Text":"untimed"},{"Text":"cafe","StartMS":200,"EndMS":600}]}`, os.Args[3], i)
+	for i := range os.Args[6:] {
+		data := fmt.Sprintf(`{"Track":"mic.wav","Preparation":{"Model":"%s","Language":"%s"},"DurationMS":1000,"Words":[{"Text":"%d","StartMS":20,"EndMS":100},{"Text":"untimed"},{"Text":"cafe","StartMS":200,"EndMS":600}]}`, os.Args[3], os.Args[4], i)
 		// #nosec G703 -- OpenSession passes the test's private preparation directory.
-		if err := os.WriteFile(filepath.Join(os.Args[4], fmt.Sprintf("%d.json", i)), []byte(data), 0o600); err != nil {
+		if err := os.WriteFile(filepath.Join(os.Args[5], fmt.Sprintf("%d.json", i)), []byte(data), 0o600); err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(1)
 		}
@@ -79,7 +79,7 @@ func TestInterruptedImportDoesNotPublishPartialSession(t *testing.T) {
 	t.Setenv("STUDIO_TEST_WORKER", "interrupt")
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
-	_, err := OpenSession(ctx, root, paths, func(p Progress) {
+	_, err := OpenSession(ctx, root, paths, "en", func(p Progress) {
 		if len(p.Tracks) != 0 && p.Tracks[0].Done == 1 {
 			cancel()
 		}
@@ -126,6 +126,19 @@ func TestModelChoiceAppliesOnlyToFreshImports(t *testing.T) {
 	}
 }
 
+func TestSecondLanguageHasItsOwnTranscript(t *testing.T) {
+	root, a, b := recordings(t)
+	closeSession(t, openSession(t, root, a, b))
+	s, err := OpenSession(t.Context(), root, []string{a, b}, "de", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer closeSession(t, s)
+	if err := s.CheckRecordings(t.Context()); err != nil || s.Language() != "de" {
+		t.Fatalf("a German import opened the transcript in %s: %v", s.Language(), err)
+	}
+}
+
 func TestSessionRejectsReplacedRecording(t *testing.T) {
 	root, a, b := preparedRecordings(t)
 	s := openSession(t, root, b, a)
@@ -143,7 +156,7 @@ func TestSessionRejectsReplacedRecording(t *testing.T) {
 	if err := s.CheckRecordings(t.Context()); err == nil {
 		t.Fatal("returned stale words after a recording changed while loading")
 	}
-	if _, err := OpenSession(t.Context(), root, []string{a, b}, nil); err == nil {
+	if _, err := OpenSession(t.Context(), root, []string{a, b}, "en", nil); err == nil {
 		t.Fatal("reused timings after a same-length replacement without a recogniser")
 	}
 }

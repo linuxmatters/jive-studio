@@ -34,6 +34,14 @@ func (t Track) Source() media.Source {
 	return media.File(t.File)
 }
 
+// Language is the language of the transcript, as a code such as "en".
+func (e Episode) Language() string {
+	if len(e.Tracks) == 0 || e.Tracks[0].Preparation.Language == "" {
+		return "en" // Studio knew no other language before it saved this.
+	}
+	return e.Tracks[0].Preparation.Language
+}
+
 // Marker points at a candidate on the shared clock, never an edit decision.
 type Marker struct {
 	Kind           string

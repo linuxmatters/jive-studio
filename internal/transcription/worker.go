@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"time"
 )
@@ -26,10 +27,10 @@ func RunWorker(args []string) error {
 	case len(args) == 1 && args[0] == "gpu":
 		fmt.Println(ProbeGPU())
 		return nil
-	case len(args) >= 4 && args[0] == "prepare":
+	case len(args) >= 5 && args[0] == "prepare":
 		for _, model := range DesktopModels {
 			if model.ID == args[1] {
-				return Prepare(context.Background(), model, args[2], args[3:])
+				return Prepare(context.Background(), model, args[2], args[3], args[4:])
 			}
 		}
 	}
@@ -37,7 +38,10 @@ func RunWorker(args []string) error {
 }
 
 // Prepare writes indexed transcripts for Studio's preparation protocol.
-func Prepare(ctx context.Context, model Model, dir string, paths []string) error {
+func Prepare(ctx context.Context, model Model, language, dir string, paths []string) error {
+	if !slices.Contains(model.Languages, language) {
+		return fmt.Errorf("%s does not support the language %q", model.ID, language)
+	}
 	const threads = 8
 	start := time.Now()
 	if err := os.MkdirAll(dir, 0o700); err != nil {
@@ -55,7 +59,7 @@ func Prepare(ctx context.Context, model Model, dir string, paths []string) error
 	var input, inference time.Duration
 	var device string
 	for i, path := range paths {
-		t, elapsed, err := engine.Transcribe(ctx, path, 0, func(done float64, words []Word) {
+		t, elapsed, err := engine.Transcribe(ctx, path, language, 0, func(done float64, words []Word) {
 			heard := make([]string, len(words))
 			for j, w := range words {
 				heard[j] = strings.TrimSpace(w.Text)
@@ -76,7 +80,7 @@ func Prepare(ctx context.Context, model Model, dir string, paths []string) error
 			}
 		}
 		t.Preparation = Preparation{
-			Model: model.ID, Revision: model.Revision, Language: "en",
+			Model: model.ID, Revision: model.Revision, Language: language,
 			Runtime: RuntimeVersion(), Device: device,
 		}
 		data, err := json.Marshal(t)

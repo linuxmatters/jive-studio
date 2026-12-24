@@ -38,7 +38,7 @@ func openProject(t *testing.T, path string) *Session {
 
 func openSession(t *testing.T, root string, paths ...string) *Session {
 	t.Helper()
-	s, err := OpenSession(t.Context(), root, paths, nil)
+	s, err := OpenSession(t.Context(), root, paths, "en", nil)
 	if err != nil {
 		t.Fatal(err)
 	}

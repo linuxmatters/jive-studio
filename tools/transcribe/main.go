@@ -33,12 +33,12 @@ func run(args []string) error {
 	case len(args) == 1 && args[0] == "gpu":
 		fmt.Println(transcription.ProbeGPU())
 		return nil
-	case len(args) >= 4 && args[0] == "prepare":
+	case len(args) >= 5 && args[0] == "prepare":
 		for _, model := range transcription.DesktopModels {
 			if model.ID == args[1] {
-				return transcription.Prepare(context.Background(), model, args[2], args[3:])
+				return transcription.Prepare(context.Background(), model, args[2], args[3], args[4:])
 			}
 		}
 	}
-	return errors.New("usage: transcribe check | gpu | prepare nano|cohere OUTPUT TRACK [TRACK ...]")
+	return errors.New("usage: transcribe check | gpu | prepare nano|cohere LANGUAGE OUTPUT TRACK [TRACK ...]")
 }
