@@ -16,6 +16,14 @@ echo "worker exit $?" | tee -a "$out/worker.txt"; grep -E 'Heard|Transcription:|
 flatpak run --user --command=sh "$id" -c 'ls /usr/lib/*/libgtk-3.so.0 /usr/lib/*/libatomic.so.1; command -v glxinfo; ls /usr/share/glib-2.0/schemas | grep -i gtk; cat /etc/asound.conf /usr/share/alsa/alsa.conf.d/*pulse* 2>/dev/null | head; ls -d "$HOME/Episode"; env | grep -E "PULSE|LIBVA"' > "$out/runtime.txt" 2>&1; cat "$out/runtime.txt"
 flatpak run --user "$id" "$HOME/Episode/alan.wav" "$HOME/Episode/mark.wav" > "$out/app.log" 2>&1 &
 sleep 12; import -window root "$out/1-recordings.png"
+w=$(xdotool search --onlyvisible --name '^Jive Studio$' | head -1)
+xdotool windowfocus --sync "$w" mousemove 1080 732 sleep 0.5 mousedown 1 sleep 0.2 mouseup 1
+sleep 15; import -window root "$out/3-project.png"
+timeout 8 parec --device=test.monitor --format=s16le --rate=48000 --channels=1 > "$out/sound.raw" &
+sleep 1; xdotool windowfocus --sync "$w" key space; sleep 4; import -window root "$out/4-playing.png"
+pactl list sink-inputs > "$out/playing.txt"; sleep 4
+python3 -c 'import array,sys; a=array.array("h",open(sys.argv[1],"rb").read()); print("samples",len(a),"peak",max(map(abs,a),default=0))' "$out/sound.raw" | tee "$out/peak.txt"
+rm "$out/sound.raw"; find "$HOME/Episode" "$HOME/.var/app/$id" -name '*.jive' | tee "$out/projects.txt"
 pactl list sink-inputs > "$out/sound.txt"; grep -E 'Sink Input|application.name|Corked|media.name' "$out/sound.txt"
 flatpak kill "$id"; sleep 2
 flatpak run --user "$id" >> "$out/app.log" 2>&1 &
