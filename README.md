@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="wiki/Home.md"><picture><source media="(prefers-color-scheme: dark)" srcset="pages/hero-dark.svg"><img src="pages/hero-light.svg" alt="Jive Studio: Edit a multi-presenter podcast through its transcript."></picture></a>
+  <a href="wiki/Home.md"><picture><source media="(prefers-color-scheme: dark)" srcset="pages/hero-dark.svg"><img src="pages/hero-light.svg" alt="Jive Studio: A transcript-based audio editor for multi-presenter podcasts. Magic Edit cuts the hesitations, and playback skips over them."></picture></a>
 </p>
 
 <!-- tailor:social-links:start -->
