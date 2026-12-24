@@ -1785,6 +1785,30 @@ A burst is energy above 5 kHz in the 3 ms around the join that is higher than th
 passage before and after the cut. Count only passages in which the recogniser
 reads the original words correctly before the cut.
 
+### The same measurements after the change
+
+These numbers come from commit `225ac64`, with new imports of the same
+recordings. Nobody has listened to the results.
+
+| Measurement | Before | After |
+| --- | --- | --- |
+| Joins with a burst, of 532 | 38 | 0 |
+| Fillers marked, LMP-97 processed, at 0, -6, -12 and -18 dB | 119, 117, 74 and 0 | 119 at each level |
+| Fillers marked, raw LMP-97 and LMP-98 | 47 and 35 | 117 and 80 |
+| Replies added, LMP-97 and LMP-98 | 0 and 0 | 77 and 76 |
+| Time for the second pass beside the full pass | - | 8 s beside 64 s, and 13 s beside 61 s |
+| The same without a graphics processor, on 18 minutes of audio | - | 5 s beside 60 s |
+| Both neighbours read after the cut of a filler or repeat, processed | 262 of 297 | 264 of 297 |
+| Both neighbours read after the cut of a filler or repeat, raw | 273 of 309 | 275 of 309 |
+| Magic Edit cuts that leave two pauses, LMP-97 and LMP-98 | 101 and 64 | 28 and 13 |
+| Sound markers for each hour, LMP-97 and LMP-98 | 0 and 0 | 37 and 39 |
+
+The times of the second pass come from commit `ef29d4d`. The transcription code
+did not change after it. The words of the full pass are identical before and
+after in all four sets. A copy of the saved LMP-98 project keeps its words and
+its 166 cuts. Without cuts, mutes or clips it exports the same FLAC and WAV
+files, byte for byte.
+
 ### Fade each side of a cut for 2.5 ms
 
 Delivered in WW-1163, not yet heard by Martin. The 22-frame ramp at 44,100 Hz is
