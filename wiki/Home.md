@@ -2,7 +2,7 @@
 
 Jive Studio turns a separate recording of each presenter into a finished podcast. Your edits live in a project, not in the recordings.
 
-Cut a sentence from the transcript and it goes from every recording, with everyone still in sync. If someone coughs over the best line, mute the cough and keep the line. Studio then adds music, chapters, cover art, video, captions and show notes, and it transcribes on your own computer.
+Studio transcribes the conversation on your own computer and marks the fillers, repeated words, false starts and long pauses. Magic Edit cuts the fillers and repeated words and shortens the pauses in one step. Cut a sentence from the transcript and it goes from every recording, with everyone still in sync. Then add music and chapters, and export the audio, video and captions.
 
 ## Where are you starting?
 

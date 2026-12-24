@@ -16,31 +16,34 @@
 </p>
 <!-- tailor:social-community:end -->
 
-**Edit your podcast by editing the words.**
+**Stop scrubbing through waveforms. Read your podcast, and cut it like a document.**
 
-Give Jive Studio a recording of each presenter, and it turns the conversation into text.
-Cut a sentence from the transcript and it goes from every recording, with everyone still
-in sync. Someone coughs over the best line of the show? Mute the cough and keep the line.
+Drop in your recordings. Jive Studio transcribes the conversation and marks the fillers,
+repeated words, false starts and long pauses for you. Hit **Magic Edit**, and seconds later
+you have the first draft of your podcast.
 
-Studio takes you all the way to a published episode, with music, chapters, cover art, video,
-captions and show notes. Transcription runs on your own computer, so there is no account and
-nothing to upload. It is free, open source, and made for any podcast by the team behind
-[Linux Matters](https://linuxmatters.sh/).
+Then make it yours. Cut a sentence from the transcript and it disappears from every recording,
+with the join smoothed and everyone still in sync. Add music and chapters, and export the audio,
+video and captions, with show notes ready to publish.
+
+**It all happens on your computer.** Jive Studio is free and open source, for Linux and macOS,
+and built by the team at [Linux Matters](https://linuxmatters.sh/).
 
 ## Features
 
-- **Magic Edit:** Cut fillers and repeated words, and shorten long pauses, in one click.
-  It skips any cut that would remove another presenter's words. Restore one edit, or undo them all.
-- **Suggestions:** Find false starts, people talking over each other, and sounds such as
-  laughs and coughs. Listen before you decide.
-- **Automatic sync:** Start with a spoken count-in, and Studio lines up the recordings.
-- **Clean cuts:** Studio leaves one natural pause and smooths each join. Your original recordings never change.
-- **Local transcription:** Transcribe 13 languages, with no graphics card needed.
-- **Music that fits:** Studio sets the music below the voices. You choose where the next voice comes in.
-- **Podcast profiles:** Set up artwork, music and templates once for every episode.
-- **Ready to publish:** Export MP3, M4A, Opus, FLAC, WAV, video, captions, chapters and a transcript.
-  Copy the show notes and the video description.
-- **One project file:** Open the whole episode on another computer, without the recordings or a transcription model.
+- **Magic Edit:** Clean up a whole episode in one click. It skips any cut that would take
+  another presenter's words, and you can restore any edit.
+- **One cut, every recording:** Edit the conversation, not the tracks. If a text cut would take
+  someone else's words, Studio names them first.
+- **Keep the better take:** Studio finds the sentences that a presenter started twice.
+  Play both, and cut the one you do not want.
+- **Untangle crosstalk:** Studio finds the places where people talk over each other.
+  Mute one voice and keep the other.
+- **Sync from a count-in:** Say "one, two, three, four" together, and Studio lines up the recordings.
+- **Private transcription:** 13 languages, on your own computer, with no graphics card needed.
+- **Music that makes room:** Studio sets the music below the voices. You choose where the next voice comes in.
+- **Set up once:** A podcast profile keeps your artwork, music and templates for every episode.
+- **The whole episode in one file:** Open it on another computer and carry on, without the original recordings.
 
 <!-- tailor:social-stats:start -->
 <p align="center">
