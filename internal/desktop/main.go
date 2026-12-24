@@ -452,10 +452,10 @@ func (r *studio) shortcuts(c *guigui.Context) {
 	}
 	if r.session != nil && commandKey() && !transportModifier() {
 		switch {
-		case inpututil.IsKeyJustPressed(ebiten.KeyS):
+		case letterPressed(ebiten.KeyS):
 			r.saveProject()
 			return
-		case inpututil.IsKeyJustPressed(ebiten.KeyE):
+		case letterPressed(ebiten.KeyE):
 			r.switchWorkspace(exportingMix)
 			return
 		case r.textSizeKeys():
@@ -482,17 +482,17 @@ func (r *studio) shortcuts(c *guigui.Context) {
 	switch {
 	case commandKey():
 		switch {
-		case inpututil.IsKeyJustPressed(ebiten.KeyZ):
+		case letterPressed(ebiten.KeyZ):
 			r.history(ebiten.IsKeyPressed(ebiten.KeyShift))
-		case inpututil.IsKeyJustPressed(ebiten.KeyY):
+		case letterPressed(ebiten.KeyY):
 			r.history(true)
 		case r.mode == arrangingMusic:
 			if enter {
 				r.musicPanel.togglePreview()
 			}
-		case audioKey && inpututil.IsKeyJustPressed(ebiten.KeyK):
+		case audioKey && letterPressed(ebiten.KeyK):
 			r.cutAudio(false)
-		case audioKey && inpututil.IsKeyJustPressed(ebiten.KeyL):
+		case audioKey && letterPressed(ebiten.KeyL):
 			r.muteAudio()
 		case enter:
 			r.toggle()

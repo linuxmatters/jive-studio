@@ -208,7 +208,7 @@ func (v *importer) Tick(c *guigui.Context, _ *guigui.WidgetBounds) error {
 	if inpututil.IsKeyJustPressed(ebiten.KeyF1) || v.help.popup.IsOpen() && inpututil.IsKeyJustPressed(ebiten.KeyEscape) {
 		v.toggleHelp()
 	}
-	if commandKey() && inpututil.IsKeyJustPressed(ebiten.KeyQ) && !v.child.points.blocked() {
+	if commandKey() && letterPressed(ebiten.KeyQ) && !v.child.points.blocked() {
 		v.help.popup.SetOpen(false)
 		v.leaving.request()
 		return nil
@@ -217,7 +217,7 @@ func (v *importer) Tick(c *guigui.Context, _ *guigui.WidgetBounds) error {
 		return nil
 	}
 	if v.pending == nil {
-		if commandKey() && inpututil.IsKeyJustPressed(ebiten.KeyO) {
+		if commandKey() && letterPressed(ebiten.KeyO) {
 			v.chooseProject()
 		}
 		return nil

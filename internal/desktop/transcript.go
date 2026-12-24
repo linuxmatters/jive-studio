@@ -138,10 +138,12 @@ func (p *transcript) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	// The application history includes both speech edits and typing.
 	t.OnHandleButtonInput(func(*guigui.Context, *guigui.WidgetBounds) guigui.HandleInputResult {
 		shift := ebiten.IsKeyPressed(ebiten.KeyShift)
+		// The text widget reads its own keys by position on a United States
+		// keyboard, so keep both the position and the letter away from it.
 		held := ebiten.IsKeyPressed
 		paste := (held(ebiten.KeyControl) || held(ebiten.KeyMeta)) && held(ebiten.KeyV) || shift && held(ebiten.KeyInsert)
-		history := commandKey() && (held(ebiten.KeyZ) || held(ebiten.KeyY))
-		audioCut := commandKey() && !shift && !transportModifier() && (held(ebiten.KeyK) || held(ebiten.KeyL))
+		history := commandKey() && (held(ebiten.KeyZ) || held(ebiten.KeyY) || letterHeld(ebiten.KeyZ) || letterHeld(ebiten.KeyY))
+		audioCut := commandKey() && !shift && !transportModifier() && (letterHeld(ebiten.KeyK) || letterHeld(ebiten.KeyL))
 		markerJump := held(ebiten.KeyArrowUp) || held(ebiten.KeyArrowDown)
 		jump := transportModifier() && (markerJump || held(ebiten.KeyArrowLeft) || held(ebiten.KeyArrowRight) || held(ebiten.KeyHome))
 		audioDelete := held(ebiten.KeyDelete) && (p.from != p.to || p.window.start < p.window.end)

@@ -26,7 +26,7 @@ The transcript timecodes identify positions in the source recordings. Click a ti
 - Use the segment arrows, beside the green bookmark, to jump to programme segments. They include Segment 1 and segments without clips, skip advert markers and pause at the destination. The segment counter shows your position and the total number of segments.
 - During playback, the spoken line stays near the middle of the transcript where space permits. Scroll to read elsewhere. Following resumes when the spoken line returns to the centre or you resume playback.
 
-Use these shortcuts on Linux or macOS. The arrow buttons in the toolbar also navigate between audible turns and markers.
+Use these shortcuts on Linux or macOS. A shortcut with a letter follows the letter on your keyboard, so <kbd>Ctrl</kbd>+<kbd>Z</kbd> is Undo on a German keyboard too. The arrow buttons in the toolbar also navigate between audible turns and markers.
 
 | Action | Linux | macOS |
 | --- | --- | --- |

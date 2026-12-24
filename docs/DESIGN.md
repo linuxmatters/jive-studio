@@ -1409,7 +1409,8 @@ Martin before Studio offers it.
 
 ### Interface languages
 
-This is a plan from 24 December 2026, and nothing here is built. The brief says
+This is a plan from 24 December 2026. The order of work below says which steps
+are built. The brief says
 [which languages and why](BRIEF.md#interface-language).
 
 **Tools.** Use three packages, all of them pure Go, so Studio stays one binary:
@@ -1482,18 +1483,24 @@ Vietnamese letters, and Inter supplies Greek, as in the transcript.
 **Space.** German and French texts are longer, and some buttons already fit
 tightly at 940 × 560. Check each language at the three sizes in the brief.
 
-**Keyboard.** Studio reads shortcuts by the position of a key on a United States
-keyboard. On a German keyboard, Ctrl+Z is therefore Redo, and on a French one
-Ctrl+A asks to quit. This comes from the code and the Ebitengine documentation,
-not from a test. It is a fault today in the English interface, so fix it first,
-with `ebiten.KeyName`.
+**Keyboard.** Ebitengine names a key by its position on a United States
+keyboard. Studio therefore quit with Ctrl+A on a French keyboard, and Ctrl+Z was
+Redo on a German one. `letterKey` now finds the key that types the
+letter, with `ebiten.KeyName`. A layout without Latin letters, such as Greek,
+keeps the position. The keys for the text size are not letters and also keep it.
+
+Guigui has the same fault for the shortcuts inside a text field: Cut, Copy,
+Paste, Select all, Undo and Redo. That code is not ours, and nobody has reported
+it to the Guigui project yet. In the transcript, Studio handles Undo and Redo
+itself, so there they follow the letters.
 
 **macOS.** The system file dialogs can depend on the languages that `Info.plist`
 declares. Nobody has checked this.
 
 **Order of work:**
 
-1. Make the shortcuts follow the letters on the keyboard.
+1. Make the shortcuts follow the letters on the keyboard. Built on 24 December
+   2026.
 2. Separate program logic from text, and turn joined pieces into whole sentences.
 3. Move the texts into go-i18n messages, with dates, plurals and the lint check.
 4. Add the choice of language with German, which tests the space, and Japanese,

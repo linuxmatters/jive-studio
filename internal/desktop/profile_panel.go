@@ -180,7 +180,7 @@ func (p *profilePanel) Tick(c *guigui.Context, _ *guigui.WidgetBounds) error {
 	case inpututil.IsKeyJustPressed(ebiten.KeyEscape):
 		p.back()
 		guigui.RequestRebuild()
-	case p.draft != nil && commandKey() && !transportModifier() && inpututil.IsKeyJustPressed(ebiten.KeyS):
+	case p.draft != nil && commandKey() && !transportModifier() && letterPressed(ebiten.KeyS):
 		p.draft.store(p)
 		guigui.RequestRebuild()
 	case p.draft != nil && commandKey() && !transportModifier() && p.root.textSizeKeys():
