@@ -4,15 +4,15 @@ import (
 	"context"
 	"encoding/binary"
 	"errors"
-	"fmt"
 	"math"
 	"os"
 	"path/filepath"
 	"slices"
-	"strings"
 
+	"github.com/linuxmatters/jive-studio/internal/locale"
 	"github.com/linuxmatters/jive-studio/internal/media"
 	"github.com/linuxmatters/jive-studio/internal/review"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 )
 
 func (c Chapter) milliseconds() int {
@@ -29,7 +29,7 @@ func (m *programmeMaster) mediaOptions(s *review.Session, path string, captions 
 	list, err := Chapters(s, m.arrangement, m.rate)
 	switch {
 	case err != nil:
-		warnings = append(warnings, fmt.Sprintf("Chapters omitted: %v", err))
+		warnings = append(warnings, locale.Say(i18n.Message{ID: "chapters-omitted", Other: "Chapters omitted: {{.Error}}"}, locale.With{"Error": err}))
 	case len(list) == 0:
 	case (ext == ".mp4" || ext == ".m4a") && list[0].Start != 0:
 		// QuickTime moves the first chapter to zero. Add only Nero after encoding.
@@ -50,7 +50,7 @@ func (m *programmeMaster) mediaOptions(s *review.Session, path string, captions 
 		}
 		timeline.Captions = movieCaptions(cues, m.rate)
 	}
-	return timeline, strings.Join(warnings, ". ")
+	return timeline, locale.Sentences(warnings)
 }
 
 // NeroChapterWarning reports a known omission before M4A or MP4 export.
@@ -60,7 +60,11 @@ func NeroChapterWarning(list []Chapter) string {
 		return ""
 	}
 	if len(list) > math.MaxUint8 || slices.ContainsFunc(list, func(c Chapter) bool { return len(c.Title) > math.MaxUint8 }) {
-		return "Chapters omitted: without an opening title, Nero allows 255 chapters and 255 bytes per title"
+		return locale.Say(i18n.Message{
+			ID:          "chapters-omitted-nero-limit",
+			Description: "Nero is a format for chapters in an M4A file.",
+			Other:       "Chapters omitted: without an opening title, Nero allows 255 chapters and 255 bytes per title",
+		})
 	}
 	return ""
 }
@@ -96,7 +100,11 @@ func (m *programmeMaster) tagLateChapters(s *review.Session, path string) (warni
 		return "", err
 	}
 	end := info.Size()
-	const omitted = "Chapters omitted: cannot append Nero chapters to this file. Name the opening segment in Running order"
+	omitted := locale.Say(i18n.Message{
+		ID:          "chapters-omitted-nero",
+		Description: "Nero is a format for chapters in an M4A file.",
+		Other:       "Chapters omitted: cannot append Nero chapters to this file. Name the opening segment in Running order",
+	})
 	var at int64
 	var offsets [2]int64
 	var header [8]byte
@@ -143,7 +151,7 @@ func (m *programmeMaster) tagFLAC(ctx context.Context, s *review.Session, path s
 	}
 	tagged := path + ".tagged.flac"
 	if err := timeline.CopyFLAC(ctx, path, tagged); err != nil {
-		return fmt.Sprintf("FLAC chapters omitted: %v", err), ctx.Err()
+		return locale.Say(i18n.Message{ID: "flac-chapters-omitted", Other: "FLAC chapters omitted: {{.Error}}"}, locale.With{"Error": err}), ctx.Err()
 	}
 	if err := ctx.Err(); err != nil {
 		return "", err

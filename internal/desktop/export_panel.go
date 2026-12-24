@@ -18,9 +18,11 @@ import (
 	bw "github.com/guigui-gui/guigui/basicwidget"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
+	"github.com/linuxmatters/jive-studio/internal/locale"
 	"github.com/linuxmatters/jive-studio/internal/media"
 	"github.com/linuxmatters/jive-studio/internal/render"
 	"github.com/linuxmatters/jive-studio/internal/review"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 )
 
 type exportPanel struct {
@@ -71,10 +73,42 @@ type outputRow struct {
 	tip                exportTip
 }
 
-var outputNames = map[string]string{
-	".flac": "FLAC", ".wav": "WAV", ".mp3": "MP3", ".m4a": "AAC in M4A", ".opus": "Ogg Opus",
-	".mp4": "MP4 video", ".png": "Video thumbnail",
-	".md": "Transcript", ".vtt": "WebVTT", ".chapters.json": "Feed chapters",
+// outputName names a kind of file. The names of formats need no translation.
+func outputName(suffix string) string {
+	switch suffix {
+	case ".flac", ".wav", ".mp3":
+		return strings.ToUpper(suffix[1:])
+	case ".m4a":
+		return locale.Say(i18n.Message{ID: "aac-in-m4a", Other: "AAC in M4A"})
+	case ".opus":
+		return "Ogg Opus"
+	case ".vtt":
+		return "WebVTT"
+	case ".mp4":
+		return locale.Say(i18n.Message{ID: "mp4-video", Other: "MP4 video"})
+	case ".png":
+		return locale.Say(i18n.Message{ID: "video-thumbnail", Other: "Video thumbnail"})
+	case ".md":
+		return locale.Say(i18n.Message{
+			ID:          "transcript",
+			Description: "The text of the episode as a file.",
+			Other:       "Transcript",
+		})
+	case ".chapters.json":
+		return locale.Say(i18n.Message{
+			ID:          "feed-chapters",
+			Description: "A chapter file for podcast feeds.",
+			Other:       "Feed chapters",
+		})
+	}
+	return ""
+}
+
+func channelText(n int) string {
+	if n == 2 {
+		return locale.Say(stereoText)
+	}
+	return locale.Say(monoText)
 }
 
 func legacyNotice(saved *review.Publication) string {
@@ -83,13 +117,19 @@ func legacyNotice(saved *review.Publication) string {
 	}
 	var notes []string
 	if slices.Contains(saved.Outputs, ".png") && !slices.Contains(saved.Outputs, ".mp4") {
-		notes = append(notes, "PNG now requires MP4.")
+		notes = append(notes, locale.Say(i18n.Message{ID: "png-now-requires-mp4", Other: "PNG now requires MP4."}))
 	}
 	if slices.Contains(saved.Outputs, ".txt") {
-		notes = append(notes, "For Markdown, choose Transcript.")
+		notes = append(notes, locale.Say(i18n.Message{
+			ID:    "for-markdown-choose-transcript",
+			Other: "For Markdown, choose Transcript.",
+		}))
 	}
 	if slices.Contains(saved.Outputs, ".chapters.txt") {
-		notes = append(notes, "Use Copy timestamps instead of a file.")
+		notes = append(notes, locale.Say(i18n.Message{
+			ID:    "use-copy-timestamps-instead-of-a-file",
+			Other: "Use Copy timestamps instead of a file.",
+		}))
 	}
 	return strings.Join(notes, " ")
 }
@@ -145,7 +185,7 @@ func (p *exportPanel) save() bool {
 		return false
 	}
 	if err := next.Save(); err != nil {
-		r.notice = fmt.Sprintf("Could not save episode: %v", err)
+		r.notice = locale.Say(i18n.Message{ID: "episode-not-saved", Other: "Could not save episode: {{.Error}}"}, locale.With{"Error": err})
 		return false
 	}
 	p.saved(&next)
@@ -211,7 +251,7 @@ func (p *exportPanel) advance() {
 	live := maps.Clone(p.job.live)
 	active := p.job.active
 	p.job.mu.Unlock()
-	p.live.name = outputNames[active]
+	p.live.name = outputName(active)
 	p.live.update(live[active])
 	extensions := render.Files(p.job.pub.Outputs)
 	for i, row := range p.outputs.All() {
@@ -235,7 +275,7 @@ type exportReason struct {
 }
 
 func (p *exportPanel) orderIssue(message string, row int) exportReason {
-	return exportReason{message, "Order", func(*guigui.Context) {
+	return exportReason{message, locale.Say(orderText), func(*guigui.Context) {
 		p.root.musicPanel.row = row
 		p.root.showMusic()
 	}}
@@ -245,11 +285,15 @@ func (p *exportPanel) exportWarnings(s *review.Session) []exportReason {
 	var warnings []exportReason
 	add := func(clip *review.Clip, row int, label string) {
 		if clip != nil && clip.Cue == -1 {
-			warnings = append(warnings, p.orderIssue(fmt.Sprintf("%s: speech starts automatically at clip end.", label), row))
+			warnings = append(warnings, p.orderIssue(locale.Say(i18n.Message{
+				ID:          "speech-starts-automatically",
+				Description: "Name is a place for music, such as Intro or Segment 2.",
+				Other:       "{{.Name}}: speech starts automatically at clip end.",
+			}, locale.With{"Name": label}), row))
 		}
 	}
 	m := s.Music
-	add(m.Intro, introRow, "Intro")
+	add(m.Intro, introRow, locale.Say(introText))
 	for _, i := range m.BreakOrder() {
 		b := m.Breaks[i]
 		if !b.Advert {
@@ -287,7 +331,11 @@ func (p *exportPanel) checkProgramme() {
 		for i, cue := range s.CueFrames {
 			if cue == nil {
 				p.programmeIssues = append(p.programmeIssues, exportReason{
-					fmt.Sprintf("Set a sync point on %s", r.presenters[i]), "Edit", func(*guigui.Context) {
+					locale.Say(i18n.Message{
+						ID:          "set-a-sync-point",
+						Description: "Name is a presenter.",
+						Other:       "Set a sync point on {{.Name}}",
+					}, locale.With{"Name": r.presenters[i]}), locale.Say(editText), func(*guigui.Context) {
 						r.switchWorkspace(editing)
 						r.jumpToCue(i)
 					},
@@ -303,7 +351,7 @@ func (p *exportPanel) checkProgramme() {
 	}
 	parts, frames := render.Plan(r.length, len(s.Tracks), playbackRate, edits)
 	if frames == 0 {
-		p.programmeIssues = append(p.programmeIssues, exportReason{"Restore some programme audio", "Edit", func(*guigui.Context) { r.switchWorkspace(editing) }})
+		p.programmeIssues = append(p.programmeIssues, exportReason{locale.Say(i18n.Message{ID: "restore-some-programme-audio", Other: "Restore some programme audio"}), locale.Say(editText), func(*guigui.Context) { r.switchWorkspace(editing) }})
 		return
 	}
 	mix, err := render.Arrange(s, parts, playbackRate)
@@ -319,7 +367,7 @@ func (p *exportPanel) checkProgramme() {
 	if err != nil {
 		p.chapterIssues = p.breakIssues(err)
 	} else if len(p.cover.chapters) == 0 {
-		p.chapterIssues = []exportReason{p.orderIssue("Name a chapter in Order first", introRow)}
+		p.chapterIssues = []exportReason{p.orderIssue(locale.Say(i18n.Message{ID: "name-a-chapter-in-order-first", Other: "Name a chapter in Order first"}), introRow)}
 	}
 }
 
@@ -328,14 +376,20 @@ func (p *exportPanel) blockers(pub *review.Publication) ([]exportReason, bool) {
 	show := &r.showPanel
 	var issues []exportReason
 	if pub.ValidateNumber() != nil {
-		issues = append(issues, exportReason{"", "Enter a positive episode number", func(*guigui.Context) {
+		issues = append(issues, exportReason{"", locale.Say(i18n.Message{
+			ID:    "enter-a-positive-episode-number",
+			Other: "Enter a positive episode number",
+		}), func(*guigui.Context) {
 			r.openEpisode()
 			r.workspaceInput[exportingMix] = &show.episode.number.input
 			r.resumeInput = true
 		}})
 	}
 	if pub.ValidateDate() != nil {
-		issues = append(issues, exportReason{"", "Set recording date (YYYY-MM-DD)", func(*guigui.Context) {
+		issues = append(issues, exportReason{"", locale.Say(i18n.Message{
+			ID:    "set-recording-date-yyyy-mm-dd",
+			Other: "Set recording date (YYYY-MM-DD)",
+		}), func(*guigui.Context) {
 			r.openEpisode()
 			r.resumeInput = false
 			show.picker.open(p, true)
@@ -343,7 +397,10 @@ func (p *exportPanel) blockers(pub *review.Publication) ([]exportReason, bool) {
 	}
 	issues = append(issues, p.programmeIssues...)
 	for _, file := range p.browser.missing {
-		issues = append(issues, exportReason{fmt.Sprintf("Restore the original recording at %s", file), "Check again", func(*guigui.Context) { p.refreshFiles() }})
+		issues = append(issues, exportReason{locale.Say(i18n.Message{
+			ID:    "restore-the-recording",
+			Other: "Restore the original recording at {{.File}}",
+		}, locale.With{"File": file}), locale.Say(i18n.Message{ID: "check-again", Other: "Check again"}), func(*guigui.Context) { p.refreshFiles() }})
 	}
 	canPlay := len(issues) == 0 && p.copying == nil
 	if slices.Contains(pub.Outputs, ".chapters.json") {
@@ -351,19 +408,26 @@ func (p *exportPanel) blockers(pub *review.Publication) ([]exportReason, bool) {
 	}
 	folder := p.browser.issue
 	if !filepath.IsAbs(p.destination) {
-		folder = "Enter an absolute folder path or drop a folder here."
+		folder = locale.Say(i18n.Message{
+			ID:    "enter-an-absolute-folder-path-or-drop-a",
+			Other: "Enter an absolute folder path or drop a folder here.",
+		})
 	}
 	if folder != "" {
-		issues = append(issues, exportReason{folder, "Destination", func(c *guigui.Context) { c.SetFocused(&p.folder, true) }})
+		issues = append(issues, exportReason{folder, locale.Say(destinationText), func(c *guigui.Context) { c.SetFocused(&p.folder, true) }})
 	}
 	if len(pub.Outputs) == 0 {
-		issues = append(issues, exportReason{"", "Choose FLAC   or select another format.", func(*guigui.Context) {
+		issues = append(issues, exportReason{"", locale.Say(i18n.Message{
+			ID:          "choose-flac",
+			Description: "A link. Keep the three spaces after the format.",
+			Other:       "Choose FLAC   or select another format.",
+		}), func(*guigui.Context) {
 			p.outputs.At(slices.Index(render.Formats, ".flac")).check.SetValue(true)
 		}})
 	}
 	for i, ext := range pub.Outputs {
 		if !slices.Contains(render.Formats, ext) || slices.Contains(pub.Outputs[:i], ext) {
-			issues = append(issues, exportReason{fmt.Sprintf("Invalid output selection %q", ext), "Remove", func(*guigui.Context) {
+			issues = append(issues, exportReason{locale.Say(i18n.Message{ID: "invalid-output", Other: "Invalid output selection \"{{.Format}}\""}, locale.With{"Format": ext}), locale.Say(i18n.Message{ID: "remove", Other: "Remove"}), func(*guigui.Context) {
 				p.details.Outputs = slices.Delete(p.details.Outputs, i, i+1)
 				p.change()
 			}})
@@ -383,10 +447,17 @@ func (p *exportPanel) explain(a *guigui.ChildAdder, blockers, warnings []exportR
 		}
 		lineStart := text.Len()
 		if i < len(blockers) {
-			text.WriteString("Required   ")
+			text.WriteString(locale.Say(i18n.Message{
+				ID:          "export-required",
+				Description: "The export cannot start before this is done.",
+				Other:       "Required",
+			}) + "   ")
 			styles.SetColorInRange(lineStart, text.Len(), theme.end.text)
 		} else {
-			text.WriteString("Warning   ")
+			text.WriteString(locale.Say(i18n.Message{
+				ID:    "export-warning",
+				Other: "Warning",
+			}) + "   ")
 		}
 		start := text.Len()
 		text.WriteString(reason.action)
@@ -401,7 +472,11 @@ func (p *exportPanel) explain(a *guigui.ChildAdder, blockers, warnings []exportR
 	notice := p.root.notice
 	switch {
 	case p.copying != nil:
-		notice = "Busy   Wait for Studio to finish copying timestamps."
+		notice = locale.Say(i18n.Message{
+			ID:          "busy-copying-timestamps",
+			Description: "Keep the three spaces after the first word.",
+			Other:       "Busy   Wait for Studio to finish copying timestamps.",
+		})
 	case p.legacy != "":
 		notice = p.legacy
 	case notice == "" && p.job != nil && p.job.folder == p.destination && p.job.pub.Base() == p.details.Base():
@@ -476,18 +551,22 @@ func (p *exportPanel) run(plan *render.ExportPlan, action render.CollisionAction
 	job := &exportJob{
 		files:  make(map[string]render.Result),
 		mp3Key: s.MP3Key(),
-		folder: p.destination, pub: *s.Publication, layout: "Mono",
+		folder: p.destination, pub: *s.Publication, layout: locale.Say(monoText),
 		live: map[string]media.Progress{"": {Stage: media.PreparingMaster, Started: time.Now(), Channels: s.Music.OutputChannels()}},
 	}
 	if s.Music.OutputChannels() == 2 {
-		job.layout = "Stereo"
+		job.layout = locale.Say(stereoText)
 	}
 	done := make(chan string, 1)
 	p.job, r.exporting, p.progress = job, done, true
 	p.browser.nextCheck = time.Time{}
 	p.advance()
 	captions := p.embed
-	r.notice = "Preparing the finished mix…"
+	r.notice = locale.Say(i18n.Message{
+		ID:          "preparing-the-finished-mix",
+		Description: "The mix is the joined voices and music.",
+		Other:       "Preparing the finished mix…",
+	})
 	go func() {
 		err := plan.Export(context.Background(), &s, captions, action, job.report)
 		job.mu.Lock()
@@ -577,16 +656,19 @@ func (p *exportPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	}
 
 	a.AddWidget(&p.heading)
-	label(&p.heading, "Files to export", theme.ink, 1.2, true)
-	p.browse.add(c, a, "folder", "Exported files", "Inspect files in this destination", len(p.browser.files) > 0, func() {
+	label(&p.heading, locale.Say(i18n.Message{ID: "files-to-export", Other: "Files to export"}), theme.ink, 1.2, true)
+	p.browse.add(c, a, "folder", locale.Say(exportedFilesText), locale.Say(i18n.Message{
+		ID:    "inspect-files-in-this-destination",
+		Other: "Inspect files in this destination",
+	}), len(p.browser.files) > 0, func() {
 		p.preview.stop()
 		p.refreshFiles()
 		p.browser.open = len(p.browser.files) > 0
 	})
 	a.AddWidget(&p.channelLabel)
-	label(&p.channelLabel, "Audio channels", theme.subtle, 1, false)
+	label(&p.channelLabel, locale.Say(i18n.Message{ID: "audio-channels", Other: "Audio channels"}), theme.subtle, 1, false)
 	a.AddWidget(&p.channels)
-	p.channels.SetItems([]bw.SegmentedControlItem[int]{{Text: "Mono", Value: 1}, {Text: "Stereo", Value: 2}})
+	p.channels.SetItems([]bw.SegmentedControlItem[int]{{Text: locale.Say(monoText), Value: 1}, {Text: locale.Say(stereoText), Value: 2}})
 	p.channels.SelectItemByValue(s.Music.OutputChannels())
 	p.channels.OnItemSelected(func(_ *guigui.Context, i int) {
 		p.channelChoice = i + 1
@@ -604,8 +686,8 @@ func (p *exportPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	a.AddWidget(&p.folder)
 	a.AddWidget(&p.pathTip.area)
 	p.pathTip.set(c, p.destination)
-	label(&p.folderLabel, "Destination", theme.ink, 1, true)
-	p.folder.SetPlaceholder("Type a path or drop a folder")
+	label(&p.folderLabel, locale.Say(destinationText), theme.ink, 1, true)
+	p.folder.SetPlaceholder(locale.Say(i18n.Message{ID: "type-a-path-or-drop-a-folder", Other: "Type a path or drop a folder"}))
 	if p.folder.Value() != p.destination {
 		p.folder.SetValue(p.destination)
 		p.folder.SetSelection(len(p.destination), len(p.destination))
@@ -614,16 +696,25 @@ func (p *exportPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	p.folder.OnValueChanged(func(_ *guigui.Context, value string, _ bool) {
 		p.setDestination(value)
 	})
-	p.choose.add(c, a, "folder", "Choose…", "Choose export destination", true, func() {
-		r.chooser.choosePath("Choose export destination", "", true, &r.notice, p.pickDestination)
+	p.choose.add(c, a, "folder", locale.Say(i18n.Message{
+		ID:          "choose-ask",
+		Description: "A button that opens a file or folder chooser.",
+		Other:       "Choose…",
+	}), locale.Say(chooseExportDestinationText), true, func() {
+		r.chooser.choosePath(locale.Say(chooseExportDestinationText), "", true, &r.notice, p.pickDestination)
 	})
 	p.explain(a, blockers, p.exportWarnings(&s))
 	n := len(p.details.Outputs)
-	text := fmt.Sprintf("Export %d formats", n)
-	if n == 1 {
-		text = "Export 1 format"
-	}
-	p.export.add(c, a, "", text, "Save these details and write the selected files", p.copying == nil && len(blockers) == 0, p.start)
+	text := locale.Say(i18n.Message{
+		ID:          "export-formats",
+		Description: "A button.",
+		One:         "Export {{.Count}} format",
+		Other:       "Export {{.Count}} formats",
+	}, locale.With{"Count": n})
+	p.export.add(c, a, "", text, locale.Say(i18n.Message{
+		ID:    "save-these-details-and-write-the-selected-files",
+		Other: "Save these details and write the selected files",
+	}), p.copying == nil && len(blockers) == 0, p.start)
 	p.export.tint(c, theme.accent.fill)
 	p.export.button.SetTextBold(true)
 	return nil
@@ -648,13 +739,17 @@ func (p *exportPanel) pickDestination(path string) {
 func (p *exportPanel) running(c *guigui.Context, a *guigui.ChildAdder) {
 	j := p.job
 	a.AddWidget(&p.heading)
-	label(&p.heading, "Exporting", theme.ink, 1.2, true)
+	label(&p.heading, locale.Say(i18n.Message{ID: "exporting", Other: "Exporting"}), theme.ink, 1.2, true)
 	j.mu.Lock()
 	active := j.active
 	files := maps.Clone(j.files)
 	j.mu.Unlock()
 	base := j.pub.Base()
-	title := "Finished mix"
+	title := locale.Say(i18n.Message{
+		ID:          "finished-mix",
+		Description: "The joined voices and music.",
+		Other:       "Finished mix",
+	})
 	if active != "" {
 		title = base + active
 	}
@@ -663,7 +758,7 @@ func (p *exportPanel) running(c *guigui.Context, a *guigui.ChildAdder) {
 	p.status.SetEllipsisString("…")
 	a.AddWidget(&p.pathTip.area)
 	p.pathTip.set(c, j.folder)
-	for i, text := range []string{"Files", "Status", j.folder} {
+	for i, text := range []string{locale.Say(i18n.Message{ID: "files", Other: "Files"}), locale.Say(statusText), j.folder} {
 		a.AddWidget(&p.columns[i])
 		label(&p.columns[i], text, theme.subtle, 1, i < 2)
 		p.columns[i].SetEllipsisString("…")
@@ -699,7 +794,7 @@ func (p *exportPanel) files(c *guigui.Context, base string, blockers []exportRea
 		ext := options[i]
 		row.running = false
 		chosen := slices.Contains(p.details.Outputs, ext)
-		name := outputNames[ext]
+		name := outputName(ext)
 		file := ""
 		if chosen {
 			file = base + ext
@@ -724,7 +819,11 @@ func (p *exportPanel) files(c *guigui.Context, base string, blockers []exportRea
 		text, clr := "", theme.subtle
 		if chosen {
 			label(&row.name, name, theme.ink, 1, true)
-			text, clr = "Ready", theme.accent.text
+			text, clr = locale.Say(i18n.Message{
+				ID:          "status-ready",
+				Description: "The status of a file that Studio can export.",
+				Other:       "Ready",
+			}), theme.accent.text
 			if ext == ".mp4" {
 				text = "+ PNG"
 			}
@@ -737,21 +836,29 @@ func (p *exportPanel) files(c *guigui.Context, base string, blockers []exportRea
 		if chosen {
 			tip = filepath.Join(p.destination, file)
 			if ext == ".mp4" {
-				tip += "\n" + fmt.Sprintf("Includes %s", base+".png")
+				tip += "\n" + locale.Say(i18n.Message{ID: "includes-file", Other: "Includes {{.File}}"}, locale.With{"File": base + ".png"})
 			}
 			if len(blockers) != 0 {
-				text, clr = "Blocked", theme.warning.text
+				text, clr = locale.Say(i18n.Message{
+					ID:          "status-blocked",
+					Description: "The status of a file that Studio cannot export yet.",
+					Other:       "Blocked",
+				}), theme.warning.text
 				for _, reason := range blockers {
 					tip += "\n" + strings.TrimSpace(reason.action+"  "+reason.message)
 				}
 			} else if p.copying != nil {
-				text, clr = "Waiting", theme.subtle
+				text, clr = locale.Say(i18n.Message{
+					ID:          "status-waiting",
+					Description: "The status of a file in an export.",
+					Other:       "Waiting",
+				}), theme.subtle
 			}
 		}
 		if chosen && len(blockers) == 0 && p.copying == nil {
 			present := p.browser.contains(ext)
 			if present {
-				text, clr = "On disk", theme.accent.text
+				text, clr = locale.Say(onDiskText), theme.accent.text
 			}
 			result, ok := last[ext]
 			if ok && (present || result.Err != nil || result.Skipped && result.Warning != "") {
@@ -764,15 +871,19 @@ func (p *exportPanel) files(c *guigui.Context, base string, blockers []exportRea
 				thumb := last[".png"]
 				switch {
 				case thumb.Err != nil:
-					text, clr = "PNG failed", theme.warning.text
+					text, clr = locale.Say(i18n.Message{ID: "png-failed", Other: "PNG failed"}), theme.warning.text
 					tip += "\n" + thumb.Err.Error()
 				case thumb.Skipped && thumb.Warning != "":
-					text, clr = "PNG kept", theme.warning.text
+					text, clr = locale.Say(i18n.Message{
+						ID:          "png-kept",
+						Description: "The status of a picture that Studio did not replace.",
+						Other:       "PNG kept",
+					}), theme.warning.text
 					tip += "\n" + thumb.Warning
 				case present && !p.browser.contains(".png"):
-					text, clr = "Video only", theme.warning.text
+					text, clr = locale.Say(i18n.Message{ID: "video-only", Other: "Video only"}), theme.warning.text
 				case !present && p.browser.contains(".png") && result.Err == nil:
-					text, clr = "PNG only", theme.warning.text
+					text, clr = locale.Say(i18n.Message{ID: "png-only", Other: "PNG only"}), theme.warning.text
 				}
 			}
 		}
@@ -785,21 +896,53 @@ func (p *exportPanel) files(c *guigui.Context, base string, blockers []exportRea
 func fileStatus(result render.Result, started, busy bool) (string, color.RGBA) {
 	switch {
 	case result.Err != nil:
-		return "Failed", theme.warning.text
+		return locale.Say(i18n.Message{
+			ID:          "status-failed",
+			Description: "The status of a file after an export.",
+			Other:       "Failed",
+		}), theme.warning.text
 	case result.Skipped:
-		return "Skipped", theme.subtle
+		return locale.Say(i18n.Message{
+			ID:          "status-skipped",
+			Description: "The status of a file after an export.",
+			Other:       "Skipped",
+		}), theme.subtle
 	case result.Progress == 1 && result.Warning != "":
-		return "Review", theme.warning.text
+		return locale.Say(i18n.Message{
+			ID:          "status-review",
+			Description: "The status of a file that the producer must check.",
+			Other:       "Review",
+		}), theme.warning.text
 	case result.Replaced:
-		return "Replaced", theme.accent.text
+		return locale.Say(i18n.Message{
+			ID:          "status-replaced",
+			Description: "The status of a file after an export.",
+			Other:       "Replaced",
+		}), theme.accent.text
 	case result.Progress == 1:
-		return "Saved", theme.accent.text
+		return locale.Say(i18n.Message{
+			ID:          "status-saved",
+			Description: "The status of a file after an export.",
+			Other:       "Saved",
+		}), theme.accent.text
 	case !busy:
-		return "Not saved", theme.warning.text
+		return locale.Say(i18n.Message{
+			ID:          "status-not-saved",
+			Description: "The status of a file after an export.",
+			Other:       "Not saved",
+		}), theme.warning.text
 	case !started:
-		return "Queued", theme.subtle
+		return locale.Say(i18n.Message{
+			ID:          "status-queued",
+			Description: "The status of a file in an export.",
+			Other:       "Queued",
+		}), theme.subtle
 	default:
-		return "Writing", theme.ink
+		return locale.Say(i18n.Message{
+			ID:          "status-writing",
+			Description: "The status of a file in an export.",
+			Other:       "Writing",
+		}), theme.ink
 	}
 }
 
@@ -927,7 +1070,7 @@ func (p *exportPanel) copyTimestamps(s review.Session) {
 	ctx, cancel := context.WithCancel(context.Background())
 	ready := make(chan timestampResult, 1)
 	p.copying, p.cancelCopy = ready, cancel
-	p.root.notice = "Calculating chapter times…"
+	p.root.notice = locale.Say(calculatingChapterTimesText)
 	p.preview.workers.Go(func() {
 		data, warning, err := render.Timestamps(ctx, &s)
 		ready <- timestampResult{data, warning, err}
@@ -962,20 +1105,26 @@ func (p *exportPanel) Tick(c *guigui.Context, _ *guigui.WidgetBounds) error {
 				p.pickDestination(file.AbsPath())
 			}
 		} else {
-			r.notice = "Drop one destination folder"
+			r.notice = locale.Say(i18n.Message{ID: "drop-one-destination-folder", Other: "Drop one destination folder"})
 		}
 	}
 	select {
 	case result := <-p.copying:
 		p.stopCopy()
 		if result.err != nil {
-			r.notice = fmt.Sprintf("Cannot copy: %v", result.err)
+			r.notice = locale.Say(i18n.Message{ID: "cannot-copy", Other: "Cannot copy: {{.Error}}"}, locale.With{"Error": result.err})
 			break
 		}
 		if copyText(string(result.text)) {
-			r.notice = strings.TrimSpace("Timestamps copied. " + result.warning)
+			r.notice = strings.TrimSpace(locale.Say(i18n.Message{
+				ID:    "timestamps-copied",
+				Other: "Timestamps copied.",
+			}) + " " + result.warning)
 		} else {
-			r.notice = "Cannot copy timestamps to the clipboard"
+			r.notice = locale.Say(i18n.Message{
+				ID:    "cannot-copy-timestamps-to-the-clipboard",
+				Other: "Cannot copy timestamps to the clipboard",
+			})
 		}
 	default:
 	}

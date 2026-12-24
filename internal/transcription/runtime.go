@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"runtime"
 
+	"github.com/linuxmatters/jive-studio/internal/locale"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 	"golang.org/x/sys/cpu"
 )
 
@@ -64,10 +66,17 @@ func Command(ctx context.Context, gpu string, args ...string) (*exec.Cmd, error)
 // CheckCPU checks the processor before invoking native recognition code.
 func CheckCPU() error {
 	if runtime.GOARCH == "amd64" && (!cpu.X86.HasAVX2 || !cpu.X86.HasFMA || !cpu.X86.HasF16C) {
-		return errors.New("local transcription needs AVX2, FMA and F16C on this processor. You can still open prepared projects")
+		return locale.Error(i18n.Message{
+			ID:          "needs-avx2",
+			Description: "AVX2, FMA and F16C are names of processor features.",
+			Other:       "local transcription needs AVX2, FMA and F16C on this processor. You can still open prepared projects",
+		})
 	}
 	if runtime.GOOS == "linux" && runtime.GOARCH == "arm64" && (!cpu.ARM64.HasASIMDDP || !cpu.ARM64.HasFPHP || !cpu.ARM64.HasASIMDHP) {
-		return errors.New("local transcription needs Arm dot product and FP16 instructions. You can still open prepared projects")
+		return locale.Error(i18n.Message{
+			ID:    "needs-arm-dot-product",
+			Other: "local transcription needs Arm dot product and FP16 instructions. You can still open prepared projects",
+		})
 	}
 	return nil
 }
@@ -85,7 +94,10 @@ func CheckRuntime(ctx context.Context) error {
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
-		return errors.New("local transcription is unavailable. Install the Studio package or open a prepared project")
+		return locale.Error(i18n.Message{
+			ID:    "transcription-unavailable",
+			Other: "local transcription is unavailable. Install the Studio package or open a prepared project",
+		})
 	}
 	return nil
 }

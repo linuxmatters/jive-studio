@@ -1,8 +1,6 @@
 package review
 
 import (
-	"errors"
-	"fmt"
 	"os"
 	"regexp"
 	"slices"
@@ -12,8 +10,10 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/linuxmatters/jive-studio/internal/locale"
 	"github.com/linuxmatters/jive-studio/internal/media"
 	"github.com/linuxmatters/jive-studio/internal/profile"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 )
 
 // Publication travels with the project. The destination directory belongs
@@ -117,7 +117,11 @@ func (p Publication) SummaryAdvice() (int, string) {
 	n := utf8.RuneCountInString(p.Summary)
 	var issues []string
 	if strings.ContainsAny(p.Summary, "'‘’") {
-		issues = append(issues, "single quotes")
+		issues = append(issues, locale.Say(i18n.Message{
+			ID:          "single-quotes",
+			Description: "Part of a list of problems in a text, after \"Check:\".",
+			Other:       "single quotes",
+		}))
 	}
 	if websiteHTML.MatchString(p.Summary) {
 		issues = append(issues, "HTML")
@@ -126,12 +130,20 @@ func (p Publication) SummaryAdvice() (int, string) {
 		issues = append(issues, "Markdown")
 	}
 	if n > 240 {
-		issues = append(issues, "over 240 characters")
+		issues = append(issues, locale.Say(i18n.Message{
+			ID:          "over-240-characters",
+			Description: "Part of a list of problems in a text, after \"Check:\".",
+			Other:       "over 240 characters",
+		}))
 	}
 	if len(issues) == 0 {
 		return n, ""
 	}
-	return n, fmt.Sprintf("Check: %s", strings.Join(issues, ", "))
+	return n, locale.Say(i18n.Message{
+		ID:          "check-list",
+		Description: "Problems is a list such as \"single quotes, HTML\".",
+		Other:       "Check: {{.Problems}}",
+	}, locale.With{"Problems": locale.List(issues)})
 }
 
 func (p Publication) Validate() error {
@@ -146,7 +158,7 @@ func (p Publication) Validate() error {
 func (p Publication) ValidateNumber() error {
 	if p.Number != "" || p.Profile.Prefix != "" {
 		if n, err := strconv.Atoi(p.Number); err != nil || n <= 0 || strings.HasPrefix(p.Number, "+") {
-			return errors.New("enter a positive episode number")
+			return locale.Error(i18n.Message{ID: "episode-number-not-positive", Other: "enter a positive episode number"})
 		}
 	}
 	return nil
@@ -155,7 +167,10 @@ func (p Publication) ValidateNumber() error {
 func (p Publication) ValidateDate() error {
 	if p.Date != "" {
 		if _, err := time.Parse(time.DateOnly, p.Date); err != nil {
-			return errors.New("use YYYY-MM-DD for the recording date")
+			return locale.Error(i18n.Message{
+				ID:    "use-yyyy-mm-dd-for-the-recording-date",
+				Other: "use YYYY-MM-DD for the recording date",
+			})
 		}
 	}
 	return nil

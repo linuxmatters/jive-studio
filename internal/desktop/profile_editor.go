@@ -11,7 +11,9 @@ import (
 	"github.com/guigui-gui/guigui/basicwidget/basicwidgetdraw"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
+	"github.com/linuxmatters/jive-studio/internal/locale"
 	"github.com/linuxmatters/jive-studio/internal/profile"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 )
 
 const (
@@ -82,13 +84,16 @@ func (d *profileEditor) store(p *profilePanel) {
 	}
 	s := &d.settings
 	if strings.TrimSpace(s.Name) == "" {
-		d.page, p.focus, p.message = profileDetails, true, "Enter a show name."
+		d.page, p.focus, p.message = profileDetails, true, locale.Say(i18n.Message{ID: "enter-a-show-name", Other: "Enter a show name."})
 		return
 	}
 	_, textOK := profileColour(s.TextColour)
 	_, barsOK := profileColour(s.BarColour)
 	if !textOK || !barsOK {
-		d.page, p.message = profileArtwork, "Use #RRGGBB for each colour, or leave it blank for white."
+		d.page, p.message = profileArtwork, locale.Say(i18n.Message{
+			ID:    "use-rrggbb-for-each-colour-or-leave-it",
+			Other: "Use #RRGGBB for each colour, or leave it blank for white.",
+		})
 		return
 	}
 	saved, err := profile.Save(context.Background(), *s)
@@ -96,7 +101,10 @@ func (d *profileEditor) store(p *profilePanel) {
 		p.message = err.Error()
 		return
 	}
-	p.draft, p.message, p.success = nil, "", "Profile saved. Existing episodes keep their settings."
+	p.draft, p.message, p.success = nil, "", locale.Say(i18n.Message{
+		ID:    "profile-saved-existing-episodes-keep-their-settings",
+		Other: "Profile saved. Existing episodes keep their settings.",
+	})
 	p.reload(saved.ID)
 }
 
@@ -110,12 +118,38 @@ func (d *profileEditor) tick(c *guigui.Context, p *profilePanel) {
 }
 
 // The pages of the editor, and a short help text beside the title.
-var profilePages = [5]struct{ glyph, name, about string }{
-	profileDetails: {"document", "Details", "Only the show name is required."},
-	profileArtwork: {"picture", "Artwork", "Drop a PNG on a picture to replace it."},
-	profileClips:   {"audio", "Clips", "Drag a blue handle to where the voice starts."},
-	profileWebsite: {"edit", "Show Notes", "Write Markdown. Studio fills in the fields below."},
-	profileVideo:   {"video", "Video Description", "Studio fills in the fields below."},
+var profilePages = [5]struct {
+	glyph       string
+	name, about i18n.Message
+}{
+	profileDetails: {"document", i18n.Message{
+		ID:          "profile-details",
+		Description: "The first page of a podcast profile.",
+		Other:       "Details",
+	}, i18n.Message{
+		ID:    "only-the-show-name-is-required",
+		Other: "Only the show name is required.",
+	}},
+	profileArtwork: {"picture", i18n.Message{
+		ID:          "profile-artwork",
+		Description: "The page of a podcast profile with its pictures and fonts.",
+		Other:       "Artwork",
+	}, i18n.Message{
+		ID:    "drop-a-png-on-a-picture-to-replace",
+		Other: "Drop a PNG on a picture to replace it.",
+	}},
+	profileClips: {"audio", clipsText, i18n.Message{
+		ID:    "drag-a-blue-handle-to-where-the-voice",
+		Other: "Drag a blue handle to where the voice starts.",
+	}},
+	profileWebsite: {"edit", showNotesText, i18n.Message{
+		ID:    "write-markdown-studio-fills-in-the-fields-below",
+		Other: "Write Markdown. Studio fills in the fields below.",
+	}},
+	profileVideo: {"video", videoDescriptionText, i18n.Message{
+		ID:    "studio-fills-in-the-fields-below",
+		Other: "Studio fills in the fields below.",
+	}},
 }
 
 func (d *profileEditor) build(p *profilePanel, a *guigui.ChildAdder) {
@@ -137,36 +171,52 @@ func (d *profileEditor) build(p *profilePanel, a *guigui.ChildAdder) {
 				ink = theme.ink
 			}
 			c.glyph(profilePages[i].glyph, image.Pt(r.Min.X+c.u, middle), 4*c.u/5, ink)
-			c.put(profilePages[i].name, r.Min.X+2*c.u, middle, 1.05, ink, chosen, text.AlignStart)
+			c.put(locale.Say(profilePages[i].name), r.Min.X+2*c.u, middle, 1.05, ink, chosen, text.AlignStart)
 		}
 		ring.add(a, tab)
 	}
 	switch d.page {
 	case profileDetails:
-		d.name.add(ring, a, "Show name", "Required", &s.Name, false)
-		d.prefix.add(ring, a, "Filename prefix", "Before the episode number", &s.Prefix, false)
-		d.artist.add(ring, a, "Artist", "Artist tag", &s.Artist, false)
-		d.album.add(ring, a, "Album", "Album tag", &s.Album, false)
-		d.comment.add(ring, a, "Comment", "Comment tag", &s.Comment, false)
-		d.hosts.add(ring, a, "Hosts", "For <hosts> in Show Notes, separated by commas", &s.Hosts, false)
+		d.name.add(ring, a, locale.Say(i18n.Message{ID: "show-name", Other: "Show name"}), locale.Say(i18n.Message{
+			ID:          "required",
+			Description: "The producer must fill in this field.",
+			Other:       "Required",
+		}), &s.Name, false)
+		d.prefix.add(ring, a, locale.Say(i18n.Message{ID: "filename-prefix", Other: "Filename prefix"}), locale.Say(i18n.Message{ID: "before-the-episode-number", Other: "Before the episode number"}), &s.Prefix, false)
+		d.artist.add(ring, a, locale.Say(artistText), locale.Say(i18n.Message{ID: "artist-tag", Other: "Artist tag"}), &s.Artist, false)
+		d.album.add(ring, a, locale.Say(albumText), locale.Say(i18n.Message{ID: "album-tag", Other: "Album tag"}), &s.Album, false)
+		d.comment.add(ring, a, locale.Say(commentText), locale.Say(i18n.Message{ID: "comment-tag", Other: "Comment tag"}), &s.Comment, false)
+		d.hosts.add(ring, a, locale.Say(i18n.Message{
+			ID:          "hosts",
+			Description: "The people who present the podcast.",
+			Other:       "Hosts",
+		}), locale.Say(i18n.Message{
+			ID:          "hosts-tip",
+			Description: "Do not translate <hosts>.",
+			Other:       "For <hosts> in Show Notes, separated by commas",
+		}), &s.Hosts, false)
 	case profileArtwork:
 		d.artwork.build(p, a, s)
 	case profileClips:
 		d.clips.build(ring, a)
 	case profileWebsite:
-		d.website.add(ring, a, "Show Notes template", "# <title>", &s.Website, true)
+		d.website.add(ring, a, locale.Say(showNotesTemplateText), "# <title>", &s.Website, true)
 		monospace(&d.website.input, p.root.page.size)
 	case profileVideo:
-		d.videoTitle.add(ring, a, "Video title", "<nn>: <title>", &s.VideoTitle, false)
-		d.description.add(ring, a, "Video description", "<episode_summary>\n\n<timestamps>", &s.VideoDescription, true)
+		d.videoTitle.add(ring, a, locale.Say(videoTitleText), "<nn>: <title>", &s.VideoTitle, false)
+		d.description.add(ring, a, locale.Say(i18n.Message{
+			ID:          "template-video-description",
+			Description: "The template for the description of the video.",
+			Other:       "Video description",
+		}), "<episode_summary>\n\n<timestamps>", &s.VideoDescription, true)
 		monospace(&d.videoTitle.input, p.root.page.size)
 		monospace(&d.description.input, p.root.page.size)
 	}
-	d.cancel.text, d.cancel.act = "Cancel", func() {
+	d.cancel.text, d.cancel.act = locale.Say(cancelText), func() {
 		d.clips.stopTyping()
 		p.back()
 	}
-	d.save.text, d.save.look, d.save.act = "Save profile", primary, func() { d.store(p) }
+	d.save.text, d.save.look, d.save.act = locale.Say(i18n.Message{ID: "save-profile", Other: "Save profile"}), primary, func() { d.store(p) }
 	ring.add(a, &d.cancel)
 	ring.add(a, &d.save)
 }
@@ -225,11 +275,11 @@ func (d *profileEditor) draw(p *profilePanel, c liveCanvas, b image.Rectangle) {
 	c.cover(d.artwork.pictures[0].image, "cover", v.cover, theme.line, 1)
 	name := d.settings.Name
 	if name == "" {
-		name = "New profile"
+		name = locale.Say(newProfileText)
 	}
 	c.put(c.fit(name, 1.3, true, v.side.Max.X-u/2-v.cover.Min.X), v.cover.Min.X, v.cover.Max.Y+u, 1.3, theme.ink, true, text.AlignStart)
-	c.put(page.name, v.in.Min.X, v.in.Min.Y+u/2, 1.7, theme.ink, true, text.AlignStart)
-	c.put(page.about, v.in.Min.X+c.measure(page.name, 1.7, true)+3*u/2, v.in.Min.Y+7*u/12, 1, theme.subtle, false, text.AlignStart)
+	c.put(locale.Say(page.name), v.in.Min.X, v.in.Min.Y+u/2, 1.7, theme.ink, true, text.AlignStart)
+	c.put(locale.Say(page.about), v.in.Min.X+c.measure(locale.Say(page.name), 1.7, true)+3*u/2, v.in.Min.Y+7*u/12, 1, theme.subtle, false, text.AlignStart)
 	in := v.in
 	in.Min.Y, in.Max.Y = in.Min.Y+9*u/4, v.foot-u/2
 	fields := ""

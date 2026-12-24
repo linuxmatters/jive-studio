@@ -12,8 +12,10 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/linuxmatters/jive-studio/internal/locale"
 	"github.com/linuxmatters/jive-studio/internal/media"
 	"github.com/linuxmatters/jive-studio/internal/profile"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 )
 
 // Clip uses native frames. Cue is the voice entry, including the option
@@ -118,9 +120,13 @@ func (m Music) BreakLabel(i int) string {
 		}
 	}
 	if b.Advert {
-		return fmt.Sprintf("Ad break %d", n)
+		return locale.Say(i18n.Message{
+			ID:          "ad-break-number",
+			Description: "A place for advertisements in the episode.",
+			Other:       "Ad break {{.Number}}",
+		}, locale.With{"Number": n})
 	}
-	return fmt.Sprintf("Segment %d", n+1)
+	return locale.Say(i18n.Message{ID: "segment-number", Other: "Segment {{.Number}}"}, locale.With{"Number": n + 1})
 }
 
 // BreakError is a problem with one marker in the running order.
@@ -171,7 +177,10 @@ func OpenClip(ctx context.Context, path string) (*Clip, error) {
 			r.Close()
 		}
 	default:
-		err = fmt.Errorf("expected FLAC or WAV music: %s", path)
+		err = locale.Error(i18n.Message{
+			ID:    "expected-flac-or-wav-music",
+			Other: "expected FLAC or WAV music: {{.File}}",
+		}, locale.With{"File": path})
 	}
 	if err != nil {
 		return nil, err

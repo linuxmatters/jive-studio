@@ -2,7 +2,6 @@ package desktop
 
 import (
 	"context"
-	"fmt"
 	"image"
 	"image/color"
 	"path/filepath"
@@ -13,10 +12,12 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
+	"github.com/linuxmatters/jive-studio/internal/locale"
 	"github.com/linuxmatters/jive-studio/internal/profile"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 )
 
-const profilesTitle = "Podcast profiles"
+var profilesTitle = i18n.Message{ID: "podcast-profiles", Other: "Podcast profiles"}
 
 // profilePanel is the screen with the profiles on this computer, or the editor
 // of one of them. Like the models, it is a popup that fills the window.
@@ -100,12 +101,15 @@ func (p *profilePanel) useProfile(id string) {
 	}
 	p.popup.SetOpen(false)
 	if err := profile.Remember(id); err != nil {
-		p.show.root.notice = fmt.Sprintf("New projects will not start with this profile: %v", err)
+		p.show.root.notice = locale.Say(i18n.Message{
+			ID:    "profile-not-remembered",
+			Other: "New projects will not start with this profile: {{.Error}}",
+		}, locale.With{"Error": err})
 	}
 }
 
 func (p *profilePanel) importProfile() {
-	p.chooser.file("Import podcast profile", "", &p.message, func(path string) {
+	p.chooser.file(locale.Say(i18n.Message{ID: "import-podcast-profile", Other: "Import podcast profile"}), "", &p.message, func(path string) {
 		s, err := profile.Read(context.Background(), path)
 		if err != nil {
 			p.message = err.Error()
@@ -128,7 +132,7 @@ func (p *profilePanel) install(s profile.Settings) {
 	}
 	p.message = ""
 	p.reload(s.ID)
-	p.success = "Profile imported."
+	p.success = locale.Say(i18n.Message{ID: "profile-imported", Other: "Profile imported."})
 }
 
 func (p *profilePanel) exportProfile(choice profile.Settings) {
@@ -141,11 +145,11 @@ func (p *profilePanel) exportProfile(choice profile.Settings) {
 		p.message = err.Error()
 		return
 	}
-	p.chooser.file("Export podcast profile", choice.Name+".jive-profile", &p.message, func(path string) {
+	p.chooser.file(locale.Say(i18n.Message{ID: "export-podcast-profile", Other: "Export podcast profile"}), choice.Name+".jive-profile", &p.message, func(path string) {
 		if err := writeNewFile(path, data); err != nil {
 			p.message = err.Error()
 		} else {
-			p.message, p.success = "", fmt.Sprintf("Exported %s", filepath.Base(path))
+			p.message, p.success = "", locale.Say(i18n.Message{ID: "exported-file", Other: "Exported {{.File}}"}, locale.With{"File": filepath.Base(path)})
 		}
 	})
 }
@@ -204,8 +208,12 @@ func (p *profilePanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		p.draft.build(p, a)
 		return nil
 	}
-	p.load.text, p.load.act = "Import…", p.importProfile
-	p.done.text, p.done.act = "Done", func() { p.popup.SetOpen(false) }
+	p.load.text, p.load.act = locale.Say(i18n.Message{
+		ID:          "import-ask",
+		Description: "A button that opens a file chooser.",
+		Other:       "Import…",
+	}), p.importProfile
+	p.done.text, p.done.act = locale.Say(doneText), func() { p.popup.SetOpen(false) }
 	p.ring.add(a, &p.load)
 	p.ring.add(a, &p.done)
 	p.buildActions(a)
@@ -218,35 +226,38 @@ func (p *profilePanel) buildActions(a *guigui.ChildAdder) {
 	p.use.act, p.edit.look, p.remove.glyph = nil, plain, "remove"
 	switch {
 	case p.deleting.ID != "":
-		p.remove.text, p.remove.act = "Delete profile", func() {
+		p.remove.text, p.remove.act = locale.Say(i18n.Message{ID: "delete-profile", Other: "Delete profile"}), func() {
 			p.back()
 			if err := profile.Delete(s.ID); err != nil {
 				p.message = err.Error()
 				return
 			}
 			p.reload(p.current.ID)
-			p.success = "Profile deleted. Saved projects keep their own copy."
+			p.success = locale.Say(i18n.Message{
+				ID:    "profile-deleted-saved-projects-keep-their-own-copy",
+				Other: "Profile deleted. Saved projects keep their own copy.",
+			})
 		}
-		p.edit.glyph, p.edit.text, p.edit.act = "", "Keep", p.back
+		p.edit.glyph, p.edit.text, p.edit.act = "", locale.Say(keepText), p.back
 		p.ring.add(a, &p.remove)
 		p.ring.add(a, &p.edit)
 		return
 	case p.incoming.ID != "":
 		incoming := p.incoming
 		p.remove.glyph = ""
-		p.remove.text, p.remove.act = "Replace profile", func() {
+		p.remove.text, p.remove.act = locale.Say(i18n.Message{ID: "replace-profile", Other: "Replace profile"}), func() {
 			p.back()
 			p.install(incoming)
 		}
-		p.edit.glyph, p.edit.text, p.edit.act = "", "Keep", p.back
+		p.edit.glyph, p.edit.text, p.edit.act = "", locale.Say(keepText), p.back
 		p.ring.add(a, &p.remove)
 		p.ring.add(a, &p.edit)
 		return
 	}
 	if p.show != nil {
-		p.use.text, p.use.look = "Use profile", primary
+		p.use.text, p.use.look = locale.Say(i18n.Message{ID: "use-profile", Other: "Use profile"}), primary
 		if s.ID == "" {
-			p.use.text = "Use no profile"
+			p.use.text = locale.Say(i18n.Message{ID: "use-no-profile", Other: "Use no profile"})
 		}
 		if s.Ref != p.current.Ref {
 			p.use.act = func() { p.useProfile(s.ID) }
@@ -258,9 +269,17 @@ func (p *profilePanel) buildActions(a *guigui.ChildAdder) {
 	if s.ID == "" {
 		return
 	}
-	p.edit.glyph, p.edit.text, p.edit.act = "edit", "Edit", func() { p.begin(s.ID) }
-	p.export.glyph, p.export.text, p.export.act = "document", "Export…", func() { p.exportProfile(s) }
-	p.remove.text, p.remove.act = "Delete…", func() { p.deleting, p.message, p.success = s, "", "" }
+	p.edit.glyph, p.edit.text, p.edit.act = "edit", locale.Say(i18n.Message{
+		ID:          "edit-profile",
+		Description: "A verb. The button that changes a podcast profile.",
+		Other:       "Edit",
+	}), func() { p.begin(s.ID) }
+	p.export.glyph, p.export.text, p.export.act = "document", locale.Say(i18n.Message{
+		ID:          "export-ask",
+		Description: "A button that opens a file chooser.",
+		Other:       "Export…",
+	}), func() { p.exportProfile(s) }
+	p.remove.text, p.remove.act = locale.Say(deleteAskText), func() { p.deleting, p.message, p.success = s, "", "" }
 	p.ring.add(a, &p.edit)
 	p.ring.add(a, &p.export)
 	p.ring.add(a, &p.remove)
@@ -278,7 +297,7 @@ func (p *profilePanel) buildOthers(a *guigui.ChildAdder) {
 		if n++; n <= p.first || n > p.first+p.inView-1 {
 			continue
 		}
-		name, glyph := "No profile", "microphone"
+		name, glyph := locale.Say(noProfileText), "microphone"
 		var cover *ebiten.Image
 		if i < len(p.installed) {
 			name, glyph, cover = p.installed[i].Name, "cover", p.app.looks.cover(p.installed[i].Revision)
@@ -306,7 +325,7 @@ func (p *profilePanel) buildOthers(a *guigui.ChildAdder) {
 		c.dashes(square, theme.line)
 		middle := square.Min.Add(square.Size().Div(2))
 		c.put("+", middle.X, middle.Y, 2.4, ink, false, text.AlignCenter)
-		c.put("New profile", square.Max.X+c.u/2, middle.Y, 1.1, theme.ink, true, text.AlignStart)
+		c.put(locale.Say(newProfileText), square.Max.X+c.u/2, middle.Y, 1.1, theme.ink, true, text.AlignStart)
 	}
 	p.ring.add(a, &p.create)
 	if p.choices() <= p.inView {
@@ -418,13 +437,22 @@ func (p *profilePanel) Draw(ctx *guigui.Context, b *guigui.WidgetBounds, dst *eb
 		return
 	}
 	v, s := p.plan(within(b.Bounds(), u), u), p.choice()
-	c.header(v.page, profilesTitle, "The artwork, music, tags and templates that every episode of a show shares.")
+	c.header(v.page, locale.Say(profilesTitle), locale.Say(i18n.Message{
+		ID:    "the-artwork-music-tags-and-templates-that-every",
+		Other: "The artwork, music, tags and templates that every episode of a show shares.",
+	}))
 	name, detail, glyph := s.Name, s.Version(), "cover"
 	if s.ID == "" {
-		name, detail, glyph = "No profile", "No artwork, tags or templates. The episode keeps its clips.", "microphone"
+		name, detail, glyph = locale.Say(noProfileText), locale.Say(i18n.Message{
+			ID:    "no-artwork-tags-or-templates-the-episode-keeps",
+			Other: "No artwork, tags or templates. The episode keeps its clips.",
+		}), "microphone"
 	}
 	if p.choices() == 0 {
-		name, detail = "No profiles yet", "Create a profile, or import one that a co-host shared."
+		name, detail = locale.Say(i18n.Message{ID: "no-profiles-yet", Other: "No profiles yet"}), locale.Say(i18n.Message{
+			ID:    "create-a-profile-or-import-one-that-a",
+			Other: "Create a profile, or import one that a co-host shared.",
+		})
 	}
 	c.cover(p.app.looks.cover(s.Revision), glyph, v.cover, theme.accent.fill, 3)
 	room := v.page.Max.X - v.x
@@ -437,9 +465,17 @@ func (p *profilePanel) Draw(ctx *guigui.Context, b *guigui.WidgetBounds, dst *eb
 	status, colour := p.success, theme.accent.text
 	switch {
 	case p.deleting.ID != "":
-		status, colour = fmt.Sprintf("Delete %s from this computer? Saved projects keep their own copy.", s.Name), theme.warning.text
+		status, colour = locale.Say(i18n.Message{
+			ID:          "delete-profile-ask",
+			Description: "Name is a podcast profile.",
+			Other:       "Delete {{.Name}} from this computer? Saved projects keep their own copy.",
+		}, locale.With{"Name": s.Name}), theme.warning.text
 	case p.incoming.ID != "":
-		status, colour = fmt.Sprintf("This file is not newer. Replace your profile with it? File: %s.", p.incoming.Version()), theme.warning.text
+		status, colour = locale.Say(i18n.Message{
+			ID:          "profile-not-newer",
+			Description: "Version says when the profile changed.",
+			Other:       "This file is not newer. Replace your profile with it? File: {{.Version}}.",
+		}, locale.With{"Version": p.incoming.Version()}), theme.warning.text
 	case p.message != "":
 		status, colour = p.message, theme.warning.text
 	}
@@ -452,13 +488,23 @@ func (p *profilePanel) about(s profile.Settings) string {
 	switch {
 	case p.show != nil && s.Ref == p.current.Ref:
 		if s.ID == "" {
-			return "This episode has no profile"
+			return locale.Say(i18n.Message{ID: "this-episode-has-no-profile", Other: "This episode has no profile"})
 		}
-		return "This episode uses this profile"
+		return locale.Say(i18n.Message{
+			ID:    "this-episode-uses-this-profile",
+			Other: "This episode uses this profile",
+		})
 	case p.show != nil && s.ID == p.current.ID:
-		return fmt.Sprintf("This episode uses another version. %s", p.current.Version())
+		return locale.Say(i18n.Message{
+			ID:          "profile-another-version",
+			Description: "Version says when the profile changed.",
+			Other:       "This episode uses another version. {{.Version}}",
+		}, locale.With{"Version": p.current.Version()})
 	case s.ID != "" && s.ID == p.last:
-		return "New projects start with this profile"
+		return locale.Say(i18n.Message{
+			ID:    "new-projects-start-with-this-profile",
+			Other: "New projects start with this profile",
+		})
 	}
 	return ""
 }
@@ -473,7 +519,12 @@ func drawClips(c liveCanvas, clips []clipView, r image.Rectangle) {
 		c.box(box, theme.chrome, theme.line, 1)
 		name := clip.name
 		if i == 3 && len(clips) > 4 {
-			name = fmt.Sprintf("%s   ·   %d more", name, len(clips)-4)
+			name = facts(name, locale.Say(i18n.Message{
+				ID:          "more-clips",
+				Description: "A count of clips that the card does not show.",
+				One:         "{{.Count}} more",
+				Other:       "{{.Count}} more",
+			}, locale.With{"Count": len(clips) - 4}))
 		}
 		c.put(c.fit(name, 1, true, width-u), box.Min.X+u/2, box.Min.Y+3*u/5, 1, theme.music.text, true, text.AlignStart)
 		drawClipWave(c.dst, image.Rect(box.Min.X+u/2, box.Min.Y+u, box.Max.X-u/2, box.Max.Y-u/5), clip.peaks, max(3, u/8))

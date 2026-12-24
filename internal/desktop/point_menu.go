@@ -1,7 +1,6 @@
 package desktop
 
 import (
-	"fmt"
 	"image"
 	"slices"
 
@@ -9,7 +8,9 @@ import (
 	bw "github.com/guigui-gui/guigui/basicwidget"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
+	"github.com/linuxmatters/jive-studio/internal/locale"
 	"github.com/linuxmatters/jive-studio/internal/review"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 )
 
 type pointMenu struct {
@@ -72,14 +73,18 @@ func (m *pointMenu) build(_ *guigui.Context, a *guigui.ChildAdder, r *studio) {
 		}
 		synced := r.session.Synced()
 		if t.canCut {
-			text := fmt.Sprintf("Cut all voices, including speech from %s", t.risk)
+			text := locale.Say(i18n.Message{
+				ID:          "cut-all-voices-including",
+				Description: "Names is a list of presenters.",
+				Other:       "Cut all voices, including speech from {{.Names}}",
+			}, locale.With{"Names": t.risk})
 			if t.risk == "" {
-				text = fmt.Sprintf("Cut \"%s\"", r.wordsIn(t.audio.edit))
+				text = locale.Say(i18n.Message{ID: "cut-words", Description: "A verb.", Other: "Cut \"{{.Words}}\""}, locale.With{"Words": r.wordsIn(t.audio.edit)})
 			}
 			add("cut", text, synced, func() { r.applyMarker(t.audio, edit{t.audio.Start, t.audio.End, -1}) })
 		}
 		if t.canMute {
-			add("mute", fmt.Sprintf("Mute %s", r.presenters[t.audio.Speaker]), synced, func() { r.applyMarker(t.audio, t.audio.edit) })
+			add("mute", locale.Say(muteNameText, locale.With{"Name": r.presenters[t.audio.Speaker]}), synced, func() { r.applyMarker(t.audio, t.audio.edit) })
 		}
 		for _, m := range t.reviews {
 			add("ignore", m.ignoreText(), synced, func() { r.ignoreMarker(m, true) })
@@ -90,20 +95,36 @@ func (m *pointMenu) build(_ *guigui.Context, a *guigui.ChildAdder, r *studio) {
 		if t.selected {
 			var valid bool
 			selected, valid = r.selectedPhrase()
-			add("edit", "Correct text", valid, func() { m.pending = valid })
+			add("edit", locale.Say(correctTextText), valid, func() { m.pending = valid })
 		}
 		if t.kind == transcriptWord && !r.session.Solo() && !r.syncLocked() {
-			add("sync", fmt.Sprintf("Set sync for %s", r.presenters[t.track]), true, func() { r.setCueAtWord(t.track, t.start) })
+			add("sync", locale.Say(i18n.Message{
+				ID:          "set-sync-for",
+				Description: "Name is a presenter.",
+				Other:       "Set sync for {{.Name}}",
+			}, locale.With{"Name": r.presenters[t.track]}), true, func() { r.setCueAtWord(t.track, t.start) })
 		}
 		m.rows.show(&m.popup, size, glyphs, items...)
 		m.popup.OnItemSelected(func(_ *guigui.Context, i int) { actions[i]() })
 	case turnTimecode:
 		unsynced := !r.session.Synced()
 		m.rows.show(&m.popup, size, []string{"start", "end", "segment", "advert"},
-			bw.PopupMenuItem[int]{Text: "Set Start", Disabled: unsynced},
-			bw.PopupMenuItem[int]{Text: "Set End", Disabled: unsynced},
-			bw.PopupMenuItem[int]{Text: "New segment", Disabled: unsynced},
-			bw.PopupMenuItem[int]{Text: "Ad break", Disabled: unsynced},
+			bw.PopupMenuItem[int]{Text: locale.Say(i18n.Message{
+				ID:          "set-start",
+				Description: "Start is the start of the episode.",
+				Other:       "Set Start",
+			}), Disabled: unsynced},
+			bw.PopupMenuItem[int]{Text: locale.Say(i18n.Message{
+				ID:          "set-end",
+				Description: "End is the end of the episode.",
+				Other:       "Set End",
+			}), Disabled: unsynced},
+			bw.PopupMenuItem[int]{Text: locale.Say(i18n.Message{ID: "new-segment", Other: "New segment"}), Disabled: unsynced},
+			bw.PopupMenuItem[int]{Text: locale.Say(i18n.Message{
+				ID:          "ad-break",
+				Description: "A place for advertisements in the episode.",
+				Other:       "Ad break",
+			}), Disabled: unsynced},
 		)
 		m.popup.OnItemSelected(func(_ *guigui.Context, i int) {
 			switch i {
@@ -119,14 +140,18 @@ func (m *pointMenu) build(_ *guigui.Context, a *guigui.ChildAdder, r *studio) {
 		})
 	case syncHandle:
 		if r.syncLocked() {
-			m.rows.show(&m.popup, size, []string{"sync"}, bw.PopupMenuItem[int]{Text: "Unlock sync"})
+			m.rows.show(&m.popup, size, []string{"sync"}, bw.PopupMenuItem[int]{Text: locale.Say(i18n.Message{ID: "unlock-sync", Other: "Unlock sync"})})
 			m.popup.OnItemSelected(func(_ *guigui.Context, _ int) { r.lockSync(false) })
 			break
 		}
-		items := []bw.PopupMenuItem[int]{{Text: fmt.Sprintf("Clear sync for %s", r.presenters[t.track])}}
+		items := []bw.PopupMenuItem[int]{{Text: locale.Say(i18n.Message{
+			ID:          "clear-sync-for",
+			Description: "Name is a presenter.",
+			Other:       "Clear sync for {{.Name}}",
+		}, locale.With{"Name": r.presenters[t.track]})}}
 		glyphs := []string{"remove"}
 		if r.syncLockable() {
-			items = slices.Insert(items, 0, bw.PopupMenuItem[int]{Text: "Lock sync"})
+			items = slices.Insert(items, 0, bw.PopupMenuItem[int]{Text: locale.Say(i18n.Message{ID: "lock-sync", Other: "Lock sync"})})
 			glyphs = []string{"sync", "remove"}
 		}
 		m.rows.show(&m.popup, size, glyphs, items...)
@@ -138,9 +163,17 @@ func (m *pointMenu) build(_ *guigui.Context, a *guigui.ChildAdder, r *studio) {
 			}
 		})
 	case startLabel, endLabel:
-		action := "Clear Start"
+		action := locale.Say(i18n.Message{
+			ID:          "clear-start",
+			Description: "Remove the marker at the start of the episode.",
+			Other:       "Clear Start",
+		})
 		if t.kind == endLabel {
-			action = "Clear End"
+			action = locale.Say(i18n.Message{
+				ID:          "clear-end",
+				Description: "Remove the marker at the end of the episode.",
+				Other:       "Clear End",
+			})
 		}
 		m.rows.show(&m.popup, size, []string{"remove"}, bw.PopupMenuItem[int]{Text: action})
 		m.popup.OnItemSelected(func(_ *guigui.Context, _ int) {

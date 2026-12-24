@@ -1,13 +1,15 @@
 package review
 
 import (
-	"errors"
 	"fmt"
 	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
 	"unicode"
+
+	"github.com/linuxmatters/jive-studio/internal/locale"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 )
 
 var (
@@ -45,7 +47,11 @@ func RecordingNames(paths []string) (names []string, title string) {
 		// A trailing number belongs to a show, not to a person.
 		lead = shortest - 1
 		if !lettered(part(0, lead)) {
-			return []string{"Presenter"}, stems[0]
+			return []string{locale.Say(i18n.Message{
+				ID:          "presenter",
+				Description: "The first name that Studio gives to a person whose recording has no name.",
+				Other:       "Presenter",
+			})}, stems[0]
 		}
 	} else {
 		shared := func(at func(i int) int) bool {
@@ -117,11 +123,14 @@ func (s *Session) SuggestedNumber() string {
 func (s Session) Rename(track int, name string) (*Session, error) {
 	name = strings.Join(strings.Fields(name), " ")
 	if name == "" {
-		return nil, errors.New("enter a presenter name")
+		return nil, locale.Error(i18n.Message{ID: "enter-a-presenter-name", Other: "enter a presenter name"})
 	}
 	for i, t := range s.Tracks {
 		if i != track && strings.EqualFold(t.Name, name) {
-			return nil, fmt.Errorf("another presenter is already called %s", t.Name)
+			return nil, locale.Error(i18n.Message{
+				ID:    "presenter-exists",
+				Other: "another presenter is already called {{.Name}}",
+			}, locale.With{"Name": t.Name})
 		}
 	}
 	s.Tracks = slices.Clone(s.Tracks)

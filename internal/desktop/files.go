@@ -6,6 +6,9 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+
+	"github.com/linuxmatters/jive-studio/internal/locale"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 )
 
 // Save a new project beside the first recording.
@@ -14,7 +17,7 @@ func (r *studio) outputName() (string, error) {
 	s := r.session
 	name := s.Title
 	if !filepath.IsLocal(name) || filepath.Base(name) != name || name == "." {
-		name = "Episode"
+		name = locale.Say(episodeText)
 	}
 	base := filepath.Join(filepath.Dir(s.Tracks[0].File), name)
 	for n := 1; ; n++ {
@@ -40,7 +43,11 @@ func (r *studio) saveProject() {
 	if p.dirty {
 		draft := p.snapshot()
 		if err := draft.Publication.Validate(); err != nil {
-			r.notice = fmt.Sprintf("Check Export: %v", err)
+			r.notice = locale.Say(i18n.Message{
+				ID:          "check-export",
+				Description: "Export is the workspace.",
+				Other:       "Check Export: {{.Error}}",
+			}, locale.With{"Error": err})
 			return
 		}
 		s = &draft
@@ -55,12 +62,12 @@ func (r *studio) saveProject() {
 		}
 	}
 	if err := s.SaveProject(context.Background(), path); err != nil {
-		r.notice = fmt.Sprintf("Save failed: %v", err)
+		r.notice = locale.Say(i18n.Message{ID: "save-failed", Other: "Save failed: {{.Error}}"}, locale.With{"Error": err})
 		return
 	}
 	if p.dirty {
 		p.saved(s)
 	}
 	r.saveCountdown = 0
-	r.notice = fmt.Sprintf("Saved %s", filepath.Base(path))
+	r.notice = locale.Say(savedFileText, locale.With{"File": filepath.Base(path)})
 }

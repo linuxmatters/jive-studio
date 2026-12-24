@@ -13,7 +13,9 @@ import (
 
 	"github.com/guigui-gui/guigui"
 	bw "github.com/guigui-gui/guigui/basicwidget"
+	"github.com/linuxmatters/jive-studio/internal/locale"
 	"github.com/linuxmatters/jive-studio/internal/review"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 )
 
 type releasePicker struct {
@@ -34,6 +36,22 @@ type releasePicker struct {
 	clock                                   bw.Combobox
 	zone                                    bw.Select[string]
 	prev, next, clear, cancel, set          tool
+}
+
+// The headings of the calendar.
+var months = [12]i18n.Message{
+	{ID: "month-january", Other: "January {{.Year}}"},
+	{ID: "month-february", Other: "February {{.Year}}"},
+	{ID: "month-march", Other: "March {{.Year}}"},
+	{ID: "month-april", Other: "April {{.Year}}"},
+	{ID: "month-may", Other: "May {{.Year}}"},
+	{ID: "month-june", Other: "June {{.Year}}"},
+	{ID: "month-july", Other: "July {{.Year}}"},
+	{ID: "month-august", Other: "August {{.Year}}"},
+	{ID: "month-september", Other: "September {{.Year}}"},
+	{ID: "month-october", Other: "October {{.Year}}"},
+	{ID: "month-november", Other: "November {{.Year}}"},
+	{ID: "month-december", Other: "December {{.Year}}"},
 }
 
 func (p *releasePicker) open(draft *exportPanel, recording bool) {
@@ -152,11 +170,11 @@ func (p *releasePicker) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		a.AddWidget(&p.clock)
 	}
 	a.AddWidget(&p.heading)
-	label(&p.heading, p.month.Format("January 2006"), theme.ink, 1.12, true)
+	label(&p.heading, locale.Say(months[p.month.Month()-1], locale.With{"Year": p.month.Year()}), theme.ink, 1.12, true)
 	p.heading.SetHorizontalAlign(bw.HorizontalAlignCenter)
-	p.prev.add(c, a, "", "‹", "Previous month", true, func() { p.month = p.month.AddDate(0, -1, 0) })
-	p.next.add(c, a, "", "›", "Next month", true, func() { p.month = p.month.AddDate(0, 1, 0) })
-	for i, day := range []string{"Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"} {
+	p.prev.add(c, a, "", "‹", locale.Say(i18n.Message{ID: "previous-month", Other: "Previous month"}), true, func() { p.month = p.month.AddDate(0, -1, 0) })
+	p.next.add(c, a, "", "›", locale.Say(i18n.Message{ID: "next-month", Other: "Next month"}), true, func() { p.month = p.month.AddDate(0, 1, 0) })
+	for i, day := range locale.Weekdays() {
 		a.AddWidget(&p.weekday[i])
 		label(&p.weekday[i], day, theme.subtle, 1, false)
 		p.weekday[i].SetHorizontalAlign(bw.HorizontalAlignCenter)
@@ -182,11 +200,15 @@ func (p *releasePicker) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	}
 
 	a.AddWidget(&p.selected)
-	p.cancel.add(c, a, "", "Cancel", "Keep the previous selection", true, func() { p.popup.SetOpen(false) })
+	p.cancel.add(c, a, "", locale.Say(cancelText), locale.Say(i18n.Message{ID: "keep-the-previous-selection", Other: "Keep the previous selection"}), true, func() { p.popup.SetOpen(false) })
 	p.set.button.SetType(bw.ButtonTypePrimary)
 	if p.recording {
-		label(&p.selected, "Recording date", theme.ink, 1.12, true)
-		p.dateInput.SetPlaceholder("YYYY-MM-DD")
+		label(&p.selected, locale.Say(recordingDateText), theme.ink, 1.12, true)
+		p.dateInput.SetPlaceholder(locale.Say(i18n.Message{
+			ID:          "date-pattern",
+			Description: "Year, month and day. Use the letters that people know for them, such as JJJJ-MM-TT, and keep the order.",
+			Other:       "YYYY-MM-DD",
+		}))
 		p.dateInput.SetVerticalAlign(bw.VerticalAlignMiddle)
 		p.dateInput.OnValueChanged(func(_ *guigui.Context, date string, _ bool) {
 			p.date = date
@@ -197,7 +219,7 @@ func (p *releasePicker) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		pub := &p.draft.details
 		if dates := pub.RecordingDates; len(dates) != 0 {
 			a.AddWidget(&p.zoneLabel)
-			label(&p.zoneLabel, "Source dates differ", theme.warning.text, 1, true)
+			label(&p.zoneLabel, locale.Say(i18n.Message{ID: "source-dates-differ", Other: "Source dates differ"}), theme.warning.text, 1, true)
 			a.AddWidget(&p.sources)
 			items := []bw.SelectItem[string]{{Text: strings.Join(dates, "  /  ")}}
 			for _, date := range dates {
@@ -209,8 +231,11 @@ func (p *releasePicker) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 				p.dateInput.ForceSetValue(items[index].Value)
 			})
 		}
-		p.clear.add(c, a, "", "Clear", "Leave the recording date unset", pub.Date != "" || len(pub.RecordingDates) != 0, func() { p.setRecording("") })
-		p.set.add(c, a, "", "Apply", "Use this recording date", err == nil, func() { p.setRecording(p.date) })
+		p.clear.add(c, a, "", locale.Say(clearText), locale.Say(i18n.Message{
+			ID:    "leave-the-recording-date-unset",
+			Other: "Leave the recording date unset",
+		}), pub.Date != "" || len(pub.RecordingDates) != 0, func() { p.setRecording("") })
+		p.set.add(c, a, "", locale.Say(applyText), locale.Say(i18n.Message{ID: "use-this-recording-date", Other: "Use this recording date"}), err == nil, func() { p.setRecording(p.date) })
 		return nil
 	}
 	a.AddWidget(&p.timeLabel)
@@ -218,13 +243,13 @@ func (p *releasePicker) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	a.AddWidget(&p.zone)
 	date := p.date
 	if date == "" {
-		date = "Choose a day"
+		date = locale.Say(i18n.Message{ID: "choose-a-day", Other: "Choose a day"})
 	}
 	label(&p.selected, date, theme.ink, 1.12, true)
-	label(&p.timeLabel, "Time (HH:MM)", theme.ink, 1, true)
+	label(&p.timeLabel, locale.Say(i18n.Message{ID: "time-hh-mm", Other: "Time (HH:MM)"}), theme.ink, 1, true)
 	p.clock.SetAllowFreeInput(true)
 	p.clock.SetItems(timeChoices)
-	p.clock.TextInput().SetPlaceholder("24-hour time")
+	p.clock.TextInput().SetPlaceholder(locale.Say(i18n.Message{ID: "24-hour-time", Other: "24-hour time"}))
 	p.clock.TextInput().SetVerticalAlign(bw.VerticalAlignMiddle)
 	clock := p.clock.Value()
 	p.clock.OnValueChanged(func(_ *guigui.Context, value string, _ bool) {
@@ -234,12 +259,16 @@ func (p *releasePicker) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	})
 	wall, err := time.Parse("2006-01-02 15:04", p.date+" "+clock)
 	p.clock.SetError(len(clock) >= 4 && (err != nil || wall.Format("15:04") != clock))
-	label(&p.zoneLabel, "Time zone", theme.ink, 1, true)
+	label(&p.zoneLabel, locale.Say(i18n.Message{ID: "time-zone", Other: "Time zone"}), theme.ink, 1, true)
 	pub := &p.draft.details
 	var items []bw.SelectItem[string]
 	var selected []time.Time
 	if pub.PublishZone == "" && pub.PublishOffset != "" {
-		items = append(items, bw.SelectItem[string]{Text: fmt.Sprintf("Fixed UTC%s", pub.PublishOffset)})
+		items = append(items, bw.SelectItem[string]{Text: locale.Say(i18n.Message{
+			ID:          "fixed-offset",
+			Description: "A time zone that is only a distance from UTC, such as UTC+02:00.",
+			Other:       "Fixed UTC{{.Offset}}",
+		}, locale.With{"Offset": pub.PublishOffset})})
 	}
 	for _, loc := range p.locations {
 		name := loc.String()
@@ -251,11 +280,19 @@ func (p *releasePicker) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 			}
 			switch len(times) {
 			case 0:
-				text = fmt.Sprintf("%s (skipped)", text)
+				text = locale.Say(i18n.Message{
+					ID:          "time-skipped",
+					Description: "The clock jumps over this time in spring.",
+					Other:       "{{.Time}} (skipped)",
+				}, locale.With{"Time": text})
 			case 1:
 				text += times[0].Format("   MST   UTC-07:00")
 			default:
-				text = fmt.Sprintf("%s (repeated)", text)
+				text = locale.Say(i18n.Message{
+					ID:          "time-repeated",
+					Description: "This time occurs twice in autumn.",
+					Other:       "{{.Time}} (repeated)",
+				}, locale.With{"Time": text})
 			}
 		}
 		items = append(items, bw.SelectItem[string]{Value: name, Text: text})
@@ -269,9 +306,9 @@ func (p *releasePicker) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	case p.zoneName == "":
 		offset = pub.PublishOffset
 	case p.repeated:
-		notice = "This time occurs twice."
+		notice = locale.Say(i18n.Message{ID: "this-time-occurs-twice", Other: "This time occurs twice."})
 		a.AddWidget(&p.occurrence)
-		choices := []bw.SelectItem[string]{{Text: "Choose an offset…"}}
+		choices := []bw.SelectItem[string]{{Text: locale.Say(i18n.Message{ID: "choose-an-offset", Other: "Choose an offset…"})}}
 		for _, t := range selected {
 			value := t.Format("-07:00")
 			choices = append(choices, bw.SelectItem[string]{Text: t.Format("MST   UTC-07:00"), Value: value})
@@ -285,13 +322,19 @@ func (p *releasePicker) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	case len(selected) == 1:
 		offset = selected[0].Format("-07:00")
 	case err == nil:
-		notice = "Clock jumps forward. Choose another time."
+		notice = locale.Say(i18n.Message{
+			ID:    "clock-jumps-forward-choose-another-time",
+			Other: "Clock jumps forward. Choose another time.",
+		})
 	}
 	a.AddWidget(&p.notice)
 	label(&p.notice, notice, theme.warning.text, 1, false)
 	choice := review.Publication{PublishDate: p.date, PublishTime: clock, PublishOffset: offset}
-	p.clear.add(c, a, "", "Clear", "Remove the publication date, time and zone", pub.PublishDate != "", func() { p.apply("", "", "", "") })
-	p.set.add(c, a, "", "Apply", "Use this date, time and zone", choice.PublishedAt() != "", func() {
+	p.clear.add(c, a, "", locale.Say(clearText), locale.Say(i18n.Message{
+		ID:    "remove-the-publication-date-time-and-zone",
+		Other: "Remove the publication date, time and zone",
+	}), pub.PublishDate != "", func() { p.apply("", "", "", "") })
+	p.set.add(c, a, "", locale.Say(applyText), locale.Say(i18n.Message{ID: "use-this-date-time-and-zone", Other: "Use this date, time and zone"}), choice.PublishedAt() != "", func() {
 		zone := p.zoneName
 		if zone == unnamedZone {
 			zone = "" // Do not reinterpret an unnamed host zone on another computer.

@@ -2,7 +2,6 @@ package desktop
 
 import (
 	"context"
-	"fmt"
 	"image"
 	"path/filepath"
 	"slices"
@@ -12,8 +11,10 @@ import (
 
 	"github.com/guigui-gui/guigui"
 	bw "github.com/guigui-gui/guigui/basicwidget"
+	"github.com/linuxmatters/jive-studio/internal/locale"
 	"github.com/linuxmatters/jive-studio/internal/render"
 	"github.com/linuxmatters/jive-studio/internal/review"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 )
 
 type websitePanel struct {
@@ -45,7 +46,7 @@ func (p *exportPanel) setMP3(measurement review.MP3Measurement) {
 	next.Publication = &pub
 	if err := next.Save(); err != nil {
 		p.dirty = true
-		r.notice = fmt.Sprintf("MP3 details not saved: %v", err)
+		r.notice = locale.Say(i18n.Message{ID: "mp3-details-not-saved", Other: "MP3 details not saved: {{.Error}}"}, locale.With{"Error": err})
 	} else {
 		r.session = &next
 	}
@@ -96,7 +97,7 @@ func (p *websitePanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	a.AddWidget(&p.heading)
 	a.AddWidget(&p.editor)
 	a.AddWidget(&p.status)
-	label(&p.heading, "Show Notes", theme.ink, 1.3, true)
+	label(&p.heading, locale.Say(showNotesText), theme.ink, 1.3, true)
 	draft := &p.root.exportPanel
 	s := draft.snapshot()
 	pub := s.Publication
@@ -111,20 +112,31 @@ func (p *websitePanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		for i := len(size) - 3; i > 0; i -= 3 {
 			size = size[:i] + "," + size[i:]
 		}
-		message += "   " + facts(pub.MP3.Clock(), fmt.Sprintf("%s bytes", size))
+		message += "   " + facts(pub.MP3.Clock(), locale.Say(i18n.Message{
+			ID:          "bytes",
+			Description: "The exact size of a file.",
+			Other:       "{{.Size}} bytes",
+		}, locale.With{"Size": size}))
 		colour = theme.ink
 	}
 	label(&p.status, facts(message, p.source.Status), colour, 1, false)
 	p.status.SetMultiline(true)
 	p.status.SetWrapMode(bw.WrapModeNormal)
 	if !p.source.Verified {
-		p.locate.add(c, a, "folder", "Locate MP3…", "Measure an existing MP3 without allowing replacement or deletion", p.root.exporting == nil, func() {
-			p.root.chooser.file("Locate MP3", "", &p.root.notice, func(path string) {
+		p.locate.add(c, a, "folder", locale.Say(i18n.Message{
+			ID:          "locate-mp3-ask",
+			Description: "A button that opens a file chooser.",
+			Other:       "Locate MP3…",
+		}), locale.Say(i18n.Message{
+			ID:    "measure-an-existing-mp3-without-allowing-replacement-or",
+			Other: "Measure an existing MP3 without allowing replacement or deletion",
+		}), p.root.exporting == nil, func() {
+			p.root.chooser.file(locale.Say(i18n.Message{ID: "locate-mp3", Other: "Locate MP3"}), "", &p.root.notice, func(path string) {
 				ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 				defer cancel()
 				m, err := render.MeasureMP3(ctx, &s, path)
 				if err != nil {
-					p.root.notice = fmt.Sprintf("Cannot measure MP3: %v", err)
+					p.root.notice = locale.Say(i18n.Message{ID: "mp3-not-measured-error", Other: "Cannot measure MP3: {{.Error}}"}, locale.With{"Error": err})
 				} else {
 					draft.details.MP3 = m
 					draft.change()
@@ -133,7 +145,14 @@ func (p *websitePanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		})
 	}
 	if pub.MP3.Bytes == 0 {
-		p.export.add(c, a, "audio", "Export MP3…", "Select MP3 and review export settings", p.root.exporting == nil, func() {
+		p.export.add(c, a, "audio", locale.Say(i18n.Message{
+			ID:          "export-mp3-ask",
+			Description: "A button that opens the Export page.",
+			Other:       "Export MP3…",
+		}), locale.Say(i18n.Message{
+			ID:    "select-mp3-and-review-export-settings",
+			Other: "Select MP3 and review export settings",
+		}), p.root.exporting == nil, func() {
 			if !slices.Contains(draft.details.Outputs, ".mp3") {
 				draft.details.Outputs = append(draft.details.Outputs, ".mp3")
 				draft.change()
@@ -183,23 +202,26 @@ func (p *websitePanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 			draft.change()
 		}
 	})
-	p.copy.add(c, a, "copy", "Copy", "Copy the complete Markdown draft", doc.Text != "", func() {
+	p.copy.add(c, a, "copy", locale.Say(i18n.Message{ID: "copy", Description: "A button that copies the text.", Other: "Copy"}), locale.Say(i18n.Message{
+		ID:    "copy-the-complete-markdown-draft",
+		Other: "Copy the complete Markdown draft",
+	}), doc.Text != "", func() {
 		if copyText(p.editor.Value()) {
-			p.root.notice = "Show Notes copied"
+			p.root.notice = locale.Say(i18n.Message{ID: "show-notes-copied", Other: "Show Notes copied"})
 		} else {
-			p.root.notice = "Cannot copy Show Notes"
+			p.root.notice = locale.Say(i18n.Message{ID: "cannot-copy-show-notes", Other: "Cannot copy Show Notes"})
 		}
 	})
-	p.save.add(c, a, "save", "Save as…", "Save a new Markdown file", doc.Text != "", func() {
+	p.save.add(c, a, "save", locale.Say(i18n.Message{ID: "save-as", Other: "Save as…"}), locale.Say(i18n.Message{ID: "save-a-new-markdown-file", Other: "Save a new Markdown file"}), doc.Text != "", func() {
 		name := pub.Number
 		if n, err := strconv.Atoi(name); err != nil || n <= 0 {
 			name = "episode"
 		}
-		p.root.chooser.file("Save Show Notes", name+".md", &p.root.notice, func(path string) {
+		p.root.chooser.file(locale.Say(i18n.Message{ID: "save-show-notes", Other: "Save Show Notes"}), name+".md", &p.root.notice, func(path string) {
 			if err := writeNewFile(path, []byte(p.editor.Value())); err != nil {
-				p.root.notice = fmt.Sprintf("Cannot save draft: %v", err)
+				p.root.notice = locale.Say(i18n.Message{ID: "draft-not-saved", Other: "Cannot save draft: {{.Error}}"}, locale.With{"Error": err})
 			} else {
-				p.root.notice = fmt.Sprintf("Saved %s", filepath.Base(path))
+				p.root.notice = locale.Say(savedFileText, locale.With{"File": filepath.Base(path)})
 			}
 		})
 	})

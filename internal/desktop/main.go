@@ -3,7 +3,6 @@ package desktop
 import (
 	"context"
 	"errors"
-	"fmt"
 	"image"
 	"image/color"
 	"path/filepath"
@@ -15,6 +14,8 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/hajimehoshi/ebiten/v2/vector"
 	"github.com/linuxmatters/jive-studio/internal/appearance"
+	"github.com/linuxmatters/jive-studio/internal/locale"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 )
 
 func label(t *bw.Text, value string, clr color.Color, scale float64, bold bool) {
@@ -171,18 +172,30 @@ func (r *studio) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		return nil
 	}
 	a.AddWidget(&r.elapsed)
-	glyph, action := "play", "Play"
+	glyph, action := "play", locale.Say(playText)
 	if r.playing {
-		glyph, action = "pause", "Pause"
+		glyph, action = "pause", locale.Say(pauseText)
 	}
-	r.play.add(c, a, glyph, "", withKeys(action, "Space"), true, r.toggle)
+	r.play.add(c, a, glyph, "", withKeys(action, locale.Say(keySpaceText)), true, r.toggle)
 	r.play.tint(c, theme.accent.fill)
-	r.beginning.add(c, a, "beginning", "", withKeys("Beginning", jumpKey+"Home"), true, func() { r.navigate(0) })
-	r.previous.add(c, a, "previous", "", withKeys("Previous turn", jumpKey+"Left"), true, func() { r.navigate(-1) })
-	r.next.add(c, a, "next", "", withKeys("Next turn", jumpKey+"Right"), true, func() { r.navigate(1) })
+	r.beginning.add(c, a, "beginning", "", withKeys(locale.Say(i18n.Message{
+		ID:          "beginning",
+		Description: "A tip. The button that jumps to the start.",
+		Other:       "Beginning",
+	}), jumpKey+locale.Say(i18n.Message{ID: "key-home", Description: "The Home key on the keyboard.", Other: "Home"})), true, func() { r.navigate(0) })
+	r.previous.add(c, a, "previous", "", withKeys(locale.Say(i18n.Message{
+		ID:          "previous-turn",
+		Description: "A turn is one passage of speech by one presenter.",
+		Other:       "Previous turn",
+	}), jumpKey+locale.Say(keyLeftText)), true, func() { r.navigate(-1) })
+	r.next.add(c, a, "next", "", withKeys(locale.Say(i18n.Message{
+		ID:          "next-turn",
+		Description: "A turn is one passage of speech by one presenter.",
+		Other:       "Next turn",
+	}), jumpKey+locale.Say(keyRightText)), true, func() { r.navigate(1) })
 
 	if r.player == nil {
-		label(&r.elapsed, "Source 00:00.0", theme.subtle, 1, true)
+		label(&r.elapsed, locale.Say(sourceTimeText, locale.With{"Time": "00:00.0"}), theme.subtle, 1, true)
 		r.manualTools(c, a, mod, edit{}, false, false)
 		r.reviewTools(a, jumpKey)
 		return nil
@@ -206,7 +219,7 @@ func (r *studio) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		a.AddWidget(t)
 		if i == len(r.player.tracks) {
 			t.SetHotspotRanges(nil)
-			label(t, "Clips", theme.music.text, 1, true)
+			label(t, locale.Say(clipsText), theme.music.text, 1, true)
 			continue
 		}
 		label(t, r.presenters[i], theme.presenter(i).text, 1, true)
@@ -227,23 +240,38 @@ func (r *studio) manualTools(c *guigui.Context, a *guigui.ChildAdder, mod string
 	if r.session != nil && !r.session.Synced() {
 		canCut, canMute = false, false
 	}
-	cut, tip := "Cut audio", withKeys("Remove time from all tracks", mod+"K")
+	cut, tip := locale.Say(i18n.Message{
+		ID:          "cut-audio",
+		Description: "A button that removes the selected time from every recording.",
+		Other:       "Cut audio",
+	}), withKeys(locale.Say(i18n.Message{ID: "remove-time-from-all-tracks", Other: "Remove time from all tracks"}), mod+"K")
 	var tint color.Color
 	if canCut {
 		tint = theme.end.fill
 		if risk := r.atRisk(s); risk != "" {
-			cut, tip = "Cut all voices", fmt.Sprintf("Confirm removing speech from %s", risk)
+			cut, tip = locale.Say(cutAllVoicesText), locale.Say(i18n.Message{
+				ID:          "confirm-removing-speech",
+				Description: "Names is a list of presenters, or \"all voices\" or \"other voices\".",
+				Other:       "Confirm removing speech from {{.Names}}",
+			}, locale.With{"Names": risk})
 		}
 	}
 	r.cut.add(c, a, "cut", cut, tip, canCut, func() { r.cutAudio(true) })
 	r.cut.tint(c, tint)
-	r.auto.add(c, a, "auto", "", "Magic Edit: cut fillers and repeats, shorten pauses", r.session != nil && r.session.Synced(), r.autoEdit)
-	name, tip := "Mute", "Silence one presenter without removing time"
+	r.auto.add(c, a, "auto", "", locale.Say(i18n.Message{
+		ID:          "magic-edit-tip",
+		Description: "Magic Edit is the name of a feature that removes hesitations.",
+		Other:       "Magic Edit: cut fillers and repeats, shorten pauses",
+	}), r.session != nil && r.session.Synced(), r.autoEdit)
+	name, tip := locale.Say(muteText), locale.Say(i18n.Message{
+		ID:    "silence-one-presenter-without-removing-time",
+		Other: "Silence one presenter without removing time",
+	})
 	tint = nil
 	if canMute {
-		tip = fmt.Sprintf("Mute %s without removing time", r.presenters[s.Speaker])
+		tip = locale.Say(muteNameTipText, locale.With{"Name": r.presenters[s.Speaker]})
 		if len([]rune(r.presenters[s.Speaker])) <= 7 {
-			name = fmt.Sprintf("Mute %s", r.presenters[s.Speaker])
+			name = locale.Say(muteNameText, locale.With{"Name": r.presenters[s.Speaker]})
 		}
 		tint = theme.warning.fill
 	}
@@ -265,9 +293,20 @@ func (r *studio) reviewTools(a *guigui.ChildAdder, key string) {
 	if r.player != nil {
 		prev, next = r.adjacentMarker(-1), r.adjacentMarker(1)
 	}
-	hints := [2]string{withKeys("Previous marker", key+"Up"), withKeys("Next marker", key+"Down")}
+	hints := [2]string{withKeys(locale.Say(i18n.Message{ID: "previous-marker", Other: "Previous marker"}), key+locale.Say(keyUpText)), withKeys(locale.Say(i18n.Message{ID: "next-marker", Other: "Next marker"}), key+locale.Say(keyDownText))}
 	r.markerNav.add(a, prev, next, len(r.markers), hints, r.seekMarker)
-	r.markerNav.setCount(countTips{"1 marker", "%d markers", "Marker %d of %d"}, r.reviewIndex, len(r.markers))
+	r.markerNav.setCount(countTips{
+		i18n.Message{
+			ID:          "markers",
+			Description: "Markers are the places in the transcript that need a decision.",
+			One:         "{{.Count}} marker",
+			Other:       "{{.Count}} markers",
+		},
+		i18n.Message{
+			ID:    "marker-position",
+			Other: "Marker {{.Position}} of {{.Total}}",
+		},
+	}, r.reviewIndex, len(r.markers))
 	r.segmentTools(a)
 }
 
@@ -402,9 +441,26 @@ func (r *studio) WriteStateKey(_ *guigui.Context, k *guigui.StateKeyWriter) {
 // shortcutKeys names the modifiers for commands and for jumps.
 func shortcutKeys() (command, jump string) {
 	if runtime.GOOS == "darwin" {
-		return "Command+", "Command+Option+"
+		command = locale.Say(i18n.Message{
+			ID:          "key-command",
+			Description: "A key on the keyboard of a Mac.",
+			Other:       "Command",
+		}) + "+"
+		return command, command + locale.Say(i18n.Message{
+			ID:          "key-option",
+			Description: "A key on the keyboard of a Mac.",
+			Other:       "Option",
+		}) + "+"
 	}
-	return "Ctrl+", "Alt+"
+	return locale.Say(i18n.Message{
+			ID:          "key-ctrl",
+			Description: "The Control key as printed on the keyboard.",
+			Other:       "Ctrl",
+		}) + "+", locale.Say(i18n.Message{
+			ID:          "key-alt",
+			Description: "The Alt key as printed on the keyboard.",
+			Other:       "Alt",
+		}) + "+"
 }
 
 func commandKey() bool {
@@ -560,7 +616,7 @@ func (r *studio) Tick(c *guigui.Context, bounds *guigui.WidgetBounds) error {
 		r.saveCountdown--
 	} else if r.saveCountdown == 1 {
 		if err := r.flushCorrections(); err != nil {
-			r.notice = fmt.Sprintf("Correction not saved: %v", err)
+			r.notice = locale.Say(i18n.Message{ID: "correction-not-saved", Other: "Correction not saved: {{.Error}}"}, locale.With{"Error": err})
 		}
 	}
 	// Models keeps the editor visible. Its raw keyboard and mouse reads
@@ -594,7 +650,10 @@ func (r *studio) Tick(c *guigui.Context, bounds *guigui.WidgetBounds) error {
 			case err != nil:
 				r.notice = err.Error()
 			case len(paths) != 1:
-				r.notice = "Drop one clip or project at a time"
+				r.notice = locale.Say(i18n.Message{
+					ID:    "drop-one-clip-or-project-at-a-time",
+					Other: "Drop one clip or project at a time",
+				})
 			default:
 				r.musicPanel.drop(r, paths[0])
 			}

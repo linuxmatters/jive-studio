@@ -3,10 +3,12 @@
 package profile
 
 import (
-	"fmt"
 	"os"
 	"path/filepath"
 	"time"
+
+	"github.com/linuxmatters/jive-studio/internal/locale"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 )
 
 // Ref identifies one version of a profile. Revision is a hash of its contents.
@@ -38,7 +40,16 @@ func directory() (string, error) {
 // Version tells two copies of a profile apart on screen.
 func (s Settings) Version() string {
 	if s.Updated.IsZero() {
-		return "Last change unknown"
+		return locale.Say(i18n.Message{
+			ID:          "last-change-unknown",
+			Description: "Nobody knows when this podcast profile changed.",
+			Other:       "Last change unknown",
+		})
 	}
-	return fmt.Sprintf("Updated %s", s.Updated.Local().Format("2 Jan 2006, 15:04"))
+	updated := s.Updated.Local()
+	return locale.Say(i18n.Message{
+		ID:          "profile-updated-at",
+		Description: "When this podcast profile last changed.",
+		Other:       "Updated {{.Date}}, {{.Time}}",
+	}, locale.With{"Date": locale.Date(updated), "Time": updated.Format("15:04")})
 }

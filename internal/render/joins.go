@@ -3,9 +3,11 @@ package render
 import (
 	"strings"
 
+	"github.com/linuxmatters/jive-studio/internal/locale"
 	"github.com/linuxmatters/jive-studio/internal/media"
 	"github.com/linuxmatters/jive-studio/internal/review"
 	"github.com/linuxmatters/jive-studio/internal/video"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 )
 
 // A Join is a place where the programme starts, moves to another segment or
@@ -43,9 +45,17 @@ func Joins(s *review.Session, mix Arrangement, rate int) []Join {
 	}
 	m := s.Music
 	if p, ok := clips[-1]; ok {
-		add("Intro", m.OpeningTitle, 0, mix.output(p.Anchor))
+		add(locale.Say(i18n.Message{
+			ID:          "intro",
+			Description: "The music at the start of the episode.",
+			Other:       "Intro",
+		}), m.OpeningTitle, 0, mix.output(p.Anchor))
 	} else {
-		add("Start", m.OpeningTitle, 0, 0)
+		add(locale.Say(i18n.Message{
+			ID:          "start",
+			Description: "A noun. The start of the episode.",
+			Other:       "Start",
+		}), m.OpeningTitle, 0, 0)
 		list[0].Edge = true
 	}
 	for _, i := range m.BreakOrder() {
@@ -60,11 +70,15 @@ func Joins(s *review.Session, mix Arrangement, rate int) []Join {
 		}
 		add(m.BreakLabel(i), m.Breaks[i].Title, start, voice)
 	}
-	const last = "The last words"
+	last := locale.Say(i18n.Message{ID: "the-last-words", Other: "The last words"})
 	if p, ok := clips[-2]; ok {
-		add("Outro", last, p.Output, p.Output)
+		add(locale.Say(i18n.Message{
+			ID:          "outro",
+			Description: "The music at the end of the episode.",
+			Other:       "Outro",
+		}), last, p.Output, p.Output)
 	} else if total > usual*video.FPS {
-		add("End", last, mix.Frames, mix.Frames)
+		add(locale.Say(i18n.Message{ID: "end", Description: "A noun. The end of the episode.", Other: "End"}), last, mix.Frames, mix.Frames)
 		list[len(list)-1].Edge = true
 	}
 	return list

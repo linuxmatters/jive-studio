@@ -1,7 +1,6 @@
 package desktop
 
 import (
-	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -9,7 +8,9 @@ import (
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
+	"github.com/linuxmatters/jive-studio/internal/locale"
 	"github.com/linuxmatters/jive-studio/internal/transcription"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 )
 
 // Transcript text sizes in layout units. The largest still fits the line
@@ -50,7 +51,7 @@ func (r *studio) setTextSize(size int) {
 		err = os.WriteFile(path, []byte(strconv.Itoa(size)), 0o600)
 	}
 	if err != nil {
-		r.notice = fmt.Sprintf("Text size not saved: %v", err)
+		r.notice = locale.Say(i18n.Message{ID: "text-size-not-saved", Other: "Text size not saved: {{.Error}}"}, locale.With{"Error": err})
 	}
 }
 

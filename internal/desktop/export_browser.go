@@ -10,7 +10,9 @@ import (
 
 	"github.com/guigui-gui/guigui"
 	bw "github.com/guigui-gui/guigui/basicwidget"
+	"github.com/linuxmatters/jive-studio/internal/locale"
 	"github.com/linuxmatters/jive-studio/internal/render"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 )
 
 // The receipts describe files on disk. The last job is separate: a failure
@@ -105,9 +107,9 @@ func (p *exportPanel) deleteFile() {
 	s := p.snapshot()
 	if err := render.DeleteExport(&s, f); err != nil {
 		b.open = false
-		p.root.notice = fmt.Sprintf("Cannot delete %s: %v", filepath.Base(f.Path), err)
+		p.root.notice = locale.Say(i18n.Message{ID: "cannot-delete", Other: "Cannot delete {{.File}}: {{.Error}}"}, locale.With{"File": filepath.Base(f.Path), "Error": err})
 	} else {
-		p.root.notice = fmt.Sprintf("Deleted %s", filepath.Base(f.Path))
+		p.root.notice = locale.Say(i18n.Message{ID: "deleted", Other: "Deleted {{.File}}"}, locale.With{"File": filepath.Base(f.Path)})
 		if f.Suffix == ".mp3" {
 			p.forgetMP3(f)
 		}
@@ -153,29 +155,63 @@ func (j *exportJob) summary(err error) string {
 		if failed == 1 {
 			for ext, r := range j.files {
 				if r.Err != nil {
-					j.failure = fmt.Sprintf("%s: %v", outputNames[ext], r.Err)
+					j.failure = fmt.Sprintf("%s: %v", outputName(ext), r.Err)
 				}
 			}
 		}
 		return j.failure
 	}
 	var parts []string
-	for i, count := range []int{saved, replaced, skipped, failed, warnings} {
-		if count > 0 {
-			parts = append(parts, fmt.Sprintf([...]string{"%d saved", "%d replaced", "%d skipped", "%d failed", "%d to review"}[i], count))
+	for _, result := range []struct {
+		count int
+		text  i18n.Message
+	}{
+		{saved, i18n.Message{
+			ID:          "files-saved",
+			Description: "A count of files that Studio saved.",
+			One:         "{{.Count}} saved",
+			Other:       "{{.Count}} saved",
+		}},
+		{replaced, i18n.Message{
+			ID:          "files-replaced",
+			Description: "A count of files that Studio replaced.",
+			One:         "{{.Count}} replaced",
+			Other:       "{{.Count}} replaced",
+		}},
+		{skipped, i18n.Message{
+			ID:          "files-skipped",
+			Description: "A count of files that Studio did not write.",
+			One:         "{{.Count}} skipped",
+			Other:       "{{.Count}} skipped",
+		}},
+		{failed, i18n.Message{
+			ID:          "files-failed",
+			Description: "A count of files that Studio could not write.",
+			One:         "{{.Count}} failed",
+			Other:       "{{.Count}} failed",
+		}},
+		{warnings, i18n.Message{
+			ID:          "files-to-review",
+			Description: "A count of files with a warning that the producer must read.",
+			One:         "{{.Count}} to review",
+			Other:       "{{.Count}} to review",
+		}},
+	} {
+		if result.count > 0 {
+			parts = append(parts, locale.Say(result.text, locale.With{"Count": result.count}))
 		}
 	}
 	video := j.files[".mp4"]
 	if hasThumb {
 		switch {
 		case thumb.Err != nil:
-			parts = append(parts, "Thumbnail failed")
+			parts = append(parts, locale.Say(i18n.Message{ID: "thumbnail-failed", Other: "Thumbnail failed"}))
 		case thumb.Skipped && !video.Skipped:
-			parts = append(parts, "Thumbnail skipped")
+			parts = append(parts, locale.Say(i18n.Message{ID: "thumbnail-skipped", Other: "Thumbnail skipped"}))
 		case thumb.Replaced && !video.Replaced:
-			parts = append(parts, "Thumbnail replaced")
+			parts = append(parts, locale.Say(i18n.Message{ID: "thumbnail-replaced", Other: "Thumbnail replaced"}))
 		case thumb.Progress == 1 && video.Skipped:
-			parts = append(parts, "Thumbnail saved")
+			parts = append(parts, locale.Say(i18n.Message{ID: "thumbnail-saved", Other: "Thumbnail saved"}))
 		}
 	}
 	return facts(parts...)
@@ -185,26 +221,47 @@ func (p *exportPanel) buildBrowser(c *guigui.Context, a *guigui.ChildAdder) {
 	b := &p.browser
 	plan := b.plan
 	browsing := plan == nil && b.deleting == nil
-	title, back := "Exported files", "Back"
+	title, back := locale.Say(exportedFilesText), locale.Say(i18n.Message{
+		ID:          "back",
+		Description: "A button that returns to the page before.",
+		Other:       "Back",
+	})
 	files := b.files
 	detail := p.root.notice
 	switch {
 	case plan != nil:
-		title, back, files = "Existing files", "Cancel", plan.Collisions
-		detail = "Replace the listed exports or keep the existing files."
+		title, back, files = locale.Say(i18n.Message{ID: "existing-files", Other: "Existing files"}), locale.Say(cancelText), plan.Collisions
+		detail = locale.Say(i18n.Message{
+			ID:    "replace-the-listed-exports-or-keep-the-existing",
+			Other: "Replace the listed exports or keep the existing files.",
+		})
 		canReplace := slices.ContainsFunc(files, func(f render.ExportedFile) bool { return f.Protected == "" })
 		if slices.ContainsFunc(files, func(f render.ExportedFile) bool { return f.Protected != "" }) {
-			detail = "Protected files will always be skipped."
+			detail = locale.Say(i18n.Message{
+				ID:    "protected-files-will-always-be-skipped",
+				Other: "Protected files will always be skipped.",
+			})
 		}
-		b.skip.add(c, a, "", "Skip existing", "Write only missing files", true, func() { p.run(plan, render.SkipExisting) })
-		b.confirm.add(c, a, "", "Replace", "Replace only the listed exports", canReplace, func() { p.run(plan, render.Replace) })
+		b.skip.add(c, a, "", locale.Say(i18n.Message{ID: "skip-existing", Other: "Skip existing"}), locale.Say(i18n.Message{ID: "write-only-missing-files", Other: "Write only missing files"}), true, func() { p.run(plan, render.SkipExisting) })
+		b.confirm.add(c, a, "", locale.Say(i18n.Message{
+			ID:          "replace-files",
+			Description: "A button that overwrites the exported files.",
+			Other:       "Replace",
+		}), locale.Say(i18n.Message{
+			ID:    "replace-only-the-listed-exports",
+			Other: "Replace only the listed exports",
+		}), canReplace, func() { p.run(plan, render.Replace) })
 	case b.deleting != nil:
-		title, back, files = "Delete file?", "Cancel", []render.ExportedFile{*b.deleting}
-		detail = fmt.Sprintf("Permanently delete %s?", filepath.Base(b.deleting.Path))
-		b.confirm.add(c, a, "remove", "Delete", detail, true, p.deleteFile)
+		title, back, files = locale.Say(i18n.Message{
+			ID:          "delete-file-ask",
+			Description: "The heading of a question.",
+			Other:       "Delete file?",
+		}), locale.Say(cancelText), []render.ExportedFile{*b.deleting}
+		detail = locale.Say(i18n.Message{ID: "permanently-delete", Other: "Permanently delete {{.File}}?"}, locale.With{"File": filepath.Base(b.deleting.Path)})
+		b.confirm.add(c, a, "remove", locale.Say(i18n.Message{ID: "delete", Description: "A button that deletes a file.", Other: "Delete"}), detail, true, p.deleteFile)
 	}
 	b.confirm.tint(c, theme.warning.fill)
-	b.back.add(c, a, "", back, withKeys(back, "Esc"), true, func() { p.back() })
+	b.back.add(c, a, "", back, withKeys(back, locale.Say(keyEscapeText)), true, func() { p.back() })
 	a.AddWidget(&b.heading)
 	a.AddWidget(&b.folder)
 	a.AddWidget(&b.path)
@@ -212,7 +269,11 @@ func (p *exportPanel) buildBrowser(c *guigui.Context, a *guigui.ChildAdder) {
 	label(&b.folder, p.destination, theme.subtle, 1, false)
 	b.folder.SetEllipsisString("…")
 	b.path.SetText(p.destination)
-	for i, name := range []string{"Filename", "Size", "Modified", "Status"} {
+	for i, name := range []string{locale.Say(i18n.Message{ID: "filename", Other: "Filename"}), locale.Say(i18n.Message{ID: "column-size", Description: "The size of a file.", Other: "Size"}), locale.Say(i18n.Message{
+		ID:          "column-modified",
+		Description: "When the file last changed.",
+		Other:       "Modified",
+	}), locale.Say(statusText)} {
 		a.AddWidget(&b.columns[i])
 		label(&b.columns[i], name, theme.subtle, 1, true)
 	}
@@ -220,7 +281,7 @@ func (p *exportPanel) buildBrowser(c *guigui.Context, a *guigui.ChildAdder) {
 	b.rows.SetLen(len(files))
 	for i, row := range b.rows.All() {
 		f := files[i]
-		name, state, tint := filepath.Base(f.Path), "On disk", theme.subtle
+		name, state, tint := filepath.Base(f.Path), locale.Say(onDiskText), theme.subtle
 		glyph := "audio"
 		switch f.Suffix {
 		case ".mp4":
@@ -234,7 +295,7 @@ func (p *exportPanel) buildBrowser(c *guigui.Context, a *guigui.ChildAdder) {
 			glyph = "document"
 		case ".mp3":
 			if browsing {
-				detail = facts("MP3", fmt.Sprintf("%d bytes", f.Bytes))
+				detail = facts("MP3", locale.Say(i18n.Message{ID: "file-bytes", One: "{{.Count}} byte", Other: "{{.Count}} bytes"}, locale.With{"Count": f.Bytes}))
 				if f.Duration > 0 {
 					detail = facts(detail, exactClock(f.Duration.Milliseconds()))
 				}
@@ -242,11 +303,19 @@ func (p *exportPanel) buildBrowser(c *guigui.Context, a *guigui.ChildAdder) {
 		}
 		switch {
 		case f.Protected != "":
-			state, tint = fmt.Sprintf("Protected: %s", f.Protected), theme.warning.text
+			state, tint = locale.Say(i18n.Message{
+				ID:          "protected",
+				Description: "Studio does not replace this file.",
+				Other:       "Protected: {{.Reason}}",
+			}, locale.With{"Reason": f.Protected}), theme.warning.text
 		case plan != nil:
-			state = "Can replace"
+			state = locale.Say(i18n.Message{
+				ID:          "can-replace",
+				Description: "Studio may overwrite this file.",
+				Other:       "Can replace",
+			})
 		case b.deleting != nil:
-			state, tint = "Selected for deletion", theme.warning.text
+			state, tint = locale.Say(i18n.Message{ID: "selected-for-deletion", Other: "Selected for deletion"}), theme.warning.text
 		default:
 			if r, ok := last[f.Suffix]; ok {
 				state, tint = fileStatus(r, true, false)
@@ -274,7 +343,7 @@ func (p *exportPanel) buildBrowser(c *guigui.Context, a *guigui.ChildAdder) {
 		a.AddWidget(&row.tip.area)
 		row.tip.set(c, f.Path+"\n"+state)
 		if browsing {
-			row.remove.add(c, a, "remove", "Delete…", fmt.Sprintf("Delete %s", name), true, func() { b.deleting = &f })
+			row.remove.add(c, a, "remove", locale.Say(deleteAskText), locale.Say(i18n.Message{ID: "delete-file", Other: "Delete {{.File}}"}, locale.With{"File": name}), true, func() { b.deleting = &f })
 		}
 	}
 	a.AddWidget(&b.detail)

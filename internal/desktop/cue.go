@@ -10,7 +10,9 @@ import (
 	bw "github.com/guigui-gui/guigui/basicwidget"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
+	"github.com/linuxmatters/jive-studio/internal/locale"
 	"github.com/linuxmatters/jive-studio/internal/media"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 )
 
 // Order includes the surrounding speech. A profile shows just the clip.
@@ -31,9 +33,13 @@ func (r *cueRuler) build(a *guigui.ChildAdder, from, to, rate int) {
 	for i, t := range r.ticks.All() {
 		second := (from/r.step + i) * r.step / rate
 		if second == 0 {
-			label(t, "Clip start", theme.music.text, .94, false)
+			label(t, locale.Say(i18n.Message{ID: "clip-start", Other: "Clip start"}), theme.music.text, .94, false)
 		} else {
-			label(t, fmt.Sprintf("%+d s", second), theme.subtle, .94, false)
+			label(t, locale.Say(i18n.Message{
+				ID:          "seconds-from-start",
+				Description: "A distance on a time line, such as +2 s.",
+				Other:       "{{.Seconds}} s",
+			}, locale.With{"Seconds": fmt.Sprintf("%+d", second)}), theme.subtle, .94, false)
 		}
 		t.SetHorizontalAlign(bw.HorizontalAlignCenter)
 	}

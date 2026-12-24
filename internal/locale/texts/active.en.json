@@ -1,0 +1,1794 @@
+{
+  "24-bit-pcm-mix": "24-bit PCM mix",
+  "24-hour-time": "24-hour time",
+  "a-correction-must-contain-words-separated-by-single": "a correction must contain words separated by single spaces",
+  "aac-in-m4a": "AAC in M4A",
+  "about-time-left": {
+    "description": "The time until the work is done.",
+    "other": "About {{.Time}} left"
+  },
+  "acceleration-failed-using-the-processor": "Acceleration failed, using the processor",
+  "accuracy": "Accuracy",
+  "ad-break": {
+    "description": "A place for advertisements in the episode.",
+    "other": "Ad break"
+  },
+  "ad-break-number": {
+    "description": "A place for advertisements in the episode.",
+    "other": "Ad break {{.Number}}"
+  },
+  "add-a-recording-to-begin": "Add a recording to begin",
+  "add-bumper": {
+    "description": "A bumper is a short piece of music between two segments.",
+    "other": "+ Add bumper"
+  },
+  "add-to-my-profiles": "Add to my profiles",
+  "added-to-profiles": "Added {{.Name}} to your profiles",
+  "advert": {
+    "description": "An advertisement in the episode.",
+    "other": "Advert"
+  },
+  "adverts-without-captions": "Adverts without captions: {{.Times}}",
+  "album": {
+    "description": "The name of a tag in an audio file.",
+    "other": "Album"
+  },
+  "album-tag": "Album tag",
+  "all-six-tags": "all six tags",
+  "all-voices": {
+    "description": "It goes into sentences such as \"Cut also removes speech from ...\".",
+    "other": "all voices"
+  },
+  "already-cut": "Already cut",
+  "already-saved-as": "already saved as {{.File}}",
+  "analysing-audio": "Analysing audio",
+  "apply": {
+    "description": "A button that uses the chosen date.",
+    "other": "Apply"
+  },
+  "arabic": {
+    "description": "A language.",
+    "other": "Arabic"
+  },
+  "artist": {
+    "description": "The name of a tag in an audio file.",
+    "other": "Artist"
+  },
+  "artist-tag": "Artist tag",
+  "artwork-music-tags-and-templates": "Artwork, music, tags and templates.",
+  "audio-channels": "Audio channels",
+  "audio-format-changed": "{{.File}}: audio format changed within the recording",
+  "audio-preview": "Audio preview",
+  "automatic-clip-end": "Automatic clip end",
+  "back": {
+    "description": "A button that returns to the page before.",
+    "other": "Back"
+  },
+  "back-to-edit": "Back to Edit",
+  "bar-colour": "Bar colour",
+  "before-the-bumper": "Before the bumper",
+  "before-the-episode-number": "Before the episode number",
+  "beginning": {
+    "description": "A tip. The button that jumps to the start.",
+    "other": "Beginning"
+  },
+  "best-for-noisy-rooms-and-accented-speech": "Best for noisy rooms and accented speech.",
+  "bold-font": "Bold font",
+  "bold-font-choose-a-truetype-font-up-to": "Bold font: choose a TrueType font up to 16 MiB.",
+  "bold-font-name": "Bold: {{.Font}}",
+  "both-models-understand-the-same-languages": "Both models understand the same languages.",
+  "bumper-number": {
+    "description": "A short piece of music between two segments.",
+    "other": "Bumper {{.Number}}"
+  },
+  "busy-copying-timestamps": {
+    "description": "Keep the three spaces after the first word.",
+    "other": "Busy   Wait for Studio to finish copying timestamps."
+  },
+  "bytes": {
+    "description": "The exact size of a file.",
+    "other": "{{.Size}} bytes"
+  },
+  "calculating-chapter-times": "Calculating chapter times…",
+  "can-replace": {
+    "description": "Studio may overwrite this file.",
+    "other": "Can replace"
+  },
+  "cancel": "Cancel",
+  "cannot-check-local-mp3-records": "Cannot check local MP3 records",
+  "cannot-copy": "Cannot copy: {{.Error}}",
+  "cannot-copy-description-to-the-clipboard": "Cannot copy description to the clipboard",
+  "cannot-copy-show-notes": "Cannot copy Show Notes",
+  "cannot-copy-timestamps-to-the-clipboard": "Cannot copy timestamps to the clipboard",
+  "cannot-copy-title-to-the-clipboard": "Cannot copy title to the clipboard",
+  "cannot-correct-a-word-without-timings": "cannot correct a word without timings",
+  "cannot-decode-mp4": "Cannot decode MP4: {{.Error}}",
+  "cannot-delete": "Cannot delete {{.File}}: {{.Error}}",
+  "cannot-read": "cannot read {{.File}}: {{.Error}}",
+  "changed-while-saving": "{{.File}} changed while saving",
+  "changes-apply-to-all-segments-that-use-this": "Changes apply to all segments that use this bumper.",
+  "chapter-title": "Chapter title",
+  "chapters": "Chapters",
+  "chapters-omitted": "Chapters omitted: {{.Error}}",
+  "chapters-omitted-nero": {
+    "description": "Nero is a format for chapters in an M4A file.",
+    "other": "Chapters omitted: cannot append Nero chapters to this file. Name the opening segment in Running order"
+  },
+  "chapters-omitted-nero-limit": {
+    "description": "Nero is a format for chapters in an M4A file.",
+    "other": "Chapters omitted: without an opening title, Nero allows 255 chapters and 255 bytes per title"
+  },
+  "check-again": "Check again",
+  "check-dates": "Check dates…",
+  "check-edited-front-matter": {
+    "description": "Front matter is the block with the title and the date at the top of the Markdown text.",
+    "other": "Check edited front matter"
+  },
+  "check-edited-notes": "Check edited notes",
+  "check-export": {
+    "description": "Export is the workspace.",
+    "other": "Check Export: {{.Error}}"
+  },
+  "check-list": {
+    "description": "Problems is a list such as \"single quotes, HTML\".",
+    "other": "Check: {{.Problems}}"
+  },
+  "check-sound-before-advert": "Check the {{.Seconds}} s of sound kept before the advert.",
+  "check-sound-before-clip": "Check the {{.Seconds}} s of sound kept before the clip.",
+  "check-that-every-presenter-has-the-right-recording": "Check that every presenter has the right recording.",
+  "check-the-episode-and-create-the-files": "Check the episode and create the files.",
+  "check-the-recordings-and-choose-the-podcast-profile": "Check the recordings and choose the podcast profile.",
+  "checking-model-name": {
+    "description": "Studio checks the file of a transcription model.",
+    "other": "Checking {{.Model}}"
+  },
+  "checking-recordings": "Checking recordings",
+  "checking-the-model": "Checking the model",
+  "checking-video-encoders": "Checking video encoders",
+  "chinese": {
+    "description": "A language.",
+    "other": "Chinese"
+  },
+  "choose-a-clip-or-drop-a-flac-or": "Choose a clip or drop a FLAC or WAV",
+  "choose-a-day": "Choose a day",
+  "choose-a-destination-folder-with-an-absolute-path": "choose a destination folder with an absolute path",
+  "choose-a-file": "Choose a file…",
+  "choose-a-file-or-drop-a-flac-or": "Choose a file or drop a FLAC or WAV here.",
+  "choose-a-file-up-to": {
+    "one": "choose a non-empty regular file up to {{.Count}} byte",
+    "other": "choose a non-empty regular file up to {{.Count}} bytes"
+  },
+  "choose-a-flac-or-wav": "Choose a FLAC or WAV",
+  "choose-a-font-up-to": "{{.Font}}: choose a TrueType font up to 16 MiB",
+  "choose-a-jive-project-file": "choose a .jive project file",
+  "choose-a-jive-project-or-start-a-new": "Choose a .jive project, or start a new project from recordings.",
+  "choose-a-jive-project-to-reuse-its-intro": "Choose a .jive project to reuse its intro, shared bumper and outro",
+  "choose-a-new-position-in-edit": "Choose a new position in Edit",
+  "choose-a-non-empty-mp3-file": "choose a non-empty MP3 file",
+  "choose-a-png-up-to": "{{.Picture}}: choose a PNG up to 4096 × 4096 and 16 MiB",
+  "choose-a-point-between-start-and-end": "Choose a point between Start and End",
+  "choose-a-point-inside": {
+    "description": "Name is a presenter.",
+    "other": "choose a point inside {{.Name}}'s recording"
+  },
+  "choose-a-point-inside-the-recording": "Choose a point inside the recording",
+  "choose-a-profile-for-the-artwork-music-and": "Choose a profile for the artwork, music and templates.",
+  "choose-a-project-file-not": "choose a .jive project file: {{.File}}",
+  "choose-a-recording-file": "choose a recording file: \"{{.File}}\"",
+  "choose-a-show-name-not-a-path": "choose a show name, not a path",
+  "choose-a-transcription-model": "Choose a transcription model",
+  "choose-advert": "Choose advert",
+  "choose-an-intro-bumper-or-outro-up-to": "choose an intro, bumper or outro up to 16 MiB",
+  "choose-an-offset": "Choose an offset…",
+  "choose-ask": {
+    "description": "A button that opens a file or folder chooser.",
+    "other": "Choose…"
+  },
+  "choose-audio-file": "Choose audio file…",
+  "choose-bold-font": "Choose bold font",
+  "choose-bumper": "Choose bumper",
+  "choose-clip-named": {
+    "description": "The title of a file chooser. Name is a clip, such as Intro.",
+    "other": "Choose {{.Name}}"
+  },
+  "choose-cover-art": "Choose Cover art",
+  "choose-date": "Choose date…",
+  "choose-date-time-and-zone": "Choose date, time and zone…",
+  "choose-export-destination": "Choose export destination",
+  "choose-files": "Choose files…",
+  "choose-flac": {
+    "description": "A link. Keep the three spaces after the format.",
+    "other": "Choose FLAC   or select another format."
+  },
+  "choose-intro": "Choose intro",
+  "choose-outro": "Choose outro",
+  "choose-recordings": "Choose recordings",
+  "choose-regular-font": "Choose regular font",
+  "choose-the-formats-and-destination-then-export": "Choose the formats and destination, then export.",
+  "choose-the-podcast-profile-and-the-language": "Choose the podcast profile and the language.",
+  "choose-the-profile-for-this-episode": "Choose the profile for this episode",
+  "choose-thumbnail": "Choose Thumbnail",
+  "choose-video-background": "Choose Video background",
+  "choose-when-the-bumper-starts": "Choose when the bumper starts",
+  "clear": {
+    "description": "A button that empties the date.",
+    "other": "Clear"
+  },
+  "clear-end": {
+    "description": "Remove the marker at the end of the episode.",
+    "other": "Clear End"
+  },
+  "clear-start": {
+    "description": "Remove the marker at the start of the episode.",
+    "other": "Clear Start"
+  },
+  "clear-sync-for": {
+    "description": "Name is a presenter.",
+    "other": "Clear sync for {{.Name}}"
+  },
+  "clip-default": {
+    "description": "Name is a clip that comes from the profile.",
+    "other": "{{.Name}} (default)"
+  },
+  "clip-peaks-clipped": {
+    "description": "The loudest sound was too loud for the format. Name is a clip.",
+    "other": "Peaks above full scale in {{.Name}} are now clipped"
+  },
+  "clip-start": "Clip start",
+  "clip-too-large": "{{.Name}}: choose a readable FLAC or PCM WAV file up to 16 MiB.",
+  "clip-unavailable-drop-a-flac-or-wav-to": "Clip unavailable. Drop a FLAC or WAV to replace it.",
+  "clip-unreadable": "{{.Name}}: Studio cannot read this clip.",
+  "clips": {
+    "description": "The pieces of music in the episode.",
+    "other": "Clips"
+  },
+  "clock-jumps-forward-choose-another-time": "Clock jumps forward. Choose another time.",
+  "colour-bars": {
+    "description": "The colour of the moving sound bars in the video.",
+    "other": "Bars"
+  },
+  "colour-text": {
+    "description": "The colour of the letters in the video.",
+    "other": "Text"
+  },
+  "colours": "Colours",
+  "column-modified": {
+    "description": "When the file last changed.",
+    "other": "Modified"
+  },
+  "column-size": {
+    "description": "The size of a file.",
+    "other": "Size"
+  },
+  "comment": {
+    "description": "The name of a tag in an audio file.",
+    "other": "Comment"
+  },
+  "comment-tag": "Comment tag",
+  "confirm-clip-end": "Confirm clip end",
+  "confirm-removing-speech": {
+    "description": "Names is a list of presenters, or \"all voices\" or \"other voices\".",
+    "other": "Confirm removing speech from {{.Names}}"
+  },
+  "confirmed-clip-end": "Confirmed clip end",
+  "copy": {
+    "description": "A button that copies the text.",
+    "other": "Copy"
+  },
+  "copy-description": "Copy description",
+  "copy-the-complete-markdown-draft": "Copy the complete Markdown draft",
+  "copy-the-text-from-show-notes-and-video": "Copy the text from Show Notes and Video Description.",
+  "copy-the-video-description": "Copy the video description",
+  "copy-the-video-title": "Copy the video title",
+  "copy-timestamps": "Copy timestamps",
+  "copy-title": {
+    "description": "A button.",
+    "other": "Copy title"
+  },
+  "copy-video-timestamps-and-check-youtube-chapter-timings": "Copy video timestamps and check YouTube chapter timings",
+  "correct-text": "Correct text",
+  "correct-the-transcript-and-remove-what-you-do": "Correct the transcript and remove what you do not need.",
+  "correction-not-saved": "Correction not saved: {{.Error}}",
+  "could-not-reach-the-model-source-check-your": "Could not reach the model source. Check your connection and try again.",
+  "cover": {
+    "description": "The cover picture inside an audio file.",
+    "other": "Cover"
+  },
+  "cover-art": {
+    "description": "The square cover picture of the podcast.",
+    "other": "Cover art"
+  },
+  "cover-not-loaded": "Cannot load cover: {{.Error}}",
+  "cover-tags": "Cover & tags",
+  "create-a-profile-or-import-one-that-a": "Create a profile, or import one that a co-host shared.",
+  "create-project": "Create project",
+  "current-mix": {
+    "description": "Channels is Mono or Stereo.",
+    "other": "Current mix · {{.Channels}}"
+  },
+  "current-mp4": "Current MP4 · {{.File}}",
+  "cut": {
+    "description": "A verb. The button that removes the sound.",
+    "other": "Cut"
+  },
+  "cut-across-all-microphones": "Cut across all microphones",
+  "cut-all-voices": "Cut all voices",
+  "cut-all-voices-including": {
+    "description": "Names is a list of presenters.",
+    "other": "Cut all voices, including speech from {{.Names}}"
+  },
+  "cut-also-removes": {
+    "description": "Names is a list of presenters, or \"all voices\" or \"other voices\".",
+    "other": "Cut also removes speech from {{.Names}}"
+  },
+  "cut-audio": {
+    "description": "A button that removes the selected time from every recording.",
+    "other": "Cut audio"
+  },
+  "cut-first": {
+    "description": "A verb. Remove the first attempt at a sentence.",
+    "other": "Cut first"
+  },
+  "cut-first-across-all-microphones": "Cut first across all microphones",
+  "cut-first-also-removes": {
+    "description": "Names is a list of presenters, or \"all voices\" or \"other voices\".",
+    "other": "Cut first also removes speech from {{.Names}}"
+  },
+  "cut-or-mute": "Cut or mute",
+  "cut-second": {
+    "description": "A verb. Remove the second attempt at a sentence.",
+    "other": "Cut second"
+  },
+  "cut-second-across-all-microphones": "Cut second across all microphones",
+  "cut-second-also-removes": {
+    "description": "Names is a list of presenters, or \"all voices\" or \"other voices\".",
+    "other": "Cut second also removes speech from {{.Names}}"
+  },
+  "cut-words": {
+    "description": "A verb.",
+    "other": "Cut \"{{.Words}}\""
+  },
+  "damaged-no-audio": "the project is damaged: no audio for {{.File}}",
+  "damaged-no-match": "the project is damaged: {{.File}} does not match its recording",
+  "damaged-part-missing": "the project is damaged: part of {{.File}} is missing",
+  "date": {
+    "description": "The name of a tag in an audio file.",
+    "other": "Date"
+  },
+  "date-pattern": {
+    "description": "Year, month and day. Use the letters that people know for them, such as JJJJ-MM-TT, and keep the order.",
+    "other": "YYYY-MM-DD"
+  },
+  "delete": {
+    "description": "A button that deletes a file.",
+    "other": "Delete"
+  },
+  "delete-ask": {
+    "description": "A button that asks before it deletes.",
+    "other": "Delete…"
+  },
+  "delete-file": "Delete {{.File}}",
+  "delete-file-ask": {
+    "description": "The heading of a question.",
+    "other": "Delete file?"
+  },
+  "delete-profile": "Delete profile",
+  "delete-profile-ask": {
+    "description": "Name is a podcast profile.",
+    "other": "Delete {{.Name}} from this computer? Saved projects keep their own copy."
+  },
+  "deleted": "Deleted {{.File}}",
+  "destination": {
+    "description": "The folder for the exported files.",
+    "other": "Destination"
+  },
+  "destination-folder-changed-check-files-again": "destination folder changed, check files again",
+  "destination-folder-changed-while-staging-the-file": "destination folder changed while staging the file",
+  "detach-clip": "Detach clip",
+  "detach-from-all-shared-segments": "Detach from all shared segments",
+  "development-version": "Development version",
+  "done": {
+    "description": "A button that closes the screen.",
+    "other": "Done"
+  },
+  "download": {
+    "description": "A noun. The size of a download.",
+    "other": "Download"
+  },
+  "download-and-use": "Download and use",
+  "download-size": {
+    "description": "A button. Size is a file size.",
+    "other": "Download {{.Size}}"
+  },
+  "draft-not-saved": "Cannot save draft: {{.Error}}",
+  "drag-a-blue-handle-to-where-the-voice": "Drag a blue handle to where the voice starts.",
+  "drag-the-voice-entry-point-to-where-speech": "Drag the voice entry point to where speech should start.",
+  "drop-a-png-on-a-picture-to-replace": "Drop a PNG on a picture to replace it.",
+  "drop-more-recordings-here": "Drop more recordings here",
+  "drop-one-clip-or-project-at-a-time": "Drop one clip or project at a time",
+  "drop-one-destination-folder": "Drop one destination folder",
+  "drop-one-png-on-the-picture-that-it": "drop one PNG on the picture that it replaces",
+  "drop-your-recordings-here": "Drop your recordings here",
+  "duplicate-recording": "duplicate recording: \"{{.File}}\"",
+  "dutch": {
+    "description": "A language.",
+    "other": "Dutch"
+  },
+  "earlier-mp4": "Earlier MP4",
+  "edit": {
+    "description": "A verb. The workspace where the producer edits the transcript, and the link to it.",
+    "other": "Edit"
+  },
+  "edit-a-podcast-through-its-transcript": "Edit a podcast through its transcript.",
+  "edit-episode": "Edit episode",
+  "edit-episode-details": "Edit episode details",
+  "edit-profile": {
+    "description": "A verb. The button that changes a podcast profile.",
+    "other": "Edit"
+  },
+  "edit-shared-bumper": "Edit shared bumper",
+  "edit-sync-the-microphones-then-cut-mute-and": "Edit: sync the microphones, then cut, mute and correct.",
+  "edit-the-episode-in-export": "Edit the episode in Export",
+  "edits-applied": {
+    "description": "Edits that Studio made by itself.",
+    "one": "Applied {{.Count}} edit. Restore it if it sounds wrong",
+    "other": "Applied {{.Count}} edits. Restore any that sound wrong"
+  },
+  "elapsed-total": "Elapsed / total",
+  "embed-reviewed-captions": "Embed reviewed captions",
+  "encoder": "Encoder",
+  "encoder-fallback": {
+    "description": "The graphics card failed, so the processor encodes the video.",
+    "other": "Encoder fallback"
+  },
+  "encoding": "Encoding {{.Format}}",
+  "end": {
+    "description": "A noun. The end of the episode.",
+    "other": "End"
+  },
+  "ends-the-show": "Ends the show",
+  "english": {
+    "description": "A language.",
+    "other": "English"
+  },
+  "enter-a-positive-episode-number": "Enter a positive episode number",
+  "enter-a-presenter-name": "enter a presenter name",
+  "enter-a-show-name": "Enter a show name.",
+  "enter-a-time": "Enter a time from 0 to {{.Seconds}} seconds.",
+  "enter-an-absolute-folder-path-or-drop-a": "Enter an absolute folder path or drop a folder here.",
+  "enter-the-corrected-wording": "Enter the corrected wording",
+  "episode": {
+    "description": "The page with the number, title and dates of the episode.",
+    "other": "Episode"
+  },
+  "episode-details": "Episode details",
+  "episode-details-or-publication-text-have-unsaved-changes": "Episode details or publication text have unsaved changes.",
+  "episode-not-saved": "Could not save episode: {{.Error}}",
+  "episode-number": "Episode number",
+  "episode-number-is": "Episode {{.Number}}",
+  "episode-number-not-positive": "enter a positive episode number",
+  "episode-or-output-selection-changed-check-files-again": "episode or output selection changed, check files again",
+  "episode-title": "Episode title",
+  "episode-title-without-the-number": "Episode title without the number",
+  "existing-files": "Existing files",
+  "expand": {
+    "description": "The action that opens a closed part of the transcript.",
+    "other": "Expand {{.Part}}"
+  },
+  "expected-flac-or-pcm": "{{.File}}: expected FLAC or 16-, 24- or 32-bit PCM WAV",
+  "expected-flac-or-wav-music": "expected FLAC or WAV music: {{.File}}",
+  "expected-flac-or-wav-recording": "expected a FLAC or WAV recording: {{.File}}",
+  "export": {
+    "description": "A verb. The workspace where the producer creates the files.",
+    "other": "Export"
+  },
+  "export-ask": {
+    "description": "A button that opens a file chooser.",
+    "other": "Export…"
+  },
+  "export-formats": {
+    "description": "A button.",
+    "one": "Export {{.Count}} format",
+    "other": "Export {{.Count}} formats"
+  },
+  "export-mp3-ask": {
+    "description": "A button that opens the Export page.",
+    "other": "Export MP3…"
+  },
+  "export-not-recorded": "Could not record this export: {{.Error}}",
+  "export-podcast-profile": "Export podcast profile",
+  "export-required": {
+    "description": "The export cannot start before this is done.",
+    "other": "Required"
+  },
+  "export-warning": "Warning",
+  "exported-file": "Exported {{.File}}",
+  "exported-files": "Exported files",
+  "exported-mp3-has-changed": "Exported MP3 has changed",
+  "exported-mp3-is-missing": "Exported MP3 is missing",
+  "exporting": "Exporting",
+  "feed-chapters": {
+    "description": "A chapter file for podcast feeds.",
+    "other": "Feed chapters"
+  },
+  "file-bytes": {
+    "one": "{{.Count}} byte",
+    "other": "{{.Count}} bytes"
+  },
+  "file-changed": "{{.File}} changed, check files again: {{.Error}}",
+  "file-changed-check": "{{.File}} changed, check {{.Other}}",
+  "file-changed-during-publication": "{{.File}} changed during publication",
+  "file-exists": "{{.File}} already exists. Choose another name",
+  "file-in-use": "file in use: {{.Error}}",
+  "file-not-opened": "Could not open {{.File}}: {{.Error}}",
+  "file-not-verified-locate-it-to-measure": "File not verified · locate it to measure",
+  "file-size": "File size",
+  "file-size-changed-during-read": "file size changed during read",
+  "filename": "Filename",
+  "filename-prefix": "Filename prefix",
+  "files": "Files",
+  "files-failed": {
+    "description": "A count of files that Studio could not write.",
+    "one": "{{.Count}} failed",
+    "other": "{{.Count}} failed"
+  },
+  "files-not-taken": "Could not take these files: {{.Error}}",
+  "files-replaced": {
+    "description": "A count of files that Studio replaced.",
+    "one": "{{.Count}} replaced",
+    "other": "{{.Count}} replaced"
+  },
+  "files-saved": {
+    "description": "A count of files that Studio saved.",
+    "one": "{{.Count}} saved",
+    "other": "{{.Count}} saved"
+  },
+  "files-skipped": {
+    "description": "A count of files that Studio did not write.",
+    "one": "{{.Count}} skipped",
+    "other": "{{.Count}} skipped"
+  },
+  "files-to-export": "Files to export",
+  "files-to-review": {
+    "description": "A count of files with a warning that the producer must read.",
+    "one": "{{.Count}} to review",
+    "other": "{{.Count}} to review"
+  },
+  "fill-in-episode-then-check-cover-tags": "Fill in Episode, then check Cover & tags.",
+  "finished-mix": {
+    "description": "The joined voices and music.",
+    "other": "Finished mix"
+  },
+  "fixed-offset": {
+    "description": "A time zone that is only a distance from UTC, such as UTC+02:00.",
+    "other": "Fixed UTC{{.Offset}}"
+  },
+  "flac-chapters-omitted": "FLAC chapters omitted: {{.Error}}",
+  "flac-or-wav": "FLAC or WAV",
+  "fold": {
+    "description": "The action that closes a part of the transcript.",
+    "other": "Fold {{.Part}}"
+  },
+  "fold-cut": {
+    "description": "A noun. The heading of a closed part of the transcript that is cut from the episode.",
+    "other": "Cut"
+  },
+  "fold-ending": {
+    "description": "The heading of the closed part of the transcript after the end of the episode.",
+    "other": "Ending"
+  },
+  "fold-minutes": {
+    "description": "Part is Preamble, Cut or Ending.",
+    "other": "{{.Part}} · {{.Minutes}}m {{.Seconds}}s"
+  },
+  "fold-preamble": {
+    "description": "The heading of the closed part of the transcript before the start of the episode.",
+    "other": "Preamble"
+  },
+  "fold-seconds": {
+    "description": "Part is Preamble, Cut or Ending.",
+    "other": "{{.Part}} · {{.Seconds}} s"
+  },
+  "folder-with-links": "choose a folder without symbolic links ({{.Folder}}): {{.Error}}",
+  "font-built-in": {
+    "description": "The font that comes with Studio.",
+    "other": "Built in"
+  },
+  "font-from-a-file": "From a file",
+  "for-markdown-choose-transcript": "For Markdown, choose Transcript.",
+  "frames-analysed": {
+    "description": "Frames of a video.",
+    "other": "Frames analysed   {{.Frame}}"
+  },
+  "frames-analysed-of": {
+    "description": "Frames of a video.",
+    "other": "Frames analysed   {{.Frame}} / {{.Total}}"
+  },
+  "frames-encoded": {
+    "description": "Frames of a video.",
+    "other": "Frames encoded   {{.Frame}}"
+  },
+  "frames-encoded-of": {
+    "description": "Frames of a video.",
+    "other": "Frames encoded   {{.Frame}} / {{.Total}}"
+  },
+  "french": {
+    "description": "A language.",
+    "other": "French"
+  },
+  "gap-closed": {
+    "description": "The gap before a segment is gone.",
+    "other": "Closed gap"
+  },
+  "gap-original": {
+    "description": "The silence before a segment stays as recorded.",
+    "other": "Original gap"
+  },
+  "gap-shortened": {
+    "description": "The silence before a segment is shorter than recorded.",
+    "other": "Shortened gap"
+  },
+  "gap-with-sounds": {
+    "description": "The gap before a segment loses its silence but keeps its sounds.",
+    "other": "Gap with sounds"
+  },
+  "german": {
+    "description": "A language.",
+    "other": "German"
+  },
+  "gigabytes": "{{.Size}} GB",
+  "greek": {
+    "description": "A language.",
+    "other": "Greek"
+  },
+  "hear-this-transition-with-speech": "Hear this transition with speech",
+  "help": "Help",
+  "help-edit-sync": "Right-click the same spoken cue on each microphone and set sync.",
+  "hosts": {
+    "description": "The people who present the podcast.",
+    "other": "Hosts"
+  },
+  "hosts-tip": {
+    "description": "Do not translate <hosts>.",
+    "other": "For <hosts> in Show Notes, separated by commas"
+  },
+  "html-in-notes": "HTML in notes",
+  "ignore-this-hesitation": "Ignore this hesitation",
+  "ignore-this-overlap": "Ignore this overlap",
+  "ignore-this-pause": "Ignore this pause",
+  "ignore-this-repetition": "Ignore this repetition",
+  "ignore-this-restart": {
+    "description": "The presenter started a sentence again.",
+    "other": "Ignore this restart"
+  },
+  "import-ask": {
+    "description": "A button that opens a file chooser.",
+    "other": "Import…"
+  },
+  "import-podcast-profile": "Import podcast profile",
+  "in-mix": {
+    "description": "The heading of a column with times in the finished episode.",
+    "other": "In mix"
+  },
+  "in-the-selected-media": {
+    "description": "The heading of a list that shows what each file contains.",
+    "other": "In the selected media"
+  },
+  "includes-file": "Includes {{.File}}",
+  "input": {
+    "description": "The sound that goes into the encoder.",
+    "other": "Input"
+  },
+  "inspect-files-in-this-destination": "Inspect files in this destination",
+  "into-the-bumper": "{{.Seconds}} s into the bumper",
+  "into-the-intro": "{{.Seconds}} s into the intro",
+  "intro": {
+    "description": "The music at the start of the episode.",
+    "other": "Intro"
+  },
+  "invalid-font": "{{.Font}}: invalid TrueType font: {{.Error}}",
+  "invalid-output": "Invalid output selection \"{{.Format}}\"",
+  "invalid-png": "{{.Picture}}: invalid PNG",
+  "invalid-profile-file-choose-a-jive-profile-exported": "invalid profile file, choose a .jive-profile exported by Studio",
+  "italian": {
+    "description": "A language.",
+    "other": "Italian"
+  },
+  "japanese": {
+    "description": "A language.",
+    "other": "Japanese"
+  },
+  "joins-of-this-edit": {
+    "one": "The {{.Count}} join of this edit",
+    "other": "The {{.Count}} joins of this edit"
+  },
+  "keep": {
+    "description": "A button that leaves things as they are, instead of deleting or replacing them.",
+    "other": "Keep"
+  },
+  "keep-the-previous-selection": "Keep the previous selection",
+  "keep-them": "Keep them",
+  "keep-this-episodes-profile-on-this-computer-for": "Keep this episode's profile on this computer, for new episodes",
+  "key-alt": {
+    "description": "The Alt key as printed on the keyboard.",
+    "other": "Alt"
+  },
+  "key-command": {
+    "description": "A key on the keyboard of a Mac.",
+    "other": "Command"
+  },
+  "key-ctrl": {
+    "description": "The Control key as printed on the keyboard.",
+    "other": "Ctrl"
+  },
+  "key-down": {
+    "description": "The down arrow key.",
+    "other": "Down"
+  },
+  "key-enter": {
+    "description": "The Enter or Return key on the keyboard.",
+    "other": "Enter"
+  },
+  "key-escape": {
+    "description": "The Escape key as printed on a keyboard.",
+    "other": "Esc"
+  },
+  "key-home": {
+    "description": "The Home key on the keyboard.",
+    "other": "Home"
+  },
+  "key-left": {
+    "description": "The left arrow key.",
+    "other": "Left"
+  },
+  "key-option": {
+    "description": "A key on the keyboard of a Mac.",
+    "other": "Option"
+  },
+  "key-right": {
+    "description": "The right arrow key.",
+    "other": "Right"
+  },
+  "key-shift": {
+    "description": "The Shift key as printed on the keyboard.",
+    "other": "Shift"
+  },
+  "key-space": {
+    "description": "The space bar on the keyboard.",
+    "other": "Space"
+  },
+  "key-up": {
+    "description": "The up arrow key.",
+    "other": "Up"
+  },
+  "korean": {
+    "description": "A language.",
+    "other": "Korean"
+  },
+  "languages": {
+    "one": "{{.Count}} language",
+    "other": "{{.Count}} languages"
+  },
+  "last-change-unknown": {
+    "description": "Nobody knows when this podcast profile changed.",
+    "other": "Last change unknown"
+  },
+  "leave-the-recording-date-unset": "Leave the recording date unset",
+  "less-accurate": "Less accurate",
+  "less-accurate-best-for-laptops-with-less-memory": "Less accurate. Best for laptops with less memory.",
+  "lettering": {
+    "description": "The heading of the choice of fonts.",
+    "other": "Lettering"
+  },
+  "link-or-non-regular-file": {
+    "description": "Why Studio does not replace a file, after \"Protected:\".",
+    "other": "Link or non-regular file"
+  },
+  "list-and": {
+    "description": "The end of a list. Names is one name, or several that this text joined.",
+    "other": "{{.Names}} and {{.Name}}"
+  },
+  "list-separator": {
+    "description": "The text between the items of a list, with its space.",
+    "other": ", "
+  },
+  "loading-saved-review": "Loading saved review",
+  "loading-the-model": "Loading the model",
+  "local-file-not-verified": {
+    "description": "It follows another fact on the same line, so it starts with a small letter.",
+    "other": "local file not verified"
+  },
+  "locate-mp3": "Locate MP3",
+  "locate-mp3-ask": {
+    "description": "A button that opens a file chooser.",
+    "other": "Locate MP3…"
+  },
+  "lock-sync": "Lock sync",
+  "magic-edit-tip": {
+    "description": "Magic Edit is the name of a feature that removes hesitations.",
+    "other": "Magic Edit: cut fillers and repeats, shorten pauses"
+  },
+  "manage-transcription-models-on-this-computer": "Manage transcription models on this computer",
+  "marker": {
+    "description": "The button that opens the menu for this marker.",
+    "other": "Marker"
+  },
+  "marker-already-here": {
+    "description": "Marker is a name such as Segment 2 or Ad break 1.",
+    "other": "{{.Marker}} is already here"
+  },
+  "marker-hesitation": {
+    "description": "A sound such as \"um\".",
+    "other": "Hesitation"
+  },
+  "marker-overlap": {
+    "description": "Two presenters speak at the same time.",
+    "other": "Overlap"
+  },
+  "marker-position": "Marker {{.Position}} of {{.Total}}",
+  "marker-repetition": {
+    "description": "The presenter said the same words twice.",
+    "other": "Repetition"
+  },
+  "marker-restart-1": {
+    "description": "The first attempt, before the presenter started the sentence again.",
+    "other": "Restart · 1"
+  },
+  "marker-restart-2": {
+    "description": "The second attempt after the presenter started a sentence again.",
+    "other": "Restart · 2"
+  },
+  "marker-review": {
+    "description": "A noun. The name of an edit that the producer should check.",
+    "other": "Review"
+  },
+  "markers": {
+    "description": "Markers are the places in the transcript that need a decision.",
+    "one": "{{.Count}} marker",
+    "other": "{{.Count}} markers"
+  },
+  "master": {
+    "description": "The finished sound from which Studio makes every file.",
+    "other": "Master"
+  },
+  "matches": {
+    "one": "{{.Count}} match in this episode",
+    "other": "{{.Count}} matches in this episode"
+  },
+  "measure-an-existing-mp3-without-allowing-replacement-or": "Measure an existing MP3 without allowing replacement or deletion",
+  "megabytes": "{{.Size}} MB",
+  "mix-time": {
+    "description": "The time in the finished episode.",
+    "other": "Mix {{.Time}}  /  {{.Length}}"
+  },
+  "mixing": {
+    "description": "Studio is joining the voices and the music.",
+    "other": "Mixing"
+  },
+  "model-converted-by": "Converted by huggingface.co/cstr",
+  "model-damaged": "The file of {{.Model}} is damaged. Try again to replace it.",
+  "model-first-microphone": "First microphone: {{.Model}}",
+  "model-in-use": {
+    "description": "Studio transcribes with this model.",
+    "other": "In use"
+  },
+  "model-not-removed": "Could not remove the model: {{.Error}}",
+  "model-not-used": "Could not use model: {{.Error}}",
+  "model-publisher": {
+    "description": "The company that made the model.",
+    "other": "by {{.Publisher}}"
+  },
+  "model-ready": "{{.Model}} is ready",
+  "model-sources": "Accuracy and speed: Cohere, December 2026. English benchmark average. Apache 2.0 licence.",
+  "model-this-project": "This project: {{.Model}}",
+  "model-words-wrong": {
+    "description": "The accuracy of a transcription model.",
+    "one": "About {{.Count}} word wrong in 100",
+    "other": "About {{.Count}} words wrong in 100"
+  },
+  "mono": {
+    "description": "One audio channel.",
+    "other": "Mono"
+  },
+  "month-april": "April {{.Year}}",
+  "month-august": "August {{.Year}}",
+  "month-december": "December {{.Year}}",
+  "month-february": "February {{.Year}}",
+  "month-january": "January {{.Year}}",
+  "month-july": "July {{.Year}}",
+  "month-june": "June {{.Year}}",
+  "month-march": "March {{.Year}}",
+  "month-may": "May {{.Year}}",
+  "month-november": "November {{.Year}}",
+  "month-october": "October {{.Year}}",
+  "month-september": "September {{.Year}}",
+  "more-clips": {
+    "description": "A count of clips that the card does not show.",
+    "one": "{{.Count}} more",
+    "other": "{{.Count}} more"
+  },
+  "most-accurate": "Most accurate",
+  "move-before-start": {
+    "description": "Marker is a name such as Segment 2 or Ad break 1.",
+    "other": "Move or remove {{.Marker}} before setting Start here"
+  },
+  "move-or-remove-this-marker": "Move or remove this marker",
+  "move-or-restore-incoming": {
+    "description": "The incoming passage is the speech after a marker.",
+    "other": "move the marker or restore its incoming passage"
+  },
+  "move-the-break-clear-of-speech": "move the break clear of speech",
+  "move-the-break-inside-the-analysed-audio": "move the break inside the analysed audio",
+  "move-the-chapter-after-the-previous-start": "move the chapter after the previous start",
+  "move-to-source": {
+    "description": "Time is a time in the recordings.",
+    "other": "Move to {{.Time}} in source"
+  },
+  "moving-it-moves-every-edit-to-other-words": "Moving it moves every edit to other words",
+  "mp3-changed-during-measurement": "MP3 changed during measurement",
+  "mp3-details-not-saved": "MP3 details not saved: {{.Error}}",
+  "mp3-not-measured": {
+    "description": "Studio does not know the size and the duration of the MP3 file yet.",
+    "other": "MP3 not measured"
+  },
+  "mp3-not-measured-error": "Cannot measure MP3: {{.Error}}",
+  "mp3-out-of-date": "MP3 out of date",
+  "mp3-out-of-date-after-changes-to-this": "MP3 out of date after changes to this episode",
+  "mp3-out-of-date-in-this-folder": "MP3 out of date in this folder",
+  "mp4-changed-since-inspection": "MP4 changed since inspection",
+  "mp4-video": "MP4 video",
+  "multiple-corrections-for-one-word": "multiple corrections for one word",
+  "music-format-changed": {
+    "description": "Name is a clip.",
+    "other": "music format changed: {{.Name}}"
+  },
+  "mute": {
+    "description": "A verb. The button that silences one voice.",
+    "other": "Mute"
+  },
+  "mute-name": {
+    "description": "Name is a presenter.",
+    "other": "Mute {{.Name}}"
+  },
+  "mute-name-tip": {
+    "description": "Name is a presenter.",
+    "other": "Mute {{.Name}} without removing time"
+  },
+  "mute-voice": "Mute voice",
+  "name-a-chapter-in-order-first": "Name a chapter in Order first",
+  "name-a-chapter-in-running-order-first": "name a chapter in Running order first",
+  "needs-arm-dot-product": "local transcription needs Arm dot product and FP16 instructions. You can still open prepared projects",
+  "needs-avx2": {
+    "description": "AVX2, FMA and F16C are names of processor features.",
+    "other": "local transcription needs AVX2, FMA and F16C on this processor. You can still open prepared projects"
+  },
+  "new-profile": "New profile",
+  "new-profile-ask": {
+    "description": "A button that creates a podcast profile.",
+    "other": "New…"
+  },
+  "new-project": "New project",
+  "new-project-add-one-flac-or-wav-per": "New project: add one FLAC or WAV per presenter.",
+  "new-projects-start-with-this-profile": "New projects start with this profile",
+  "new-segment": "New segment",
+  "new-transcript": "New transcript",
+  "newer-project": "a newer version of Studio saved {{.File}}, update Studio to open it",
+  "next-chapter": "Next chapter",
+  "next-marker": "Next marker",
+  "next-marker-in-this-turn": "Next marker in this turn",
+  "next-month": "Next month",
+  "next-segment": "Next segment",
+  "next-turn": {
+    "description": "A turn is one passage of speech by one presenter.",
+    "other": "Next turn"
+  },
+  "no-advert": "No advert",
+  "no-artwork-tags-or-templates-the-episode-keeps": "No artwork, tags or templates. The episode keeps its clips.",
+  "no-audio-in": "no audio in {{.File}}",
+  "no-audio-in-error": "no audio in {{.File}}: {{.Error}}",
+  "no-bumper": "No bumper",
+  "no-chapters": "no chapters",
+  "no-clips": "No clips",
+  "no-cover": "No cover",
+  "no-cover-episode-tags-or-chapters": "No cover, episode tags or chapters",
+  "no-cover-or-episode-tags": "No cover or episode tags",
+  "no-file-chooser": "Cannot open file chooser: {{.Error}}",
+  "no-preview": "Could not prepare the preview: {{.Error}}",
+  "no-profile": "No profile",
+  "no-profiles-yet": "No profiles yet",
+  "no-programme-left-to-export": "no programme left to export",
+  "no-reusable-music": "no reusable music in {{.File}}",
+  "no-tags": "no tags",
+  "no-templates": "No templates",
+  "no-timed-speech-found-on-these-recordings": "no timed speech found on these recordings",
+  "no-timed-speech-in-the-finished-programme": "No timed speech in the finished programme",
+  "no-timed-words": {
+    "description": "Name is a presenter.",
+    "other": "{{.Name}} (no timed words)"
+  },
+  "no-title": "No title",
+  "no-video-preview": "Video preview: {{.Error}}",
+  "not-a-project": "{{.File}} is not a project, or an earlier version of Studio saved it",
+  "not-a-regular-file": {
+    "description": "For example a folder or a device.",
+    "other": "{{.File}} is not a regular file"
+  },
+  "not-a-verified-export": {
+    "description": "Why Studio does not replace a file, after \"Protected:\".",
+    "other": "Not a verified export"
+  },
+  "not-set": "Not set",
+  "nothing-left-to-edit-automatically": "Nothing left to edit automatically",
+  "on-disk": {
+    "description": "The file exists in the folder.",
+    "other": "On disk"
+  },
+  "on-this-computer": "On this computer",
+  "one-flac-or-wav-for-each-presenter": "One FLAC or WAV for each presenter",
+  "one-line-per-metadata-field": {
+    "description": "The fields for the artist, the album and so on.",
+    "other": "use one line of up to 1024 bytes per metadata field"
+  },
+  "only-the-show-name-is-required": "Only the show name is required.",
+  "open-a-jive-project-on-its-own": "Open a .jive project on its own.",
+  "open-a-project": "Open a project",
+  "open-episode-details-to-add-the-number-title": "Open Episode details to add the number, title and summary.",
+  "open-in": {
+    "description": "A tip. Place is a workspace, for example Order.",
+    "other": "Open in {{.Place}}"
+  },
+  "open-project": {
+    "description": "A button, and the title of a file chooser.",
+    "other": "Open project"
+  },
+  "opening-project": "Opening project",
+  "or-drop-recordings-or-a-project-anywhere-in": "or drop recordings or a project anywhere in this window",
+  "order": {
+    "description": "A noun. The workspace for the running order: music, segments and chapters.",
+    "other": "Order"
+  },
+  "order-place-the-music-and-name-the-chapters": "Order: place the music and name the chapters. Then export.",
+  "originally": {
+    "description": "The words before the producer corrected them.",
+    "other": "Originally \"{{.Words}}\""
+  },
+  "other-speech-overlaps-use-cut-all-voices-to": "Other speech overlaps. Use Cut all voices to confirm.",
+  "other-voices": {
+    "description": "It goes into sentences such as \"Cut also removes speech from ...\".",
+    "other": "other voices"
+  },
+  "output": {
+    "description": "The sound in the finished file.",
+    "other": "Output"
+  },
+  "outro": {
+    "description": "The music at the end of the episode.",
+    "other": "Outro"
+  },
+  "outside-programme": {
+    "description": "Before the start or after the end of the episode.",
+    "other": "Outside programme"
+  },
+  "over-240-characters": {
+    "description": "Part of a list of problems in a text, after \"Check:\".",
+    "other": "over 240 characters"
+  },
+  "pass-1-of-2": "Pass 1 of 2",
+  "pass-2-of-2": "Pass 2 of 2",
+  "pause": {
+    "description": "A button that holds the sound. Not the silence between words.",
+    "other": "Pause"
+  },
+  "pause-seconds": {
+    "description": "A noun: the silence between words.",
+    "other": "Pause   {{.Seconds}} s"
+  },
+  "pause-shortened": {
+    "description": "A noun: the silence between words, before and after the edit.",
+    "other": "Pause   {{.Before}} s → {{.After}} s"
+  },
+  "pause-this-preview": "Pause this preview",
+  "peaks-clipped-in": {
+    "description": "The loudest sound was too loud for the format. Names is a list of recordings.",
+    "other": "Peaks above full scale are now clipped in {{.Names}}"
+  },
+  "permanently-delete": "Permanently delete {{.File}}?",
+  "place-the-music-and-name-the-chapters": "Place the music and name the chapters.",
+  "plain-text-for-the-feed-and-video": "Plain text for the feed and video",
+  "play": {
+    "description": "A button that starts the sound.",
+    "other": "Play"
+  },
+  "play-audio": "Play audio",
+  "play-each-transition-then-name-its-chapter": "Play each transition, then name its chapter.",
+  "play-or-pause": "Play or pause",
+  "play-or-pause-the-preview": "Play or pause the preview",
+  "play-or-pause-the-transition": "Play or pause the transition",
+  "play-the-current-marker": "Play the current marker",
+  "play-the-whole-clip-before-speech-starts": "Play the whole clip before speech starts",
+  "play-this-edit": {
+    "description": "A button that plays one edit with some sound around it.",
+    "other": "Preview"
+  },
+  "play-this-passage-in-context": "Play this passage in context",
+  "play-this-turn-without-transcript-text": "Play this turn without transcript text",
+  "play-transition": "Play transition",
+  "png-failed": "PNG failed",
+  "png-kept": {
+    "description": "The status of a picture that Studio did not replace.",
+    "other": "PNG kept"
+  },
+  "png-now-requires-mp4": "PNG now requires MP4.",
+  "png-only": "PNG only",
+  "podcast-profile": "Podcast profile",
+  "podcast-profiles": "Podcast profiles",
+  "polish": {
+    "description": "A language.",
+    "other": "Polish"
+  },
+  "portuguese": {
+    "description": "A language.",
+    "other": "Portuguese"
+  },
+  "preparing-file": {
+    "description": "File is a kind of file, such as MP3.",
+    "other": "Preparing {{.File}}"
+  },
+  "preparing-master": {
+    "description": "The master is the finished sound from which Studio makes every file.",
+    "other": "Preparing master"
+  },
+  "preparing-review": {
+    "description": "Studio is preparing the transcript for the producer.",
+    "other": "Preparing review"
+  },
+  "preparing-the-editor": "Preparing the editor",
+  "preparing-the-finished-mix": {
+    "description": "The mix is the joined voices and music.",
+    "other": "Preparing the finished mix…"
+  },
+  "preparing-the-preview-of-this-edit": "Preparing the preview of this edit…",
+  "preparing-waveforms": "Preparing waveforms",
+  "presenter": {
+    "description": "The first name that Studio gives to a person whose recording has no name.",
+    "other": "Presenter"
+  },
+  "presenter-exists": "another presenter is already called {{.Name}}",
+  "presenter-name-for-the-editor-transcript-and-captions": "Presenter name for the editor, transcript and captions",
+  "presenters": {
+    "one": "{{.Count}} presenter",
+    "other": "{{.Count}} presenters"
+  },
+  "preview": {
+    "description": "The page where the producer listens to the finished episode.",
+    "other": "Preview"
+  },
+  "previous-marker": "Previous marker",
+  "previous-month": "Previous month",
+  "previous-or-next-marker": "Previous or next marker",
+  "previous-or-next-turn": "Previous or next turn",
+  "previous-segment": "Previous segment",
+  "previous-turn": {
+    "description": "A turn is one passage of speech by one presenter.",
+    "other": "Previous turn"
+  },
+  "profile-another-version": {
+    "description": "Version says when the profile changed.",
+    "other": "This episode uses another version. {{.Version}}"
+  },
+  "profile-artwork": {
+    "description": "The page of a podcast profile with its pictures and fonts.",
+    "other": "Artwork"
+  },
+  "profile-changed-reopen-it-before-editing": "profile changed, reopen it before editing",
+  "profile-deleted-saved-projects-keep-their-own-copy": "Profile deleted. Saved projects keep their own copy.",
+  "profile-details": {
+    "description": "The first page of a podcast profile.",
+    "other": "Details"
+  },
+  "profile-exceeds-96-mib": "profile exceeds 96 MiB",
+  "profile-exists": "a profile named \"{{.Name}}\" already exists",
+  "profile-imported": "Profile imported.",
+  "profile-not-newer": {
+    "description": "Version says when the profile changed.",
+    "other": "This file is not newer. Replace your profile with it? File: {{.Version}}."
+  },
+  "profile-not-remembered": "New projects will not start with this profile: {{.Error}}",
+  "profile-saved-existing-episodes-keep-their-settings": "Profile saved. Existing episodes keep their settings.",
+  "profile-updated": "Profile updated",
+  "profile-updated-at": {
+    "description": "When this podcast profile last changed.",
+    "other": "Updated {{.Date}}, {{.Time}}"
+  },
+  "profile-updated-check-the-transitions-in-order": "Profile updated. Check the transitions in Order",
+  "programme": {
+    "description": "The list of everything in the episode, in order.",
+    "other": "Programme"
+  },
+  "progress": {
+    "description": "The page that shows the progress of an export.",
+    "other": "Progress"
+  },
+  "project-changed-on-disk": {
+    "description": "Another program changed the file.",
+    "other": "project changed on disk: {{.File}}"
+  },
+  "project-in-use": "{{.File}} is already open in Studio",
+  "project-not-created": "Could not create the project: {{.Error}}",
+  "project-not-opened": "Could not open the project: {{.Error}}",
+  "protected": {
+    "description": "Studio does not replace this file.",
+    "other": "Protected: {{.Reason}}"
+  },
+  "protected-files-will-always-be-skipped": "Protected files will always be skipped.",
+  "protected-project": {
+    "description": "Why Studio does not replace a file, after \"Protected:\". The file is a project.",
+    "other": "Project"
+  },
+  "protected-recording": {
+    "description": "Why Studio does not replace a file, after \"Protected:\". The file is a recording.",
+    "other": "Recording"
+  },
+  "publication": {
+    "description": "The date of publication.",
+    "other": "Publication"
+  },
+  "publication-place": {
+    "description": "The date of publication. Place is a city.",
+    "other": "Publication ({{.Place}})"
+  },
+  "publication-time-not-set-choose-it-in-episode": "Publication time not set. Choose it in Episode.",
+  "publish-date": {
+    "description": "The day on which the producer makes the video public.",
+    "other": "Publish {{.Date}}"
+  },
+  "quiet-removed": "{{.Seconds}} s of quiet removed.",
+  "quit": {
+    "description": "A button that closes Studio.",
+    "other": "Quit"
+  },
+  "quit-jive-studio": "Quit Jive Studio?",
+  "quit-without-saving": "Quit without saving",
+  "reading-the-recordings": "Reading the recordings",
+  "recogniser-stopped": "the recogniser stopped unexpectedly ({{.Error}}). Try again",
+  "recording-date": "Recording date",
+  "recordings": "Recordings",
+  "recordings-changed-during-preparation-open-them-again": "recordings changed during preparation, open them again",
+  "recordings-changed-while-opening-open-them-again": "recordings changed while opening, open them again",
+  "recordings-in-use": "these recordings are already open in Studio",
+  "redo": "Redo",
+  "regular-font": "Regular font",
+  "regular-font-choose-a-truetype-font-up-to": "Regular font: choose a TrueType font up to 16 MiB.",
+  "regular-font-name": "Regular: {{.Font}}",
+  "relative-link": {
+    "description": "A link without the full address of the website.",
+    "other": "Relative link"
+  },
+  "release-to-move-sync": {
+    "description": "Release the mouse button. Name is a presenter.",
+    "other": "Release to move sync on {{.Name}} to {{.Time}}"
+  },
+  "remaining": {
+    "description": "The time that remains.",
+    "other": "Remaining"
+  },
+  "remove": "Remove",
+  "remove-marker": "Remove marker",
+  "remove-model": {
+    "description": "A button that deletes the file of a transcription model.",
+    "other": "Remove"
+  },
+  "remove-model-ask": {
+    "description": "A button that asks before it deletes the file of a transcription model.",
+    "other": "Remove…"
+  },
+  "remove-the-middle-of-the-pause": "Remove the middle of the pause",
+  "remove-the-middle-of-the-pause-listen-first": "Remove the middle of the pause. Listen first: it contains faint sound",
+  "remove-the-publication-date-time-and-zone": "Remove the publication date, time and zone",
+  "remove-this-model-file-recordings-transcripts-and-edits": "Remove this model file? Recordings, transcripts and edits stay on this computer.",
+  "remove-time-from-all-tracks": "Remove time from all tracks",
+  "remove-unreadable": "Remove {{.File}}, which Studio cannot read",
+  "removed-and-kept": "Removed {{.Removed}} s and kept {{.Kept}} s after the last word.",
+  "removed-sound-from": {
+    "description": "Names is a list of presenters. Gap with sounds is an option in the same screen.",
+    "other": "Removed sound from {{.Names}} at {{.Time}}. Gap with sounds restores it."
+  },
+  "rendering-and-encoding": "Rendering and encoding",
+  "replace-all-text": {
+    "description": "A button that replaces every match in the episode.",
+    "other": "Replace all"
+  },
+  "replace-files": {
+    "description": "A button that overwrites the exported files.",
+    "other": "Replace"
+  },
+  "replace-only-the-listed-exports": "Replace only the listed exports",
+  "replace-or-detach-this-clip": "Replace or detach this clip",
+  "replace-profile": "Replace profile",
+  "replace-text": {
+    "description": "A button that replaces the selected words with the corrected words.",
+    "other": "Replace"
+  },
+  "replace-the-listed-exports-or-keep-the-existing": "Replace the listed exports or keep the existing files.",
+  "replace-with-audio-file": "Replace with audio file…",
+  "required": {
+    "description": "The producer must fill in this field.",
+    "other": "Required"
+  },
+  "restart": "Restart",
+  "restart-transition": "Restart transition",
+  "restore": {
+    "description": "A button that takes back one edit.",
+    "other": "Restore"
+  },
+  "restore-cut-audio": "Restore {{.Seconds}} s of cut audio",
+  "restore-cut-words": {
+    "description": "Cut is a participle: words that were cut.",
+    "other": "Restore the cut \"{{.Words}}\""
+  },
+  "restore-incoming-or-move": {
+    "description": "The incoming passage is the speech after a marker.",
+    "other": "restore the incoming passage or move the marker"
+  },
+  "restore-muted-audio": {
+    "description": "Name is a presenter.",
+    "other": "Restore {{.Seconds}} s of {{.Name}}'s muted audio"
+  },
+  "restore-muted-words": {
+    "description": "Name is a presenter.",
+    "other": "Restore {{.Name}}'s muted \"{{.Words}}\""
+  },
+  "restore-some-programme-audio": "Restore some programme audio",
+  "restore-the-muted-word-or-move-the-break": "restore the muted word or move the break",
+  "restore-the-pause": "Restore the pause to {{.Seconds}} s",
+  "restore-the-profile-in-show-or-replace-this": "Restore the profile in Show or replace this clip.",
+  "restore-the-recording": "Restore the original recording at {{.File}}",
+  "resume": {
+    "description": "A button that continues the sound after a pause.",
+    "other": "Resume"
+  },
+  "resume-this-preview": "Resume this preview",
+  "reuse-music-from-project": "Reuse music from project…",
+  "review-partial-phrase": {
+    "description": "A correction covers only a part of a phrase. Name is a presenter.",
+    "other": "Review partial phrase at {{.Time}} on {{.Name}}: {{.Words}}"
+  },
+  "review-this-edit-in-the-mix": "Review this edit in the mix",
+  "right-click-a-timecode-to-set-start-end": "Right-click a timecode to set Start, End and segments.",
+  "right-click-the-same-spoken-cue-on-each": "Right-click the same spoken cue on each microphone",
+  "save": {
+    "description": "A button that saves the project.",
+    "other": "Save"
+  },
+  "save-a-new-markdown-file": "Save a new Markdown file",
+  "save-and-quit": "Save and quit",
+  "save-as": "Save as…",
+  "save-failed": "Save failed: {{.Error}}",
+  "save-profile": "Save profile",
+  "save-project": "Save project",
+  "save-show-notes": "Save Show Notes",
+  "save-these-details-and-write-the-selected-files": "Save these details and write the selected files",
+  "saved-file": "Saved {{.File}}",
+  "saved-show-name": "Saved show name: {{.Name}}",
+  "saved-with-project": {
+    "description": "The size and the duration of the MP3 file come from the project.",
+    "other": "Saved with project"
+  },
+  "seconds": {
+    "description": "Seconds.",
+    "other": "{{.Seconds}} s"
+  },
+  "seconds-from-start": {
+    "description": "A distance on a time line, such as +2 s.",
+    "other": "{{.Seconds}} s"
+  },
+  "seconds-overlap": {
+    "description": "The voice and the music play together for this time.",
+    "other": "{{.Seconds}} s overlap"
+  },
+  "seconds-selected": "{{.Seconds}} s selected",
+  "segment-1": {
+    "description": "The first part of the episode.",
+    "other": "Segment 1"
+  },
+  "segment-1-already-starts-here": "Segment 1 already starts here",
+  "segment-number": "Segment {{.Number}}",
+  "segment-position": "Segment {{.Position}} of {{.Total}}",
+  "segments": {
+    "one": "{{.Count}} segment",
+    "other": "{{.Count}} segments"
+  },
+  "select-a-row-then-choose-or-drop-its": "Select a row, then choose or drop its clip.",
+  "select-at-least-one-output": "select at least one output",
+  "select-audio-or-video-to-compare-formats": "Select audio or video to compare formats.",
+  "select-individual-recordings-from-one-folder": "select individual recordings from one folder",
+  "select-mp3-and-review-export-settings": "Select MP3 and review export settings",
+  "select-this-pause-on-all-tracks": "Select this pause on all tracks",
+  "select-words-then-cut-or-mute-them-right": "Select words, then cut or mute them. Right-click them to correct the text.",
+  "selected-for-deletion": "Selected for deletion",
+  "selected-mp3-has-changed": "Selected MP3 has changed",
+  "selected-mp3-is-missing": "Selected MP3 is missing",
+  "selected-mp3-not-verified-by-studio": "Selected MP3 · not verified by Studio",
+  "sentence-separator": {
+    "description": "The text between two sentences, with its space.",
+    "other": ". "
+  },
+  "separate-png-thumbnail": "separate PNG thumbnail",
+  "set-a-sync-point": {
+    "description": "Name is a presenter.",
+    "other": "Set a sync point on {{.Name}}"
+  },
+  "set-end": {
+    "description": "End is the end of the episode.",
+    "other": "Set End"
+  },
+  "set-recording-date-yyyy-mm-dd": "Set recording date (YYYY-MM-DD)",
+  "set-start": {
+    "description": "Start is the start of the episode.",
+    "other": "Set Start"
+  },
+  "set-start-before-end": {
+    "description": "Start and End are the markers at the start and the end of the episode.",
+    "other": "set Start before End"
+  },
+  "set-start-end-and-segments-in-edit-first": "Set Start, End and segments in Edit first.",
+  "set-sync-for": {
+    "description": "Name is a presenter.",
+    "other": "Set sync for {{.Name}}"
+  },
+  "set-sync-on-each-microphone-before-editing-audio": "Set sync on each microphone before editing audio",
+  "set-sync-on-each-microphone-before-exporting": "set sync on each microphone before exporting",
+  "set-the-publication-date-time-and-zone": "Set the publication date, time and zone",
+  "set-the-recording-date": "Set the recording date",
+  "shared-assignment": "Shared assignment",
+  "shared-bumper": {
+    "description": "A bumper is a short piece of music between two segments. This one plays before several segments.",
+    "other": "Shared bumper"
+  },
+  "shorten": {
+    "description": "A verb. The button that shortens a pause.",
+    "other": "Shorten"
+  },
+  "shorten-also-removes": {
+    "description": "Names is a list of presenters, or \"all voices\" or \"other voices\".",
+    "other": "Shorten also removes speech from {{.Names}}"
+  },
+  "show": {
+    "description": "A noun. The workspace with the settings of the podcast show.",
+    "other": "Show"
+  },
+  "show-in-edit": "Show in Edit",
+  "show-name": "Show name",
+  "show-notes": {
+    "description": "The page with the text to publish on the website of the podcast.",
+    "other": "Show Notes"
+  },
+  "show-notes-and-video-description-templates": "Show Notes and Video Description templates",
+  "show-notes-copied": "Show Notes copied",
+  "show-notes-template": "Show Notes template",
+  "show-this-hesitation-again": "Show this hesitation again",
+  "show-this-marker-in-the-transcript": "Show this marker in the transcript",
+  "show-this-overlap-again": "Show this overlap again",
+  "show-this-pause-again": "Show this pause again",
+  "show-this-repetition-again": "Show this repetition again",
+  "show-this-restart-again": "Show this restart again",
+  "silence-one-presenter-without-removing-time": "Silence one presenter without removing time",
+  "single-quotes": {
+    "description": "Part of a list of problems in a text, after \"Check:\".",
+    "other": "single quotes"
+  },
+  "size-of-size": {
+    "description": "The progress of a download, such as 200 MB of 1.5 GB.",
+    "other": "{{.Size}} of {{.Total}}"
+  },
+  "skip-existing": "Skip existing",
+  "smallest-and-fastest": "Smallest and fastest",
+  "source-dates-differ": "Source dates differ",
+  "source-time": {
+    "description": "A time in the recordings, before the edits.",
+    "other": "Source {{.Time}}"
+  },
+  "spanish": {
+    "description": "A language.",
+    "other": "Spanish"
+  },
+  "speech": {
+    "description": "The label of the voices, below the music.",
+    "other": "Speech"
+  },
+  "speech-starts-automatically": {
+    "description": "Name is a place for music, such as Intro or Segment 2.",
+    "other": "{{.Name}}: speech starts automatically at clip end."
+  },
+  "speed": "Speed",
+  "split-words-omitted": {
+    "description": "A cut goes through these words.",
+    "other": "Split words or phrases omitted: {{.Words}}"
+  },
+  "start": {
+    "description": "A noun. The start of the episode.",
+    "other": "Start"
+  },
+  "start-voice-at-clip-end": "Start voice at clip end",
+  "status": "Status",
+  "status-blocked": {
+    "description": "The status of a file that Studio cannot export yet.",
+    "other": "Blocked"
+  },
+  "status-failed": {
+    "description": "The status of a file after an export.",
+    "other": "Failed"
+  },
+  "status-not-saved": {
+    "description": "The status of a file after an export.",
+    "other": "Not saved"
+  },
+  "status-queued": {
+    "description": "The status of a file in an export.",
+    "other": "Queued"
+  },
+  "status-ready": {
+    "description": "The status of a file that Studio can export.",
+    "other": "Ready"
+  },
+  "status-replaced": {
+    "description": "The status of a file after an export.",
+    "other": "Replaced"
+  },
+  "status-review": {
+    "description": "The status of a file that the producer must check.",
+    "other": "Review"
+  },
+  "status-saved": {
+    "description": "The status of a file after an export.",
+    "other": "Saved"
+  },
+  "status-skipped": {
+    "description": "The status of a file after an export.",
+    "other": "Skipped"
+  },
+  "status-waiting": {
+    "description": "The status of a file in an export.",
+    "other": "Waiting"
+  },
+  "status-writing": {
+    "description": "The status of a file in an export.",
+    "other": "Writing"
+  },
+  "stereo": {
+    "description": "Two audio channels.",
+    "other": "Stereo"
+  },
+  "sting": {
+    "description": "A short piece of music between two segments.",
+    "other": "Sting"
+  },
+  "storing-the-audio": "Storing the audio",
+  "studio-cannot-read-this-file": "Studio cannot read this file",
+  "studio-could-not-use-the-transcription-model": "Studio could not use the transcription model.",
+  "studio-fills-in-the-fields-below": "Studio fills in the fields below.",
+  "studio-needs-a-model": "Studio needs a model",
+  "style-corrected": {
+    "description": "A participle. It shows the style of corrected words.",
+    "other": "Corrected"
+  },
+  "style-cut": {
+    "description": "A participle. It shows the style of words that are cut from the episode.",
+    "other": "Cut"
+  },
+  "style-muted": {
+    "description": "A participle. It shows the style of muted words.",
+    "other": "Muted"
+  },
+  "style-suggestion": {
+    "description": "A noun. It shows the style of a suggested edit.",
+    "other": "Suggestion"
+  },
+  "summary": "Summary",
+  "sync": {
+    "description": "A noun. The sound that lines up the recordings of the presenters.",
+    "other": "Sync"
+  },
+  "sync-changed-choose-again": {
+    "description": "The incoming word is the first word after a marker.",
+    "other": "sync changed, choose the incoming word again"
+  },
+  "sync-needed": {
+    "description": "Names is a list of presenters.",
+    "other": "Sync needed: {{.Names}}"
+  },
+  "sync-the-microphones-before-placing-a-marker": "Sync the microphones before placing a marker",
+  "sync-the-microphones-in-edit-to-hear-the": "Sync the microphones in Edit to hear the transition.",
+  "sync-unlocked": "Sync unlocked",
+  "tags": {
+    "description": "Facts inside an audio file, such as the artist.",
+    "one": "one tag",
+    "other": "{{.Count}} tags"
+  },
+  "template-video-description": {
+    "description": "The template for the description of the video.",
+    "other": "Video description"
+  },
+  "text-colour": "Text colour",
+  "text-size-not-saved": "Text size not saved: {{.Error}}",
+  "the-advert-plays-in-full": "The advert plays in full",
+  "the-advert-plays-in-full-before-the-next": "The advert plays in full before the next bumper or speech.",
+  "the-artwork-music-tags-and-templates-that-every": "The artwork, music, tags and templates that every episode of a show shares.",
+  "the-eight-joins-of-this-edit": "The eight joins of this edit",
+  "the-export-continues-after-the-window-closes-until": "The export continues after the window closes, until its files are finished.",
+  "the-five-joins-of-this-edit": "The five joins of this edit",
+  "the-four-joins-of-this-edit": "The four joins of this edit",
+  "the-installed-profile-is-damaged": "the installed profile is damaged",
+  "the-last-words": "The last words",
+  "the-nine-joins-of-this-edit": "The nine joins of this edit",
+  "the-original-gap-is-unchanged": "The original gap is unchanged.",
+  "the-outro-plays-in-full-after-the-closing": "The outro plays in full after the closing speech.",
+  "the-profile-file-is-damaged": "the profile file is damaged",
+  "the-seven-joins-of-this-edit": "The seven joins of this edit",
+  "the-six-joins-of-this-edit": "The six joins of this edit",
+  "the-start-and-the-end-of-this-edit": "The start and the end of this edit",
+  "the-three-joins-of-this-edit": "The three joins of this edit",
+  "the-whole-of-this-edit": "The whole of this edit",
+  "this-episode-has-no-profile": "This episode has no profile",
+  "this-episode-uses-this-profile": "This episode uses this profile",
+  "this-export-belongs-to-an-earlier-edit": "this export belongs to an earlier edit",
+  "this-is-your-earlier-work-on-these-recordings": "This is your earlier work on these recordings, with its own profile. Change the profile in Show",
+  "this-replaces-your-earlier-edits": "This replaces your earlier edits.",
+  "this-time-occurs-twice": "This time occurs twice.",
+  "this-word-has-no-clear-start-drag-the": "This word has no clear start. Drag the sync handle to where the voice gets loud",
+  "thumbnail": {
+    "description": "The small picture for the video.",
+    "other": "Thumbnail"
+  },
+  "thumbnail-failed": "Thumbnail failed",
+  "thumbnail-replaced": "Thumbnail replaced",
+  "thumbnail-saved": "Thumbnail saved",
+  "thumbnail-skipped": "Thumbnail skipped",
+  "time-hh-mm": "Time (HH:MM)",
+  "time-left": "About {{.Time}} left",
+  "time-repeated": {
+    "description": "This time occurs twice in autumn.",
+    "other": "{{.Time}} (repeated)"
+  },
+  "time-skipped": {
+    "description": "The clock jumps over this time in spring.",
+    "other": "{{.Time}} (skipped)"
+  },
+  "time-zone": "Time zone",
+  "timecode-commands-need-sync": "Timecode commands need sync",
+  "timestamps-copied": "Timestamps copied.",
+  "title": {
+    "description": "The title of an episode.",
+    "other": "Title"
+  },
+  "title-too-long-for-thumbnail": {
+    "description": "The title of the episode does not fit in the picture.",
+    "other": "title too long for thumbnail"
+  },
+  "title-too-long-for-video": {
+    "description": "The title of the episode does not fit in the picture.",
+    "other": "title too long for video"
+  },
+  "title-without-episode-number": "Title without episode number",
+  "track-number": {
+    "description": "The name of a tag in an audio file: the number of the episode.",
+    "other": "Track"
+  },
+  "transcribe-again": "Transcribe again",
+  "transcribing": {
+    "description": "Studio is turning the speech into text.",
+    "other": "Transcribing"
+  },
+  "transcript": {
+    "description": "The text of the episode as a file.",
+    "other": "Transcript"
+  },
+  "transcript-is-ready": "Transcript is ready",
+  "transcription": {
+    "description": "The heading of the choice of language and model.",
+    "other": "Transcription"
+  },
+  "transcription-failed": "transcription: {{.Error}}: {{.Detail}}",
+  "transcription-models": "Transcription models",
+  "transcription-models-stay-on-this-device": "Transcription models stay on this device.",
+  "transcription-unavailable": "local transcription is unavailable. Install the Studio package or open a prepared project",
+  "try-again": "Try again",
+  "turns-speech-into-words-on-this-computer-nothing": "Turns speech into words on this computer. Nothing is uploaded.",
+  "type-a-path-or-drop-a-folder": "Type a path or drop a folder",
+  "type-over-one-word-or-right-click-the": "Type over one word or right-click the selection for Correct text",
+  "undo": "Undo",
+  "unknown-font": "Unknown font",
+  "unlock-sync": "Unlock sync",
+  "unreadable-cover": "Unreadable cover",
+  "unsaved": "{{.Title}} (unsaved)",
+  "unsupported-profile-version-or-identity": "unsupported profile version or identity",
+  "untimed-words": {
+    "description": "Words without a time in the recording.",
+    "other": "Untimed words: {{.Count}}"
+  },
+  "untimed-words-omitted": "Untimed words omitted: {{.Count}}",
+  "unverified-mp4": "Unverified MP4",
+  "update-profile": "Update profile",
+  "update-profile-tip": {
+    "description": "Version says when the profile changed.",
+    "other": "Use the version on this computer.   {{.Version}}"
+  },
+  "use-a-single-line-of-up-to-128": "use a single line of up to 128 bytes for each bumper name",
+  "use-copy-timestamps-instead-of-a-file": "Use Copy timestamps instead of a file.",
+  "use-default-clip": {
+    "description": "Use the clip from the profile again.",
+    "other": "Use default"
+  },
+  "use-magic-edit-for-fillers-repeats-and-pauses": "Use Magic Edit for fillers, repeats and pauses, then listen through.",
+  "use-model": {
+    "description": "A button. Transcribe with this model.",
+    "other": "Use"
+  },
+  "use-no-profile": "Use no profile",
+  "use-only-letters-numbers-hyphens-and-underscores-in": "use only letters, numbers, hyphens and underscores in the filename prefix",
+  "use-plain-text-up-to-256-kib-for": "use plain text up to 256 KiB for each template",
+  "use-preview-to-listen-before-you-export": "Use Preview to listen before you export.",
+  "use-profile": "Use profile",
+  "use-restore-beside-the-cut": "Use Restore beside the cut",
+  "use-rrggbb-for-each-colour": "use #RRGGBB for each colour",
+  "use-rrggbb-for-each-colour-or-leave-it": "Use #RRGGBB for each colour, or leave it blank for white.",
+  "use-the-last-one": "Use the last one",
+  "use-this-date-time-and-zone": "Use this date, time and zone",
+  "use-this-model": "Use this model",
+  "use-this-recording-date": "Use this recording date",
+  "use-yyyy-mm-dd-for-the-recording-date": "use YYYY-MM-DD for the recording date",
+  "verified-studio-export": {
+    "description": "The status of an MP3 file: Studio made it, and nothing changed it.",
+    "other": "Verified Studio export"
+  },
+  "version": "Version {{.Version}}",
+  "video-background": "Video background",
+  "video-description": {
+    "description": "The page with the text to publish below the video.",
+    "other": "Video Description"
+  },
+  "video-description-copied": "Video description copied",
+  "video-description-template": "Video Description template",
+  "video-only": "Video only",
+  "video-preview": "Video preview",
+  "video-thumbnail": "Video thumbnail",
+  "video-title": "Video title",
+  "video-title-copied": "Video title copied",
+  "vietnamese": {
+    "description": "A language.",
+    "other": "Vietnamese"
+  },
+  "voice-cue-outside": {
+    "description": "The time at which the voice starts is not inside the music.",
+    "other": "{{.Clip}}: voice cue outside the music"
+  },
+  "voice-entry-point": "Voice entry point",
+  "voice-starts": {
+    "description": "The time in the music at which the voice starts.",
+    "other": "Voice starts"
+  },
+  "waiting-for-the-first-frame": "Waiting for the first frame",
+  "waiting-for-the-transcription-model": "Waiting for the transcription model",
+  "welcome-new-project": {
+    "description": "Two short lines on a card.",
+    "other": "Start from your recordings, one\nFLAC or WAV for each presenter."
+  },
+  "welcome-open-project": {
+    "description": "Two short lines on a card.",
+    "other": "Carry on with a .jive project\nthat you saved earlier."
+  },
+  "white": {
+    "description": "A colour.",
+    "other": "White"
+  },
+  "with-chapters": {
+    "description": "The file contains chapters.",
+    "other": "chapters"
+  },
+  "with-new-colours": "With new colours",
+  "write-markdown-studio-fills-in-the-fields-below": "Write Markdown. Studio fills in the fields below.",
+  "write-only-missing-files": "Write only missing files",
+  "you-can-choose-a-profile-later-in-show": "You can choose a profile later in Show.",
+  "your-earlier-edits": "Your earlier edits",
+  "youtube-needs-3-or-more-chapters-from-00": "YouTube needs 3 or more chapters from 00:00, each at least 10 seconds."
+}

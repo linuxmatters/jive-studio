@@ -9,8 +9,10 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/linuxmatters/jive-studio/internal/locale"
 	"github.com/linuxmatters/jive-studio/internal/media"
 	"github.com/linuxmatters/jive-studio/internal/review"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 )
 
 // Export writes the same 24-bit master to base.flac and base.wav.
@@ -69,7 +71,10 @@ func master(ctx context.Context, s *review.Session, report func(media.Progress))
 		report(media.Progress{Stage: media.PreparingMaster, Started: time.Now(), Channels: channels})
 	}
 	if len(s.Tracks) == 0 || !s.Synced() {
-		return nil, errors.New("set sync on each microphone before exporting")
+		return nil, locale.Error(i18n.Message{
+			ID:    "set-sync-on-each-microphone-before-exporting",
+			Other: "set sync on each microphone before exporting",
+		})
 	}
 	type source struct {
 		samples       []float32
@@ -142,7 +147,7 @@ func master(ctx context.Context, s *review.Session, report func(media.Progress))
 	}
 	parts, frames := Plan(length, len(tracks), rate, edits)
 	if frames == 0 {
-		return nil, errors.New("no programme left to export")
+		return nil, locale.Error(i18n.Message{ID: "no-programme-left-to-export", Other: "no programme left to export"})
 	}
 	// An explicit End at EOF must use the native end, including padding.
 	// Rounding that padded length back to playback can shift it by a frame.

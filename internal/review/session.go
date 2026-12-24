@@ -6,6 +6,9 @@ import (
 	"fmt"
 	"math"
 	"slices"
+
+	"github.com/linuxmatters/jive-studio/internal/locale"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 )
 
 // PlaybackRate is the clock for saved edits. Only analysis and display use ms.
@@ -181,7 +184,11 @@ func (s *Session) rebuild() error {
 		t.Sound.SyncMS, t.OffsetMS, t.PaddingFrames = 0, 0, 0
 		if at != nil {
 			if *at < 0 || *at >= Frame(t.Sound.DurationMS+1)+1 {
-				return fmt.Errorf("choose a point inside %s's recording", t.Name)
+				return locale.Error(i18n.Message{
+					ID:          "choose-a-point-inside",
+					Description: "Name is a presenter.",
+					Other:       "choose a point inside {{.Name}}'s recording",
+				}, locale.With{"Name": t.Name})
 			}
 			t.Sound.SyncMS = min(Milliseconds(*at), t.Sound.DurationMS-1)
 			origin = max(origin, *at)
@@ -292,7 +299,11 @@ func (s *Session) CheckBounds(length int) error {
 		start = *s.StartFrame
 	}
 	if start < 0 || start >= end {
-		return fmt.Errorf("set Start before End")
+		return locale.Error(i18n.Message{
+			ID:          "set-start-before-end",
+			Description: "Start and End are the markers at the start and the end of the episode.",
+			Other:       "set Start before End",
+		})
 	}
 	return nil
 }

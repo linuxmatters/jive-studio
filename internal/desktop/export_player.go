@@ -2,7 +2,6 @@ package desktop
 
 import (
 	"context"
-	"fmt"
 	"image"
 	"io"
 	"sync"
@@ -11,10 +10,12 @@ import (
 	"github.com/guigui-gui/guigui"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/audio"
+	"github.com/linuxmatters/jive-studio/internal/locale"
 	"github.com/linuxmatters/jive-studio/internal/media"
 	"github.com/linuxmatters/jive-studio/internal/render"
 	"github.com/linuxmatters/jive-studio/internal/review"
 	"github.com/linuxmatters/jive-studio/internal/video"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 )
 
 type previewPlayer struct {
@@ -198,7 +199,7 @@ func (v *exportPreview) tick() {
 	case r := <-v.loading:
 		v.closeStream()
 		if r.err != nil {
-			v.issue = fmt.Sprintf("Could not prepare the preview: %v", r.err)
+			v.issue = locale.Say(i18n.Message{ID: "no-preview", Other: "Could not prepare the preview: {{.Error}}"}, locale.With{"Error": r.err})
 			return
 		}
 		v.clip, v.lastFrame = r.clip, -1
@@ -209,7 +210,7 @@ func (v *exportPreview) tick() {
 		v.player.Play()
 	case err := <-v.failed:
 		v.closeStream()
-		v.issue = fmt.Sprintf("Cannot decode MP4: %v", err)
+		v.issue = locale.Say(i18n.Message{ID: "cannot-decode-mp4", Other: "Cannot decode MP4: {{.Error}}"}, locale.With{"Error": err})
 		guigui.RequestRebuild()
 		return
 	default:

@@ -14,10 +14,12 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/linuxmatters/jive-studio/internal/locale"
 	"github.com/linuxmatters/jive-studio/internal/media"
 	"github.com/linuxmatters/jive-studio/internal/profile"
 	"github.com/ncruces/go-sqlite3"
 	_ "github.com/ncruces/go-sqlite3/driver" // Registers "sqlite3".
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 	"golang.org/x/sys/unix"
 )
 
@@ -67,7 +69,7 @@ CREATE TABLE profile (
 	data     BLOB NOT NULL
 ) STRICT;`
 
-var errInUse = errors.New("already open in Studio")
+var errInUse = errors.New("the project is in use")
 
 // Store is an open project, or the local preparation cache of one.
 type store struct {
@@ -97,11 +99,17 @@ func checkFormat(ctx context.Context, db *sql.DB, path string) error {
 	name := filepath.Base(path)
 	switch {
 	case errors.Is(err, sqlite3.NOTADB) || err == nil && id != applicationID:
-		return fmt.Errorf("%s is not a project, or an earlier version of Studio saved it", name)
+		return locale.Error(i18n.Message{
+			ID:    "not-a-project",
+			Other: "{{.File}} is not a project, or an earlier version of Studio saved it",
+		}, locale.With{"File": name})
 	case err != nil:
-		return fmt.Errorf("cannot read %s: %w", name, err)
+		return locale.Error(i18n.Message{ID: "cannot-read", Other: "cannot read {{.File}}: {{.Error}}"}, locale.With{"File": name, "Error": err})
 	case version > formatVersion:
-		return fmt.Errorf("a newer version of Studio saved %s, update Studio to open it", name)
+		return locale.Error(i18n.Message{
+			ID:    "newer-project",
+			Other: "a newer version of Studio saved {{.File}}, update Studio to open it",
+		}, locale.With{"File": name})
 	case version != formatVersion:
 		return fmt.Errorf("unsupported project version %d in %s", version, name)
 	}
@@ -114,7 +122,11 @@ func openStore(ctx context.Context, path string) (*store, error) {
 		return nil, err
 	}
 	if !info.Mode().IsRegular() {
-		return nil, fmt.Errorf("%s is not a regular file", path)
+		return nil, locale.Error(i18n.Message{
+			ID:          "not-a-regular-file",
+			Description: "For example a folder or a device.",
+			Other:       "{{.File}} is not a regular file",
+		}, locale.With{"File": path})
 	}
 	st := &store{path: path}
 	st.lock, err = os.OpenFile(path, os.O_RDWR, 0) // #nosec G703 -- The producer chose this project.
@@ -126,7 +138,7 @@ func openStore(ctx context.Context, path string) (*store, error) {
 	hold := unix.Flock_t{Type: unix.F_WRLCK, Whence: io.SeekStart, Start: lockByte, Len: 1}
 	err = unix.FcntlFlock(st.lock.Fd(), setLock, &hold)
 	if errors.Is(err, unix.EAGAIN) || errors.Is(err, unix.EACCES) {
-		err = fmt.Errorf("%s is %w", filepath.Base(path), errInUse)
+		err = locale.Error(i18n.Message{ID: "project-in-use", Other: "{{.File}} is already open in Studio"}, locale.With{"File": filepath.Base(path), "Error": errInUse})
 	}
 	if err == nil {
 		st.db, err = openDatabase(path, "rw")
@@ -258,7 +270,11 @@ func (st *store) save(ctx context.Context, s *Session) error {
 		return err
 	}
 	if !os.SameFile(disk, held) || version != st.version {
-		return fmt.Errorf("project changed on disk: %s", st.path)
+		return locale.Error(i18n.Message{
+			ID:          "project-changed-on-disk",
+			Description: "Another program changed the file.",
+			Other:       "project changed on disk: {{.File}}",
+		}, locale.With{"File": st.path})
 	}
 	tx, err := st.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -448,7 +464,7 @@ func putAsset(ctx context.Context, tx *sql.Tx, hash string, src media.Source) er
 		}
 	}
 	if fmt.Sprintf("%x", sum.Sum(nil)) != hash {
-		return fmt.Errorf("%s changed while saving", src.Name())
+		return locale.Error(i18n.Message{ID: "changed-while-saving", Other: "{{.File}} changed while saving"}, locale.With{"File": src.Name()})
 	}
 	return nil
 }
@@ -487,7 +503,10 @@ func (a asset) check(ctx context.Context) error {
 		}
 	}
 	if fmt.Sprintf("%x", sum.Sum(nil)) != a.hash {
-		return fmt.Errorf("the project is damaged: %s does not match its recording", a.label)
+		return locale.Error(i18n.Message{
+			ID:    "damaged-no-match",
+			Other: "the project is damaged: {{.File}} does not match its recording",
+		}, locale.With{"File": a.label})
 	}
 	return nil
 }
@@ -521,7 +540,10 @@ func (r *assetReader) Read(p []byte) (int, error) {
 	}
 	from := r.at % blockSize
 	if from >= int64(len(r.data)) {
-		return 0, fmt.Errorf("the project is damaged: part of %s is missing", r.label)
+		return 0, locale.Error(i18n.Message{
+			ID:    "damaged-part-missing",
+			Other: "the project is damaged: part of {{.File}} is missing",
+		}, locale.With{"File": r.label})
 	}
 	n := copy(p, r.data[from:])
 	r.at += int64(n)

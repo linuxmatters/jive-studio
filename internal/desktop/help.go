@@ -6,6 +6,8 @@ import (
 
 	"github.com/guigui-gui/guigui"
 	bw "github.com/guigui-gui/guigui/basicwidget"
+	"github.com/linuxmatters/jive-studio/internal/locale"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 )
 
 // A helpCard explains one workspace. It must fit the smallest window without
@@ -19,76 +21,148 @@ type helpCard struct {
 
 func (r *studio) helpCard() helpCard {
 	mod, jump := shortcutKeys()
-	save, back := [2]string{mod + "S", "Save"}, [2]string{"Esc", "Back to Edit"}
+	save, back := [2]string{mod + "S", locale.Say(saveText)}, [2]string{locale.Say(keyEscapeText), locale.Say(i18n.Message{ID: "back-to-edit", Other: "Back to Edit"})}
 	switch {
 	case r.session == nil:
 		return helpCard{
-			title:   "Jive Studio",
-			purpose: "Edit a podcast through its transcript.",
+			title: "Jive Studio",
+			purpose: locale.Say(i18n.Message{
+				ID:    "edit-a-podcast-through-its-transcript",
+				Other: "Edit a podcast through its transcript.",
+			}),
 			steps: []string{
-				"New project: add one FLAC or WAV per presenter.",
-				"Choose the podcast profile and the language.",
-				"Edit: sync the microphones, then cut, mute and correct.",
-				"Order: place the music and name the chapters. Then export.",
+				locale.Say(i18n.Message{
+					ID:    "new-project-add-one-flac-or-wav-per",
+					Other: "New project: add one FLAC or WAV per presenter.",
+				}),
+				locale.Say(i18n.Message{
+					ID:    "choose-the-podcast-profile-and-the-language",
+					Other: "Choose the podcast profile and the language.",
+				}),
+				locale.Say(i18n.Message{
+					ID:    "edit-sync-the-microphones-then-cut-mute-and",
+					Other: "Edit: sync the microphones, then cut, mute and correct.",
+				}),
+				locale.Say(i18n.Message{
+					ID:    "order-place-the-music-and-name-the-chapters",
+					Other: "Order: place the music and name the chapters. Then export.",
+				}),
 			},
-			keys: [][2]string{{mod + "O", "Open a project"}},
+			keys: [][2]string{{mod + "O", locale.Say(i18n.Message{ID: "open-a-project", Other: "Open a project"})}},
 		}
 	case r.mode == editingShow:
 		return helpCard{
-			title:   "Show",
-			purpose: "Check the recordings and choose the podcast profile.",
+			title: locale.Say(showText),
+			purpose: locale.Say(i18n.Message{
+				ID:    "check-the-recordings-and-choose-the-podcast-profile",
+				Other: "Check the recordings and choose the podcast profile.",
+			}),
 			steps: []string{
-				"Check that every presenter has the right recording.",
-				"Choose a profile for the artwork, music and templates.",
-				"Open Episode details to add the number, title and summary.",
+				locale.Say(i18n.Message{
+					ID:    "check-that-every-presenter-has-the-right-recording",
+					Other: "Check that every presenter has the right recording.",
+				}),
+				locale.Say(i18n.Message{
+					ID:    "choose-a-profile-for-the-artwork-music-and",
+					Other: "Choose a profile for the artwork, music and templates.",
+				}),
+				locale.Say(i18n.Message{
+					ID:    "open-episode-details-to-add-the-number-title",
+					Other: "Open Episode details to add the number, title and summary.",
+				}),
 			},
 			keys: [][2]string{save, back},
 		}
 	case r.mode == arrangingMusic:
 		return helpCard{
-			title:   "Order",
-			purpose: "Place the music and name the chapters.",
+			title: locale.Say(orderText),
+			purpose: locale.Say(i18n.Message{
+				ID:    "place-the-music-and-name-the-chapters",
+				Other: "Place the music and name the chapters.",
+			}),
 			steps: []string{
-				"Set Start, End and segments in Edit first.",
-				"Select a row, then choose or drop its clip.",
-				"Drag the voice entry point to where speech should start.",
-				"Play each transition, then name its chapter.",
+				locale.Say(i18n.Message{
+					ID:    "set-start-end-and-segments-in-edit-first",
+					Other: "Set Start, End and segments in Edit first.",
+				}),
+				locale.Say(i18n.Message{
+					ID:    "select-a-row-then-choose-or-drop-its",
+					Other: "Select a row, then choose or drop its clip.",
+				}),
+				locale.Say(i18n.Message{
+					ID:    "drag-the-voice-entry-point-to-where-speech",
+					Other: "Drag the voice entry point to where speech should start.",
+				}),
+				locale.Say(i18n.Message{
+					ID:    "play-each-transition-then-name-its-chapter",
+					Other: "Play each transition, then name its chapter.",
+				}),
 			},
-			keys: [][2]string{{"Space", "Play or pause the transition"}, {mod + "Z", "Undo"}, save, back},
+			keys: [][2]string{{locale.Say(keySpaceText), locale.Say(i18n.Message{ID: "play-or-pause-the-transition", Other: "Play or pause the transition"})}, {mod + "Z", locale.Say(undoText)}, save, back},
 		}
 	case r.mode == exportingMix:
 		return helpCard{
-			title:   "Export",
-			purpose: "Check the episode and create the files.",
+			title: locale.Say(exportText),
+			purpose: locale.Say(i18n.Message{
+				ID:    "check-the-episode-and-create-the-files",
+				Other: "Check the episode and create the files.",
+			}),
 			steps: []string{
-				"Fill in Episode, then check Cover & tags.",
-				"Use Preview to listen before you export.",
-				"Choose the formats and destination, then export.",
-				"Copy the text from Show Notes and Video Description.",
+				locale.Say(i18n.Message{
+					ID:    "fill-in-episode-then-check-cover-tags",
+					Other: "Fill in Episode, then check Cover & tags.",
+				}),
+				locale.Say(i18n.Message{
+					ID:    "use-preview-to-listen-before-you-export",
+					Other: "Use Preview to listen before you export.",
+				}),
+				locale.Say(i18n.Message{
+					ID:    "choose-the-formats-and-destination-then-export",
+					Other: "Choose the formats and destination, then export.",
+				}),
+				locale.Say(i18n.Message{
+					ID:    "copy-the-text-from-show-notes-and-video",
+					Other: "Copy the text from Show Notes and Video Description.",
+				}),
 			},
-			keys: [][2]string{{"Space", "Play or pause the preview"}, save, back},
+			keys: [][2]string{{locale.Say(keySpaceText), locale.Say(i18n.Message{ID: "play-or-pause-the-preview", Other: "Play or pause the preview"})}, save, back},
 		}
 	}
 	var sync []string
 	if !r.session.Solo() {
-		sync = []string{"Right-click the same spoken cue on each microphone and set sync."}
+		sync = []string{locale.Say(i18n.Message{
+			ID:    "help-edit-sync",
+			Other: "Right-click the same spoken cue on each microphone and set sync.",
+		})}
 	}
 	return helpCard{
-		title:   "Edit",
-		purpose: "Correct the transcript and remove what you do not need.",
+		title: locale.Say(editText),
+		purpose: locale.Say(i18n.Message{
+			ID:    "correct-the-transcript-and-remove-what-you-do",
+			Other: "Correct the transcript and remove what you do not need.",
+		}),
 		steps: append(sync,
-			"Right-click a timecode to set Start, End and segments.",
-			"Select words, then cut or mute them. Right-click them to correct the text.",
-			"Use Magic Edit for fillers, repeats and pauses, then listen through.",
+			locale.Say(i18n.Message{
+				ID:    "right-click-a-timecode-to-set-start-end",
+				Other: "Right-click a timecode to set Start, End and segments.",
+			}),
+			locale.Say(i18n.Message{
+				ID:    "select-words-then-cut-or-mute-them-right",
+				Other: "Select words, then cut or mute them. Right-click them to correct the text.",
+			}),
+			locale.Say(i18n.Message{
+				ID:    "use-magic-edit-for-fillers-repeats-and-pauses",
+				Other: "Use Magic Edit for fillers, repeats and pauses, then listen through.",
+			}),
 		),
 		colours: true,
 		keys: [][2]string{
-			{"Space", "Play or pause"},
-			{"Enter", "Play the current marker"},
-			{jump + "Left / Right", "Previous or next turn"},
-			{jump + "Up / Down", "Previous or next marker"},
-			{mod + "K / L", "Cut or mute"},
-			{mod + "Z", "Undo"},
+			{locale.Say(keySpaceText), locale.Say(i18n.Message{ID: "play-or-pause", Other: "Play or pause"})},
+			{locale.Say(keyEnterText), locale.Say(i18n.Message{ID: "play-the-current-marker", Other: "Play the current marker"})},
+			{jump + locale.Say(keyLeftText) + " / " + locale.Say(keyRightText), locale.Say(i18n.Message{ID: "previous-or-next-turn", Other: "Previous or next turn"})},
+			{jump + locale.Say(keyUpText) + " / " + locale.Say(keyDownText), locale.Say(i18n.Message{ID: "previous-or-next-marker", Other: "Previous or next marker"})},
+			{mod + "K / L", locale.Say(i18n.Message{ID: "cut-or-mute", Other: "Cut or mute"})},
+			{mod + "Z", locale.Say(undoText)},
 		},
 	}
 }
@@ -155,16 +229,32 @@ func (p *helpPanel) colourKey() {
 		text += pad + word + pad
 		style(start, len(text))
 	}
-	add(" ", "Cut", func(a, b int) {
+	add(" ", locale.Say(i18n.Message{
+		ID:          "style-cut",
+		Description: "A participle. It shows the style of words that are cut from the episode.",
+		Other:       "Cut",
+	}), func(a, b int) {
 		styles.SetColorInRange(a, b, theme.struck)
 		styles.SetBackgroundColorInRange(a, b, theme.end.wash)
 	})
-	add(" ", "Muted", func(a, b int) {
+	add(" ", locale.Say(i18n.Message{
+		ID:          "style-muted",
+		Description: "A participle. It shows the style of muted words.",
+		Other:       "Muted",
+	}), func(a, b int) {
 		styles.SetItalicInRange(a, b, true)
 		styles.SetBackgroundColorInRange(a, b, theme.warning.wash)
 	})
-	add(" ", "Corrected", func(a, b int) { styles.SetBackgroundColorInRange(a, b, theme.accent.wash) })
-	add("", "Suggestion", func(a, b int) {
+	add(" ", locale.Say(i18n.Message{
+		ID:          "style-corrected",
+		Description: "A participle. It shows the style of corrected words.",
+		Other:       "Corrected",
+	}), func(a, b int) { styles.SetBackgroundColorInRange(a, b, theme.accent.wash) })
+	add("", locale.Say(i18n.Message{
+		ID:          "style-suggestion",
+		Description: "A noun. It shows the style of a suggested edit.",
+		Other:       "Suggestion",
+	}), func(a, b int) {
 		styles.SetUnderlineInRange(a, b, true)
 		styles.SetColorInRange(a, b, theme.candidate.text)
 	})
@@ -246,7 +336,7 @@ func (v *importer) toggleHelp() {
 
 func (v *importer) buildHelp(c *guigui.Context, a *guigui.ChildAdder) {
 	if v.child.session != nil {
-		v.helpButton.add(c, a, "help", "", withKeys("Help", "F1"), true, v.toggleHelp)
+		v.helpButton.add(c, a, "help", "", withKeys(locale.Say(i18n.Message{ID: "help", Other: "Help"}), "F1"), true, v.toggleHelp)
 	}
 	if p := &v.help; p.popup.IsOpen() {
 		a.AddWidget(&p.popup)

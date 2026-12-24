@@ -6,6 +6,8 @@ import (
 
 	"github.com/guigui-gui/guigui"
 	bw "github.com/guigui-gui/guigui/basicwidget"
+	"github.com/linuxmatters/jive-studio/internal/locale"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 )
 
 type orderRow struct {
@@ -79,9 +81,9 @@ func (p *musicPanel) list(c *guigui.Context) {
 	}
 	title := m.OpeningTitle
 	if title == "" {
-		title = "Intro"
+		title = locale.Say(introText)
 	}
-	add(introRow, "Segment 1", title, lo)
+	add(introRow, locale.Say(segment1Text), title, lo)
 	for _, i := range m.BreakOrder() {
 		b := m.Breaks[i]
 		title := b.Title
@@ -90,9 +92,9 @@ func (p *musicPanel) list(c *guigui.Context) {
 			case clip != nil:
 				title = clip.Title
 			case b.Advert:
-				title = "No advert"
+				title = locale.Say(i18n.Message{ID: "no-advert", Other: "No advert"})
 			default:
-				title = "No bumper"
+				title = locale.Say(i18n.Message{ID: "no-bumper", Other: "No bumper"})
 			}
 		}
 		// The player includes the preamble. Subtract it from the placed
@@ -106,7 +108,7 @@ func (p *musicPanel) list(c *guigui.Context) {
 		}
 		add(firstBreakRow+i, m.BreakLabel(i), title, out)
 	}
-	add(outroRow, "End", "Outro", 0)
+	add(outroRow, locale.Say(endText), locale.Say(outroText), 0)
 	p.roles.SetStyle(bw.ListStyleSidebar)
 	p.roles.SetItemHeight(3 * bw.UnitSize(c))
 	p.roles.SetItems(items)

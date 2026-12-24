@@ -5,7 +5,9 @@ import (
 
 	"github.com/guigui-gui/guigui"
 	bw "github.com/guigui-gui/guigui/basicwidget"
+	"github.com/linuxmatters/jive-studio/internal/locale"
 	"github.com/linuxmatters/jive-studio/internal/render"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 )
 
 func (p *exportPanel) layoutSidebar(c *guigui.Context, l *guigui.ChildLayouter, side image.Rectangle) {
@@ -73,7 +75,7 @@ func (v *exportList) Build(_ *guigui.Context, a *guigui.ChildAdder) error {
 		p.embed = on
 		p.change()
 	})
-	const caption = "Embed reviewed captions"
+	caption := locale.Say(i18n.Message{ID: "embed-reviewed-captions", Other: "Embed reviewed captions"})
 	label(&p.captionLabel, caption, theme.subtle, 1, false)
 	p.captionLabel.SetHotspotRanges([]bw.TextRange{{EndInBytes: len(caption)}})
 	p.captionLabel.OnHotspotDown(func(*guigui.Context, bw.TextRange) { p.captions.SetValue(!p.embed) })

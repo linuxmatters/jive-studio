@@ -3,12 +3,13 @@ package render
 import (
 	"context"
 	"errors"
-	"fmt"
 	"math"
 	"slices"
 
+	"github.com/linuxmatters/jive-studio/internal/locale"
 	"github.com/linuxmatters/jive-studio/internal/media"
 	"github.com/linuxmatters/jive-studio/internal/review"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 )
 
 // Placement relates the clip's first output frame to its source anchor.
@@ -108,12 +109,20 @@ func Arrange(s *review.Session, parts []Passage, rate int) (Arrangement, error) 
 			continue
 		}
 		if !b.MatchesWord(s) {
-			issues = append(issues, m.BreakError(i, errors.New("sync changed, choose the incoming word again")))
+			issues = append(issues, m.BreakError(i, locale.Error(i18n.Message{
+				ID:          "sync-changed-choose-again",
+				Description: "The incoming word is the first word after a marker.",
+				Other:       "sync changed, choose the incoming word again",
+			})))
 			continue
 		}
 		speakers := a.speakersAt(anchor)
 		if anchor < start || anchor >= end || len(speakers) == 0 {
-			issues = append(issues, m.BreakError(i, errors.New("restore the incoming passage or move the marker")))
+			issues = append(issues, m.BreakError(i, locale.Error(i18n.Message{
+				ID:          "restore-incoming-or-move",
+				Description: "The incoming passage is the speech after a marker.",
+				Other:       "restore the incoming passage or move the marker",
+			})))
 			continue
 		}
 		joined := b.Join
@@ -122,7 +131,7 @@ func Arrange(s *review.Session, parts []Passage, rate int) (Arrangement, error) 
 			joined = next.Anchor == b.Anchor && next.Join && next.EffectiveClip(m) != nil
 		}
 		if joined && b.Track != 0 && !slices.Contains(speakers, b.Track-1) {
-			issues = append(issues, m.BreakError(i, errors.New("restore the muted word or move the break")))
+			issues = append(issues, m.BreakError(i, locale.Error(restoreMuted)))
 			continue
 		}
 		if gates == nil && (!b.Advert || joined) {
@@ -244,7 +253,10 @@ func quietBefore(s *review.Session, anchor int, speakers []int, splitGates []flo
 		local := anchor - t.PaddingFrames
 		levels := t.Sound.Levels
 		if local < 0 || local*100 >= len(levels)*review.PlaybackRate {
-			return 0, fmt.Errorf("move the break inside the analysed audio")
+			return 0, locale.Error(i18n.Message{
+				ID:    "move-the-break-inside-the-analysed-audio",
+				Other: "move the break inside the analysed audio",
+			})
 		}
 		onset := false
 		for _, w := range t.Words {
@@ -254,7 +266,7 @@ func quietBefore(s *review.Session, anchor int, speakers []int, splitGates []flo
 			if start := review.Frame(*w.StartMS); start >= local {
 				onset = start == local
 				if onset && !slices.Contains(speakers, i) {
-					return 0, fmt.Errorf("restore the muted word or move the break")
+					return 0, locale.Error(restoreMuted)
 				}
 				break
 			}
@@ -263,7 +275,7 @@ func quietBefore(s *review.Session, anchor int, speakers []int, splitGates []flo
 			}
 			end := review.Frame(*w.EndMS)
 			if end > local {
-				return 0, fmt.Errorf("move the break clear of speech")
+				return 0, locale.Error(clearOfSpeech)
 			}
 			quiet = max(quiet, t.PaddingFrames+end)
 		}
@@ -279,12 +291,12 @@ func quietBefore(s *review.Session, anchor int, speakers []int, splitGates []flo
 		after := before
 		if review.Frame(int64(before)*10) < local {
 			if !onset && levels[before] >= gate {
-				return 0, fmt.Errorf("move the break clear of speech")
+				return 0, locale.Error(clearOfSpeech)
 			}
 			after++
 		}
 		if before > 0 && after < len(levels) && levels[before-1] >= gate && levels[after] >= gate {
-			return 0, fmt.Errorf("move the break clear of speech")
+			return 0, locale.Error(clearOfSpeech)
 		}
 		j := before
 		for j > 0 && levels[j-1] < gate {
@@ -317,7 +329,11 @@ func LoadMusic(ctx context.Context, s *review.Session, placements []Placement, r
 			return nil, err
 		}
 		if hz != c.Rate || len(samples) != c.Channels || len(samples[0]) != c.Frames {
-			return nil, fmt.Errorf("music format changed: %s", c.Title)
+			return nil, locale.Error(i18n.Message{
+				ID:          "music-format-changed",
+				Description: "Name is a clip.",
+				Other:       "music format changed: {{.Name}}",
+			}, locale.With{"Name": c.Title})
 		}
 		if !advert(p) {
 			levelMusic(samples, hz, speech)
@@ -382,3 +398,7 @@ func AddMusic(voice float64, placements []Placement, music [][][]float32, frame,
 	}
 	return left, right
 }
+
+var restoreMuted = i18n.Message{ID: "restore-the-muted-word-or-move-the-break", Other: "restore the muted word or move the break"}
+
+var clearOfSpeech = i18n.Message{ID: "move-the-break-clear-of-speech", Other: "move the break clear of speech"}

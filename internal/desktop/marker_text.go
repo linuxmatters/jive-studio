@@ -1,10 +1,11 @@
 package desktop
 
 import (
-	"fmt"
 	"strings"
 
+	"github.com/linuxmatters/jive-studio/internal/locale"
 	"github.com/linuxmatters/jive-studio/internal/review"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 )
 
 // The editor adds two kinds of marker for edits that the producer can restore.
@@ -18,63 +19,135 @@ func (m inlineMarker) name() string {
 	switch m.kind {
 	case review.RestartMarker:
 		if m.second {
-			return "Restart · 2"
+			return locale.Say(i18n.Message{
+				ID:          "marker-restart-2",
+				Description: "The second attempt after the presenter started a sentence again.",
+				Other:       "Restart · 2",
+			})
 		}
-		return "Restart · 1"
+		return locale.Say(i18n.Message{
+			ID:          "marker-restart-1",
+			Description: "The first attempt, before the presenter started the sentence again.",
+			Other:       "Restart · 1",
+		})
 	case review.RepetitionMarker:
-		return "Repetition"
+		return locale.Say(i18n.Message{
+			ID:          "marker-repetition",
+			Description: "The presenter said the same words twice.",
+			Other:       "Repetition",
+		})
 	case review.HesitationMarker:
-		return "Hesitation"
+		return locale.Say(i18n.Message{
+			ID:          "marker-hesitation",
+			Description: "A sound such as \"um\".",
+			Other:       "Hesitation",
+		})
 	case review.OverlapMarker:
-		return "Overlap"
+		return locale.Say(i18n.Message{
+			ID:          "marker-overlap",
+			Description: "Two presenters speak at the same time.",
+			Other:       "Overlap",
+		})
 	case review.SyncMarker:
-		return "Sync"
+		return locale.Say(syncText)
 	case review.PauseMarker:
-		return "Preview"
+		return locale.Say(i18n.Message{
+			ID:          "play-this-edit",
+			Description: "A button that plays one edit with some sound around it.",
+			Other:       "Preview",
+		})
 	}
-	return "Review" // An edit.
+	return locale.Say(i18n.Message{
+		ID:          "marker-review",
+		Description: "A noun. The name of an edit that the producer should check.",
+		Other:       "Review",
+	}) // An edit.
 }
 
 func (m marker) ignoreText() string {
 	switch m.kind {
 	case review.RestartMarker:
-		return "Ignore this restart"
+		return locale.Say(i18n.Message{
+			ID:          "ignore-this-restart",
+			Description: "The presenter started a sentence again.",
+			Other:       "Ignore this restart",
+		})
 	case review.RepetitionMarker:
-		return "Ignore this repetition"
+		return locale.Say(i18n.Message{ID: "ignore-this-repetition", Other: "Ignore this repetition"})
 	case review.HesitationMarker:
-		return "Ignore this hesitation"
+		return locale.Say(i18n.Message{ID: "ignore-this-hesitation", Other: "Ignore this hesitation"})
 	case review.OverlapMarker:
-		return "Ignore this overlap"
+		return locale.Say(i18n.Message{ID: "ignore-this-overlap", Other: "Ignore this overlap"})
 	}
-	return "Ignore this pause"
+	return locale.Say(i18n.Message{ID: "ignore-this-pause", Other: "Ignore this pause"})
 }
 
 func (m marker) showText() string {
 	switch m.kind {
 	case review.RestartMarker:
-		return "Show this restart again"
+		return locale.Say(i18n.Message{ID: "show-this-restart-again", Other: "Show this restart again"})
 	case review.RepetitionMarker:
-		return "Show this repetition again"
+		return locale.Say(i18n.Message{ID: "show-this-repetition-again", Other: "Show this repetition again"})
 	case review.HesitationMarker:
-		return "Show this hesitation again"
+		return locale.Say(i18n.Message{ID: "show-this-hesitation-again", Other: "Show this hesitation again"})
 	case review.OverlapMarker:
-		return "Show this overlap again"
+		return locale.Say(i18n.Message{ID: "show-this-overlap-again", Other: "Show this overlap again"})
 	}
-	return "Show this pause again"
+	return locale.Say(i18n.Message{ID: "show-this-pause-again", Other: "Show this pause again"})
 }
 
 // cutTexts names the button of a suggestion that removes time, its tooltip and
 // the tooltip when the cut also removes speech from someone else.
 func (m inlineMarker) cutTexts(risk string) (action, tip, warning string) {
+	names := locale.With{"Names": risk}
 	switch {
 	case m.kind == review.PauseMarker:
-		return "Shorten", "", fmt.Sprintf("Shorten also removes speech from %s", risk)
+		action = locale.Say(i18n.Message{
+			ID:          "shorten",
+			Description: "A verb. The button that shortens a pause.",
+			Other:       "Shorten",
+		})
+		warning = locale.Say(i18n.Message{
+			ID:          "shorten-also-removes",
+			Description: "Names is a list of presenters, or \"all voices\" or \"other voices\".",
+			Other:       "Shorten also removes speech from {{.Names}}",
+		}, names)
 	case m.kind == review.RestartMarker && m.second:
-		return "Cut second", "Cut second across all microphones", fmt.Sprintf("Cut second also removes speech from %s", risk)
+		action = locale.Say(i18n.Message{
+			ID:          "cut-second",
+			Description: "A verb. Remove the second attempt at a sentence.",
+			Other:       "Cut second",
+		})
+		tip = locale.Say(i18n.Message{
+			ID:    "cut-second-across-all-microphones",
+			Other: "Cut second across all microphones",
+		})
+		warning = locale.Say(i18n.Message{
+			ID:          "cut-second-also-removes",
+			Description: "Names is a list of presenters, or \"all voices\" or \"other voices\".",
+			Other:       "Cut second also removes speech from {{.Names}}",
+		}, names)
 	case m.kind == review.RestartMarker:
-		return "Cut first", "Cut first across all microphones", fmt.Sprintf("Cut first also removes speech from %s", risk)
+		action = locale.Say(i18n.Message{
+			ID:          "cut-first",
+			Description: "A verb. Remove the first attempt at a sentence.",
+			Other:       "Cut first",
+		})
+		tip = locale.Say(i18n.Message{
+			ID:    "cut-first-across-all-microphones",
+			Other: "Cut first across all microphones",
+		})
+		warning = locale.Say(i18n.Message{
+			ID:          "cut-first-also-removes",
+			Description: "Names is a list of presenters, or \"all voices\" or \"other voices\".",
+			Other:       "Cut first also removes speech from {{.Names}}",
+		}, names)
+	default:
+		action = locale.Say(cutText)
+		tip = locale.Say(i18n.Message{ID: "cut-across-all-microphones", Other: "Cut across all microphones"})
+		warning = locale.Say(cutAlsoRemovesText, names)
 	}
-	return "Cut", "Cut across all microphones", fmt.Sprintf("Cut also removes speech from %s", risk)
+	return action, tip, warning
 }
 
 // facts puts separate statements side by side on one line.
@@ -98,7 +171,11 @@ func named(names []string) string {
 	}
 	list := names[0]
 	for _, name := range names[1:] {
-		list = fmt.Sprintf("%s and %s", list, name)
+		list = locale.Say(i18n.Message{
+			ID:          "list-and",
+			Description: "The end of a list. Names is one name, or several that this text joined.",
+			Other:       "{{.Names}} and {{.Name}}",
+		}, locale.With{"Names": list, "Name": name})
 	}
 	return list
 }

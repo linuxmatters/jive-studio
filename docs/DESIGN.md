@@ -1470,7 +1470,22 @@ marker, are English words that nobody sees. Do not translate or rename them.
   open the same way in every interface language.
 - A name that Studio suggests and the producer can change, such as a clip name,
   is the producer's text after that. Do not translate it again.
-- System and FFmpeg error messages stay in English at first.
+- System and FFmpeg error messages stay in English at first. So do the errors
+  that report a fault in Studio or a damaged file, because the producer cannot
+  act on them. Translate an error that tells the producer what to do.
+- A warning about a file is text for the producer. It must not enter the file.
+
+`internal/locale` holds this rule set in one place. `locale.Say` returns a text,
+and `locale.Error` returns an error that looks up its text when it is shown. The
+English texts are in the code, beside the place that shows them. The file
+`active.en.json` is only the source for translators. `goi18n` writes it, and
+Studio does not read it. A value named `Count` selects the plural form.
+Times such as `00:03.1`, the names of formats and the units MB and kHz are the
+same in every language.
+
+`just lint` runs `goi18n` on the code. It fails when the English file is old, and
+it names each text that a language lacks or that changed in English. One test
+compares the places for values, because `goi18n` does not.
 
 **Dates.** Use the full and medium forms from the library. Do not build
 "December 2026" from its month name. In Polish that name is the form for a date
@@ -1507,6 +1522,7 @@ declares. Nobody has checked this.
 2. Separate program logic from text, and turn joined pieces into whole sentences.
    Built on 24 December 2026.
 3. Move the texts into go-i18n messages, with dates, plurals and the lint check.
+   Built on 24 December 2026.
 4. Add the choice of language with German, which tests the space, and Japanese,
    which tests the fonts and text input.
 5. Add the other 10 languages as machine translations, marked as drafts. Studio

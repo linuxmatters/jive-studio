@@ -3,12 +3,13 @@ package profile
 import (
 	"cmp"
 	"context"
-	"fmt"
 	"slices"
 	"strconv"
 	"strings"
 
+	"github.com/linuxmatters/jive-studio/internal/locale"
 	"github.com/linuxmatters/jive-studio/internal/media"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 )
 
 type Track struct {
@@ -59,9 +60,17 @@ func (s Settings) NewBumper() string {
 func (s Settings) ClipName(role string) string {
 	switch role {
 	case "intro":
-		return "Intro"
+		return locale.Say(i18n.Message{
+			ID:          "intro",
+			Description: "The music at the start of the episode.",
+			Other:       "Intro",
+		})
 	case "outro":
-		return "Outro"
+		return locale.Say(i18n.Message{
+			ID:          "outro",
+			Description: "The music at the end of the episode.",
+			Other:       "Outro",
+		})
 	}
 	if name := s.Music[role].Name; name != "" {
 		return name
@@ -71,7 +80,11 @@ func (s Settings) ClipName(role string) string {
 
 // UsualName is the name of a bumper that the producer did not rename.
 func UsualName(role string) string {
-	return fmt.Sprintf("Bumper %s", strings.TrimPrefix(role, "bumper-"))
+	return locale.Say(i18n.Message{
+		ID:          "bumper-number",
+		Description: "A short piece of music between two segments.",
+		Other:       "Bumper {{.Number}}",
+	}, locale.With{"Number": strings.TrimPrefix(role, "bumper-")})
 }
 
 // VoiceEntry is where the next presenter starts by default, in native frames.

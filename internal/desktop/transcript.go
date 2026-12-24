@@ -11,7 +11,9 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
 	"github.com/linuxmatters/jive-studio/internal/language"
+	"github.com/linuxmatters/jive-studio/internal/locale"
 	"github.com/linuxmatters/jive-studio/internal/review"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 )
 
 type row struct {
@@ -84,14 +86,18 @@ func (p *transcript) transitionName() string {
 		}
 		switch clip.Break {
 		case -1:
-			return "Intro"
+			return locale.Say(introText)
 		case -2:
-			return "Outro"
+			return locale.Say(outroText)
 		default:
 			if p.session.Music.Breaks[clip.Break].Advert {
-				return "Advert"
+				return locale.Say(advertText)
 			}
-			return "Sting"
+			return locale.Say(i18n.Message{
+				ID:          "sting",
+				Description: "A short piece of music between two segments.",
+				Other:       "Sting",
+			})
 		}
 	}
 	return ""
@@ -212,7 +218,10 @@ func (p *transcript) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		if len(r.indices) > 0 {
 			p.markerTools(c, a, r)
 		} else if turn.Speaker >= 0 && p.rowStart(i) == p.rowEnd(i) {
-			r.cue.add(c, a, "play", "Play audio", "Play this turn without transcript text", true, func() {
+			r.cue.add(c, a, "play", locale.Say(i18n.Message{ID: "play-audio", Other: "Play audio"}), locale.Say(i18n.Message{
+				ID:    "play-this-turn-without-transcript-text",
+				Other: "Play this turn without transcript text",
+			}), true, func() {
 				p.seekStamp(i)
 				p.previewEnd = turn.end()
 				p.player.PlayUntil(turn.end())
@@ -224,7 +233,11 @@ func (p *transcript) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	p.originals.SetLen(len(p.corrected))
 	for i, tip := range p.originals.All() {
 		a.AddWidget(tip)
-		tip.SetText(fmt.Sprintf("Originally \"%s\"", p.corrected[i].original))
+		tip.SetText(locale.Say(i18n.Message{
+			ID:          "originally",
+			Description: "The words before the producer corrected them.",
+			Other:       "Originally \"{{.Words}}\"",
+		}, locale.With{"Words": p.corrected[i].original}))
 	}
 	return nil
 }
@@ -433,14 +446,25 @@ func (p *transcript) pauseTool(a *guigui.ChildAdder, r *row, t turn) {
 	duration := p.duration(edit{t.start(), t.end(), -1})
 	selected := p.window.start < p.window.end && p.window.start < t.end() && p.window.end > t.start()
 	selectPause := func() { p.selectTime(t.start(), t.end(), -1) }
-	const tip = "Select this pause on all tracks"
-	text := fmt.Sprintf("Pause   %.2f s", float64(duration)/playbackRate)
+	tip := locale.Say(i18n.Message{
+		ID:    "select-this-pause-on-all-tracks",
+		Other: "Select this pause on all tracks",
+	})
+	text := locale.Say(i18n.Message{
+		ID:          "pause-seconds",
+		Description: "A noun: the silence between words.",
+		Other:       "Pause   {{.Seconds}} s",
+	}, locale.With{"Seconds": locale.Decimal(float64(duration)/playbackRate, 2)})
 	clr := theme.subtle
 	if selected {
 		clr = theme.sync.text
 	}
 	if duration < t.end()-t.start() {
-		text = fmt.Sprintf("Pause   %.2f s → %.2f s", float64(t.end()-t.start())/playbackRate, float64(duration)/playbackRate)
+		text = locale.Say(i18n.Message{
+			ID:          "pause-shortened",
+			Description: "A noun: the silence between words, before and after the edit.",
+			Other:       "Pause   {{.Before}} s → {{.After}} s",
+		}, locale.With{"Before": locale.Decimal(float64(t.end()-t.start())/playbackRate, 2), "After": locale.Decimal(float64(duration)/playbackRate, 2)})
 	}
 	a.AddWidget(&r.pause)
 	a.AddWidget(&r.gapTip)
@@ -564,13 +588,13 @@ func (p *transcript) boundaryLabels(a *guigui.ChildAdder) {
 		label(&d.Text, name, tint.text, 0.86, false)
 	}
 	if p.session.StartFrame != nil {
-		add(0, first, "Segment 1", theme.start)
+		add(0, first, locale.Say(segment1Text), theme.start)
 	}
 	if p.session.EndFrame != nil {
-		add(1, after, "End", theme.end)
+		add(1, after, locale.Say(endText), theme.end)
 	}
 	if sync >= 0 && !p.folded(sync) {
-		add(2, sync, "Sync", theme.sync)
+		add(2, sync, locale.Say(syncText), theme.sync)
 	}
 }
 
@@ -656,15 +680,15 @@ func (p *transcript) markerTools(c *guigui.Context, a *guigui.ChildAdder, r *row
 	glyph, tip := p.previewIcon(m.index, m.second)
 	if p.activeMarker(m) {
 		if m.second {
-			tip = withKeys(tip, "Shift+Enter")
+			tip = withKeys(tip, locale.Say(keyShiftText)+"+"+locale.Say(keyEnterText))
 		} else {
-			tip = withKeys(tip, "Enter")
+			tip = withKeys(tip, locale.Say(keyEnterText))
 		}
 	}
 	// The action names most markers, so an icon is enough beside it.
 	if act != noAction {
 		if !m.applied && m.kind != review.PauseMarker {
-			tip = fmt.Sprintf("%s. %s", title, tip)
+			tip = locale.Sentences([]string{title, tip})
 		}
 		title = ""
 	}
@@ -677,7 +701,7 @@ func (p *transcript) markerTools(c *guigui.Context, a *guigui.ChildAdder, r *row
 		count := fmt.Sprintf("%d/%d", r.current+1, n)
 		a.AddWidget(&r.count)
 		a.AddWidget(&r.nextTip)
-		r.nextTip.SetText("Next marker in this turn")
+		r.nextTip.SetText(locale.Say(i18n.Message{ID: "next-marker-in-this-turn", Other: "Next marker in this turn"}))
 		label(&r.count, count, theme.subtle, 0.93, false)
 		r.count.SetHorizontalAlign(bw.HorizontalAlignCenter)
 		r.count.SetHotspotRanges([]bw.TextRange{{EndInBytes: len(count)}})
@@ -695,23 +719,33 @@ func (p *transcript) markerTools(c *guigui.Context, a *guigui.ChildAdder, r *row
 	confirm := risk != "" && p.activeMarker(m)
 	switch {
 	case m.applied:
-		glyph, action, description = "restore", "Restore", p.restoreTip(m.marker)
+		glyph, action, description = "restore", locale.Say(i18n.Message{
+			ID:          "restore",
+			Description: "A button that takes back one edit.",
+			Other:       "Restore",
+		}), p.restoreTip(m.marker)
 	case act == muteAction:
 		name := p.presenters[m.Speaker]
-		glyph, action, description = "mute", fmt.Sprintf("Mute %s", name), fmt.Sprintf("Mute %s without removing time", name)
+		glyph, action, description = "mute", locale.Say(muteNameText, locale.With{"Name": name}), locale.Say(muteNameTipText, locale.With{"Name": name})
 		if len([]rune(action)) > 12 {
-			action = "Mute voice"
+			action = locale.Say(i18n.Message{ID: "mute-voice", Other: "Mute voice"})
 		}
 	case risk != "":
 		description = warning
 		colour = theme.warning.fill
 		if confirm {
-			glyph, action = "", "Cut all voices"
+			glyph, action = "", locale.Say(cutAllVoicesText)
 		}
 	case act == shortenAction:
-		description = "Remove the middle of the pause"
+		description = locale.Say(i18n.Message{
+			ID:    "remove-the-middle-of-the-pause",
+			Other: "Remove the middle of the pause",
+		})
 		if _, faint, _ := p.pauseCut(m.marker); faint {
-			description = "Remove the middle of the pause. Listen first: it contains faint sound"
+			description = locale.Say(i18n.Message{
+				ID:    "remove-the-middle-of-the-pause-listen-first",
+				Other: "Remove the middle of the pause. Listen first: it contains faint sound",
+			})
 		}
 	}
 	r.action.add(c, a, glyph, action, description, true, func() {

@@ -6,6 +6,8 @@ import (
 
 	"github.com/guigui-gui/guigui"
 	bw "github.com/guigui-gui/guigui/basicwidget"
+	"github.com/linuxmatters/jive-studio/internal/locale"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 )
 
 type episodeField struct {
@@ -30,7 +32,7 @@ func (p *episodePanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	if p.root.compact {
 		scale = 1.2
 	}
-	label(&p.heading, "Episode", theme.ink, scale, true)
+	label(&p.heading, locale.Say(episodeText), theme.ink, scale, true)
 	field := func(f *episodeField, name, hint string, value *string) {
 		a.AddWidget(&f.name)
 		a.AddWidget(&f.input)
@@ -45,31 +47,48 @@ func (p *episodePanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 			}
 		})
 	}
-	field(&p.number, "Episode number", "", &pub.Number)
+	field(&p.number, locale.Say(i18n.Message{ID: "episode-number", Other: "Episode number"}), "", &pub.Number)
 	a.AddWidget(&p.recorded)
-	label(&p.recorded, "Recording date", theme.ink, 1, true)
+	label(&p.recorded, locale.Say(recordingDateText), theme.ink, 1, true)
 	date := pub.Date
 	if len(pub.RecordingDates) != 0 {
-		date = "Check dates…"
+		date = locale.Say(i18n.Message{ID: "check-dates", Other: "Check dates…"})
 	} else if date == "" {
-		date = "Choose date…"
+		date = locale.Say(i18n.Message{ID: "choose-date", Other: "Choose date…"})
 	}
-	p.record.add(c, a, "", date, "Set the recording date", true, func() { picker.open(draft, true) })
+	p.record.add(c, a, "", date, locale.Say(i18n.Message{ID: "set-the-recording-date", Other: "Set the recording date"}), true, func() { picker.open(draft, true) })
 	a.AddWidget(&p.publish)
-	publication := "Publication"
+	publication := locale.Say(i18n.Message{
+		ID:          "publication",
+		Description: "The date of publication.",
+		Other:       "Publication",
+	})
 	if pub.PublishZone != "" {
-		publication = fmt.Sprintf("Publication (%s)", place(pub.PublishZone))
+		publication = locale.Say(i18n.Message{
+			ID:          "publication-place",
+			Description: "The date of publication. Place is a city.",
+			Other:       "Publication ({{.Place}})",
+		}, locale.With{"Place": place(pub.PublishZone)})
 	}
 	label(&p.publish, publication, theme.ink, 1, true)
 	p.publish.SetEllipsisString("…")
-	when := "Choose date, time and zone…"
+	when := locale.Say(i18n.Message{ID: "choose-date-time-and-zone", Other: "Choose date, time and zone…"})
 	if pub.PublishedAt() != "" {
 		when = pub.PublishDate + " · " + pub.PublishTime + " UTC" + pub.PublishOffset
 	}
-	p.release.add(c, a, "", when, "Set the publication date, time and zone", true, func() { picker.open(draft, false) })
+	p.release.add(c, a, "", when, locale.Say(i18n.Message{
+		ID:    "set-the-publication-date-time-and-zone",
+		Other: "Set the publication date, time and zone",
+	}), true, func() { picker.open(draft, false) })
 
-	field(&p.title, "Title", "Episode title without the number", &pub.Title)
-	field(&p.summary, "Summary", "Plain text for the feed and video", &pub.Summary)
+	field(&p.title, locale.Say(titleText), locale.Say(i18n.Message{
+		ID:    "episode-title-without-the-number",
+		Other: "Episode title without the number",
+	}), &pub.Title)
+	field(&p.summary, locale.Say(i18n.Message{ID: "summary", Other: "Summary"}), locale.Say(i18n.Message{
+		ID:    "plain-text-for-the-feed-and-video",
+		Other: "Plain text for the feed and video",
+	}), &pub.Summary)
 	monospace(&p.summary.input, p.root.page.size)
 	p.summary.input.SetMultiline(true)
 	p.summary.input.SetVerticalAlign(bw.VerticalAlignTop)

@@ -1,14 +1,15 @@
 package desktop
 
 import (
-	"fmt"
 	"strings"
 
 	"github.com/guigui-gui/guigui"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/hajimehoshi/ebiten/v2/vector"
+	"github.com/linuxmatters/jive-studio/internal/locale"
 	"github.com/linuxmatters/jive-studio/internal/review"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 )
 
 // Why a passage is not in the programme.
@@ -219,12 +220,32 @@ func (p *transcript) correctVisible(value string, a, b int) {
 }
 
 func (f passageFold) caption() string {
-	reason := [...]string{preambleFold: "Preamble", cutFold: "Cut", endingFold: "Ending"}[f.reason]
+	reason := [...]string{preambleFold: locale.Say(i18n.Message{
+		ID:          "fold-preamble",
+		Description: "The heading of the closed part of the transcript before the start of the episode.",
+		Other:       "Preamble",
+	}), cutFold: locale.Say(i18n.Message{
+		ID:          "fold-cut",
+		Description: "A noun. The heading of a closed part of the transcript that is cut from the episode.",
+		Other:       "Cut",
+	}), endingFold: locale.Say(i18n.Message{
+		ID:          "fold-ending",
+		Description: "The heading of the closed part of the transcript after the end of the episode.",
+		Other:       "Ending",
+	})}[f.reason]
 	seconds := (f.samples.end - f.samples.start + playbackRate/2) / playbackRate
 	if seconds < 60 {
-		return fmt.Sprintf("%s · %.2f s", reason, float64(f.samples.end-f.samples.start)/playbackRate)
+		return locale.Say(i18n.Message{
+			ID:          "fold-seconds",
+			Description: "Part is Preamble, Cut or Ending.",
+			Other:       "{{.Part}} · {{.Seconds}} s",
+		}, locale.With{"Part": reason, "Seconds": locale.Decimal(float64(f.samples.end-f.samples.start)/playbackRate, 2)})
 	}
-	return fmt.Sprintf("%s · %dm %ds", reason, seconds/60, seconds%60)
+	return locale.Say(i18n.Message{
+		ID:          "fold-minutes",
+		Description: "Part is Preamble, Cut or Ending.",
+		Other:       "{{.Part}} · {{.Minutes}}m {{.Seconds}}s",
+	}, locale.With{"Part": reason, "Minutes": seconds / 60, "Seconds": seconds % 60})
 }
 
 type foldButton struct {
@@ -245,9 +266,17 @@ func (b *foldButton) CursorShape(_ *guigui.Context, bounds *guigui.WidgetBounds)
 }
 
 func (p *transcript) disclosure(a *guigui.ChildAdder, r *row, f *passageFold) {
-	tip := "Fold %s"
+	tip := i18n.Message{
+		ID:          "fold",
+		Description: "The action that closes a part of the transcript.",
+		Other:       "Fold {{.Part}}",
+	}
 	if f.closed {
-		tip = "Expand %s"
+		tip = i18n.Message{
+			ID:          "expand",
+			Description: "The action that opens a closed part of the transcript.",
+			Other:       "Expand {{.Part}}",
+		}
 		a.AddWidget(&r.caption)
 		clr := theme.subtle
 		if p.from != p.to && p.from < p.rowEnd(f.rows.end-1) && p.to > p.rowStart(f.rows.start) {
@@ -257,7 +286,7 @@ func (p *transcript) disclosure(a *guigui.ChildAdder, r *row, f *passageFold) {
 	}
 	a.AddWidget(&r.disclosure)
 	a.AddWidget(&r.foldTip)
-	r.foldTip.SetText(fmt.Sprintf(tip, f.caption()))
+	r.foldTip.SetText(locale.Say(tip, locale.With{"Part": f.caption()}))
 	r.disclosure.toggle = func() {
 		p.toggleFold(f)
 		// Leave room below a folded ending so the panel cannot clamp

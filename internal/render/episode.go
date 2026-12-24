@@ -15,9 +15,11 @@ import (
 	"time"
 
 	"github.com/linuxmatters/jive-studio/internal/encoder"
+	"github.com/linuxmatters/jive-studio/internal/locale"
 	"github.com/linuxmatters/jive-studio/internal/media"
 	"github.com/linuxmatters/jive-studio/internal/review"
 	"github.com/linuxmatters/jive-studio/internal/video"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 )
 
 var Formats = []string{
@@ -155,7 +157,7 @@ func Preflight(s *review.Session, dir string) (*ExportPlan, error) {
 		return nil, err
 	}
 	if len(p.Outputs) == 0 {
-		return nil, errors.New("select at least one output")
+		return nil, locale.Error(i18n.Message{ID: "select-at-least-one-output", Other: "select at least one output"})
 	}
 	for i, ext := range p.Outputs {
 		if !slices.Contains(Formats, ext) || slices.Contains(p.Outputs[:i], ext) {
@@ -178,7 +180,10 @@ func Preflight(s *review.Session, dir string) (*ExportPlan, error) {
 func (plan *ExportPlan) Export(ctx context.Context, s *review.Session, captions bool, action CollisionAction, report func(Result)) error {
 	p := Details(s)
 	if plan.key != s.ExportKey() || plan.base != p.Base() || !slices.EqualFunc(plan.targets, Files(p.Outputs), func(f ExportedFile, ext string) bool { return f.Suffix == ext }) {
-		return errors.New("episode or output selection changed, check files again")
+		return locale.Error(i18n.Message{
+			ID:    "episode-or-output-selection-changed-check-files-again",
+			Other: "episode or output selection changed, check files again",
+		})
 	}
 	var failures []error
 	var pending []ExportedFile

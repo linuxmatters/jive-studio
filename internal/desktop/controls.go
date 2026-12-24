@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"image"
 	"slices"
-	"strings"
 
 	"github.com/guigui-gui/guigui"
 	bw "github.com/guigui-gui/guigui/basicwidget"
@@ -12,7 +11,9 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/hajimehoshi/ebiten/v2/vector"
+	"github.com/linuxmatters/jive-studio/internal/locale"
 	"github.com/linuxmatters/jive-studio/internal/review"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 )
 
 // A navigator is one row of the arrow group: a chevron at each end, and an icon
@@ -53,16 +54,13 @@ func (n *navigator) place(l *guigui.ChildLayouter, row image.Rectangle, u int) {
 }
 
 // The tooltips give the total, or the position when there is one.
-type countTips struct{ one, total, position string }
+type countTips struct{ total, position i18n.Message }
 
 func (n *navigator) setCount(tips countTips, current, total int) {
-	count, tip := fmt.Sprint(total), fmt.Sprintf(tips.total, total)
-	if total == 1 {
-		tip = tips.one
-	}
+	count, tip := fmt.Sprint(total), locale.Say(tips.total, locale.With{"Count": total})
 	if current >= 0 && current < total {
 		count = fmt.Sprintf("%d/%d", current+1, total)
-		tip = fmt.Sprintf(tips.position, current+1, total)
+		tip = locale.Say(tips.position, locale.With{"Position": current + 1, "Total": total})
 	}
 	scale := 0.92
 	if len(count) > 7 { // 1000 markers or more.
@@ -150,10 +148,20 @@ func (r *studio) segmentTools(a *guigui.ChildAdder) {
 			segments = append(segments, i)
 		}
 	}
-	r.segmentNav.add(a, current-1, current+1, len(segments), [2]string{"Previous segment", "Next segment"}, func(index int) {
+	r.segmentNav.add(a, current-1, current+1, len(segments), [2]string{locale.Say(i18n.Message{ID: "previous-segment", Other: "Previous segment"}), locale.Say(i18n.Message{ID: "next-segment", Other: "Next segment"})}, func(index int) {
 		r.jumpMusic(segments[index])
 	})
-	r.segmentNav.setCount(countTips{"1 segment", "%d segments", "Segment %d of %d"}, current, len(segments))
+	r.segmentNav.setCount(countTips{
+		i18n.Message{
+			ID:    "segments",
+			One:   "{{.Count}} segment",
+			Other: "{{.Count}} segments",
+		},
+		i18n.Message{
+			ID:    "segment-position",
+			Other: "Segment {{.Position}} of {{.Total}}",
+		},
+	}, current, len(segments))
 }
 
 func exactClock(ms int64) string {
@@ -164,14 +172,18 @@ func (r *studio) sessionTools(a *guigui.ChildAdder) {
 	s := r.session
 	begin, finish := r.mixBounds()
 	inProgramme := s.Synced() && r.out >= begin && r.out <= finish
-	elapsed := fmt.Sprintf("Source %s", clock(r.now))
-	detail := fmt.Sprintf("Source %s", exactClock(sampleMS(r.now)))
+	elapsed := locale.Say(sourceTimeText, locale.With{"Time": clock(r.now)})
+	detail := locale.Say(sourceTimeText, locale.With{"Time": exactClock(sampleMS(r.now))})
 	var styles bw.TextStyles
 	if inProgramme {
 		current := clock(r.out - begin)
 		elapsed = current + "  /  " + clock(finish-begin)
 		styles.SetColorInRange(len(current), len(elapsed), theme.subtle)
-		detail += "\n" + fmt.Sprintf("Mix %s  /  %s", exactClock(sampleMS(r.out-begin)), exactClock(sampleMS(finish-begin)))
+		detail += "\n" + locale.Say(i18n.Message{
+			ID:          "mix-time",
+			Description: "The time in the finished episode.",
+			Other:       "Mix {{.Time}}  /  {{.Length}}",
+		}, locale.With{"Time": exactClock(sampleMS(r.out - begin)), "Length": exactClock(sampleMS(finish - begin))})
 	}
 	label(&r.elapsed, elapsed, theme.ink, 1, true)
 	r.elapsed.SetOverrideStyles(&styles, false)
@@ -183,7 +195,11 @@ func (r *studio) sessionTools(a *guigui.ChildAdder) {
 	switch {
 	case r.cueDrag:
 		at := r.now - s.Tracks[r.selectedTrack].PaddingFrames
-		hint = fmt.Sprintf("Release to move sync on %s to %s", r.presenters[r.selectedTrack], exactClock(sampleMS(at)))
+		hint = locale.Say(i18n.Message{
+			ID:          "release-to-move-sync",
+			Description: "Release the mouse button. Name is a presenter.",
+			Other:       "Release to move sync on {{.Name}} to {{.Time}}",
+		}, locale.With{"Name": r.presenters[r.selectedTrack], "Time": exactClock(sampleMS(at))})
 	case !s.Synced():
 		var missing []string
 		untimed := false
@@ -193,34 +209,56 @@ func (r *studio) sessionTools(a *guigui.ChildAdder) {
 			}
 			name := r.presenters[i]
 			if !slices.ContainsFunc(r.turns, func(t turn) bool { return t.Speaker == i }) {
-				name = fmt.Sprintf("%s (no timed words)", name)
+				name = locale.Say(i18n.Message{
+					ID:          "no-timed-words",
+					Description: "Name is a presenter.",
+					Other:       "{{.Name}} (no timed words)",
+				}, locale.With{"Name": name})
 				untimed = true
 			}
 			missing = append(missing, name)
 		}
-		hint, colour = fmt.Sprintf("Sync needed: %s", strings.Join(missing, ", ")), theme.warning.text
+		hint, colour = locale.Say(i18n.Message{
+			ID:          "sync-needed",
+			Description: "Names is a list of presenters.",
+			Other:       "Sync needed: {{.Names}}",
+		}, locale.With{"Names": locale.List(missing)}), theme.warning.text
 		if untimed || blockedTimecode {
-			hint = facts(hint, "Timecode commands need sync")
+			hint = facts(hint, locale.Say(i18n.Message{ID: "timecode-commands-need-sync", Other: "Timecode commands need sync"}))
 		} else {
-			hint = facts(hint, "Right-click the same spoken cue on each microphone")
+			hint = facts(hint, locale.Say(i18n.Message{
+				ID:    "right-click-the-same-spoken-cue-on-each",
+				Other: "Right-click the same spoken cue on each microphone",
+			}))
 		}
 	case r.from != r.to || r.window.start < r.window.end:
 		if selection, _, canCut, _ := r.selectedAudio(); canCut {
-			hint = fmt.Sprintf("%.2f s selected", float64(r.duration(selection))/playbackRate)
+			hint = locale.Say(i18n.Message{ID: "seconds-selected", Other: "{{.Seconds}} s selected"}, locale.With{"Seconds": locale.Decimal(float64(r.duration(selection))/playbackRate, 2)})
 			if risk := r.atRisk(selection); risk != "" {
-				hint = facts(hint, fmt.Sprintf("Cut also removes speech from %s", risk))
+				hint = facts(hint, locale.Say(cutAlsoRemovesText, locale.With{"Names": risk}))
 				colour = theme.warning.text
 			}
 		} else {
-			hint = facts("Already cut", "Use Restore beside the cut")
+			hint = facts(locale.Say(i18n.Message{ID: "already-cut", Other: "Already cut"}), locale.Say(i18n.Message{ID: "use-restore-beside-the-cut", Other: "Use Restore beside the cut"}))
 		}
 	case r.syncUnlocked && r.syncLockable():
-		hint, colour = facts("Sync unlocked", "Moving it moves every edit to other words"), theme.warning.text
+		hint, colour = facts(locale.Say(i18n.Message{ID: "sync-unlocked", Other: "Sync unlocked"}), locale.Say(i18n.Message{
+			ID:    "moving-it-moves-every-edit-to-other-words",
+			Other: "Moving it moves every edit to other words",
+		})), theme.warning.text
 	case !inProgramme:
-		hint = "Outside programme"
+		hint = locale.Say(i18n.Message{
+			ID:          "outside-programme",
+			Description: "Before the start or after the end of the episode.",
+			Other:       "Outside programme",
+		})
 	}
 	if r.unplaced > 0 {
-		hint = facts(hint, fmt.Sprintf("Untimed words: %d", r.unplaced))
+		hint = facts(hint, locale.Say(i18n.Message{
+			ID:          "untimed-words",
+			Description: "Words without a time in the recording.",
+			Other:       "Untimed words: {{.Count}}",
+		}, locale.With{"Count": r.unplaced}))
 	}
 	switch {
 	case r.notice != "" && !blockedTimecode:

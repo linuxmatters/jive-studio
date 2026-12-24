@@ -5,7 +5,9 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/linuxmatters/jive-studio/internal/locale"
 	"github.com/linuxmatters/jive-studio/internal/review"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 )
 
 // Markers refer to source samples, never to the changing output clock.
@@ -71,7 +73,10 @@ func (e *editor) correct(value string, a, b int) {
 	}
 	if a != b || !e.correctWord(value, a) {
 		e.resetText = true
-		e.notice = "Type over one word or right-click the selection for Correct text"
+		e.notice = locale.Say(i18n.Message{
+			ID:    "type-over-one-word-or-right-click-the",
+			Other: "Type over one word or right-click the selection for Correct text",
+		})
 	}
 }
 

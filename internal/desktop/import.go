@@ -3,7 +3,6 @@ package desktop
 import (
 	"context"
 	"errors"
-	"fmt"
 	"image"
 	"io/fs"
 	"math"
@@ -16,8 +15,10 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/hajimehoshi/ebiten/v2/vector"
+	"github.com/linuxmatters/jive-studio/internal/locale"
 	"github.com/linuxmatters/jive-studio/internal/review"
 	"github.com/linuxmatters/jive-studio/internal/transcription"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 )
 
 type importResult struct {
@@ -87,7 +88,7 @@ func (v *importer) takeDrop() {
 	v.catalogue.popup.SetOpen(false)
 	v.profiles.popup.SetOpen(false)
 	if paths, err := droppedPaths(files); err != nil {
-		*v.notice() = fmt.Sprintf("Could not take these files: %v", err)
+		*v.notice() = locale.Say(i18n.Message{ID: "files-not-taken", Other: "Could not take these files: {{.Error}}"}, locale.With{"Error": err})
 	} else {
 		v.receive(paths)
 	}
@@ -103,7 +104,10 @@ func droppedPaths(files fs.FS) ([]string, error) {
 	for i, entry := range entries {
 		file, ok := entry.(ebiten.AbsPather)
 		if !ok || !entry.Type().IsRegular() {
-			return nil, errors.New("select individual recordings from one folder")
+			return nil, locale.Error(i18n.Message{
+				ID:    "select-individual-recordings-from-one-folder",
+				Other: "select individual recordings from one folder",
+			})
 		}
 		paths[i] = file.AbsPath()
 	}
@@ -111,9 +115,12 @@ func droppedPaths(files fs.FS) ([]string, error) {
 }
 
 func (v *importer) chooseProject() {
-	v.child.chooser.file("Open project", "", v.notice(), func(path string) {
+	v.child.chooser.file(locale.Say(openProjectText), "", v.notice(), func(path string) {
 		if !strings.EqualFold(filepath.Ext(path), ".jive") {
-			*v.notice() = "Choose a .jive project, or start a new project from recordings."
+			*v.notice() = locale.Say(i18n.Message{
+				ID:    "choose-a-jive-project-or-start-a-new",
+				Other: "Choose a .jive project, or start a new project from recordings.",
+			})
 			return
 		}
 		v.openProject(path)
@@ -129,14 +136,14 @@ func (v *importer) notice() *string {
 }
 
 func (v *importer) openProject(path string) {
-	v.prepare("Opening project", func(ctx context.Context, _ func(review.Progress)) (editor, error) {
+	v.prepare(locale.Say(i18n.Message{ID: "opening-project", Other: "Opening project"}), func(ctx context.Context, _ func(review.Progress)) (editor, error) {
 		return openProject(ctx, path)
 	})
 }
 
 func (v *importer) create(in review.Import, profileID string) {
 	v.chosen = profileID
-	v.prepare("Checking recordings", func(ctx context.Context, progress func(review.Progress)) (editor, error) {
+	v.prepare(locale.Say(checkingRecordingsText), func(ctx context.Context, progress func(review.Progress)) (editor, error) {
 		return createProject(ctx, in, profileID, progress)
 	})
 }
@@ -240,10 +247,17 @@ func (v *importer) Tick(c *guigui.Context, _ *guigui.WidgetBounds) error {
 		v.child.initPublication()
 		v.child.openTranscript()
 		if names := r.editor.session.Clipped; len(names) != 0 {
-			v.child.notice = fmt.Sprintf("Peaks above full scale are now clipped in %s", named(names))
+			v.child.notice = locale.Say(i18n.Message{
+				ID:          "peaks-clipped-in",
+				Description: "The loudest sound was too loud for the format. Names is a list of recordings.",
+				Other:       "Peaks above full scale are now clipped in {{.Names}}",
+			}, locale.With{"Names": named(names)})
 		}
 		if s := r.editor.session; v.project.open && s.Resumed && s.Publication.Profile.ID != v.chosen {
-			v.child.notice = "This is your earlier work on these recordings, with its own profile. Change the profile in Show"
+			v.child.notice = locale.Say(i18n.Message{
+				ID:    "this-is-your-earlier-work-on-these-recordings",
+				Other: "This is your earlier work on these recordings, with its own profile. Change the profile in Show",
+			})
 		}
 		v.project.leave()
 	default:
@@ -267,15 +281,18 @@ func (v *importer) failure(err error) string {
 		// The worker reads the whole file, so it finds damage that the size hides.
 		v.catalogue.damaged = v.catalogue.active
 		v.catalogue.refresh()
-		return "Studio could not use the transcription model."
+		return locale.Say(i18n.Message{
+			ID:    "studio-could-not-use-the-transcription-model",
+			Other: "Studio could not use the transcription model.",
+		})
 	}
 	if e, ok := errors.AsType[*fs.PathError](err); ok {
-		return fmt.Sprintf("Could not open %s: %v", filepath.Base(e.Path), e.Err)
+		return locale.Say(i18n.Message{ID: "file-not-opened", Other: "Could not open {{.File}}: {{.Error}}"}, locale.With{"File": filepath.Base(e.Path), "Error": e.Err})
 	}
 	if v.project.open {
-		return fmt.Sprintf("Could not create the project: %v", err)
+		return locale.Say(i18n.Message{ID: "project-not-created", Other: "Could not create the project: {{.Error}}"}, locale.With{"Error": err})
 	}
-	return fmt.Sprintf("Could not open the project: %v", err)
+	return locale.Say(i18n.Message{ID: "project-not-opened", Other: "Could not open the project: {{.Error}}"}, locale.With{"Error": err})
 }
 
 // hidden reports that something covers the screen, so its keys must wait.
@@ -367,11 +384,15 @@ func (p *openingPanel) preparing() bool { return len(p.live.now.Tracks) != 0 }
 
 func (p *openingPanel) Build(_ *guigui.Context, a *guigui.ChildAdder) error {
 	a.AddWidget(&p.heading)
-	label(&p.heading, "Preparing review", theme.ink, 1.5, true)
+	label(&p.heading, locale.Say(i18n.Message{
+		ID:          "preparing-review",
+		Description: "Studio is preparing the transcript for the producer.",
+		Other:       "Preparing review",
+	}), theme.ink, 1.5, true)
 	p.heading.SetHorizontalAlign(bw.HorizontalAlignCenter)
 	if p.preparing() {
 		a.AddWidget(&p.cancel)
-		p.cancel.SetText("Cancel")
+		p.cancel.SetText(locale.Say(cancelText))
 		p.cancel.OnDown(func(*guigui.Context) { p.root.cancel() })
 		return nil
 	}

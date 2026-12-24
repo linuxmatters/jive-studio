@@ -15,6 +15,9 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/linuxmatters/jive-studio/internal/locale"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 )
 
 const (
@@ -58,7 +61,11 @@ func read(path string, limit int64) ([]byte, error) {
 		return nil, err
 	}
 	if !info.Mode().IsRegular() || info.Size() <= 0 || info.Size() > limit {
-		return nil, fmt.Errorf("choose a non-empty regular file up to %d bytes", limit)
+		return nil, locale.Error(i18n.Message{
+			ID:    "choose-a-file-up-to",
+			One:   "choose a non-empty regular file up to {{.Count}} byte",
+			Other: "choose a non-empty regular file up to {{.Count}} bytes",
+		}, locale.With{"Count": limit})
 	}
 	f, err := os.Open(path) // #nosec G703 -- Checked above.
 	if err != nil {
@@ -67,7 +74,7 @@ func read(path string, limit int64) ([]byte, error) {
 	defer f.Close()
 	data, err := io.ReadAll(io.LimitReader(f, limit+1))
 	if err == nil && int64(len(data)) != info.Size() {
-		return nil, errors.New("file size changed during read")
+		return nil, locale.Error(i18n.Message{ID: "file-size-changed-during-read", Other: "file size changed during read"})
 	}
 	return data, err
 }
@@ -90,14 +97,20 @@ func (s Settings) Encode() ([]byte, error) {
 func Decode(ctx context.Context, data []byte) (Settings, error) {
 	var b bundle
 	if err := json.Unmarshal(data, &b, json.RejectUnknownMembers(true)); err != nil {
-		return Settings{}, errors.New("invalid profile file, choose a .jive-profile exported by Studio")
+		return Settings{}, locale.Error(i18n.Message{
+			ID:    "invalid-profile-file-choose-a-jive-profile-exported",
+			Other: "invalid profile file, choose a .jive-profile exported by Studio",
+		})
 	}
 	if b.Version != 1 || !b.user() {
-		return Settings{}, errors.New("unsupported profile version or identity")
+		return Settings{}, locale.Error(i18n.Message{
+			ID:    "unsupported-profile-version-or-identity",
+			Other: "unsupported profile version or identity",
+		})
 	}
 	rev, err := b.revision()
 	if err != nil || rev != b.Revision {
-		return Settings{}, errors.New("the profile file is damaged")
+		return Settings{}, locale.Error(i18n.Message{ID: "the-profile-file-is-damaged", Other: "the profile file is damaged"})
 	}
 	return b.Settings, b.validate(ctx)
 }
@@ -135,7 +148,10 @@ func Load(ctx context.Context, id string) (Settings, error) {
 	}
 	s, err := Read(ctx, filepath.Join(dir, current.Revision+".json"))
 	if err == nil && s.Ref != current.Ref {
-		err = errors.New("the installed profile is damaged")
+		err = locale.Error(i18n.Message{
+			ID:    "the-installed-profile-is-damaged",
+			Other: "the installed profile is damaged",
+		})
 	}
 	return s, err
 }
@@ -176,7 +192,10 @@ func Save(ctx context.Context, s Settings) (Settings, error) {
 		rand.Read(id[:])
 		s.ID = "user-" + hex.EncodeToString(id[:])
 	} else if current, err := Installed(s.ID); err != nil || current.Ref != s.Ref {
-		return Settings{}, errors.New("profile changed, reopen it before editing")
+		return Settings{}, locale.Error(i18n.Message{
+			ID:    "profile-changed-reopen-it-before-editing",
+			Other: "profile changed, reopen it before editing",
+		})
 	}
 	if err := s.validate(ctx); err != nil {
 		return Settings{}, err
@@ -207,7 +226,7 @@ func Install(s Settings) error {
 		if other.ID == s.ID {
 			replaced = other.Revision
 		} else if nameKey(other.Name) == nameKey(s.Name) {
-			return fmt.Errorf("a profile named %q already exists", other.Name)
+			return locale.Error(i18n.Message{ID: "profile-exists", Other: "a profile named \"{{.Name}}\" already exists"}, locale.With{"Name": other.Name})
 		}
 	}
 	data, err := s.Encode()
@@ -215,7 +234,7 @@ func Install(s Settings) error {
 		return err
 	}
 	if len(data) > maxBundle {
-		return errors.New("profile exceeds 96 MiB")
+		return locale.Error(i18n.Message{ID: "profile-exceeds-96-mib", Other: "profile exceeds 96 MiB"})
 	}
 	head, err := json.Marshal(Settings{Ref: s.Ref, Name: s.Name, Updated: s.Updated})
 	if err != nil {

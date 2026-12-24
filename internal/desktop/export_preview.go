@@ -1,7 +1,6 @@
 package desktop
 
 import (
-	"fmt"
 	"image"
 	"path/filepath"
 	"strings"
@@ -10,10 +9,12 @@ import (
 	"github.com/guigui-gui/guigui"
 	bw "github.com/guigui-gui/guigui/basicwidget"
 	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/linuxmatters/jive-studio/internal/locale"
 	"github.com/linuxmatters/jive-studio/internal/media"
 	"github.com/linuxmatters/jive-studio/internal/profile"
 	"github.com/linuxmatters/jive-studio/internal/render"
 	"github.com/linuxmatters/jive-studio/internal/review"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 )
 
 const (
@@ -70,12 +71,16 @@ func (v *exportPreview) bind(s review.Session, video bool) {
 		v.mix = v.root.player.mix
 		v.mix.parts, v.mix.placements = v.arrangement.Parts, v.arrangement.Clips
 		v.mix.channels = s.Music.OutputChannels()
-		v.origin = fmt.Sprintf("Current mix · %s", []string{"", "Mono", "Stereo"}[v.mix.channels])
+		v.origin = locale.Say(i18n.Message{
+			ID:          "current-mix",
+			Description: "Channels is Mono or Stereo.",
+			Other:       "Current mix · {{.Channels}}",
+		}, locale.With{"Channels": channelText(v.mix.channels)})
 		return
 	}
 	f, current := render.PreviewMovie(&s, p.destination, p.embed)
 	if current {
-		v.movie, v.origin = f, fmt.Sprintf("Current MP4 · %s", filepath.Base(f.Path))
+		v.movie, v.origin = f, locale.Say(i18n.Message{ID: "current-mp4", Other: "Current MP4 · {{.File}}"}, locale.With{"File": filepath.Base(f.Path)})
 		v.openMovie(0, false)
 		return
 	}
@@ -84,9 +89,9 @@ func (v *exportPreview) bind(s review.Session, video bool) {
 	case f.Path == "":
 		v.origin = ""
 	case f.Protected != "" || f.Key == "":
-		v.origin = "Unverified MP4"
+		v.origin = locale.Say(i18n.Message{ID: "unverified-mp4", Other: "Unverified MP4"})
 	default:
-		v.origin = "Earlier MP4"
+		v.origin = locale.Say(i18n.Message{ID: "earlier-mp4", Other: "Earlier MP4"})
 	}
 	v.reel.preview = v
 	v.reel.bind(&s)
@@ -122,16 +127,16 @@ func (v *exportPreview) configure(c *guigui.Context, a *guigui.ChildAdder, s rev
 	a.AddWidget(&v.message)
 	v.source.SetHorizontalAlign(bw.HorizontalAlignEnd)
 	v.message.SetHorizontalAlign(bw.HorizontalAlignCenter)
-	heading := "Audio preview"
+	heading := locale.Say(i18n.Message{ID: "audio-preview", Other: "Audio preview"})
 	if video {
-		heading = "Video preview"
+		heading = locale.Say(i18n.Message{ID: "video-preview", Other: "Video preview"})
 		v.image.SetImage(v.frame)
 	} else {
 		cover, _ := v.root.exportPanel.cover.coverImage(pub)
 		v.image.SetImage(cover)
 		show := pub.Show
 		if pub.Number != "" {
-			show = strings.TrimPrefix(listed(show, fmt.Sprintf("Episode %s", pub.Number)), " · ")
+			show = strings.TrimPrefix(listed(show, locale.Say(i18n.Message{ID: "episode-number-is", Other: "Episode {{.Number}}"}, locale.With{"Number": pub.Number})), " · ")
 		}
 		a.AddWidget(&v.show)
 		a.AddWidget(&v.title)
@@ -147,18 +152,18 @@ func (v *exportPreview) configure(c *guigui.Context, a *guigui.ChildAdder, s rev
 		chapter = v.timeline.chapters[i].Title
 	}
 	label(&v.chapter, chapter, theme.sync.text, 1, false)
-	glyph, action := "play", "Play"
+	glyph, action := "play", locale.Say(playText)
 	if v.playing {
-		glyph, action = "pause", "Pause"
+		glyph, action = "pause", locale.Say(pauseText)
 	}
 	v.press = nil
 	if canPlay || v.playing {
 		v.press = func() { v.toggle(s) }
 	}
-	v.play.add(c, a, glyph, action, withKeys(action, "Space"), v.press != nil, func() { v.press() })
+	v.play.add(c, a, glyph, action, withKeys(action, locale.Say(keySpaceText)), v.press != nil, func() { v.press() })
 	v.play.tint(c, theme.accent.fill)
-	v.restart.add(c, a, "beginning", "", "Restart", v.duration > 0, func() { v.seek(0) })
-	v.next.add(c, a, "next", "Next chapter", "Next chapter", i+1 < len(v.timeline.chapters), func() {
+	v.restart.add(c, a, "beginning", "", locale.Say(i18n.Message{ID: "restart", Other: "Restart"}), v.duration > 0, func() { v.seek(0) })
+	v.next.add(c, a, "next", locale.Say(nextChapterText), locale.Say(nextChapterText), i+1 < len(v.timeline.chapters), func() {
 		v.seek(time.Duration(v.timeline.chapters[i+1].Start * float64(time.Second)))
 	})
 	label(&v.heading, heading, theme.ink, 1.3, true)

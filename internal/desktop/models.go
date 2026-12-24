@@ -18,11 +18,13 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
+	"github.com/linuxmatters/jive-studio/internal/locale"
 	"github.com/linuxmatters/jive-studio/internal/review"
 	"github.com/linuxmatters/jive-studio/internal/transcription"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 )
 
-const modelsTitle = "Transcription models"
+var modelsTitle = i18n.Message{ID: "transcription-models", Other: "Transcription models"}
 
 // modelPanel is the screen that compares the two models. It is a popup that
 // fills the window, so the project behind it keeps its place.
@@ -68,15 +70,26 @@ func modelName(id string) string {
 	return id
 }
 
-var languageNames = map[string]string{
-	"ar": "Arabic", "de": "German", "el": "Greek", "en": "English", "es": "Spanish",
-	"fr": "French", "it": "Italian", "ja": "Japanese", "ko": "Korean", "nl": "Dutch",
-	"pl": "Polish", "pt": "Portuguese", "vi": "Vietnamese", "zh": "Chinese",
+var languageNames = map[string]i18n.Message{
+	"ar": {ID: "arabic", Description: "A language.", Other: "Arabic"},
+	"de": {ID: "german", Description: "A language.", Other: "German"},
+	"el": {ID: "greek", Description: "A language.", Other: "Greek"},
+	"en": {ID: "english", Description: "A language.", Other: "English"},
+	"es": {ID: "spanish", Description: "A language.", Other: "Spanish"},
+	"fr": {ID: "french", Description: "A language.", Other: "French"},
+	"it": {ID: "italian", Description: "A language.", Other: "Italian"},
+	"ja": {ID: "japanese", Description: "A language.", Other: "Japanese"},
+	"ko": {ID: "korean", Description: "A language.", Other: "Korean"},
+	"nl": {ID: "dutch", Description: "A language.", Other: "Dutch"},
+	"pl": {ID: "polish", Description: "A language.", Other: "Polish"},
+	"pt": {ID: "portuguese", Description: "A language.", Other: "Portuguese"},
+	"vi": {ID: "vietnamese", Description: "A language.", Other: "Vietnamese"},
+	"zh": {ID: "chinese", Description: "A language.", Other: "Chinese"},
 }
 
 func languageName(code string) string {
 	if name, ok := languageNames[code]; ok {
-		return name
+		return locale.Say(name)
 	}
 	return code
 }
@@ -116,11 +129,17 @@ func (v *importer) showModels() {
 		v.child.endPreview()
 		tracks := v.child.session.Tracks
 		if prep := tracks[0].Preparation; prep.Model != "" {
-			scope := "This project: %s"
-			if slices.ContainsFunc(tracks, func(t review.Track) bool { return t.Preparation != prep }) {
-				scope = "First microphone: %s"
+			scope := i18n.Message{
+				ID:    "model-this-project",
+				Other: "This project: {{.Model}}",
 			}
-			p.prepared = []string{fmt.Sprintf(scope, modelName(prep.Model)), languageName(prep.Language), prep.Runtime, prep.Device}
+			if slices.ContainsFunc(tracks, func(t review.Track) bool { return t.Preparation != prep }) {
+				scope = i18n.Message{
+					ID:    "model-first-microphone",
+					Other: "First microphone: {{.Model}}",
+				}
+			}
+			p.prepared = []string{locale.Say(scope, locale.With{"Model": modelName(prep.Model)}), languageName(prep.Language), prep.Runtime, prep.Device}
 		}
 	}
 	p.ring = focusRing{}
@@ -141,25 +160,33 @@ func (p *modelPanel) state() modelState {
 	name := modelName(p.current.ID)
 	switch {
 	case p.pending != nil:
-		s := modelState{glyph: "download", colour: theme.accent.fill, text: fmt.Sprintf("Checking %s", name), action: "Cancel", act: p.cancel}
+		s := modelState{glyph: "download", colour: theme.accent.fill, text: locale.Say(i18n.Message{
+			ID:          "checking-model-name",
+			Description: "Studio checks the file of a transcription model.",
+			Other:       "Checking {{.Model}}",
+		}, locale.With{"Model": name}), action: locale.Say(cancelText), act: p.cancel}
 		if n := p.received.Load(); n > 0 {
-			s.text = fmt.Sprintf("%s of %s", fileSize(n), fileSize(p.current.Bytes))
+			s.text = locale.Say(sizeOfSizeText, locale.With{"Size": fileSize(n), "Total": fileSize(p.current.Bytes)})
 			s.done = float64(n) / float64(p.current.Bytes)
 		}
 		return s
 	case p.active != "":
-		return modelState{glyph: "check", colour: theme.accent.fill, text: fmt.Sprintf("%s is ready", modelName(p.active))}
+		return modelState{glyph: "check", colour: theme.accent.fill, text: locale.Say(i18n.Message{ID: "model-ready", Other: "{{.Model}} is ready"}, locale.With{"Model": modelName(p.active)})}
 	}
 	m := transcription.DesktopModels[0]
-	s := modelState{glyph: "waveform", colour: theme.subtle, text: "Studio needs a model", action: fmt.Sprintf("Download %s", fileSize(m.Bytes)), note: p.status}
+	s := modelState{glyph: "waveform", colour: theme.subtle, text: locale.Say(i18n.Message{ID: "studio-needs-a-model", Other: "Studio needs a model"}), action: locale.Say(i18n.Message{
+		ID:          "download-size",
+		Description: "A button. Size is a file size.",
+		Other:       "Download {{.Size}}",
+	}, locale.With{"Size": fileSize(m.Bytes)}), note: p.status}
 	for i := range p.cards {
 		if r := &p.cards[i]; r.installed && r.model.ID != p.damaged {
-			m, s.text, s.action = r.model, modelName(r.model.ID), "Use this model"
+			m, s.text, s.action = r.model, modelName(r.model.ID), locale.Say(i18n.Message{ID: "use-this-model", Other: "Use this model"})
 			break
 		}
 	}
 	if p.status != "" {
-		s.action = "Try again"
+		s.action = locale.Say(tryAgainText)
 	}
 	s.act = func() { p.choose(m) }
 	return s
@@ -167,9 +194,9 @@ func (p *modelPanel) state() modelState {
 
 func fileSize(n int64) string {
 	if n < 1e9 {
-		return fmt.Sprintf("%d MB", n/1e6)
+		return locale.Say(i18n.Message{ID: "megabytes", Other: "{{.Size}} MB"}, locale.With{"Size": n / 1e6})
 	}
-	return fmt.Sprintf("%.2f GB", float64(n)/1e9)
+	return locale.Say(i18n.Message{ID: "gigabytes", Other: "{{.Size}} GB"}, locale.With{"Size": locale.Decimal(float64(n)/1e9, 2)})
 }
 
 func (p *modelPanel) writeProgress(k *guigui.StateKeyWriter) {
@@ -194,7 +221,10 @@ func (p *modelPanel) refresh() {
 			p.active = ""
 		} else if info.Size() != m.Bytes || p.damaged == m.ID {
 			p.active, p.retry, p.damaged = "", m.ID, m.ID
-			p.status = fmt.Sprintf("The file of %s is damaged. Try again to replace it.", modelName(m.ID))
+			p.status = locale.Say(i18n.Message{
+				ID:    "model-damaged",
+				Other: "The file of {{.Model}} is damaged. Try again to replace it.",
+			}, locale.With{"Model": modelName(m.ID)})
 		}
 	}
 }
@@ -221,10 +251,13 @@ func (p *modelPanel) choose(m transcription.Model) {
 			done <- ""
 		default:
 			if _, ok := errors.AsType[*url.Error](err); ok {
-				done <- "Could not reach the model source. Check your connection and try again."
+				done <- locale.Say(i18n.Message{
+					ID:    "could-not-reach-the-model-source-check-your",
+					Other: "Could not reach the model source. Check your connection and try again.",
+				})
 				return
 			}
-			done <- fmt.Sprintf("Could not use model: %v", err)
+			done <- locale.Say(i18n.Message{ID: "model-not-used", Other: "Could not use model: {{.Error}}"}, locale.With{"Error": err})
 		}
 	}()
 }
@@ -292,14 +325,20 @@ func (p *modelPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		c.SetFocused(p, true)
 	}
 	p.ring.reset()
-	p.done.text, p.done.act = "Done", func() { p.popup.SetOpen(false) }
+	p.done.text, p.done.act = locale.Say(doneText), func() { p.popup.SetOpen(false) }
 	p.ring.add(a, &p.done)
 	// The publisher's average English word error rates are 4.39% and 5.22%, and
 	// its speeds are 8,700 and 20,000 times real time. See DESIGN.md.
 	large, nano := &p.cards[0], &p.cards[1]
-	large.name, large.heading, large.advice = "Transcribe 2", "Most accurate", "Best for noisy rooms and accented speech."
+	large.name, large.heading, large.advice = "Transcribe 2", locale.Say(i18n.Message{ID: "most-accurate", Other: "Most accurate"}), locale.Say(i18n.Message{
+		ID:    "best-for-noisy-rooms-and-accented-speech",
+		Other: "Best for noisy rooms and accented speech.",
+	})
 	large.wrong, large.speed = []int{13, 38, 61, 86}, 1
-	nano.name, nano.heading, nano.advice = "Transcribe 2 Nano", "Smallest and fastest", "Less accurate. Best for laptops with less memory."
+	nano.name, nano.heading, nano.advice = "Transcribe 2 Nano", locale.Say(i18n.Message{ID: "smallest-and-fastest", Other: "Smallest and fastest"}), locale.Say(i18n.Message{
+		ID:    "less-accurate-best-for-laptops-with-less-memory",
+		Other: "Less accurate. Best for laptops with less memory.",
+	})
 	nano.wrong, nano.speed = []int{9, 27, 48, 66, 89}, 2.3
 	for i := range p.cards {
 		p.actions(&p.cards[i])
@@ -315,27 +354,39 @@ func (p *modelPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 func (p *modelPanel) actions(r *modelCard) {
 	m := r.model
 	r.act.look, r.other.look = plain, plain
-	r.act.glyph, r.act.text, r.act.act = "download", "Download and use", func() { p.choose(m) }
+	r.act.glyph, r.act.text, r.act.act = "download", locale.Say(i18n.Message{ID: "download-and-use", Other: "Download and use"}), func() { p.choose(m) }
 	r.other.glyph, r.other.text, r.other.act = "", "", nil
 	if r.installed {
-		r.other.glyph, r.other.text = "remove", "Remove…"
+		r.other.glyph, r.other.text = "remove", locale.Say(i18n.Message{
+			ID:          "remove-model-ask",
+			Description: "A button that asks before it deletes the file of a transcription model.",
+			Other:       "Remove…",
+		})
 		r.other.act = func() { p.confirm, p.status, p.retry = m.ID, "", "" }
 	}
 	switch {
 	case p.busy(r):
-		r.act.glyph, r.act.text, r.act.act = "", "Cancel", p.cancel
+		r.act.glyph, r.act.text, r.act.act = "", locale.Say(cancelText), p.cancel
 		r.other.text = ""
 		return
 	case p.confirm == m.ID:
-		r.act.glyph, r.act.text, r.act.act = "remove", "Remove", func() { p.remove(m) }
-		r.other.glyph, r.other.text, r.other.act = "", "Keep", func() { p.confirm, p.status = "", "" }
+		r.act.glyph, r.act.text, r.act.act = "remove", locale.Say(i18n.Message{
+			ID:          "remove-model",
+			Description: "A button that deletes the file of a transcription model.",
+			Other:       "Remove",
+		}), func() { p.remove(m) }
+		r.other.glyph, r.other.text, r.other.act = "", locale.Say(keepText), func() { p.confirm, p.status = "", "" }
 	case r.installed && p.active == m.ID:
 		r.act.glyph, r.act.text, r.act.act = r.other.glyph, r.other.text, r.other.act
 		r.other.text = ""
 	case p.retry == m.ID:
-		r.act.glyph, r.act.text = "redo", "Try again"
+		r.act.glyph, r.act.text = "redo", locale.Say(tryAgainText)
 	case r.installed:
-		r.act.glyph, r.act.text = "check", "Use"
+		r.act.glyph, r.act.text = "check", locale.Say(i18n.Message{
+			ID:          "use-model",
+			Description: "A button. Transcribe with this model.",
+			Other:       "Use",
+		})
 	case p.active == "" && r == &p.cards[0]:
 		r.act.look = primary
 	}
@@ -347,7 +398,7 @@ func (p *modelPanel) actions(r *modelCard) {
 func (p *modelPanel) remove(m transcription.Model) {
 	p.confirm, p.status, p.retry = "", "", ""
 	if err := os.Remove(filepath.Join(p.dir, m.File)); err != nil {
-		p.status, p.confirm = fmt.Sprintf("Could not remove the model: %v", err), m.ID
+		p.status, p.confirm = locale.Say(i18n.Message{ID: "model-not-removed", Other: "Could not remove the model: {{.Error}}"}, locale.With{"Error": err}), m.ID
 		return
 	}
 	p.refresh()
@@ -411,7 +462,10 @@ func (p *modelPanel) Draw(ctx *guigui.Context, b *guigui.WidgetBounds, dst *ebit
 	u := bw.UnitSize(ctx)
 	c, v := liveCanvas{ctx, dst, u}, p.plan(within(b.Bounds(), u), u)
 	c.fill(b.Bounds(), theme.paper)
-	c.header(v.page, modelsTitle, "Turns speech into words on this computer. Nothing is uploaded.")
+	c.header(v.page, locale.Say(modelsTitle), locale.Say(i18n.Message{
+		ID:    "turns-speech-into-words-on-this-computer-nothing",
+		Other: "Turns speech into words on this computer. Nothing is uploaded.",
+	}))
 	for i := range p.cards {
 		p.drawCard(c, v, i)
 	}
@@ -430,9 +484,17 @@ func (p *modelPanel) drawCard(c liveCanvas, v modelPlan, i int) {
 	in := card.Inset(v.inside)
 	y := in.Min.Y + u/2
 	c.put(r.name, in.Min.X, y, 1.55, theme.ink, true, text.AlignStart)
-	c.put(fmt.Sprintf("by %s", r.model.Publisher), in.Min.X+c.measure(r.name, 1.55, true)+u/2, y+u/12, 1, theme.subtle, false, text.AlignStart)
+	c.put(locale.Say(i18n.Message{
+		ID:          "model-publisher",
+		Description: "The company that made the model.",
+		Other:       "by {{.Publisher}}",
+	}, locale.With{"Publisher": r.model.Publisher}), in.Min.X+c.measure(r.name, 1.55, true)+u/2, y+u/12, 1, theme.subtle, false, text.AlignStart)
 	if active {
-		c.put("In use", in.Max.X, y, 1.05, theme.accent.text, true, text.AlignEnd)
+		c.put(locale.Say(i18n.Message{
+			ID:          "model-in-use",
+			Description: "Studio transcribes with this model.",
+			Other:       "In use",
+		}), in.Max.X, y, 1.05, theme.accent.text, true, text.AlignEnd)
 		c.glyph("check", image.Pt(in.Max.X-5*u/2, y), 3*u/4, theme.accent.fill)
 	}
 	y += 5 * u / 4
@@ -444,7 +506,7 @@ func (p *modelPanel) drawCard(c liveCanvas, v modelPlan, i int) {
 		y += u
 		c.put(r.advice, in.Min.X, y, 1, theme.subtle, false, text.AlignStart)
 	} else if i == 1 {
-		c.put("Less accurate", in.Max.X, y, 1, theme.subtle, false, text.AlignEnd)
+		c.put(locale.Say(i18n.Message{ID: "less-accurate", Other: "Less accurate"}), in.Max.X, y, 1, theme.subtle, false, text.AlignEnd)
 	}
 
 	bottom := in.Max.Y - 5*u/4
@@ -455,7 +517,12 @@ func (p *modelPanel) drawCard(c liveCanvas, v modelPlan, i int) {
 		c.put(value, in.Max.X, middle-u/3, 1, theme.ink, true, text.AlignEnd)
 		return image.Rect(in.Min.X, middle+u/4, in.Max.X, middle+u/2)
 	}
-	ticks := row(0, "Accuracy", fmt.Sprintf("About %d words wrong in 100", len(r.wrong)))
+	ticks := row(0, locale.Say(i18n.Message{ID: "accuracy", Other: "Accuracy"}), locale.Say(i18n.Message{
+		ID:          "model-words-wrong",
+		Description: "The accuracy of a transcription model.",
+		One:         "About {{.Count}} word wrong in 100",
+		Other:       "About {{.Count}} words wrong in 100",
+	}, locale.With{"Count": len(r.wrong)}))
 	for k := range 100 {
 		clr, top := blend(theme.chrome, tone.fill, 0.75), ticks.Min.Y
 		if slices.Contains(r.wrong, k) {
@@ -463,14 +530,21 @@ func (p *modelPanel) drawCard(c liveCanvas, v modelPlan, i int) {
 		}
 		c.fill(image.Rect(ticks.Min.X+k*ticks.Dx()/100, top, ticks.Min.X+(k+1)*ticks.Dx()/100-2, ticks.Max.Y+u/12), clr)
 	}
-	c.bar(row(1, "Speed", fmt.Sprintf("%g×", r.speed)), r.speed/2.3, tone.fill)
+	c.bar(row(1, locale.Say(speedText), fmt.Sprintf("%g×", r.speed)), r.speed/2.3, tone.fill)
 	switch {
 	case p.confirm == r.model.ID && p.status == "":
-		c.note("Remove this model file? Recordings, transcripts and edits stay on this computer.", in.Min.X, bottom-space/2-u/4, in.Dx(), theme.warning.text, text.AlignStart)
+		c.note(locale.Say(i18n.Message{
+			ID:    "remove-this-model-file-recordings-transcripts-and-edits",
+			Other: "Remove this model file? Recordings, transcripts and edits stay on this computer.",
+		}), in.Min.X, bottom-space/2-u/4, in.Dx(), theme.warning.text, text.AlignStart)
 	case p.confirm == r.model.ID || p.retry == r.model.ID:
 		c.note(p.status, in.Min.X, bottom-space/2-u/4, in.Dx(), theme.warning.text, text.AlignStart)
 	default:
-		c.bar(row(2, "Download", fileSize(r.model.Bytes)), float64(r.model.Bytes)/float64(p.cards[0].model.Bytes), tone.fill)
+		c.bar(row(2, locale.Say(i18n.Message{
+			ID:          "download",
+			Description: "A noun. The size of a download.",
+			Other:       "Download",
+		}), fileSize(r.model.Bytes)), float64(r.model.Bytes)/float64(p.cards[0].model.Bytes), tone.fill)
 	}
 	if p.busy(r) {
 		in.Min.Y, in.Max.X = bottom, in.Max.X-5*u
@@ -482,25 +556,32 @@ func (p *modelPanel) drawDownload(c liveCanvas, r image.Rectangle) {
 	u, n, total := c.u, p.received.Load(), p.current.Bytes
 	bar := image.Rect(r.Min.X, r.Min.Y+3*u/4, r.Max.X, r.Max.Y)
 	if n == 0 || n >= total {
-		c.put("Checking the model", r.Min.X, r.Min.Y+u/6, 0.98, theme.ink, false, text.AlignStart)
+		c.put(locale.Say(checkingTheModelText), r.Min.X, r.Min.Y+u/6, 0.98, theme.ink, false, text.AlignStart)
 		c.progress(bar, 0, false, float64(p.ticks)/60)
 		return
 	}
-	c.put(fmt.Sprintf("%s of %s", fileSize(n), fileSize(total)), r.Min.X, r.Min.Y+u/6, 0.98, theme.ink, false, text.AlignStart)
+	c.put(locale.Say(sizeOfSizeText, locale.With{"Size": fileSize(n), "Total": fileSize(total)}), r.Min.X, r.Min.Y+u/6, 0.98, theme.ink, false, text.AlignStart)
 	c.progress(bar, float64(n)/float64(total), true, 0)
 	// The first seconds say little about the speed.
 	if spent := time.Since(p.started); spent > 3*time.Second {
 		left := time.Duration(float64(spent) * float64(total-n) / float64(n))
-		c.put(fmt.Sprintf("About %s left", hours(left.Milliseconds())), r.Max.X, r.Min.Y+u/6, 0.98, theme.subtle, false, text.AlignEnd)
+		c.put(locale.Say(i18n.Message{
+			ID:          "about-time-left",
+			Description: "The time until the work is done.",
+			Other:       "About {{.Time}} left",
+		}, locale.With{"Time": hours(left.Milliseconds())}), r.Max.X, r.Min.Y+u/6, 0.98, theme.subtle, false, text.AlignEnd)
 	}
 }
 
 func (p *modelPanel) drawLanguages(c liveCanvas, r image.Rectangle) {
 	u, codes := c.u, offered()
-	count := fmt.Sprintf("%d languages", len(codes))
+	count := locale.Say(i18n.Message{ID: "languages", One: "{{.Count}} language", Other: "{{.Count}} languages"}, locale.With{"Count": len(codes)})
 	c.put(count, r.Min.X, r.Min.Y, 1.2, theme.ink, true, text.AlignStart)
 	x := r.Min.X + c.measure(count, 1.2, true) + 3*u/4
-	const same = "Both models understand the same languages."
+	same := locale.Say(i18n.Message{
+		ID:    "both-models-understand-the-same-languages",
+		Other: "Both models understand the same languages.",
+	})
 	c.put(same, x, r.Min.Y+u/12, 1, theme.subtle, false, text.AlignStart)
 	// Say as much about the project as the line has room for.
 	x += c.measure(same, 1, false) + u
@@ -520,6 +601,9 @@ func (p *modelPanel) drawLanguages(c liveCanvas, r image.Rectangle) {
 		c.flag(code, x, y)
 		c.put(languageName(code), x+4*u/3, y, 1, theme.ink, chosen, text.AlignStart)
 	}
-	c.put("Accuracy and speed: Cohere, December 2026. English benchmark average. Apache 2.0 licence.", r.Min.X, r.Max.Y-u/3, 0.9, theme.subtle, false, text.AlignStart)
-	c.put("Converted by huggingface.co/cstr", r.Max.X, r.Max.Y-u/3, 0.9, theme.subtle, false, text.AlignEnd)
+	c.put(locale.Say(i18n.Message{
+		ID:    "model-sources",
+		Other: "Accuracy and speed: Cohere, December 2026. English benchmark average. Apache 2.0 licence.",
+	}), r.Min.X, r.Max.Y-u/3, 0.9, theme.subtle, false, text.AlignStart)
+	c.put(locale.Say(i18n.Message{ID: "model-converted-by", Other: "Converted by huggingface.co/cstr"}), r.Max.X, r.Max.Y-u/3, 0.9, theme.subtle, false, text.AlignEnd)
 }

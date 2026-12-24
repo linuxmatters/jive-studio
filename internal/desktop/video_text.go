@@ -3,15 +3,16 @@ package desktop
 import (
 	"context"
 	_ "embed"
-	"fmt"
 	"image"
 	"time"
 
 	"github.com/guigui-gui/guigui"
 	bw "github.com/guigui-gui/guigui/basicwidget"
+	"github.com/linuxmatters/jive-studio/internal/locale"
 	"github.com/linuxmatters/jive-studio/internal/profile"
 	"github.com/linuxmatters/jive-studio/internal/render"
 	"github.com/linuxmatters/jive-studio/internal/review"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 )
 
 //go:embed icons/symbols.otf
@@ -87,7 +88,7 @@ func (p *videoPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	}
 	var title, description, warning string
 	if p.result == nil {
-		warning = "Calculating chapter times…"
+		warning = locale.Say(calculatingChapterTimesText)
 	} else {
 		title, description, warning = p.result.Title, p.result.Description, p.result.Warning
 		if p.result.err != nil {
@@ -120,19 +121,28 @@ func (p *videoPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	}
 	when, colour := publicationSchedule(&draft.details), theme.ink
 	if when == "" {
-		when, colour = "Publication time not set. Choose it in Episode.", theme.subtle
+		when, colour = locale.Say(i18n.Message{
+			ID:    "publication-time-not-set-choose-it-in-episode",
+			Other: "Publication time not set. Choose it in Episode.",
+		}), theme.subtle
 	}
 	a.AddWidget(&p.schedule)
 	label(&p.schedule, when, colour, 1, false)
 	p.schedule.SetSelectable(true)
 	field(&p.title, &p.copyTitle, copyTexts{
-		"Video title", "Copy title", "Copy the video title", "Video title copied", "Cannot copy title to the clipboard",
+		locale.Say(videoTitleText), locale.Say(i18n.Message{ID: "copy-title", Description: "A button.", Other: "Copy title"}), locale.Say(i18n.Message{ID: "copy-the-video-title", Other: "Copy the video title"}), locale.Say(i18n.Message{ID: "video-title-copied", Other: "Video title copied"}), locale.Say(i18n.Message{
+			ID:    "cannot-copy-title-to-the-clipboard",
+			Other: "Cannot copy title to the clipboard",
+		}),
 	}, title, 1.3)
 	p.title.input.SetVerticalAlign(bw.VerticalAlignMiddle)
 	p.description.input.SetMultiline(true)
 	p.description.input.SetWrapMode(bw.WrapModeNormal)
 	field(&p.description, &p.copyDescription, copyTexts{
-		"Video Description", "Copy description", "Copy the video description", "Video description copied", "Cannot copy description to the clipboard",
+		locale.Say(videoDescriptionText), locale.Say(i18n.Message{ID: "copy-description", Other: "Copy description"}), locale.Say(i18n.Message{ID: "copy-the-video-description", Other: "Copy the video description"}), locale.Say(i18n.Message{ID: "video-description-copied", Other: "Video description copied"}), locale.Say(i18n.Message{
+			ID:    "cannot-copy-description-to-the-clipboard",
+			Other: "Cannot copy description to the clipboard",
+		}),
 	}, description, 1.1)
 	return nil
 }
@@ -144,7 +154,11 @@ func publicationSchedule(pub *review.Publication) string {
 	if err != nil {
 		return ""
 	}
-	day := fmt.Sprintf("Publish %s", local.Format("Mon 2 January 2006"))
+	day := locale.Say(i18n.Message{
+		ID:          "publish-date",
+		Description: "The day on which the producer makes the video public.",
+		Other:       "Publish {{.Date}}",
+	}, locale.With{"Date": locale.FullDate(local)})
 	if pub.PublishZone == "UTC" {
 		return listed(day, local.Format("15:04 UTC"))
 	}
@@ -155,7 +169,7 @@ func publicationSchedule(pub *review.Publication) string {
 	utc := local.UTC()
 	other := utc.Format("15:04 UTC")
 	if utc.Day() != local.Day() {
-		other = utc.Format("Mon 2 January") + " " + other
+		other = locale.Day(utc) + " " + other
 	}
 	return listed(day, clock, other)
 }

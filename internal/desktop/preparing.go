@@ -12,8 +12,10 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
 	"github.com/linuxmatters/jive-studio/internal/language"
+	"github.com/linuxmatters/jive-studio/internal/locale"
 	"github.com/linuxmatters/jive-studio/internal/review"
 	"github.com/linuxmatters/jive-studio/internal/transcription"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 )
 
 const heardFor = 2500 * time.Millisecond // Long enough to read one phrase.
@@ -106,21 +108,25 @@ const preparingEditor transcription.Stage = "editor"
 func stageText(s transcription.Stage) string {
 	switch s {
 	case review.CheckingRecordings:
-		return "Checking recordings"
+		return locale.Say(checkingRecordingsText)
 	case review.LoadingReview:
-		return "Loading saved review"
+		return locale.Say(i18n.Message{ID: "loading-saved-review", Other: "Loading saved review"})
 	case review.PreparingWaveforms:
-		return "Preparing waveforms"
+		return locale.Say(i18n.Message{ID: "preparing-waveforms", Other: "Preparing waveforms"})
 	case review.StoringAudio:
-		return "Storing the audio"
+		return locale.Say(i18n.Message{ID: "storing-the-audio", Other: "Storing the audio"})
 	case transcription.CheckingModel:
-		return "Checking the model"
+		return locale.Say(checkingTheModelText)
 	case transcription.LoadingModel:
-		return "Loading the model"
+		return locale.Say(i18n.Message{ID: "loading-the-model", Other: "Loading the model"})
 	case transcription.Transcribing:
-		return "Transcribing"
+		return locale.Say(i18n.Message{
+			ID:          "transcribing",
+			Description: "Studio is turning the speech into text.",
+			Other:       "Transcribing",
+		})
 	case preparingEditor:
-		return "Preparing the editor"
+		return locale.Say(i18n.Message{ID: "preparing-the-editor", Other: "Preparing the editor"})
 	}
 	return ""
 }
@@ -136,11 +142,17 @@ func (v *preparing) draw(c liveCanvas, r image.Rectangle, ticks int) {
 	x := r.Min.X + c.write(stageText(v.now.Stage), r.Min.X, y, 1, theme.ink, text.AlignStart)
 	if v.now.Fallback {
 		x += c.write("   ·   ", x, y, 1, theme.warning.text, text.AlignStart)
-		c.write("Acceleration failed, using the processor", x, y, 1, theme.warning.text, text.AlignStart)
+		c.write(locale.Say(i18n.Message{
+			ID:    "acceleration-failed-using-the-processor",
+			Other: "Acceleration failed, using the processor",
+		}), x, y, 1, theme.warning.text, text.AlignStart)
 	}
 	if transcribing && !v.finish.IsZero() {
 		left := int(max(0, time.Until(v.finish)).Round(time.Second) / time.Second)
-		c.write(fmt.Sprintf("About %d:%02d left", left/60, left%60), r.Max.X, y, 1, theme.subtle, text.AlignEnd)
+		c.write(locale.Say(i18n.Message{
+			ID:    "time-left",
+			Other: "About {{.Time}} left",
+		}, locale.With{"Time": fmt.Sprintf("%d:%02d", left/60, left%60)}), r.Max.X, y, 1, theme.subtle, text.AlignEnd)
 	}
 	var fraction, total float64
 	for i, t := range v.now.Tracks {

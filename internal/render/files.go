@@ -13,7 +13,9 @@ import (
 	"strings"
 	"time"
 
+	"github.com/linuxmatters/jive-studio/internal/locale"
 	"github.com/linuxmatters/jive-studio/internal/review"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 	"golang.org/x/sys/unix"
 )
 
@@ -101,7 +103,7 @@ func (f ExportedFile) OpenMovie() (*os.File, error) {
 	var st unix.Stat_t
 	if unix.Fstat(fd, &st) != nil || fileStamp(&st) != f.stamp {
 		_ = unix.Close(fd)
-		return nil, errors.New("MP4 changed since inspection")
+		return nil, locale.Error(i18n.Message{ID: "mp4-changed-since-inspection", Other: "MP4 changed since inspection"})
 	}
 	return os.NewFile(uintptr(fd), f.Path), nil
 }
@@ -160,7 +162,10 @@ func (h exportHistory) save() error {
 // the final operations so a parent rename cannot redirect a write.
 func openFolder(dir string, create bool) (int, string, error) {
 	if !filepath.IsAbs(dir) {
-		return -1, "", errors.New("choose a destination folder with an absolute path")
+		return -1, "", locale.Error(i18n.Message{
+			ID:    "choose-a-destination-folder-with-an-absolute-path",
+			Other: "choose a destination folder with an absolute path",
+		})
 	}
 	const flags = unix.O_DIRECTORY | unix.O_NOFOLLOW | unix.O_CLOEXEC
 	fd, err := unix.Open("/", flags, 0)
@@ -180,7 +185,10 @@ func openFolder(dir string, create bool) (int, string, error) {
 		}
 		_ = unix.Close(fd)
 		if err != nil {
-			return -1, "", fmt.Errorf("choose a folder without symbolic links (%s): %w", part, err)
+			return -1, "", locale.Error(i18n.Message{
+				ID:    "folder-with-links",
+				Other: "choose a folder without symbolic links ({{.Folder}}): {{.Error}}",
+			}, locale.With{"Folder": part, "Error": err})
 		}
 		fd = next
 	}
@@ -223,9 +231,17 @@ func inspectFile(s *review.Session, fd int, path, suffix string, saved receipt) 
 			f.Key, saved.Key = saved.Key, ""
 			switch {
 			case st.Mode&unix.S_IFMT != unix.S_IFREG || st.Nlink != 1:
-				f.Protected = "Link or non-regular file"
+				f.Protected = locale.Say(i18n.Message{
+					ID:          "link-or-non-regular-file",
+					Description: "Why Studio does not replace a file, after \"Protected:\".",
+					Other:       "Link or non-regular file",
+				})
 			case f.stamp != saved:
-				f.Protected = "Not a verified export"
+				f.Protected = locale.Say(i18n.Message{
+					ID:          "not-a-verified-export",
+					Description: "Why Studio does not replace a file, after \"Protected:\".",
+					Other:       "Not a verified export",
+				})
 			}
 		} else if !errors.Is(err, unix.ENOENT) {
 			return f, err
@@ -237,11 +253,19 @@ func inspectFile(s *review.Session, fd int, path, suffix string, saved receipt) 
 			f.exists && unix.Stat(source, &src) == nil && st.Dev == src.Dev && st.Ino == src.Ino)
 	}
 	if input(s.ProjectPath()) {
-		f.Protected = "Project"
+		f.Protected = locale.Say(i18n.Message{
+			ID:          "protected-project",
+			Description: "Why Studio does not replace a file, after \"Protected:\". The file is a project.",
+			Other:       "Project",
+		})
 	}
 	for i := range s.Tracks {
 		if input(s.RecordingPath(i)) {
-			f.Protected = "Recording"
+			f.Protected = locale.Say(i18n.Message{
+				ID:          "protected-recording",
+				Description: "Why Studio does not replace a file, after \"Protected:\". The file is a recording.",
+				Other:       "Recording",
+			})
 		}
 	}
 	return f, nil
@@ -300,7 +324,10 @@ func (f ExportedFile) commit(ctx context.Context, s *review.Session, source stri
 	}
 	defer unix.Close(fd)
 	if f.folder != "" && folder != f.folder {
-		return errors.New("destination folder changed, check files again")
+		return locale.Error(i18n.Message{
+			ID:    "destination-folder-changed-check-files-again",
+			Other: "destination folder changed, check files again",
+		})
 	}
 	temp := ".export-" + rand.Text()
 	replacing := source != "" && f.exists
@@ -332,7 +359,10 @@ func (f ExportedFile) commit(ctx context.Context, s *review.Session, source stri
 		}
 		_ = unix.Close(current)
 		if check != folder {
-			return errors.New("destination folder changed while staging the file")
+			return locale.Error(i18n.Message{
+				ID:    "destination-folder-changed-while-staging-the-file",
+				Other: "destination folder changed while staging the file",
+			})
 		}
 	}
 	h, err := readExports(s)
@@ -346,7 +376,7 @@ func (f ExportedFile) commit(ctx context.Context, s *review.Session, source stri
 		}
 		defer unix.Close(lock)
 		if err = lockExport(lock); err != nil {
-			return fmt.Errorf("file in use: %w", err)
+			return locale.Error(i18n.Message{ID: "file-in-use", Other: "file in use: {{.Error}}"}, locale.With{"Error": err})
 		}
 	}
 	current, err := inspectFile(s, fd, f.Path, f.Suffix, h.Files[f.Path])
@@ -354,7 +384,10 @@ func (f ExportedFile) commit(ctx context.Context, s *review.Session, source stri
 		return err
 	}
 	if current.Protected != "" || current.stamp != f.stamp || current.exists != f.exists {
-		return fmt.Errorf("%s changed, check files again: %w", name, os.ErrExist)
+		return locale.Error(i18n.Message{
+			ID:    "file-changed",
+			Other: "{{.File}} changed, check files again: {{.Error}}",
+		}, locale.With{"File": name, "Error": os.ErrExist})
 	}
 	if err = ctx.Err(); err != nil {
 		return err
@@ -370,7 +403,7 @@ func (f ExportedFile) commit(ctx context.Context, s *review.Session, source stri
 		previous := fileStamp(&old)
 		previous.Changed = f.stamp.Changed // Renaming changes ctime.
 		if err != nil || previous != f.stamp || old.Nlink != 1 {
-			return errors.Join(fmt.Errorf("%s changed, check %s", name, filepath.Join(dir, temp)), err, move(fd, temp, name, replacing))
+			return errors.Join(locale.Error(i18n.Message{ID: "file-changed-check", Other: "{{.File}} changed, check {{.Other}}"}, locale.With{"File": name, "Other": filepath.Join(dir, temp)}), err, move(fd, temp, name, replacing))
 		}
 	} else if err := move(fd, temp, name, false); err != nil {
 		return err
@@ -382,7 +415,10 @@ func (f ExportedFile) commit(ctx context.Context, s *review.Session, source stri
 			if replacing {
 				err = errors.Join(err, move(fd, temp, name, true))
 			}
-			return errors.Join(fmt.Errorf("%s changed during publication", name), err)
+			return errors.Join(locale.Error(i18n.Message{
+				ID:    "file-changed-during-publication",
+				Other: "{{.File}} changed during publication",
+			}, locale.With{"File": name}), err)
 		}
 	}
 	if f.exists {
@@ -407,7 +443,7 @@ func (f ExportedFile) commit(ctx context.Context, s *review.Session, source stri
 		h.MP3 = f.Path
 	}
 	if err := h.save(); err != nil {
-		r.Warning = strings.TrimSpace(r.Warning + " " + fmt.Sprintf("Could not record this export: %v", err))
+		r.Warning = strings.TrimSpace(r.Warning + " " + locale.Say(i18n.Message{ID: "export-not-recorded", Other: "Could not record this export: {{.Error}}"}, locale.With{"Error": err}))
 	}
 	return nil
 }

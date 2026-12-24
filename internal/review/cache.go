@@ -16,8 +16,10 @@ import (
 	"sync"
 	"time"
 
+	"github.com/linuxmatters/jive-studio/internal/locale"
 	"github.com/linuxmatters/jive-studio/internal/profile"
 	"github.com/linuxmatters/jive-studio/internal/transcription"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 )
 
 const preparedName = "session.db"
@@ -196,7 +198,7 @@ func OpenSession(ctx context.Context, root string, in Import, progress func(Prog
 		// Hold the earlier work, so that no other Studio edits it meanwhile.
 		old, err := openStore(ctx, prepared)
 		if errors.Is(err, errInUse) {
-			return nil, fmt.Errorf("these recordings are %w", errInUse)
+			return nil, locale.Error(i18n.Message{ID: "recordings-in-use", Other: "these recordings are already open in Studio"}, locale.With{"Error": errInUse})
 		}
 		if err == nil {
 			defer func() { _ = old.close() }()
@@ -256,7 +258,10 @@ func OpenSession(ctx context.Context, root string, in Import, progress func(Prog
 		return nil, err
 	}
 	if after != key {
-		return nil, errors.New("recordings changed during preparation, open them again")
+		return nil, locale.Error(i18n.Message{
+			ID:    "recordings-changed-during-preparation-open-them-again",
+			Other: "recordings changed during preparation, open them again",
+		})
 	}
 	// The project stores rounded levels. Measure the speech first, then edit
 	// with the same levels that the project gives back.
@@ -309,7 +314,7 @@ func publish(work, dir string) error {
 func openPrepared(ctx context.Context, dir string, clipped []string) (*Session, error) {
 	s, err := openSaved(ctx, filepath.Join(dir, preparedName))
 	if errors.Is(err, errInUse) {
-		return nil, fmt.Errorf("these recordings are %w", errInUse)
+		return nil, locale.Error(i18n.Message{ID: "recordings-in-use", Other: "these recordings are already open in Studio"}, locale.With{"Error": errInUse})
 	}
 	if err != nil {
 		return nil, err
@@ -338,7 +343,10 @@ func (s *Session) checkedHashes(ctx context.Context) ([]string, error) {
 		return nil, err
 	}
 	if s.dir != "" && key != filepath.Base(s.dir) {
-		return nil, errors.New("recordings changed while opening, open them again")
+		return nil, locale.Error(i18n.Message{
+			ID:    "recordings-changed-while-opening-open-them-again",
+			Other: "recordings changed while opening, open them again",
+		})
 	}
 	return hashes, nil
 }
@@ -361,11 +369,14 @@ func recordingKey(ctx context.Context, paths []string, language string) (string,
 			return "", nil, err
 		}
 		if !info.Mode().IsRegular() {
-			return "", nil, fmt.Errorf("choose a recording file: %q", path)
+			return "", nil, locale.Error(i18n.Message{
+				ID:    "choose-a-recording-file",
+				Other: "choose a recording file: \"{{.File}}\"",
+			}, locale.With{"File": path})
 		}
 		for _, prev := range files {
 			if os.SameFile(prev, info) {
-				return "", nil, fmt.Errorf("duplicate recording: %q", path)
+				return "", nil, locale.Error(i18n.Message{ID: "duplicate-recording", Other: "duplicate recording: \"{{.File}}\""}, locale.With{"File": path})
 			}
 		}
 		files = append(files, info)
@@ -456,7 +467,10 @@ func recognise(ctx context.Context, root, dir string, paths []string, model, lan
 	}
 	// A native crash leaves a register dump, not a useful error message.
 	if err != nil && cmd.ProcessState.ExitCode() != 1 {
-		return fmt.Errorf("the recogniser stopped unexpectedly (%w). Try again", err)
+		return locale.Error(i18n.Message{
+			ID:    "recogniser-stopped",
+			Other: "the recogniser stopped unexpectedly ({{.Error}}). Try again",
+		}, locale.With{"Error": err})
 	}
 	// Keep the recogniser's detailed logs and recording names out of the terminal.
 	msg := strings.TrimSpace(diagnostics.String())
@@ -465,7 +479,7 @@ func recognise(ctx context.Context, root, dir string, paths []string, model, lan
 		if msg == "" {
 			msg = last
 		}
-		return fmt.Errorf("transcription: %w: %s", err, msg)
+		return locale.Error(i18n.Message{ID: "transcription-failed", Other: "transcription: {{.Error}}: {{.Detail}}"}, locale.With{"Error": err, "Detail": msg})
 	}
 	if strings.HasPrefix(msg, transcription.Summary) {
 		fmt.Fprintln(os.Stderr, msg)
@@ -542,16 +556,25 @@ func (s *Session) checkCorrections() error {
 			return errors.New("correction refers to a missing word")
 		}
 		if c.Text == "" || strings.Join(strings.Fields(c.Text), " ") != c.Text {
-			return errors.New("a correction must contain words separated by single spaces")
+			return locale.Error(i18n.Message{
+				ID:    "a-correction-must-contain-words-separated-by-single",
+				Other: "a correction must contain words separated by single spaces",
+			})
 		}
 		for i := c.Word; i < c.End(); i++ {
 			w := s.Tracks[c.Track].Words[i]
 			if w.StartMS == nil || w.EndMS == nil {
-				return errors.New("cannot correct a word without timings")
+				return locale.Error(i18n.Message{
+					ID:    "cannot-correct-a-word-without-timings",
+					Other: "cannot correct a word without timings",
+				})
 			}
 			key := [2]int{c.Track, i}
 			if seen[key] {
-				return errors.New("multiple corrections for one word")
+				return locale.Error(i18n.Message{
+					ID:    "multiple-corrections-for-one-word",
+					Other: "multiple corrections for one word",
+				})
 			}
 			seen[key] = true
 		}

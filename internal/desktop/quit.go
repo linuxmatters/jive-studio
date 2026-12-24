@@ -7,6 +7,8 @@ import (
 	bw "github.com/guigui-gui/guigui/basicwidget"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
+	"github.com/linuxmatters/jive-studio/internal/locale"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 )
 
 // quitPanel asks only when closing the window would surprise the producer.
@@ -41,16 +43,22 @@ func (p *quitPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	a.AddWidget(&p.later)
 	a.AddWidget(&p.quit)
 	c.SetButtonInputReceptive(p, true)
-	label(&p.title, "Quit Jive Studio?", theme.ink, 1.15, true)
+	label(&p.title, locale.Say(i18n.Message{ID: "quit-jive-studio", Other: "Quit Jive Studio?"}), theme.ink, 1.15, true)
 	detail, colour := "", theme.subtle
 	if r.exportPanel.dirty {
-		detail = "Episode details or publication text have unsaved changes."
+		detail = locale.Say(i18n.Message{
+			ID:    "episode-details-or-publication-text-have-unsaved-changes",
+			Other: "Episode details or publication text have unsaved changes.",
+		})
 	}
 	if r.exporting != nil {
 		if detail != "" {
 			detail += "\n"
 		}
-		detail += "The export continues after the window closes, until its files are finished."
+		detail += locale.Say(i18n.Message{
+			ID:    "the-export-continues-after-the-window-closes-until",
+			Other: "The export continues after the window closes, until its files are finished.",
+		})
 	}
 	if p.issue != "" {
 		detail, colour = p.issue, theme.warning.text
@@ -58,15 +66,15 @@ func (p *quitPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	label(&p.detail, detail, colour, 1, false)
 	p.detail.SetMultiline(true)
 	p.detail.SetWrapMode(bw.WrapModeNormal)
-	p.later.SetText("Cancel")
+	p.later.SetText(locale.Say(cancelText))
 	p.later.OnDown(func(*guigui.Context) { p.popup.SetOpen(false) })
-	p.quit.SetText("Quit")
+	p.quit.SetText(locale.Say(quitText))
 	p.quit.SetTintColor(theme.accent.fill)
 	p.quit.OnDown(func(*guigui.Context) { p.confirm() })
 	if r.exportPanel.dirty {
-		p.quit.SetText("Save and quit")
+		p.quit.SetText(locale.Say(i18n.Message{ID: "save-and-quit", Other: "Save and quit"}))
 		a.AddWidget(&p.discard)
-		p.discard.SetText("Quit without saving")
+		p.discard.SetText(locale.Say(i18n.Message{ID: "quit-without-saving", Other: "Quit without saving"}))
 		p.discard.OnDown(func(*guigui.Context) { p.done = true })
 	}
 	return nil
@@ -127,7 +135,7 @@ func (p *quitPanel) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.
 func (v *importer) buildQuit(c *guigui.Context, a *guigui.ChildAdder) {
 	mod, _ := shortcutKeys()
 	if v.child.session != nil {
-		v.quit.add(c, a, "quit", "", withKeys("Quit", mod+"Q"), true, v.leaving.request)
+		v.quit.add(c, a, "quit", "", withKeys(locale.Say(quitText), mod+"Q"), true, v.leaving.request)
 		v.quit.tint(c, theme.end.fill)
 	}
 	if p := &v.leaving; p.popup.IsOpen() {

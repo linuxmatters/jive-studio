@@ -3,14 +3,15 @@ package desktop
 import (
 	"context"
 	"errors"
-	"fmt"
 	"path/filepath"
 	"slices"
 	"strings"
 
+	"github.com/linuxmatters/jive-studio/internal/locale"
 	"github.com/linuxmatters/jive-studio/internal/profile"
 	"github.com/linuxmatters/jive-studio/internal/review"
 	"github.com/linuxmatters/jive-studio/internal/transcription"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 )
 
 func isProject(paths []string) bool {
@@ -161,7 +162,10 @@ func (r *studio) setCueAtWord(track, start int) {
 	}
 	r.setCueAt(track, false, start)
 	if onset == 0 && r.notice == "" {
-		r.notice = "This word has no clear start. Drag the sync handle to where the voice gets loud"
+		r.notice = locale.Say(i18n.Message{
+			ID:    "this-word-has-no-clear-start-drag-the",
+			Other: "This word has no clear start. Drag the sync handle to where the voice gets loud",
+		})
 	}
 }
 
@@ -177,7 +181,10 @@ func (r *studio) setCueAt(track int, clear bool, pos int) {
 	if !clear {
 		source := pos - r.session.Tracks[track].PaddingFrames
 		if source < 0 || source >= r.sourceLengths[track] {
-			r.notice = "Choose a point inside the recording"
+			r.notice = locale.Say(i18n.Message{
+				ID:    "choose-a-point-inside-the-recording",
+				Other: "Choose a point inside the recording",
+			})
 			return
 		}
 		d.cues[track] = &source
@@ -213,7 +220,11 @@ func (r *studio) placeBoundary(start, clear bool, frame int) {
 	if start {
 		for i, b := range s.Music.Breaks {
 			if !clear && r.opensProgramme(b, frame) {
-				r.notice = fmt.Sprintf("Move or remove %s before setting Start here", s.Music.BreakLabel(i))
+				r.notice = locale.Say(i18n.Message{
+					ID:          "move-before-start",
+					Description: "Marker is a name such as Segment 2 or Ad break 1.",
+					Other:       "Move or remove {{.Marker}} before setting Start here",
+				}, locale.With{"Marker": s.Music.BreakLabel(i)})
 				return
 			}
 		}

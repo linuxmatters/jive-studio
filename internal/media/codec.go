@@ -13,6 +13,8 @@ import (
 
 	ff "github.com/linuxmatters/ffmpeg-statigo"
 	"github.com/linuxmatters/ffmpeg-statigo/av"
+	"github.com/linuxmatters/jive-studio/internal/locale"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 )
 
 // Decode reads a recording at its original rate, averaging stereo channels.
@@ -47,7 +49,11 @@ func openLocal(path, formats string) (*ff.AVFormatContext, int64, error) {
 		return nil, 0, err
 	}
 	if !info.Mode().IsRegular() {
-		return nil, 0, fmt.Errorf("%s is not a regular file", path)
+		return nil, 0, locale.Error(i18n.Message{
+			ID:          "not-a-regular-file",
+			Description: "For example a folder or a device.",
+			Other:       "{{.File}} is not a regular file",
+		}, locale.With{"File": path})
 	}
 
 	// Restrict probing before FFmpeg can follow references from a playlist.
@@ -136,14 +142,17 @@ func decode(ctx context.Context, src Source, mono bool, maxFrames int) ([][]floa
 	}
 	index, err := ff.AVFindBestStream(input, ff.AVMediaTypeAudio, -1, -1, nil, 0)
 	if err != nil {
-		return nil, 0, fmt.Errorf("no audio in %s: %w", path, err)
+		return nil, 0, locale.Error(i18n.Message{ID: "no-audio-in-error", Other: "no audio in {{.File}}: {{.Error}}"}, locale.With{"File": path, "Error": err})
 	}
 	stream := input.Streams().Get(uintptr(index))
 	params := stream.Codecpar()
 	switch params.CodecId() {
 	case ff.AVCodecIdFlac, ff.AVCodecIdPcmS16Le, ff.AVCodecIdPcmS24Le, ff.AVCodecIdPcmS32Le, ff.AVCodecIdPcmF32Le:
 	default:
-		return nil, 0, fmt.Errorf("%s: expected FLAC or 16-, 24- or 32-bit PCM WAV", path)
+		return nil, 0, locale.Error(i18n.Message{
+			ID:    "expected-flac-or-pcm",
+			Other: "{{.File}}: expected FLAC or 16-, 24- or 32-bit PCM WAV",
+		}, locale.With{"File": path})
 	}
 	rate, channels := params.SampleRate(), params.ChLayout().NbChannels()
 	if rate <= 0 || channels < 1 || channels > 2 {
@@ -178,7 +187,10 @@ func decode(ctx context.Context, src Source, mono bool, maxFrames int) ([][]floa
 			return fmt.Errorf("profile music exceeds %d frames at %d Hz", maxFrames, rate)
 		}
 		if frame.SampleRate() != rate || frame.ChLayout().NbChannels() != channels {
-			return fmt.Errorf("%s: audio format changed within the recording", path)
+			return locale.Error(i18n.Message{
+				ID:    "audio-format-changed",
+				Other: "{{.File}}: audio format changed within the recording",
+			}, locale.With{"File": path})
 		}
 		if frame.DecodeErrorFlags() != 0 || frame.Flags()&ff.AVFrameFlagCorrupt != 0 {
 			return fmt.Errorf("%s: corrupt audio frame", path)
@@ -231,7 +243,7 @@ func decode(ctx context.Context, src Source, mono bool, maxFrames int) ([][]floa
 		return nil, 0, fmt.Errorf("decode %s: %w", path, err)
 	}
 	if len(audio[0]) == 0 {
-		return nil, 0, fmt.Errorf("no audio in %s", path)
+		return nil, 0, locale.Error(i18n.Message{ID: "no-audio-in", Other: "no audio in {{.File}}"}, locale.With{"File": path})
 	}
 	if expected > 0 && int64(len(audio[0])) != expected {
 		return nil, 0, fmt.Errorf("%s: decoded %d samples, expected %d", path, len(audio[0]), expected)

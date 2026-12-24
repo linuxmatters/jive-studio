@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"context"
 	"errors"
-	"fmt"
 	"image"
 	"os"
 	"path/filepath"
@@ -13,8 +12,10 @@ import (
 
 	"github.com/guigui-gui/guigui"
 	bw "github.com/guigui-gui/guigui/basicwidget"
+	"github.com/linuxmatters/jive-studio/internal/locale"
 	"github.com/linuxmatters/jive-studio/internal/profile"
 	"github.com/linuxmatters/jive-studio/internal/review"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 )
 
 type showPanel struct {
@@ -110,9 +111,12 @@ func (p *showPanel) updateProfile(settings profile.Settings) error {
 	draft.preview.thumbnail = nil
 	r.session, r.editUndo, r.editRedo = &next, undo, redo
 	r.remixInPlace(r.player.Position())
-	r.notice = "Profile updated"
+	r.notice = locale.Say(i18n.Message{ID: "profile-updated", Other: "Profile updated"})
 	if len(replaced) != 0 {
-		r.notice = "Profile updated. Check the transitions in Order"
+		r.notice = locale.Say(i18n.Message{
+			ID:    "profile-updated-check-the-transitions-in-order",
+			Other: "Profile updated. Check the transitions in Order",
+		})
 	}
 	return nil
 }
@@ -124,15 +128,22 @@ func (p *showPanel) syncAction(c *guigui.Context, a *guigui.ChildAdder) bool {
 	installed, err := profile.Installed(settings.ID)
 	switch {
 	case errors.Is(err, os.ErrNotExist):
-		p.sync.add(c, a, "", "Add to my profiles", "Keep this episode's profile on this computer, for new episodes", true, func() {
+		p.sync.add(c, a, "", locale.Say(i18n.Message{ID: "add-to-my-profiles", Other: "Add to my profiles"}), locale.Say(i18n.Message{
+			ID:    "keep-this-episodes-profile-on-this-computer-for",
+			Other: "Keep this episode's profile on this computer, for new episodes",
+		}), true, func() {
 			if err := profile.Install(settings); err != nil {
 				r.notice = err.Error()
 				return
 			}
-			r.notice = fmt.Sprintf("Added %s to your profiles", settings.Name)
+			r.notice = locale.Say(i18n.Message{ID: "added-to-profiles", Other: "Added {{.Name}} to your profiles"}, locale.With{"Name": settings.Name})
 		})
 	case err == nil && installed.Revision != settings.Revision && installed.Updated.After(settings.Updated):
-		p.sync.add(c, a, "", "Update profile", fmt.Sprintf("Use the version on this computer.   %s", installed.Version()), true, func() {
+		p.sync.add(c, a, "", locale.Say(i18n.Message{ID: "update-profile", Other: "Update profile"}), locale.Say(i18n.Message{
+			ID:          "update-profile-tip",
+			Description: "Version says when the profile changed.",
+			Other:       "Use the version on this computer.   {{.Version}}",
+		}, locale.With{"Version": installed.Version()}), true, func() {
 			latest, err := profile.Load(context.Background(), settings.ID)
 			if err == nil {
 				err = p.updateProfile(latest)
@@ -167,11 +178,11 @@ func (p *showPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	label(&p.project, r.projectFilename(), theme.ink, scale, true)
 	a.AddWidget(&p.projectTip.area)
 	p.projectTip.set(c, p.project.Value())
-	p.details.add(c, a, "document", "Episode details", "Edit the episode in Export", true, r.openEpisode)
+	p.details.add(c, a, "document", locale.Say(i18n.Message{ID: "episode-details", Other: "Episode details"}), locale.Say(i18n.Message{ID: "edit-the-episode-in-export", Other: "Edit the episode in Export"}), true, r.openEpisode)
 
 	pub := r.exportPanel.details
 	settings := pub.Profile
-	name, version, clips, templates := "No profile", "", "", ""
+	name, version, clips, templates := locale.Say(noProfileText), "", "", ""
 	if pub.Profile.ID != "" {
 		version = settings.Version()
 	}
@@ -179,7 +190,7 @@ func (p *showPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	case "":
 		p.art.SetImage(nil)
 		if pub.Show != "" {
-			version = fmt.Sprintf("Saved show name: %s", pub.Show)
+			version = locale.Say(i18n.Message{ID: "saved-show-name", Other: "Saved show name: {{.Name}}"}, locale.With{"Name": pub.Show})
 		}
 	default:
 		name = settings.Name
@@ -190,28 +201,31 @@ func (p *showPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 				names = append(names, settings.ClipName(role))
 			}
 		}
-		clips = cmp.Or(strings.Join(names, "  ·  "), "No clips")
+		clips = cmp.Or(strings.Join(names, "  ·  "), locale.Say(i18n.Message{ID: "no-clips", Other: "No clips"}))
 		video := settings.VideoTitle != "" || settings.VideoDescription != ""
 		switch {
 		case settings.Website != "" && video:
-			templates = "Show Notes and Video Description templates"
+			templates = locale.Say(i18n.Message{
+				ID:    "show-notes-and-video-description-templates",
+				Other: "Show Notes and Video Description templates",
+			})
 		case settings.Website != "":
-			templates = "Show Notes template"
+			templates = locale.Say(showNotesTemplateText)
 		case video:
-			templates = "Video Description template"
+			templates = locale.Say(i18n.Message{ID: "video-description-template", Other: "Video Description template"})
 		default:
-			templates = "No templates"
+			templates = locale.Say(i18n.Message{ID: "no-templates", Other: "No templates"})
 		}
 		cover, coverErr := r.exportPanel.cover.coverImage(pub)
 		if coverErr != nil {
-			version = strings.Join([]string{version, fmt.Sprintf("Cannot load cover: %v", coverErr)}, "  ·  ")
+			version = strings.Join([]string{version, locale.Say(i18n.Message{ID: "cover-not-loaded", Other: "Cannot load cover: {{.Error}}"}, locale.With{"Error": coverErr})}, "  ·  ")
 		}
 		p.art.SetImage(cover)
 	}
 	if p.art.HasImage() {
 		a.AddWidget(&p.art)
 	}
-	label(&p.heading, "Podcast profile", theme.subtle, 1, false)
+	label(&p.heading, locale.Say(podcastProfileText), theme.subtle, 1, false)
 	label(&p.profileName, name, theme.ink, scale, true)
 	label(&p.version, version, theme.subtle, 1, false)
 	label(&p.clips, clips, theme.ink, 1, false)
@@ -222,17 +236,26 @@ func (p *showPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		a.AddWidget(&p.clipTip.area)
 		p.clipTip.set(c, clips)
 	}
-	p.pick.add(c, a, "microphone", profilesTitle+"…", "Choose the profile for this episode", true, func() { p.profiles.open(p) })
+	p.pick.add(c, a, "microphone", locale.Say(profilesTitle)+"…", locale.Say(i18n.Message{
+		ID:    "choose-the-profile-for-this-episode",
+		Other: "Choose the profile for this episode",
+	}), true, func() { p.profiles.open(p) })
 	p.canSync = settings.ID != "" && p.syncAction(c, a)
 
-	label(&p.recordings, "Recordings", theme.ink, 1.1, true)
+	label(&p.recordings, locale.Say(recordingsText), theme.ink, 1.1, true)
 	a.AddWidget(&p.scroll)
 	p.sources.root = r
 	p.scroll.SetContent(&p.sources)
 	p.scroll.SetContentConstraints(bw.PanelContentConstraintsFixedWidth)
-	label(&p.computer, "On this computer", theme.ink, 1, true)
-	label(&p.local, "Transcription models stay on this device.", theme.subtle, 1, false)
-	p.models.add(c, a, "waveform", modelsTitle+"…", "Manage transcription models on this computer", true, r.showModels)
+	label(&p.computer, locale.Say(i18n.Message{ID: "on-this-computer", Other: "On this computer"}), theme.ink, 1, true)
+	label(&p.local, locale.Say(i18n.Message{
+		ID:    "transcription-models-stay-on-this-device",
+		Other: "Transcription models stay on this device.",
+	}), theme.subtle, 1, false)
+	p.models.add(c, a, "waveform", locale.Say(modelsTitle)+"…", locale.Say(i18n.Message{
+		ID:    "manage-transcription-models-on-this-computer",
+		Other: "Manage transcription models on this computer",
+	}), true, r.showModels)
 	return nil
 }
 
@@ -331,7 +354,10 @@ func (p *recordingList) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 				row.name.ForceSetValue(track.Name)
 			}
 		})
-		row.nameTip.SetText("Presenter name for the editor, transcript and captions")
+		row.nameTip.SetText(locale.Say(i18n.Message{
+			ID:    "presenter-name-for-the-editor-transcript-and-captions",
+			Other: "Presenter name for the editor, transcript and captions",
+		}))
 		label(&row.file, filepath.Base(track.File), theme.ink, 1, false)
 		row.file.SetEllipsisString("…")
 		row.path.set(c, track.File)

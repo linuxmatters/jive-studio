@@ -11,8 +11,10 @@ import (
 	"strings"
 
 	"github.com/linuxmatters/jive-studio/internal/language"
+	"github.com/linuxmatters/jive-studio/internal/locale"
 	"github.com/linuxmatters/jive-studio/internal/media"
 	"github.com/linuxmatters/jive-studio/internal/review"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 )
 
 // Document uses the master's timeline. Warnings identify gaps to review
@@ -25,7 +27,10 @@ func Document(s *review.Session, mix Arrangement, rate int, suffix string) ([]by
 			return nil, "", err
 		}
 		if len(list) == 0 {
-			return nil, "", errors.New("name a chapter in Running order first")
+			return nil, "", locale.Error(i18n.Message{
+				ID:    "name-a-chapter-in-running-order-first",
+				Other: "name a chapter in Running order first",
+			})
 		}
 		data, err := json.MarshalIndent(map[string]any{"version": "1.2.0", "chapters": list}, "", "  ")
 		return data, "", err
@@ -124,18 +129,28 @@ func transcript(s *review.Session, mix Arrangement, rate int, timed bool) ([]cap
 	}
 	var warnings []string
 	if len(cues) == 0 {
-		warnings = append(warnings, "No timed speech in the finished programme")
+		warnings = append(warnings, locale.Say(i18n.Message{
+			ID:    "no-timed-speech-in-the-finished-programme",
+			Other: "No timed speech in the finished programme",
+		}))
 	}
 	if untimed > 0 {
-		warnings = append(warnings, fmt.Sprintf("Untimed words omitted: %d", untimed))
+		warnings = append(warnings, locale.Say(i18n.Message{ID: "untimed-words-omitted", Other: "Untimed words omitted: {{.Count}}"}, locale.With{"Count": untimed}))
 	}
 	if len(partial) > 0 {
-		warnings = append(warnings, fmt.Sprintf("Split words or phrases omitted: %s", strings.Join(partial, ", ")))
+		warnings = append(warnings, locale.Say(i18n.Message{
+			ID:          "split-words-omitted",
+			Description: "A cut goes through these words.",
+			Other:       "Split words or phrases omitted: {{.Words}}",
+		}, locale.With{"Words": locale.List(partial)}))
 	}
 	if len(adverts) > 0 {
-		warnings = append(warnings, fmt.Sprintf("Adverts without captions: %s", strings.Join(adverts, ", ")))
+		warnings = append(warnings, locale.Say(i18n.Message{
+			ID:    "adverts-without-captions",
+			Other: "Adverts without captions: {{.Times}}",
+		}, locale.With{"Times": locale.List(adverts)}))
 	}
-	return cues, strings.Join(warnings, ". ")
+	return cues, locale.Sentences(warnings)
 }
 
 func webVTT(cues []caption, rate int) []byte {
@@ -212,7 +227,11 @@ func Chapters(s *review.Session, mix Arrangement, rate int) ([]Chapter, error) {
 		at := media.Frames(s.OriginFrame+b.Anchor, review.PlaybackRate, rate)
 		speakers := mix.speakersAt(at)
 		if !b.MatchesWord(s) || len(speakers) == 0 || b.Track > 0 && !slices.Contains(speakers, b.Track-1) {
-			issues = append(issues, m.BreakError(i, errors.New("move the marker or restore its incoming passage")))
+			issues = append(issues, m.BreakError(i, locale.Error(i18n.Message{
+				ID:          "move-or-restore-incoming",
+				Description: "The incoming passage is the speech after a marker.",
+				Other:       "move the marker or restore its incoming passage",
+			})))
 			continue
 		}
 		start := mix.output(at)
@@ -228,7 +247,10 @@ func Chapters(s *review.Session, mix Arrangement, rate int) ([]Chapter, error) {
 		}
 		seconds := float64(start) / float64(rate)
 		if len(list) > 0 && seconds <= list[len(list)-1].Start {
-			issues = append(issues, m.BreakError(i, errors.New("move the chapter after the previous start")))
+			issues = append(issues, m.BreakError(i, locale.Error(i18n.Message{
+				ID:    "move-the-chapter-after-the-previous-start",
+				Other: "move the chapter after the previous start",
+			})))
 			continue
 		}
 		list = append(list, Chapter{seconds, title, i, shared})
@@ -250,7 +272,10 @@ func Timestamps(ctx context.Context, s *review.Session) ([]byte, string, error) 
 		return nil, "", err
 	}
 	if len(list) == 0 {
-		return nil, "", errors.New("name a chapter in Running order first")
+		return nil, "", locale.Error(i18n.Message{
+			ID:    "name-a-chapter-in-running-order-first",
+			Other: "name a chapter in Running order first",
+		})
 	}
 	for i, c := range list {
 		if c.afterAdvert {
@@ -274,7 +299,10 @@ func Timestamps(ctx context.Context, s *review.Session) ([]byte, string, error) 
 	}
 	var warning string
 	if invalid {
-		warning = "YouTube needs 3 or more chapters from 00:00, each at least 10 seconds."
+		warning = locale.Say(i18n.Message{
+			ID:    "youtube-needs-3-or-more-chapters-from-00",
+			Other: "YouTube needs 3 or more chapters from 00:00, each at least 10 seconds.",
+		})
 	}
 	return []byte(out.String()), warning, nil
 }

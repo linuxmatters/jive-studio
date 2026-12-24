@@ -3,12 +3,13 @@ package desktop
 import (
 	"cmp"
 	"context"
-	"fmt"
 	"slices"
 	"strings"
 
 	"github.com/linuxmatters/jive-studio/internal/language"
+	"github.com/linuxmatters/jive-studio/internal/locale"
 	"github.com/linuxmatters/jive-studio/internal/review"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 )
 
 // The transcript stays intact. Rebuild its visible suggestions and the
@@ -222,19 +223,31 @@ func (e *editor) restoreTip(m marker) string {
 	a := m.edit
 	if t := e.turns[m.row]; a.Speaker < 0 && t.Speaker < 0 && a.Start >= t.start() && a.End <= t.end() {
 		length := e.duration(edit{t.start(), t.end(), -1}) + a.End - a.Start
-		return fmt.Sprintf("Restore the pause to %.2f s", float64(length)/playbackRate)
+		return locale.Say(i18n.Message{ID: "restore-the-pause", Other: "Restore the pause to {{.Seconds}} s"}, locale.With{"Seconds": locale.Decimal(float64(length)/playbackRate, 2)})
 	}
 	text := e.wordsIn(a)
 	seconds := float64(a.End-a.Start) / playbackRate
 	switch {
 	case a.Speaker >= 0 && text != "":
-		return fmt.Sprintf("Restore %s's muted \"%s\"", e.presenters[a.Speaker], text)
+		return locale.Say(i18n.Message{
+			ID:          "restore-muted-words",
+			Description: "Name is a presenter.",
+			Other:       "Restore {{.Name}}'s muted \"{{.Words}}\"",
+		}, locale.With{"Name": e.presenters[a.Speaker], "Words": text})
 	case a.Speaker >= 0:
-		return fmt.Sprintf("Restore %.2f s of %s's muted audio", seconds, e.presenters[a.Speaker])
+		return locale.Say(i18n.Message{
+			ID:          "restore-muted-audio",
+			Description: "Name is a presenter.",
+			Other:       "Restore {{.Seconds}} s of {{.Name}}'s muted audio",
+		}, locale.With{"Seconds": locale.Decimal(seconds, 2), "Name": e.presenters[a.Speaker]})
 	case text != "":
-		return fmt.Sprintf("Restore the cut \"%s\"", text)
+		return locale.Say(i18n.Message{
+			ID:          "restore-cut-words",
+			Description: "Cut is a participle: words that were cut.",
+			Other:       "Restore the cut \"{{.Words}}\"",
+		}, locale.With{"Words": text})
 	}
-	return fmt.Sprintf("Restore %.2f s of cut audio", seconds)
+	return locale.Say(i18n.Message{ID: "restore-cut-audio", Other: "Restore {{.Seconds}} s of cut audio"}, locale.With{"Seconds": locale.Decimal(seconds, 2)})
 }
 
 // Shorten the displayed words that an edit covers to fit a menu or tooltip.
@@ -270,7 +283,7 @@ func (e *editor) actOnMarker(m marker, confirmed bool) {
 		return
 	}
 	if risk != "" && !confirmed {
-		e.notice = "Other speech overlaps. Use Cut all voices to confirm."
+		e.notice = locale.Say(otherSpeechOverlapsUseCutAllVoicesToText)
 		return
 	}
 	e.applyMarker(m, target)
@@ -457,7 +470,10 @@ func (e *editor) remixInPlace(pos int) {
 func (e *editor) changePassage(a edit, restore bool) bool {
 	s := e.session
 	if !s.Synced() {
-		e.notice = "Set sync on each microphone before editing audio"
+		e.notice = locale.Say(i18n.Message{
+			ID:    "set-sync-on-each-microphone-before-editing-audio",
+			Other: "Set sync on each microphone before editing audio",
+		})
 		return false
 	}
 	origin := s.OriginFrame

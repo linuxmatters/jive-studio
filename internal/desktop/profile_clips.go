@@ -16,8 +16,10 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/audio"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
+	"github.com/linuxmatters/jive-studio/internal/locale"
 	"github.com/linuxmatters/jive-studio/internal/media"
 	"github.com/linuxmatters/jive-studio/internal/profile"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 )
 
 // clipEditor shows every clip with its own waveform. It decodes each clip
@@ -88,7 +90,7 @@ func (w *clipEditor) tick(c *guigui.Context) {
 		if _, replaced := w.views[f.role]; !replaced && w.settings.Music[f.role].Audio != nil {
 			w.views[f.role] = f.view
 			if f.view.err != nil {
-				*w.message = fmt.Sprintf("%s: Studio cannot read this clip.", w.settings.ClipName(f.role))
+				*w.message = locale.Say(i18n.Message{ID: "clip-unreadable", Other: "{{.Name}}: Studio cannot read this clip."}, locale.With{"Name": w.settings.ClipName(f.role)})
 			}
 		}
 		guigui.RequestRebuild()
@@ -134,7 +136,11 @@ func (w *clipEditor) play(role string) {
 
 func (w *clipEditor) choose(role string) {
 	w.stop()
-	w.chooser.file(fmt.Sprintf("Choose %s", w.settings.ClipName(role)), "", w.message, func(path string) {
+	w.chooser.file(locale.Say(i18n.Message{
+		ID:          "choose-clip-named",
+		Description: "The title of a file chooser. Name is a clip, such as Intro.",
+		Other:       "Choose {{.Name}}",
+	}, locale.With{"Name": w.settings.ClipName(role)}), "", w.message, func(path string) {
 		data, err := profile.ReadAsset(path)
 		if err != nil {
 			*w.message = err.Error()
@@ -146,7 +152,10 @@ func (w *clipEditor) choose(role string) {
 		}
 		view := viewClip(context.Background(), "", track)
 		if view.err != nil {
-			*w.message = fmt.Sprintf("%s: choose a readable FLAC or PCM WAV file up to 16 MiB.", w.settings.ClipName(role))
+			*w.message = locale.Say(i18n.Message{
+				ID:    "clip-too-large",
+				Other: "{{.Name}}: choose a readable FLAC or PCM WAV file up to 16 MiB.",
+			}, locale.With{"Name": w.settings.ClipName(role)})
 			return
 		}
 		if _, known := w.settings.Music[role]; !known {
@@ -219,7 +228,7 @@ func (w *clipEditor) commit() bool {
 		seconds, err := strconv.ParseFloat(strings.Replace(strings.TrimSuffix(value, "s"), ",", ".", 1), 64)
 		frame := int(math.Round(seconds * float64(view.rate)))
 		if err != nil || frame < 0 || frame > view.frames {
-			*w.message = fmt.Sprintf("Enter a time from 0 to %.3f seconds.", float64(view.frames)/float64(view.rate))
+			*w.message = locale.Say(i18n.Message{ID: "enter-a-time", Other: "Enter a time from 0 to {{.Seconds}} seconds."}, locale.With{"Seconds": locale.Decimal(float64(view.frames)/float64(view.rate), 3)})
 			return false
 		}
 		if frame != w.entry(role) {
@@ -249,7 +258,11 @@ func (w *clipEditor) build(ring *focusRing, a *guigui.ChildAdder) {
 		ring.add(a, &w.up)
 		ring.add(a, &w.down)
 	}
-	w.add.text, w.add.act = "+ Add bumper", func() { w.choose(w.settings.NewBumper()) }
+	w.add.text, w.add.act = locale.Say(i18n.Message{
+		ID:          "add-bumper",
+		Description: "A bumper is a short piece of music between two segments.",
+		Other:       "+ Add bumper",
+	}), func() { w.choose(w.settings.NewBumper()) }
 	ring.add(a, &w.add)
 	for i := w.first; i < w.first+w.inView; i++ {
 		w.buildClip(ring, a, i, roles[i])
@@ -262,7 +275,7 @@ func (w *clipEditor) buildClip(ring *focusRing, a *guigui.ChildAdder, i int, rol
 	choose := w.part(i, partChoose)
 	choose.glyph, choose.text, choose.act = "folder", "", func() { w.choose(role) }
 	if w.settings.Music[role].Audio == nil {
-		choose.text = "Choose a file…"
+		choose.text = locale.Say(i18n.Message{ID: "choose-a-file", Other: "Choose a file…"})
 		ring.add(a, choose)
 		return
 	}
@@ -311,9 +324,9 @@ func (w *clipEditor) buildClip(ring *focusRing, a *guigui.ChildAdder, i int, rol
 	entry.act = func() { w.edit(role, typeEntry) }
 	entry.paint = func(c liveCanvas, r image.Rectangle, over bool) {
 		c.editable(r, over)
-		value, ink := "Not set", theme.subtle
+		value, ink := locale.Say(notSetText), theme.subtle
 		if frame := bed.shown(); w.settings.Music[role].Cue != nil || bed.dragging {
-			value, ink = fmt.Sprintf("%.3f s", float64(frame)/float64(w.views[role].rate)), theme.ink
+			value, ink = locale.Say(i18n.Message{ID: "seconds", Description: "Seconds.", Other: "{{.Seconds}} s"}, locale.With{"Seconds": locale.Decimal(float64(frame)/float64(w.views[role].rate), 3)}), theme.ink
 		}
 		c.put(value, r.Max.X-c.u/4, (r.Min.Y+r.Max.Y)/2, 1.25, ink, true, text.AlignEnd)
 	}
@@ -390,11 +403,15 @@ func (w *clipEditor) draw(c liveCanvas, v editorPlan) {
 		}
 		switch {
 		case empty:
-			c.put("FLAC or WAV", r.Max.X-3*u/4, middle, 0.95, theme.subtle, false, text.AlignEnd)
+			c.put(locale.Say(i18n.Message{ID: "flac-or-wav", Other: "FLAC or WAV"}), r.Max.X-3*u/4, middle, 0.95, theme.subtle, false, text.AlignEnd)
 		case role == "outro":
-			c.put("Ends the show", r.Max.X-3*u/4, middle, 0.95, theme.subtle, false, text.AlignEnd)
+			c.put(locale.Say(i18n.Message{ID: "ends-the-show", Other: "Ends the show"}), r.Max.X-3*u/4, middle, 0.95, theme.subtle, false, text.AlignEnd)
 		default:
-			c.put("Voice starts", r.Max.X-3*u/4, middle-3*u/5, 0.95, theme.sync.text, false, text.AlignEnd)
+			c.put(locale.Say(i18n.Message{
+				ID:          "voice-starts",
+				Description: "The time in the music at which the voice starts.",
+				Other:       "Voice starts",
+			}), r.Max.X-3*u/4, middle-3*u/5, 0.95, theme.sync.text, false, text.AlignEnd)
 		}
 	}
 }

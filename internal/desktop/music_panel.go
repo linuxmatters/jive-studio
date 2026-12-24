@@ -2,7 +2,6 @@ package desktop
 
 import (
 	"context"
-	"fmt"
 	"image"
 	"image/color"
 	"path/filepath"
@@ -14,8 +13,10 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/hajimehoshi/ebiten/v2/vector"
+	"github.com/linuxmatters/jive-studio/internal/locale"
 	"github.com/linuxmatters/jive-studio/internal/media"
 	"github.com/linuxmatters/jive-studio/internal/review"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 )
 
 const (
@@ -172,7 +173,11 @@ func (p *musicPanel) drop(r *studio, path string) {
 	}
 	p.assign(clip)
 	if clip.Clipped && r.notice == "" {
-		r.notice = fmt.Sprintf("Peaks above full scale in %s are now clipped", clip.Title)
+		r.notice = locale.Say(i18n.Message{
+			ID:          "clip-peaks-clipped",
+			Description: "The loudest sound was too loud for the format. Name is a clip.",
+			Other:       "Peaks above full scale in {{.Name}} are now clipped",
+		}, locale.With{"Name": clip.Title})
 	}
 }
 
@@ -191,13 +196,19 @@ func (p *musicPanel) addMarker(r *studio, b review.Break) {
 
 func (p *musicPanel) placeBreak(r *studio, b review.Break, moving int) {
 	if !r.session.Synced() {
-		r.notice = "Sync the microphones before placing a marker"
+		r.notice = locale.Say(i18n.Message{
+			ID:    "sync-the-microphones-before-placing-a-marker",
+			Other: "Sync the microphones before placing a marker",
+		})
 		return
 	}
 	at := b.Anchor + r.session.OriginFrame
 	lo, hi := r.programme()
 	if at < lo || at >= hi {
-		r.notice = "Choose a point between Start and End"
+		r.notice = locale.Say(i18n.Message{
+			ID:    "choose-a-point-between-start-and-end",
+			Other: "Choose a point between Start and End",
+		})
 		return
 	}
 	m := r.session.Music
@@ -211,12 +222,16 @@ func (p *musicPanel) placeBreak(r *studio, b review.Break, moving int) {
 		b.Close = b.Join
 	}
 	if r.opensProgramme(b, lo) {
-		r.notice = "Segment 1 already starts here"
+		r.notice = locale.Say(i18n.Message{ID: "segment-1-already-starts-here", Other: "Segment 1 already starts here"})
 		return
 	}
 	for i, other := range m.Breaks {
 		if i != moving && other.Anchor == b.Anchor && other.Advert == b.Advert {
-			r.notice = fmt.Sprintf("%s is already here", m.BreakLabel(i))
+			r.notice = locale.Say(i18n.Message{
+				ID:          "marker-already-here",
+				Description: "Marker is a name such as Segment 2 or Ad break 1.",
+				Other:       "{{.Marker}} is already here",
+			}, locale.With{"Marker": m.BreakLabel(i)})
 			return
 		}
 	}
@@ -251,26 +266,45 @@ func (p *musicPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		a.AddWidget(t)
 		t.SetEllipsisString("…")
 	}
-	label(&p.title, "Programme", theme.ink, 1.1, true)
-	label(&p.inMix, "In mix", theme.subtle, .96, false)
+	label(&p.title, locale.Say(i18n.Message{
+		ID:          "programme",
+		Description: "The list of everything in the episode, in order.",
+		Other:       "Programme",
+	}), theme.ink, 1.1, true)
+	label(&p.inMix, locale.Say(i18n.Message{
+		ID:          "in-mix",
+		Description: "The heading of a column with times in the finished episode.",
+		Other:       "In mix",
+	}), theme.subtle, .96, false)
 	p.inMix.SetHorizontalAlign(bw.HorizontalAlignEnd)
 
 	index := p.row - firstBreakRow
 	var heading string
 	switch p.row {
 	case introRow:
-		heading = "Segment 1"
+		heading = locale.Say(segment1Text)
 	case outroRow:
-		heading = "End"
+		heading = locale.Say(endText)
 	case stingRow:
-		heading = "Shared bumper"
+		heading = locale.Say(i18n.Message{
+			ID:          "shared-bumper",
+			Description: "A bumper is a short piece of music between two segments. This one plays before several segments.",
+			Other:       "Shared bumper",
+		})
 	default:
 		heading = m.BreakLabel(index)
-		p.dropdown(c, a, &p.marker, "Marker", "Move or remove this marker")
+		p.dropdown(c, a, &p.marker, locale.Say(i18n.Message{
+			ID:          "marker",
+			Description: "The button that opens the menu for this marker.",
+			Other:       "Marker",
+		}), locale.Say(i18n.Message{ID: "move-or-remove-this-marker", Other: "Move or remove this marker"}))
 	}
 	label(&p.heading, heading, theme.ink, 1.25, true)
 	if p.row != stingRow {
-		p.jump.add(c, a, "document", "Show in Edit", "Show this marker in the transcript", r.session.Synced(), func() {
+		p.jump.add(c, a, "document", locale.Say(i18n.Message{ID: "show-in-edit", Other: "Show in Edit"}), locale.Say(i18n.Message{
+			ID:    "show-this-marker-in-the-transcript",
+			Other: "Show this marker in the transcript",
+		}), r.session.Synced(), func() {
 			r.closePanel()
 			r.jumpMusic(p.previewIndex)
 		})
@@ -278,7 +312,7 @@ func (p *musicPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	if p.hasChapter() {
 		a.AddWidget(&p.chapterLabel)
 		a.AddWidget(&p.chapter)
-		label(&p.chapterLabel, "Chapter title", theme.ink, 1, true)
+		label(&p.chapterLabel, locale.Say(i18n.Message{ID: "chapter-title", Other: "Chapter title"}), theme.ink, 1, true)
 		p.chapter.SetVerticalAlign(bw.VerticalAlignMiddle)
 		title := m.OpeningTitle
 		if index >= 0 {
@@ -351,8 +385,24 @@ func gapOf(b review.Break) gapKind {
 
 func gapName(b review.Break) string {
 	return [...]string{
-		originalGap: "Original gap", shortenedGap: "Shortened gap",
-		joinedGap: "Gap with sounds", closedGap: "Closed gap",
+		originalGap: locale.Say(i18n.Message{
+			ID:          "gap-original",
+			Description: "The silence before a segment stays as recorded.",
+			Other:       "Original gap",
+		}), shortenedGap: locale.Say(i18n.Message{
+			ID:          "gap-shortened",
+			Description: "The silence before a segment is shorter than recorded.",
+			Other:       "Shortened gap",
+		}),
+		joinedGap: locale.Say(i18n.Message{
+			ID:          "gap-with-sounds",
+			Description: "The gap before a segment loses its silence but keeps its sounds.",
+			Other:       "Gap with sounds",
+		}), closedGap: locale.Say(i18n.Message{
+			ID:          "gap-closed",
+			Description: "The gap before a segment is gone.",
+			Other:       "Closed gap",
+		}),
 	}[gapOf(b)]
 }
 
@@ -362,13 +412,19 @@ func (p *musicPanel) beforeClip(c *guigui.Context, a *guigui.ChildAdder) {
 	title, message, colour := "", "", theme.subtle
 	if p.hasGap() {
 		b := m.Breaks[p.previewIndex]
-		p.dropdown(c, a, &p.gap, gapName(b), "Choose when the bumper starts")
-		title = "Before the bumper"
-		check := "Check the %.2f s of sound kept before the clip."
+		p.dropdown(c, a, &p.gap, gapName(b), locale.Say(i18n.Message{ID: "choose-when-the-bumper-starts", Other: "Choose when the bumper starts"}))
+		title = locale.Say(beforeTheBumperText)
+		check := i18n.Message{
+			ID:    "check-sound-before-clip",
+			Other: "Check the {{.Seconds}} s of sound kept before the clip.",
+		}
 		for _, other := range m.Breaks {
 			if other.Anchor == b.Anchor && other.Advert && other.Clip != nil {
-				title = strings.Join([]string{"Before the bumper", "The advert plays in full"}, "  ·  ")
-				check = "Check the %.2f s of sound kept before the advert."
+				title = strings.Join([]string{locale.Say(beforeTheBumperText), locale.Say(i18n.Message{ID: "the-advert-plays-in-full", Other: "The advert plays in full"})}, "  ·  ")
+				check = i18n.Message{
+					ID:    "check-sound-before-advert",
+					Other: "Check the {{.Seconds}} s of sound kept before the advert.",
+				}
 			}
 		}
 		for _, place := range r.player.placements {
@@ -381,30 +437,42 @@ func (p *musicPanel) beforeClip(c *guigui.Context, a *guigui.ChildAdder) {
 				for _, i := range place.Lost {
 					names = append(names, r.presenters[i])
 				}
-				message = fmt.Sprintf("Removed sound from %s at %s. Gap with sounds restores it.", named(names), clock(place.LostAt))
+				message = locale.Say(i18n.Message{
+					ID:          "removed-sound-from",
+					Description: "Names is a list of presenters. Gap with sounds is an option in the same screen.",
+					Other:       "Removed sound from {{.Names}} at {{.Time}}. Gap with sounds restores it.",
+				}, locale.With{"Names": named(names), "Time": clock(place.LostAt)})
 				colour = theme.warning.text
 			case b.Close:
-				message = fmt.Sprintf("Removed %.2f s and kept %.2f s after the last word.",
-					float64(place.Quiet)/playbackRate, float64(place.Retained)/playbackRate)
+				message = locale.Say(i18n.Message{
+					ID:    "removed-and-kept",
+					Other: "Removed {{.Removed}} s and kept {{.Kept}} s after the last word.",
+				}, locale.With{"Removed": locale.Decimal(float64(place.Quiet)/playbackRate, 2), "Kept": locale.Decimal(float64(place.Retained)/playbackRate, 2)})
 			case place.Review:
-				message = fmt.Sprintf(check, float64(place.Retained)/playbackRate)
+				message = locale.Say(check, locale.With{"Seconds": locale.Decimal(float64(place.Retained)/playbackRate, 2)})
 				colour = theme.warning.text
 			case b.Join || b.Shorten:
-				message = fmt.Sprintf("%.2f s of quiet removed.", float64(place.Quiet)/playbackRate)
+				message = locale.Say(i18n.Message{ID: "quiet-removed", Other: "{{.Seconds}} s of quiet removed."}, locale.With{"Seconds": locale.Decimal(float64(place.Quiet)/playbackRate, 2)})
 			default:
-				message = "The original gap is unchanged."
+				message = locale.Say(i18n.Message{ID: "the-original-gap-is-unchanged", Other: "The original gap is unchanged."})
 			}
 			break
 		}
 	} else if p.row == stingRow {
-		title, message = "Shared assignment", "Changes apply to all segments that use this bumper."
+		title, message = locale.Say(i18n.Message{ID: "shared-assignment", Other: "Shared assignment"}), locale.Say(i18n.Message{
+			ID:    "changes-apply-to-all-segments-that-use-this",
+			Other: "Changes apply to all segments that use this bumper.",
+		})
 	}
 	if r.musicIssue != "" {
 		message, colour = r.musicIssue, theme.warning.text
 		a.AddWidget(&p.issue)
 		p.issue.SetText(message)
 	} else if !r.session.Synced() {
-		message, colour = "Sync the microphones in Edit to hear the transition.", theme.warning.text
+		message, colour = locale.Say(i18n.Message{
+			ID:    "sync-the-microphones-in-edit-to-hear-the",
+			Other: "Sync the microphones in Edit to hear the transition.",
+		}), theme.warning.text
 	}
 	p.showDetail = message != ""
 	if p.showDetail {
@@ -417,31 +485,44 @@ func (p *musicPanel) beforeClip(c *guigui.Context, a *guigui.ChildAdder) {
 }
 
 func (p *musicPanel) lanes(c *guigui.Context, a *guigui.ChildAdder) {
-	name, tip := "Choose bumper", "Choose a clip or drop a FLAC or WAV"
-	into := "%.3f s into the bumper"
+	name, tip := locale.Say(i18n.Message{ID: "choose-bumper", Other: "Choose bumper"}), locale.Say(i18n.Message{
+		ID:    "choose-a-clip-or-drop-a-flac-or",
+		Other: "Choose a clip or drop a FLAC or WAV",
+	})
+	into := i18n.Message{
+		ID:    "into-the-bumper",
+		Other: "{{.Seconds}} s into the bumper",
+	}
 	switch {
 	case p.row == introRow:
-		name, into = "Choose intro", "%.3f s into the intro"
+		name, into = locale.Say(i18n.Message{ID: "choose-intro", Other: "Choose intro"}), i18n.Message{
+			ID:    "into-the-intro",
+			Other: "{{.Seconds}} s into the intro",
+		}
 	case p.row == outroRow:
-		name = "Choose outro"
+		name = locale.Say(i18n.Message{ID: "choose-outro", Other: "Choose outro"})
 	case p.advert:
-		name = "Choose advert"
+		name = locale.Say(i18n.Message{ID: "choose-advert", Other: "Choose advert"})
 	}
 	if p.clip != nil {
 		name = p.clip.Title
 		tip = name
 		switch {
 		case p.row == introRow:
-			name = "Intro"
+			name = locale.Say(introText)
 		case p.row == outroRow:
-			name = "Outro"
+			name = locale.Say(outroText)
 		case p.advert:
-			name = "Advert"
+			name = locale.Say(advertText)
 		}
 		if p.row >= firstBreakRow && !p.advert && p.root.session.Music.Breaks[p.previewIndex].Clip == nil {
-			tip = fmt.Sprintf("%s (default)", tip)
+			tip = locale.Say(i18n.Message{
+				ID:          "clip-default",
+				Description: "Name is a clip that comes from the profile.",
+				Other:       "{{.Name}} (default)",
+			}, locale.With{"Name": tip})
 		}
-		tip = facts(tip, "Replace or detach this clip")
+		tip = facts(tip, locale.Say(i18n.Message{ID: "replace-or-detach-this-clip", Other: "Replace or detach this clip"}))
 	}
 	p.dropdown(c, a, &p.lane, name, tip)
 	p.lane.tint(c, theme.music.fill)
@@ -450,41 +531,64 @@ func (p *musicPanel) lanes(c *guigui.Context, a *guigui.ChildAdder) {
 		p.prompt.SetHorizontalAlign(bw.HorizontalAlignCenter)
 		switch {
 		case p.clip == nil:
-			label(&p.prompt, "Choose a file or drop a FLAC or WAV here.", theme.subtle, 1, false)
+			label(&p.prompt, locale.Say(i18n.Message{
+				ID:    "choose-a-file-or-drop-a-flac-or",
+				Other: "Choose a file or drop a FLAC or WAV here.",
+			}), theme.subtle, 1, false)
 		case p.clip.Role != "":
-			label(&p.prompt, "Restore the profile in Show or replace this clip.", theme.warning.text, 1, true)
+			label(&p.prompt, locale.Say(i18n.Message{
+				ID:    "restore-the-profile-in-show-or-replace-this",
+				Other: "Restore the profile in Show or replace this clip.",
+			}), theme.warning.text, 1, true)
 		default:
-			label(&p.prompt, "Clip unavailable. Drop a FLAC or WAV to replace it.", theme.warning.text, 1, true)
+			label(&p.prompt, locale.Say(i18n.Message{
+				ID:    "clip-unavailable-drop-a-flac-or-wav-to",
+				Other: "Clip unavailable. Drop a FLAC or WAV to replace it.",
+			}), theme.warning.text, 1, true)
 		}
 		return
 	}
 	if p.canPreview {
 		p.ruler.build(a, p.from-p.clipAt, p.to-p.clipAt, playbackRate)
 		a.AddWidget(&p.speech)
-		label(&p.speech, "Speech", theme.sync.text, .96, true)
+		label(&p.speech, locale.Say(i18n.Message{
+			ID:          "speech",
+			Description: "The label of the voices, below the music.",
+			Other:       "Speech",
+		}), theme.sync.text, .96, true)
 	} else {
 		p.ruler.build(a, 0, p.clip.Frames, p.clip.Rate)
 	}
 	a.AddWidget(&p.cue)
 	if !p.hasCue() {
-		message := "The outro plays in full after the closing speech."
+		message := locale.Say(i18n.Message{
+			ID:    "the-outro-plays-in-full-after-the-closing",
+			Other: "The outro plays in full after the closing speech.",
+		})
 		if p.advert {
-			message = "The advert plays in full before the next bumper or speech."
+			message = locale.Say(i18n.Message{
+				ID:    "the-advert-plays-in-full-before-the-next",
+				Other: "The advert plays in full before the next bumper or speech.",
+			})
 		}
 		label(&p.cue, message, theme.subtle, 1, false)
 		return
 	}
 	a.AddWidget(&p.voice)
-	label(&p.voice, "Voice entry point", theme.sync.text, 1, true)
+	label(&p.voice, locale.Say(i18n.Message{ID: "voice-entry-point", Other: "Voice entry point"}), theme.sync.text, 1, true)
 	clip := p.clip
 	at := p.voiceEntry()
-	when := fmt.Sprintf(into, float64(at)/float64(clip.Rate))
-	state := fmt.Sprintf("%.3f s overlap", float64(clip.Frames-at)/float64(clip.Rate))
-	glyph, action := "undo", "Start voice at clip end"
+	when := locale.Say(into, locale.With{"Seconds": locale.Decimal(float64(at)/float64(clip.Rate), 3)})
+	state := locale.Say(i18n.Message{
+		ID:          "seconds-overlap",
+		Description: "The voice and the music play together for this time.",
+		Other:       "{{.Seconds}} s overlap",
+	}, locale.With{"Seconds": locale.Decimal(float64(clip.Frames-at)/float64(clip.Rate), 3)})
+	glyph, action := "undo", locale.Say(i18n.Message{ID: "start-voice-at-clip-end", Other: "Start voice at clip end"})
 	if at == clip.Frames {
-		state = "Confirmed clip end"
+		state = locale.Say(i18n.Message{ID: "confirmed-clip-end", Other: "Confirmed clip end"})
 		if clip.Cue < 0 && !p.dragging {
-			state, glyph, action = "Automatic clip end", "check", "Confirm clip end"
+			state, glyph, action = locale.Say(i18n.Message{ID: "automatic-clip-end", Other: "Automatic clip end"}), "check", locale.Say(i18n.Message{ID: "confirm-clip-end", Other: "Confirm clip end"})
 		}
 	}
 	label(&p.cue, when+"  ·  "+state, theme.ink, 1, false)
@@ -492,7 +596,10 @@ func (p *musicPanel) lanes(c *guigui.Context, a *guigui.ChildAdder) {
 	styles.SetColorInRange(len(when), len(p.cue.Value()), theme.subtle)
 	p.cue.SetOverrideStyles(&styles, false)
 	if clip.Cue != clip.Frames {
-		p.wait.add(c, a, glyph, action, "Play the whole clip before speech starts", true, func() { p.setEntry(clip.Frames) })
+		p.wait.add(c, a, glyph, action, locale.Say(i18n.Message{
+			ID:    "play-the-whole-clip-before-speech-starts",
+			Other: "Play the whole clip before speech starts",
+		}), true, func() { p.setEntry(clip.Frames) })
 	}
 }
 
@@ -513,11 +620,15 @@ func (p *musicPanel) previewAvailable() bool {
 func (p *musicPanel) previewLabel() string {
 	switch {
 	case p.root.playing:
-		return "Pause"
+		return locale.Say(pauseText)
 	case p.root.mixEnd > p.root.out:
-		return "Resume"
+		return locale.Say(i18n.Message{
+			ID:          "resume",
+			Description: "A button that continues the sound after a pause.",
+			Other:       "Resume",
+		})
 	default:
-		return "Play transition"
+		return locale.Say(i18n.Message{ID: "play-transition", Other: "Play transition"})
 	}
 }
 

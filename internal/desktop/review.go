@@ -10,8 +10,10 @@ import (
 	"sync"
 
 	"github.com/linuxmatters/jive-studio/internal/language"
+	"github.com/linuxmatters/jive-studio/internal/locale"
 	"github.com/linuxmatters/jive-studio/internal/media"
 	"github.com/linuxmatters/jive-studio/internal/review"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 )
 
 func reviewSample(ms int64) int { return review.Frame(ms) }
@@ -73,7 +75,10 @@ func projectReview(ctx context.Context, ep review.Episode, previous *editor) (ed
 		e.turns = append(e.turns, rows...)
 	}
 	if len(e.turns) == 0 {
-		return e, fmt.Errorf("no timed speech found on these recordings")
+		return e, locale.Error(i18n.Message{
+			ID:    "no-timed-speech-found-on-these-recordings",
+			Other: "no timed speech found on these recordings",
+		})
 	}
 	for i := range tracks {
 		tracks[i] = tracks[i][:e.length]

@@ -7,8 +7,10 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/linuxmatters/jive-studio/internal/locale"
 	"github.com/linuxmatters/jive-studio/internal/media"
 	"github.com/linuxmatters/jive-studio/internal/review"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 	"golang.org/x/sys/unix"
 )
 
@@ -24,7 +26,7 @@ func mp3Stamp(path string) (receipt, error) {
 		return receipt{}, err
 	}
 	if st.Mode&unix.S_IFMT != unix.S_IFREG || st.Size <= 0 {
-		return receipt{}, errors.New("choose a non-empty MP3 file")
+		return receipt{}, locale.Error(i18n.Message{ID: "choose-a-non-empty-mp3-file", Other: "choose a non-empty MP3 file"})
 	}
 	return fileStamp(&st), nil
 }
@@ -37,7 +39,10 @@ func MeasureMP3(ctx context.Context, s *review.Session, path string) (review.MP3
 	}
 	m.Key = s.MP3Key()
 	if f, ok := VerifiedMP3(s, path); ok && f.Key != "" && f.Key != m.Key {
-		return m, errors.New("this export belongs to an earlier edit")
+		return m, locale.Error(i18n.Message{
+			ID:    "this-export-belongs-to-an-earlier-edit",
+			Other: "this export belongs to an earlier edit",
+		})
 	}
 	length, err := media.MP3Duration(ctx, path)
 	if err != nil {
@@ -45,7 +50,10 @@ func MeasureMP3(ctx context.Context, s *review.Session, path string) (review.MP3
 	}
 	current, err := mp3Stamp(path)
 	if err != nil || current != stamp {
-		return m, errors.New("MP3 changed during measurement")
+		return m, locale.Error(i18n.Message{
+			ID:    "mp3-changed-during-measurement",
+			Other: "MP3 changed during measurement",
+		})
 	}
 	h, err := readExports(s)
 	if err != nil {
@@ -71,7 +79,10 @@ func ResolveMP3(s *review.Session, dir string) NotesMP3 {
 	path := filepath.Join(dir, out.Name)
 	h, err := readExports(s)
 	if err != nil {
-		out.Status = "Cannot check local MP3 records"
+		out.Status = locale.Say(i18n.Message{
+			ID:    "cannot-check-local-mp3-records",
+			Other: "Cannot check local MP3 records",
+		})
 		return out
 	}
 	f, verified := VerifiedMP3(s, path)
@@ -80,7 +91,11 @@ func ResolveMP3(s *review.Session, dir string) NotesMP3 {
 		f.Key = m.Key
 	}
 	if verified && f.Key == key && f.Bytes > 0 && f.Duration > 0 {
-		out.Status, out.Verified = "Verified Studio export", true
+		out.Status, out.Verified = locale.Say(i18n.Message{
+			ID:          "verified-studio-export",
+			Description: "The status of an MP3 file: Studio made it, and nothing changed it.",
+			Other:       "Verified Studio export",
+		}), true
 		out.Measurement = review.MP3Measurement{Key: key, Bytes: f.Bytes, Duration: f.Duration, Modified: f.Modified.UnixNano()}
 		return out
 	}
@@ -88,7 +103,10 @@ func ResolveMP3(s *review.Session, dir string) NotesMP3 {
 		out.Name = filepath.Base(m.Selected)
 	}
 	if m.Bytes > 0 && m.Key != key {
-		out.Status = "MP3 out of date after changes to this episode"
+		out.Status = locale.Say(i18n.Message{
+			ID:    "mp3-out-of-date-after-changes-to-this",
+			Other: "MP3 out of date after changes to this episode",
+		})
 		return out
 	}
 	if selection := h.Selection; m.Selected != "" && selection != nil &&
@@ -97,11 +115,14 @@ func ResolveMP3(s *review.Session, dir string) NotesMP3 {
 		current, err := mp3Stamp(selection.Path)
 		switch {
 		case errors.Is(err, os.ErrNotExist):
-			out.Status = "Selected MP3 is missing"
+			out.Status = locale.Say(i18n.Message{ID: "selected-mp3-is-missing", Other: "Selected MP3 is missing"})
 		case err != nil || current != selection.Stamp:
-			out.Status = "Selected MP3 has changed"
+			out.Status = locale.Say(i18n.Message{ID: "selected-mp3-has-changed", Other: "Selected MP3 has changed"})
 		default:
-			out.Status, out.Measurement = "Selected MP3 · not verified by Studio", m
+			out.Status, out.Measurement = locale.Say(i18n.Message{
+				ID:    "selected-mp3-not-verified-by-studio",
+				Other: "Selected MP3 · not verified by Studio",
+			}), m
 		}
 		return out
 	}
@@ -115,21 +136,39 @@ func ResolveMP3(s *review.Session, dir string) NotesMP3 {
 	}
 	switch {
 	case verified && f.Key != "":
-		out.Status = "MP3 out of date in this folder"
+		out.Status = locale.Say(i18n.Message{
+			ID:    "mp3-out-of-date-in-this-folder",
+			Other: "MP3 out of date in this folder",
+		})
 	case recorded && h.localTo(s) && !verified:
-		out.Status = "Exported MP3 has changed"
+		out.Status = locale.Say(i18n.Message{ID: "exported-mp3-has-changed", Other: "Exported MP3 has changed"})
 		if !f.exists {
-			out.Status = "Exported MP3 is missing"
+			out.Status = locale.Say(i18n.Message{ID: "exported-mp3-is-missing", Other: "Exported MP3 is missing"})
 		}
 	case m.Bytes > 0 && m.Duration > 0:
-		out.Status, out.Measurement = "Saved with project", m
+		out.Status, out.Measurement = locale.Say(i18n.Message{
+			ID:          "saved-with-project",
+			Description: "The size and the duration of the MP3 file come from the project.",
+			Other:       "Saved with project",
+		}), m
 		if f.exists {
-			out.Status = strings.Join([]string{out.Status, "local file not verified"}, " · ")
+			out.Status = strings.Join([]string{out.Status, locale.Say(i18n.Message{
+				ID:          "local-file-not-verified",
+				Description: "It follows another fact on the same line, so it starts with a small letter.",
+				Other:       "local file not verified",
+			})}, " · ")
 		}
 	case f.exists:
-		out.Status = "File not verified · locate it to measure"
+		out.Status = locale.Say(i18n.Message{
+			ID:    "file-not-verified-locate-it-to-measure",
+			Other: "File not verified · locate it to measure",
+		})
 	default:
-		out.Status = "MP3 not measured"
+		out.Status = locale.Say(i18n.Message{
+			ID:          "mp3-not-measured",
+			Description: "Studio does not know the size and the duration of the MP3 file yet.",
+			Other:       "MP3 not measured",
+		})
 	}
 	return out
 }

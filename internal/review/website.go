@@ -9,6 +9,9 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/linuxmatters/jive-studio/internal/locale"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 )
 
 type WebsiteDraft struct {
@@ -162,9 +165,13 @@ func (s *Session) RefreshWebsite(template string) (WebsiteDraft, []string) {
 	measured := false
 	switch {
 	case p.MP3.Bytes <= 0 || p.MP3.Duration <= 0:
-		warnings = append(warnings, "MP3 not measured")
+		warnings = append(warnings, locale.Say(i18n.Message{
+			ID:          "mp3-not-measured",
+			Description: "Studio does not know the size and the duration of the MP3 file yet.",
+			Other:       "MP3 not measured",
+		}))
 	case p.MP3.Key != s.MP3Key():
-		warnings = append(warnings, "MP3 out of date")
+		warnings = append(warnings, locale.Say(i18n.Message{ID: "mp3-out-of-date", Other: "MP3 out of date"}))
 	default:
 		measured = true
 	}
@@ -191,7 +198,7 @@ func (s *Session) RefreshWebsite(template string) (WebsiteDraft, []string) {
 				lines[i] = next[i]
 			}
 			if check {
-				warnings = append(warnings, "Check edited notes")
+				warnings = append(warnings, locale.Say(i18n.Message{ID: "check-edited-notes", Other: "Check edited notes"}))
 			}
 			body = strings.Join(lines, "\n")
 		}
@@ -209,17 +216,25 @@ func (s *Session) RefreshWebsite(template string) (WebsiteDraft, []string) {
 				}
 			}
 			if !slices.Equal(edited, header) {
-				warnings = append(warnings, "Check edited front matter")
+				warnings = append(warnings, locale.Say(i18n.Message{
+					ID:          "check-edited-front-matter",
+					Description: "Front matter is the block with the title and the date at the top of the Markdown text.",
+					Other:       "Check edited front matter",
+				}))
 			}
 			header = edited
 		}
 	}
 	if websiteHTML.MatchString(body) {
-		warnings = append(warnings, "HTML in notes")
+		warnings = append(warnings, locale.Say(i18n.Message{ID: "html-in-notes", Other: "HTML in notes"}))
 	}
 	for _, link := range websiteLink.FindAllStringSubmatch(body, -1) {
 		if !absoluteURL.MatchString(link[1]) {
-			warnings = append(warnings, "Relative link")
+			warnings = append(warnings, locale.Say(i18n.Message{
+				ID:          "relative-link",
+				Description: "A link without the full address of the website.",
+				Other:       "Relative link",
+			}))
 			break
 		}
 	}

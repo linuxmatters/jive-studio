@@ -2,14 +2,15 @@ package desktop
 
 import (
 	"context"
-	"fmt"
 	"path/filepath"
 	"slices"
 	"strings"
 
 	"github.com/guigui-gui/guigui"
 	bw "github.com/guigui-gui/guigui/basicwidget"
+	"github.com/linuxmatters/jive-studio/internal/locale"
 	"github.com/linuxmatters/jive-studio/internal/review"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 )
 
 func (p *musicPanel) dropdown(c *guigui.Context, a *guigui.ChildAdder, t *tool, name, tip string) {
@@ -42,13 +43,17 @@ func (p *musicPanel) buildMenu(c *guigui.Context, a *guigui.ChildAdder) {
 		moved := b.Anchor != at-r.session.OriginFrame || !b.MatchesWord(r.session)
 		lo, hi := r.programme()
 		if r.session.Synced() && moved && at >= lo && at < hi {
-			add(fmt.Sprintf("Move to %s in source", exactClock(sampleMS(at))), false, func() {
+			add(locale.Say(i18n.Message{
+				ID:          "move-to-source",
+				Description: "Time is a time in the recordings.",
+				Other:       "Move to {{.Time}} in source",
+			}, locale.With{"Time": exactClock(sampleMS(at))}), false, func() {
 				p.placeBreak(r, r.markerTarget(), index)
 			})
 		} else {
-			add("Choose a new position in Edit", false, nil)
+			add(locale.Say(i18n.Message{ID: "choose-a-new-position-in-edit", Other: "Choose a new position in Edit"}), false, nil)
 		}
-		add("Remove marker", false, func() {
+		add(locale.Say(i18n.Message{ID: "remove-marker", Other: "Remove marker"}), false, func() {
 			m.Breaks = slices.Delete(slices.Clone(m.Breaks), index, index+1)
 			if r.changeMusic(m) {
 				p.row = introRow
@@ -127,36 +132,46 @@ func (p *musicPanel) clipChoices(add func(string, bool, func())) {
 	if p.row >= firstBreakRow && !p.advert && m.Sting != nil {
 		b := m.Breaks[p.row-firstBreakRow]
 		if b.Silent || b.Clip != nil {
-			add("Use default", false, p.inheritSting)
+			add(locale.Say(i18n.Message{
+				ID:          "use-default-clip",
+				Description: "Use the clip from the profile again.",
+				Other:       "Use default",
+			}), false, p.inheritSting)
 		}
-		add("Edit shared bumper", false, func() {
+		add(locale.Say(i18n.Message{ID: "edit-shared-bumper", Other: "Edit shared bumper"}), false, func() {
 			r.stopMusicPreview()
 			p.row = stingRow
 		})
 	}
-	action := "Choose audio file…"
+	action := locale.Say(i18n.Message{ID: "choose-audio-file", Other: "Choose audio file…"})
 	if p.clip != nil {
-		action = "Replace with audio file…"
+		action = locale.Say(i18n.Message{ID: "replace-with-audio-file", Other: "Replace with audio file…"})
 	}
 	add(action, false, func() { p.pickClip(false) })
 	if p.clip != nil {
-		action = "Detach clip"
+		action = locale.Say(i18n.Message{ID: "detach-clip", Other: "Detach clip"})
 		if p.row == stingRow {
-			action = "Detach from all shared segments"
+			action = locale.Say(i18n.Message{
+				ID:    "detach-from-all-shared-segments",
+				Other: "Detach from all shared segments",
+			})
 		}
 		add(action, false, func() { p.assign(nil) })
 	}
 	if !p.advert {
-		add("Reuse music from project…", false, func() { p.pickClip(true) })
+		add(locale.Say(i18n.Message{ID: "reuse-music-from-project", Other: "Reuse music from project…"}), false, func() { p.pickClip(true) })
 	}
 }
 
 func (p *musicPanel) pickClip(project bool) {
 	r := p.root
 	r.stopMusicPreview()
-	title := "Choose a FLAC or WAV"
+	title := locale.Say(i18n.Message{ID: "choose-a-flac-or-wav", Other: "Choose a FLAC or WAV"})
 	if project {
-		title = "Choose a .jive project to reuse its intro, shared bumper and outro"
+		title = locale.Say(i18n.Message{
+			ID:    "choose-a-jive-project-to-reuse-its-intro",
+			Other: "Choose a .jive project to reuse its intro, shared bumper and outro",
+		})
 	}
 	r.chooser.file(title, "", &r.notice, func(path string) {
 		// Picking a single file must never replace the whole show's music.

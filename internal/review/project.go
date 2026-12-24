@@ -8,6 +8,9 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+
+	"github.com/linuxmatters/jive-studio/internal/locale"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 )
 
 // Edits is the part of a project that changes after preparation.
@@ -77,11 +80,11 @@ func (s *Session) SaveProject(ctx context.Context, path string) error {
 		return err
 	}
 	if !strings.EqualFold(filepath.Ext(path), ".jive") {
-		return errors.New("choose a .jive project file")
+		return locale.Error(i18n.Message{ID: "choose-a-jive-project-file", Other: "choose a .jive project file"})
 	}
 	if saved := s.ProjectPath(); saved != "" {
 		if path != saved {
-			return fmt.Errorf("already saved as %s", saved)
+			return locale.Error(i18n.Message{ID: "already-saved-as", Other: "already saved as {{.File}}"}, locale.With{"File": saved})
 		}
 		return s.Save()
 	}
@@ -140,7 +143,7 @@ func ReuseMusic(ctx context.Context, path string) (Music, error) {
 	}
 	m := Music{Intro: s.Music.Intro, Sting: s.Music.Sting, Outro: s.Music.Outro}
 	if m.IsZero() {
-		return Music{}, fmt.Errorf("no reusable music in %s", path)
+		return Music{}, locale.Error(i18n.Message{ID: "no-reusable-music", Other: "no reusable music in {{.File}}"}, locale.With{"File": path})
 	}
 	return m, nil
 }
@@ -152,7 +155,10 @@ func OpenProject(ctx context.Context, path string) (*Session, error) {
 		return nil, err
 	}
 	if !strings.EqualFold(filepath.Ext(path), ".jive") {
-		return nil, fmt.Errorf("choose a .jive project file: %s", path)
+		return nil, locale.Error(i18n.Message{
+			ID:    "choose-a-project-file-not",
+			Other: "choose a .jive project file: {{.File}}",
+		}, locale.With{"File": path})
 	}
 	s, err := openSaved(ctx, path)
 	if err != nil {
@@ -161,7 +167,10 @@ func OpenProject(ctx context.Context, path string) (*Session, error) {
 	for _, t := range s.Tracks {
 		a, ok := t.audio.(asset)
 		if !ok {
-			err = fmt.Errorf("the project is damaged: no audio for %s", t.File)
+			err = locale.Error(i18n.Message{
+				ID:    "damaged-no-audio",
+				Other: "the project is damaged: no audio for {{.File}}",
+			}, locale.With{"File": t.File})
 		} else {
 			err = a.check(ctx)
 		}
@@ -208,7 +217,10 @@ func (s *Session) checkSaved() error {
 	var origin, longest int
 	for i, t := range s.Tracks {
 		if ext := filepath.Ext(t.File); !strings.EqualFold(ext, ".flac") && !strings.EqualFold(ext, ".wav") {
-			return fmt.Errorf("expected a FLAC or WAV recording: %s", t.File)
+			return locale.Error(i18n.Message{
+				ID:    "expected-flac-or-wav-recording",
+				Other: "expected a FLAC or WAV recording: {{.File}}",
+			}, locale.With{"File": t.File})
 		}
 		ms := t.Sound.DurationMS
 		// A final partial block may include less than a millisecond of audio.

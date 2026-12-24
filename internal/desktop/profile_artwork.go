@@ -2,7 +2,6 @@ package desktop
 
 import (
 	"bytes"
-	"errors"
 	"fmt"
 	"image"
 	"strconv"
@@ -13,8 +12,10 @@ import (
 	"github.com/guigui-gui/guigui/basicwidget/basicwidgetdraw"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
+	"github.com/linuxmatters/jive-studio/internal/locale"
 	"github.com/linuxmatters/jive-studio/internal/profile"
 	"github.com/linuxmatters/jive-studio/internal/video"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 )
 
 type profileArt struct {
@@ -52,8 +53,12 @@ type artFont struct {
 }
 
 var (
-	pictureNames  = [3]string{"Cover art", "Thumbnail", "Video background"}
-	pictureChoice = [3]string{"Choose Cover art", "Choose Thumbnail", "Choose Video background"}
+	pictureNames  = [3]i18n.Message{profile.CoverArt, profile.Thumbnail, profile.Background}
+	pictureChoice = [3]i18n.Message{
+		{ID: "choose-cover-art", Other: "Choose Cover art"},
+		{ID: "choose-thumbnail", Other: "Choose Thumbnail"},
+		{ID: "choose-video-background", Other: "Choose Video background"},
+	}
 )
 
 func pictureData(s *profile.Settings) [3]*[]byte {
@@ -123,7 +128,10 @@ func (art *profileArt) drop(p *profilePanel, paths []string) error {
 			return p.setPicture(i, paths[0])
 		}
 	}
-	return errors.New("drop one PNG on the picture that it replaces")
+	return locale.Error(i18n.Message{
+		ID:    "drop-one-png-on-the-picture-that-it",
+		Other: "drop one PNG on the picture that it replaces",
+	})
 }
 
 func (p *profilePanel) setPicture(i int, path string) error {
@@ -143,7 +151,7 @@ func (art *profileArt) build(p *profilePanel, a *guigui.ChildAdder, s *profile.S
 	for i, data := range pictureData(s) {
 		v := &art.pictures[i]
 		v.choose.act = func() {
-			p.chooser.file(pictureChoice[i], "", &p.message, func(path string) {
+			p.chooser.file(locale.Say(pictureChoice[i]), "", &p.message, func(path string) {
 				if err := p.setPicture(i, path); err != nil {
 					p.message = err.Error()
 				}
@@ -185,9 +193,17 @@ func (art *profileArt) buildColours(p *profilePanel, a *guigui.ChildAdder, s *pr
 					basicwidgetdraw.DrawRoundedRect(c.ctx, c.dst, image.Rect(r.Min.X+u/4, r.Min.Y+3*u/8, r.Min.X+2*u, r.Min.Y+17*u/8), rgb(colour), u/2)
 				}
 				if written == "" {
-					written = "White"
+					written = locale.Say(i18n.Message{ID: "white", Description: "A colour.", Other: "White"})
 				}
-				c.put([]string{"Text", "Bars"}[i], r.Min.X+5*u/2, r.Min.Y+3*u/4, 1.05, theme.ink, true, text.AlignStart)
+				c.put([]string{locale.Say(i18n.Message{
+					ID:          "colour-text",
+					Description: "The colour of the letters in the video.",
+					Other:       "Text",
+				}), locale.Say(i18n.Message{
+					ID:          "colour-bars",
+					Description: "The colour of the moving sound bars in the video.",
+					Other:       "Bars",
+				})}[i], r.Min.X+5*u/2, r.Min.Y+3*u/4, 1.05, theme.ink, true, text.AlignStart)
 				c.put(c.fit(written, 0.92, false, r.Dx()-5*u/2), r.Min.X+5*u/2, r.Min.Y+7*u/4, 0.92, theme.subtle, false, text.AlignStart)
 			}
 			ring.add(a, v)
@@ -215,7 +231,7 @@ func (art *profileArt) buildColours(p *profilePanel, a *guigui.ChildAdder, s *pr
 			art.hex.ForceSetValue(*value)
 		})
 	}
-	art.done.text, art.done.act = "Done", func() { art.colour = 0 }
+	art.done.text, art.done.act = locale.Say(doneText), func() { art.colour = 0 }
 	ring.add(a, &art.done)
 	if now := [2]string{s.TextColour, s.BarColour}; valid && (art.frame == nil || art.frameColours != now) {
 		art.showColours(p, s, now)
@@ -228,7 +244,7 @@ func (art *profileArt) showColours(p *profilePanel, s *profile.Settings, colours
 		return // The other colour is not complete.
 	}
 	episode := video.Episode{
-		Title: "Episode title", Background: s.Background, Regular: s.Regular,
+		Title: locale.Say(episodeTitleText), Background: s.Background, Regular: s.Regular,
 		TextColour: colours[0], BarColour: colours[1],
 	}
 	if p.show != nil && p.show.root.exportPanel.details.Title != "" {
@@ -237,7 +253,7 @@ func (art *profileArt) showColours(p *profilePanel, s *profile.Settings, colours
 	art.frameColours = colours
 	img, err := episode.ArtworkPreview()
 	if err != nil {
-		p.message = fmt.Sprintf("Video preview: %v", err)
+		p.message = locale.Say(i18n.Message{ID: "no-video-preview", Other: "Video preview: {{.Error}}"}, locale.With{"Error": err})
 		return
 	}
 	if art.frame == nil {
@@ -248,11 +264,26 @@ func (art *profileArt) showColours(p *profilePanel, s *profile.Settings, colours
 
 func (art *profileArt) buildFont(p *profilePanel, a *guigui.ChildAdder, i int, data *[]byte) {
 	v := &art.fonts[i]
-	name := []string{"Regular: %s", "Bold: %s"}[i]
-	title := []string{"Choose regular font", "Choose bold font"}[i]
+	name := []i18n.Message{
+		{
+			ID:    "regular-font-name",
+			Other: "Regular: {{.Font}}",
+		},
+		{
+			ID:    "bold-font-name",
+			Other: "Bold: {{.Font}}",
+		},
+	}[i]
+	title := []string{locale.Say(i18n.Message{ID: "choose-regular-font", Other: "Choose regular font"}), locale.Say(i18n.Message{ID: "choose-bold-font", Other: "Choose bold font"})}[i]
 	wrong := []string{
-		"Regular font: choose a TrueType font up to 16 MiB.",
-		"Bold font: choose a TrueType font up to 16 MiB.",
+		locale.Say(i18n.Message{
+			ID:    "regular-font-choose-a-truetype-font-up-to",
+			Other: "Regular font: choose a TrueType font up to 16 MiB.",
+		}),
+		locale.Say(i18n.Message{
+			ID:    "bold-font-choose-a-truetype-font-up-to",
+			Other: "Bold font: choose a TrueType font up to 16 MiB.",
+		}),
 	}[i]
 	if v.source == nil || !sameData(v.data, *data) {
 		lettering := *data
@@ -278,19 +309,23 @@ func (art *profileArt) buildFont(p *profilePanel, a *guigui.ChildAdder, i int, d
 	v.choose.paint = func(c liveCanvas, r image.Rectangle, over bool) {
 		u := c.u
 		c.editable(r, over)
-		family, origin := "Unknown font", "From a file"
+		family, origin := locale.Say(i18n.Message{ID: "unknown-font", Other: "Unknown font"}), locale.Say(i18n.Message{ID: "font-from-a-file", Other: "From a file"})
 		if v.source != nil {
 			var op text.DrawOptions
 			op.SecondaryAlign = text.AlignCenter
 			op.GeoM.Translate(float64(r.Min.X+u/4), float64(r.Min.Y+3*u/4))
 			op.ColorScale.ScaleWithColor(theme.ink)
-			text.Draw(c.dst.SubImage(r).(*ebiten.Image), "Episode title", &text.GoTextFace{Source: v.source, Size: float64(u) * 0.68}, &op)
+			text.Draw(c.dst.SubImage(r).(*ebiten.Image), locale.Say(episodeTitleText), &text.GoTextFace{Source: v.source, Size: float64(u) * 0.68}, &op)
 			family = v.source.Metadata().Family
 		}
 		if *data == nil {
-			origin = "Built in"
+			origin = locale.Say(i18n.Message{
+				ID:          "font-built-in",
+				Description: "The font that comes with Studio.",
+				Other:       "Built in",
+			})
 		}
-		c.put(c.fit(fmt.Sprintf(name, family), 0.92, false, r.Dx()-u/2), r.Min.X+u/4, r.Min.Y+7*u/4, 0.92, theme.subtle, false, text.AlignStart)
+		c.put(c.fit(locale.Say(name, locale.With{"Font": family}), 0.92, false, r.Dx()-u/2), r.Min.X+u/4, r.Min.Y+7*u/4, 0.92, theme.subtle, false, text.AlignStart)
 		c.put(origin, r.Min.X+u/4, r.Min.Y+5*u/2, 0.92, theme.subtle, false, text.AlignStart)
 	}
 	p.ring.add(a, &v.choose)
@@ -351,17 +386,17 @@ func (art *profileArt) draw(c liveCanvas, in image.Rectangle, s *profile.Setting
 		v := &art.pictures[i]
 		switch {
 		case len(v.data) == 0:
-			sizes[i] = "Not set"
+			sizes[i] = locale.Say(notSetText)
 		case v.image != nil:
 			sizes[i] = fmt.Sprintf("%d × %d", v.size.X, v.size.Y)
 		}
 		if i == 2 && art.colour != 0 && art.frame != nil {
-			sizes[i] = "With new colours"
+			sizes[i] = locale.Say(i18n.Message{ID: "with-new-colours", Other: "With new colours"})
 		}
-		apart = apart || c.measure(pictureNames[i], 1.05, true)+c.measure(sizes[i], 0.92, false)+u/2 > pictures[i].Dx()
+		apart = apart || c.measure(locale.Say(pictureNames[i]), 1.05, true)+c.measure(sizes[i], 0.92, false)+u/2 > pictures[i].Dx()
 	}
 	for i, r := range pictures {
-		c.put(pictureNames[i], r.Min.X, r.Max.Y+3*u/4, 1.05, theme.ink, true, text.AlignStart)
+		c.put(locale.Say(pictureNames[i]), r.Min.X, r.Max.Y+3*u/4, 1.05, theme.ink, true, text.AlignStart)
 		if apart {
 			c.put(sizes[i], r.Min.X, r.Max.Y+3*u/2, 0.92, theme.subtle, false, text.AlignStart)
 		} else {
@@ -370,13 +405,17 @@ func (art *profileArt) draw(c liveCanvas, in image.Rectangle, s *profile.Setting
 	}
 	c.box(colours, theme.chrome, theme.line, 1)
 	c.box(letters, theme.chrome, theme.line, 1)
-	c.put("Lettering", letters.Min.X+3*u/4, letters.Min.Y+3*u/4, 1.1, theme.ink, true, text.AlignStart)
+	c.put(locale.Say(i18n.Message{
+		ID:          "lettering",
+		Description: "The heading of the choice of fonts.",
+		Other:       "Lettering",
+	}), letters.Min.X+3*u/4, letters.Min.Y+3*u/4, 1.1, theme.ink, true, text.AlignStart)
 	if art.colour == 0 {
-		c.put("Colours", colours.Min.X+3*u/4, colours.Min.Y+3*u/4, 1.1, theme.ink, true, text.AlignStart)
+		c.put(locale.Say(i18n.Message{ID: "colours", Other: "Colours"}), colours.Min.X+3*u/4, colours.Min.Y+3*u/4, 1.1, theme.ink, true, text.AlignStart)
 		return
 	}
 	r := colours
-	c.put([]string{"Text colour", "Bar colour"}[art.colour-1], r.Min.X+3*u/4, r.Min.Y+3*u/4, 1.1, theme.ink, true, text.AlignStart)
+	c.put([]string{locale.Say(i18n.Message{ID: "text-colour", Other: "Text colour"}), locale.Say(i18n.Message{ID: "bar-colour", Other: "Bar colour"})}[art.colour-1], r.Min.X+3*u/4, r.Min.Y+3*u/4, 1.1, theme.ink, true, text.AlignStart)
 	if colour, ok := profileColour([]string{s.TextColour, s.BarColour}[art.colour-1]); ok {
 		basicwidgetdraw.DrawRoundedRect(c.ctx, c.dst, image.Rect(r.Min.X+3*u/4, r.Min.Y+3*u/2, r.Min.X+17*u/4, r.Min.Y+7*u/2), rgb(colour), u/2)
 	}

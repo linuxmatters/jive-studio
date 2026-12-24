@@ -12,10 +12,12 @@ import (
 	bw "github.com/guigui-gui/guigui/basicwidget"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
+	"github.com/linuxmatters/jive-studio/internal/locale"
 	"github.com/linuxmatters/jive-studio/internal/media"
 	"github.com/linuxmatters/jive-studio/internal/render"
 	"github.com/linuxmatters/jive-studio/internal/review"
 	"github.com/linuxmatters/jive-studio/internal/video"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 )
 
 // previewReel plays a few seconds around every join of an edit that has no
@@ -159,11 +161,11 @@ func (t *previewReel) Build(_ *guigui.Context, a *guigui.ChildAdder) error {
 		t.next.act = func() { t.show(now + 1) }
 	}
 	t.play.look, t.play.act = primary, v.press
-	t.play.glyph, t.play.text = "play", "Play"
+	t.play.glyph, t.play.text = "play", locale.Say(playText)
 	if v.loading != nil {
-		t.play.glyph, t.play.text = "cancel", "Cancel"
+		t.play.glyph, t.play.text = "cancel", locale.Say(cancelText)
 	} else if v.playing {
-		t.play.glyph, t.play.text = "pause", "Pause"
+		t.play.glyph, t.play.text = "pause", locale.Say(pauseText)
 	}
 	t.ring.add(a, &t.previous)
 	t.ring.add(a, &t.play)
@@ -223,10 +225,13 @@ func (t *previewReel) Layout(ctx *guigui.Context, b *guigui.WidgetBounds, l *gui
 func (t *previewReel) Draw(ctx *guigui.Context, b *guigui.WidgetBounds, dst *ebiten.Image) {
 	v, c := t.preview, liveCanvas{ctx, dst, bw.UnitSize(ctx)}
 	in, picture := t.plan(b.Bounds(), c.u)
-	c.put("Preview", in.Min.X, in.Min.Y+c.u/2, 1.5, theme.ink, true, text.AlignStart)
+	c.put(locale.Say(previewText), in.Min.X, in.Min.Y+c.u/2, 1.5, theme.ink, true, text.AlignStart)
 	status := t.about()
 	if v.loading != nil {
-		status = "Preparing the preview of this edit…"
+		status = locale.Say(i18n.Message{
+			ID:    "preparing-the-preview-of-this-edit",
+			Other: "Preparing the preview of this edit…",
+		})
 	}
 	c.put(status, in.Max.X, in.Min.Y+c.u/2, 1, theme.subtle, false, text.AlignEnd)
 	if v.issue != "" {
@@ -237,24 +242,61 @@ func (t *previewReel) Draw(ctx *guigui.Context, b *guigui.WidgetBounds, dst *ebi
 	t.ring.draw(c)
 }
 
+// The last text is for each larger count.
+var joinCounts = []i18n.Message{
+	2: {
+		ID:    "the-two-joins-of-this-edit",
+		Other: "The two joins of this edit",
+	},
+	{
+		ID:    "the-three-joins-of-this-edit",
+		Other: "The three joins of this edit",
+	},
+	{
+		ID:    "the-four-joins-of-this-edit",
+		Other: "The four joins of this edit",
+	},
+	{
+		ID:    "the-five-joins-of-this-edit",
+		Other: "The five joins of this edit",
+	},
+	{
+		ID:    "the-six-joins-of-this-edit",
+		Other: "The six joins of this edit",
+	},
+	{
+		ID:    "the-seven-joins-of-this-edit",
+		Other: "The seven joins of this edit",
+	},
+	{
+		ID:    "the-eight-joins-of-this-edit",
+		Other: "The eight joins of this edit",
+	},
+	{
+		ID:    "the-nine-joins-of-this-edit",
+		Other: "The nine joins of this edit",
+	},
+	{
+		ID:    "joins-of-this-edit",
+		One:   "The {{.Count}} join of this edit",
+		Other: "The {{.Count}} joins of this edit",
+	},
+}
+
 func (t *previewReel) about() string {
 	n := len(t.joins)
 	if n == 0 {
 		return t.preview.origin
 	}
-	what := "The whole of this edit"
-	words := []string{
-		2: "The two joins of this edit", "The three joins of this edit", "The four joins of this edit",
-		"The five joins of this edit", "The six joins of this edit", "The seven joins of this edit",
-		"The eight joins of this edit", "The nine joins of this edit",
-	}
+	what := locale.Say(i18n.Message{ID: "the-whole-of-this-edit", Other: "The whole of this edit"})
 	switch {
 	case n == 2 && t.joins[0].Edge && t.joins[1].Edge:
-		what = "The start and the end of this edit"
-	case n > 1 && n < len(words):
-		what = words[n]
+		what = locale.Say(i18n.Message{
+			ID:    "the-start-and-the-end-of-this-edit",
+			Other: "The start and the end of this edit",
+		})
 	case n > 1:
-		what = fmt.Sprintf("The %d joins of this edit", n)
+		what = locale.Say(joinCounts[min(n, len(joinCounts)-1)], locale.With{"Count": n})
 	}
 	seconds := int(t.start(n).Round(time.Second) / time.Second)
 	return facts(t.preview.origin, what, fmt.Sprintf("%d:%02d", seconds/60, seconds%60))

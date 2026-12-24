@@ -1,6 +1,11 @@
 package desktop
 
-import "slices"
+import (
+	"slices"
+
+	"github.com/linuxmatters/jive-studio/internal/locale"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
+)
 
 func (e *editor) duration(a edit) int {
 	if len(e.player.placements) > 0 {
@@ -260,9 +265,17 @@ func (e *editor) cutRisk(a edit, marker bool) string {
 	case n <= 2:
 		return named(affected)
 	case n == len(e.presenters):
-		return "all voices"
+		return locale.Say(i18n.Message{
+			ID:          "all-voices",
+			Description: "It goes into sentences such as \"Cut also removes speech from ...\".",
+			Other:       "all voices",
+		})
 	default:
-		return "other voices"
+		return locale.Say(i18n.Message{
+			ID:          "other-voices",
+			Description: "It goes into sentences such as \"Cut also removes speech from ...\".",
+			Other:       "other voices",
+		})
 	}
 }
 
@@ -272,7 +285,7 @@ func (e *editor) cutAudio(explicit bool) {
 		return
 	}
 	if !explicit && e.atRisk(a) != "" {
-		e.notice = "Other speech overlaps. Use Cut all voices to confirm."
+		e.notice = locale.Say(otherSpeechOverlapsUseCutAllVoicesToText)
 		return
 	}
 	a.Speaker = -1

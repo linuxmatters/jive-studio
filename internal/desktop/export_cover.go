@@ -12,9 +12,11 @@ import (
 	bw "github.com/guigui-gui/guigui/basicwidget"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
+	"github.com/linuxmatters/jive-studio/internal/locale"
 	"github.com/linuxmatters/jive-studio/internal/profile"
 	"github.com/linuxmatters/jive-studio/internal/render"
 	"github.com/linuxmatters/jive-studio/internal/review"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 )
 
 type coverPanel struct {
@@ -87,30 +89,38 @@ func (v *coverPage) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	if p.root.compact {
 		scale = 1.2
 	}
-	label(&v.heading, "Cover & tags", theme.ink, scale, true)
-	v.edit.add(c, a, "edit", "Edit episode", "Edit episode details", true, p.root.openEpisode)
+	label(&v.heading, locale.Say(coverTagsText), theme.ink, scale, true)
+	v.edit.add(c, a, "edit", locale.Say(i18n.Message{ID: "edit-episode", Other: "Edit episode"}), locale.Say(i18n.Message{ID: "edit-episode-details", Other: "Edit episode details"}), true, p.root.openEpisode)
 	v.dimensions.SetMultiline(true)
 	v.dimensions.SetWrapMode(bw.WrapModeNormal)
 	art, err := p.coverImage(pub)
 	v.art.SetImage(art)
 	switch {
 	case err != nil:
-		label(&v.dimensions, "Unreadable cover", theme.warning.text, 1, false)
+		label(&v.dimensions, locale.Say(i18n.Message{ID: "unreadable-cover", Other: "Unreadable cover"}), theme.warning.text, 1, false)
 	case art == nil:
-		label(&v.dimensions, "No cover", theme.subtle, 1, false)
+		label(&v.dimensions, locale.Say(noCoverText), theme.subtle, 1, false)
 	default:
 		a.AddWidget(&v.art)
 		size := art.Bounds().Size()
 		label(&v.dimensions, fmt.Sprintf("PNG · %d × %d", size.X, size.Y), theme.subtle, 0.93, false)
 	}
 	tags := render.Metadata(pub).Tags()
-	for i, name := range []string{"Title", "Artist", "Album", "Date", "Comment", "Track"} {
+	for i, name := range []string{locale.Say(titleText), locale.Say(artistText), locale.Say(albumText), locale.Say(i18n.Message{
+		ID:          "date",
+		Description: "The name of a tag in an audio file.",
+		Other:       "Date",
+	}), locale.Say(commentText), locale.Say(i18n.Message{
+		ID:          "track-number",
+		Description: "The name of a tag in an audio file: the number of the episode.",
+		Other:       "Track",
+	})} {
 		f := &v.tags[i]
 		a.AddWidget(&f.name)
 		a.AddWidget(&f.value)
 		a.AddWidget(&f.divider)
 		label(&f.name, name, theme.subtle, 1, false)
-		value, colour := "Not set", theme.subtle
+		value, colour := locale.Say(notSetText), theme.subtle
 		for _, tag := range tags {
 			if strings.EqualFold(name, tag.Key) {
 				value, colour = tag.Value, theme.ink
@@ -127,7 +137,7 @@ func (v *coverPage) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	if v.video {
 		a.AddWidget(&v.thumbnail)
 		a.AddWidget(&v.thumbnailNote)
-		label(&v.thumbnail, "Thumbnail", theme.ink, 1.18, true)
+		label(&v.thumbnail, locale.Say(thumbnailText), theme.ink, 1.18, true)
 		img, err := e.preview.thumbnailImage(pub)
 		v.thumbnailArt.SetImage(img)
 		if err != nil {
@@ -140,8 +150,11 @@ func (v *coverPage) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	}
 
 	a.AddWidget(&v.chapters)
-	label(&v.chapters, "Chapters", theme.ink, 1.18, true)
-	e.copyTimes.add(c, a, "copy", "Copy timestamps", "Copy video timestamps and check YouTube chapter timings",
+	label(&v.chapters, locale.Say(i18n.Message{ID: "chapters", Other: "Chapters"}), theme.ink, 1.18, true)
+	e.copyTimes.add(c, a, "copy", locale.Say(i18n.Message{ID: "copy-timestamps", Other: "Copy timestamps"}), locale.Say(i18n.Message{
+		ID:    "copy-video-timestamps-and-check-youtube-chapter-timings",
+		Other: "Copy video timestamps and check YouTube chapter timings",
+	}),
 		p.canPlay && len(p.chapters) > 0, func() { e.copyTimestamps(s) })
 	v.links.SetLen(max(1, len(p.chapters)))
 	for i, link := range v.links.All() {
@@ -168,20 +181,27 @@ func (v *coverPage) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 }
 
 func (v *coverPage) buildFormats(a *guigui.ChildAdder, pub review.Publication, count int, artwork bool) {
-	cover, tags, chapters := "No cover", fmt.Sprintf("%d tags", count), "no chapters"
+	cover, tags, chapters := locale.Say(noCoverText), locale.Say(i18n.Message{
+		ID:          "tags",
+		Description: "Facts inside an audio file, such as the artist.",
+		One:         "one tag",
+		Other:       "{{.Count}} tags",
+	}, locale.With{"Count": count}), locale.Say(i18n.Message{ID: "no-chapters", Other: "no chapters"})
 	if artwork {
-		cover = "Cover"
+		cover = locale.Say(i18n.Message{
+			ID:          "cover",
+			Description: "The cover picture inside an audio file.",
+			Other:       "Cover",
+		})
 	}
 	switch count {
 	case 6:
-		tags = "all six tags"
-	case 1:
-		tags = "one tag"
+		tags = locale.Say(i18n.Message{ID: "all-six-tags", Other: "all six tags"})
 	case 0:
-		tags = "no tags"
+		tags = locale.Say(i18n.Message{ID: "no-tags", Other: "no tags"})
 	}
 	if len(v.panel.chapters) > 0 {
-		chapters = "chapters"
+		chapters = locale.Say(i18n.Message{ID: "with-chapters", Description: "The file contains chapters.", Other: "chapters"})
 	}
 	v.selected = 0
 	for _, ext := range render.Formats {
@@ -197,22 +217,25 @@ func (v *coverPage) buildFormats(a *guigui.ChildAdder, pub review.Publication, c
 		var detail string
 		switch ext {
 		case ".flac":
-			detail = listed("No cover or episode tags", chapters)
+			detail = listed(locale.Say(i18n.Message{ID: "no-cover-or-episode-tags", Other: "No cover or episode tags"}), chapters)
 		case ".wav":
-			detail = "No cover, episode tags or chapters"
+			detail = locale.Say(i18n.Message{
+				ID:    "no-cover-episode-tags-or-chapters",
+				Other: "No cover, episode tags or chapters",
+			})
 		case ".mp3", ".m4a":
 			detail = listed(cover, tags, embedded)
 		case ".opus":
-			detail = listed("No cover", tags, chapters)
+			detail = listed(locale.Say(noCoverText), tags, chapters)
 		case ".mp4":
-			title := "Title"
+			title := locale.Say(titleText)
 			switch {
 			case pub.Title == "":
-				title = "No title"
+				title = locale.Say(i18n.Message{ID: "no-title", Other: "No title"})
 			case pub.Number != "":
-				title = "Title without episode number"
+				title = locale.Say(i18n.Message{ID: "title-without-episode-number", Other: "Title without episode number"})
 			}
-			detail = listed(title, "separate PNG thumbnail", embedded)
+			detail = listed(title, locale.Say(i18n.Message{ID: "separate-png-thumbnail", Other: "separate PNG thumbnail"}), embedded)
 		default:
 			continue
 		}
@@ -231,9 +254,16 @@ func (v *coverPage) buildFormats(a *guigui.ChildAdder, pub review.Publication, c
 	}
 	a.AddWidget(&v.media)
 	if v.selected == 0 {
-		label(&v.media, "Select audio or video to compare formats.", theme.subtle, 1, false)
+		label(&v.media, locale.Say(i18n.Message{
+			ID:    "select-audio-or-video-to-compare-formats",
+			Other: "Select audio or video to compare formats.",
+		}), theme.subtle, 1, false)
 	} else {
-		label(&v.media, "In the selected media", theme.ink, 1, true)
+		label(&v.media, locale.Say(i18n.Message{
+			ID:          "in-the-selected-media",
+			Description: "The heading of a list that shows what each file contains.",
+			Other:       "In the selected media",
+		}), theme.ink, 1, true)
 	}
 }
 
@@ -362,7 +392,11 @@ func (r *chapterLink) Build(_ *guigui.Context, a *guigui.ChildAdder) error {
 	r.title.SetWrapMode(bw.WrapModeNormal)
 	label(&r.next, "›", theme.sync.text, 1.35, false)
 	r.next.SetHorizontalAlign(bw.HorizontalAlignCenter)
-	r.tip.SetText(fmt.Sprintf("Open in %s", r.target.action))
+	r.tip.SetText(locale.Say(i18n.Message{
+		ID:          "open-in",
+		Description: "A tip. Place is a workspace, for example Order.",
+		Other:       "Open in {{.Place}}",
+	}, locale.With{"Place": r.target.action}))
 	return nil
 }
 

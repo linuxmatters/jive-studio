@@ -3,7 +3,9 @@ package desktop
 import (
 	"strings"
 
+	"github.com/linuxmatters/jive-studio/internal/locale"
 	"github.com/linuxmatters/jive-studio/internal/review"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 )
 
 func (e *editor) hasSecondAttempt() bool {
@@ -122,14 +124,14 @@ func (e *editor) preview(i int, second bool) {
 func (e *editor) previewIcon(i int, second bool) (string, string) {
 	if e.previewing != &e.markers[i] || second != (e.secondAttempt.end > 0) {
 		if e.markers[i].applied {
-			return "play", "Review this edit in the mix"
+			return "play", locale.Say(i18n.Message{ID: "review-this-edit-in-the-mix", Other: "Review this edit in the mix"})
 		}
-		return "play", "Play this passage in context"
+		return "play", locale.Say(i18n.Message{ID: "play-this-passage-in-context", Other: "Play this passage in context"})
 	}
 	if e.player.Playing() {
-		return "pause", "Pause this preview"
+		return "pause", locale.Say(i18n.Message{ID: "pause-this-preview", Other: "Pause this preview"})
 	}
-	return "play", "Resume this preview"
+	return "play", locale.Say(i18n.Message{ID: "resume-this-preview", Other: "Resume this preview"})
 }
 
 // Review the clicked turn, not the speaker who happens to be audible

@@ -38,6 +38,25 @@ Use the same prepared material and starting state in the horizontal layout. Exer
 
 Keep recordings, transcripts, models, listening answers, rendered episodes and episode screenshots out of Git and issue reports. Use synthetic material for public examples.
 
+## Change a text of the interface
+
+Write each text in the code as an `i18n.Message` with a fixed ID and the English text. Add a `Description` where a translator needs one, for example to say that "Cut" is a noun. Put the values in places, and never join parts of a sentence:
+
+```go
+locale.Say(i18n.Message{ID: "saved-file", Other: "Saved {{.File}}"}, locale.With{"File": name})
+```
+
+A text with a number needs `One` and `Other`, and the value must have the name `Count`. For an error that the producer reads, use `locale.Error`. When two places show the same text, declare one variable in `internal/desktop/texts.go`.
+
+Then run `just lint correct`. It writes the English texts to `internal/locale/texts/active.en.json` and names each translation that is missing or old. Correct those in `active.<language>.json`. To get the new `hash` values, run this and copy the entries from the `translate` files:
+
+```sh
+work=$(mktemp -d)
+go tool goi18n merge -format json -outdir "$work" internal/locale/texts/active.*.json
+```
+
+`just lint` also fails when a translation lacks a place such as `{{.File}}`.
+
 ## Verification tools
 
 Studio has one application command, `cmd/jive-studio`. The tools below are for development only. Run the commands from the repository root in the development shell. Keep the generated files in a temporary directory outside the checkout.

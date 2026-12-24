@@ -1,7 +1,6 @@
 package desktop
 
 import (
-	"fmt"
 	"image"
 	"math"
 
@@ -10,6 +9,8 @@ import (
 	"github.com/guigui-gui/guigui/basicwidget/basicwidgetdraw"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
+	"github.com/linuxmatters/jive-studio/internal/locale"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 )
 
 // welcome fills the window until a project is open. It also stays behind the
@@ -63,12 +64,20 @@ func (w *welcome) Build(_ *guigui.Context, a *guigui.ChildAdder) error {
 		return nil
 	}
 	w.begin.act = func() { v.project.show(nil) }
-	w.begin.paint = welcomeCard("microphone", "New project", "Start from your recordings, one", "FLAC or WAV for each presenter.", func() tone { return theme.accent })
+	w.begin.paint = welcomeCard("microphone", locale.Say(newProjectText), locale.Say(i18n.Message{
+		ID:          "welcome-new-project",
+		Description: "Two short lines on a card.",
+		Other:       "Start from your recordings, one\nFLAC or WAV for each presenter.",
+	}), func() tone { return theme.accent })
 	w.resume.act = v.chooseProject
-	w.resume.paint = welcomeCard("folder", "Open project", "Carry on with a .jive project", "that you saved earlier.", func() tone { return theme.sync })
-	w.profiles.glyph, w.profiles.text = "cover", profilesTitle
+	w.resume.paint = welcomeCard("folder", locale.Say(openProjectText), locale.Say(i18n.Message{
+		ID:          "welcome-open-project",
+		Description: "Two short lines on a card.",
+		Other:       "Carry on with a .jive project\nthat you saved earlier.",
+	}), func() tone { return theme.sync })
+	w.profiles.glyph, w.profiles.text = "cover", locale.Say(profilesTitle)
 	w.profiles.act = func() { v.profiles.open(nil) }
-	w.model.glyph, w.model.text = "waveform", modelsTitle
+	w.model.glyph, w.model.text = "waveform", locale.Say(modelsTitle)
 	w.model.act = v.showModels
 	for _, button := range []*control{&w.begin, &w.resume, &w.profiles, &w.model, &w.help, &w.quit} {
 		w.ring.add(a, button)
@@ -76,7 +85,7 @@ func (w *welcome) Build(_ *guigui.Context, a *guigui.ChildAdder) error {
 	return nil
 }
 
-func welcomeCard(glyph, title, first, second string, colour func() tone) func(liveCanvas, image.Rectangle, bool) {
+func welcomeCard(glyph, title, about string, colour func() tone) func(liveCanvas, image.Rectangle, bool) {
 	return func(c liveCanvas, r image.Rectangle, over bool) {
 		u, tone, strength := c.u, colour(), 0.55
 		if over {
@@ -87,8 +96,9 @@ func welcomeCard(glyph, title, first, second string, colour func() tone) func(li
 		basicwidgetdraw.DrawRoundedRect(c.ctx, c.dst, icon, tone.wash, u/2)
 		c.glyph(glyph, icon.Min.Add(image.Pt(u, u)), 5*u/4, tone.fill)
 		c.put(title, r.Min.X+15*u/4, r.Min.Y+2*u, 1.55, theme.ink, true, text.AlignStart)
-		c.put(first, r.Min.X+u, r.Min.Y+17*u/4, 1.05, theme.subtle, false, text.AlignStart)
-		c.put(second, r.Min.X+u, r.Min.Y+21*u/4, 1.05, theme.subtle, false, text.AlignStart)
+		for i, line := range c.lines(about, 1.05, r.Dx()-2*u, 2) {
+			c.put(line, r.Min.X+u, r.Min.Y+(17+4*i)*u/4, 1.05, theme.subtle, false, text.AlignStart)
+		}
 	}
 }
 
@@ -125,13 +135,16 @@ func (w *welcome) Draw(ctx *guigui.Context, b *guigui.WidgetBounds, dst *ebiten.
 	x, y, cards := w.arrange(r, u)
 	drawStudioIcon(dst, image.Pt(x, y+2*u), 4*u)
 	c.put("Jive Studio", x, y+5*u, 2.6, theme.ink, true, text.AlignCenter)
-	version := fmt.Sprintf("Version %s", w.root.version)
+	version := locale.Say(i18n.Message{ID: "version", Other: "Version {{.Version}}"}, locale.With{"Version": w.root.version})
 	if w.root.version == "dev" {
-		version = "Development version"
+		version = locale.Say(i18n.Message{ID: "development-version", Other: "Development version"})
 	}
 	c.put(version, x, y+13*u/2, 1, theme.subtle, false, text.AlignCenter)
 	if w.root.message == "" {
-		c.put("or drop recordings or a project anywhere in this window", x, cards+8*u, 1.05, theme.subtle, false, text.AlignCenter)
+		c.put(locale.Say(i18n.Message{
+			ID:    "or-drop-recordings-or-a-project-anywhere-in",
+			Other: "or drop recordings or a project anywhere in this window",
+		}), x, cards+8*u, 1.05, theme.subtle, false, text.AlignCenter)
 	} else {
 		c.note(w.root.message, x, cards+8*u, 27*u, theme.warning.text, text.AlignCenter)
 	}

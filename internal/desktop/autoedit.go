@@ -1,10 +1,11 @@
 package desktop
 
 import (
-	"fmt"
 	"slices"
 
+	"github.com/linuxmatters/jive-studio/internal/locale"
 	"github.com/linuxmatters/jive-studio/internal/review"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 )
 
 // Magic Edit applies the suggestions that remove no other presenter's words.
@@ -41,7 +42,10 @@ func (e *editor) autoEdit() {
 	}
 	n := len(cuts) - len(s.Cuts)
 	if n == 0 {
-		e.notice = "Nothing left to edit automatically"
+		e.notice = locale.Say(i18n.Message{
+			ID:    "nothing-left-to-edit-automatically",
+			Other: "Nothing left to edit automatically",
+		})
 		return
 	}
 	prior := e.decisions()
@@ -51,10 +55,12 @@ func (e *editor) autoEdit() {
 		return
 	}
 	e.editUndo, e.editRedo = append(e.editUndo, prior), nil
-	e.notice = fmt.Sprintf("Applied %d edits. Restore any that sound wrong", n)
-	if n == 1 {
-		e.notice = "Applied 1 edit. Restore it if it sounds wrong"
-	}
+	e.notice = locale.Say(i18n.Message{
+		ID:          "edits-applied",
+		Description: "Edits that Studio made by itself.",
+		One:         "Applied {{.Count}} edit. Restore it if it sounds wrong",
+		Other:       "Applied {{.Count}} edits. Restore any that sound wrong",
+	}, locale.With{"Count": n})
 }
 
 // Suggestions come from the words as recognised. After a correction, the

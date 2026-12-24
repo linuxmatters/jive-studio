@@ -16,9 +16,11 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
+	"github.com/linuxmatters/jive-studio/internal/locale"
 	"github.com/linuxmatters/jive-studio/internal/profile"
 	"github.com/linuxmatters/jive-studio/internal/review"
 	"github.com/linuxmatters/jive-studio/internal/transcription"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 )
 
 //go:embed flags/*.png
@@ -193,21 +195,24 @@ func (p *newProject) transcript() modelState {
 	}
 	choose := func(again bool) func() { return func() { p.again = &again } }
 	if p.reuses() {
-		s = modelState{glyph: "check", colour: theme.accent.fill, text: "Transcript is ready"}
+		s = modelState{glyph: "check", colour: theme.accent.fill, text: locale.Say(i18n.Message{ID: "transcript-is-ready", Other: "Transcript is ready"})}
 		if p.cached.Review {
-			s.text = "Your earlier edits"
+			s.text = locale.Say(i18n.Message{ID: "your-earlier-edits", Other: "Your earlier edits"})
 		}
 		if p.root.catalogue.active != "" {
-			s.action, s.act = "Transcribe again", choose(true)
+			s.action, s.act = locale.Say(i18n.Message{ID: "transcribe-again", Other: "Transcribe again"}), choose(true)
 		}
 		return s
 	}
-	keep := "Use the last one"
+	keep := locale.Say(i18n.Message{ID: "use-the-last-one", Other: "Use the last one"})
 	if p.cached.Review {
-		keep, s.note = "Keep them", "This replaces your earlier edits."
+		keep, s.note = locale.Say(i18n.Message{ID: "keep-them", Other: "Keep them"}), locale.Say(i18n.Message{
+			ID:    "this-replaces-your-earlier-edits",
+			Other: "This replaces your earlier edits.",
+		})
 	}
 	if s.act == nil {
-		s.text, s.action, s.act = "New transcript", keep, choose(false)
+		s.text, s.action, s.act = locale.Say(i18n.Message{ID: "new-transcript", Other: "New transcript"}), keep, choose(false)
 	}
 	return s
 }
@@ -218,7 +223,10 @@ func (p *newProject) add(paths []string) {
 	}
 	for _, path := range paths {
 		if isProject([]string{path}) {
-			p.message = "Open a .jive project on its own."
+			p.message = locale.Say(i18n.Message{
+				ID:    "open-a-jive-project-on-its-own",
+				Other: "Open a .jive project on its own.",
+			})
 			continue
 		}
 		if slices.ContainsFunc(p.recordings, func(r *recording) bool { return r.path == path }) {
@@ -334,20 +342,23 @@ func (p *newProject) missing() string {
 	reading := false
 	for _, r := range p.recordings {
 		if r.ready && r.err != nil {
-			return fmt.Sprintf("Remove %s, which Studio cannot read", r.name)
+			return locale.Say(i18n.Message{ID: "remove-unreadable", Other: "Remove {{.File}}, which Studio cannot read"}, locale.With{"File": r.name})
 		}
 		reading = reading || !r.ready
 	}
 	m := &p.root.catalogue
 	switch {
 	case len(p.recordings) == 0:
-		return "Add a recording to begin"
+		return locale.Say(i18n.Message{ID: "add-a-recording-to-begin", Other: "Add a recording to begin"})
 	case m.pending != nil && !p.reuses():
-		return "Waiting for the transcription model"
+		return locale.Say(i18n.Message{
+			ID:    "waiting-for-the-transcription-model",
+			Other: "Waiting for the transcription model",
+		})
 	case m.active == "" && !p.reuses():
-		return "Choose a transcription model"
+		return locale.Say(i18n.Message{ID: "choose-a-transcription-model", Other: "Choose a transcription model"})
 	case reading || p.found != nil || p.sought != p.wanted():
-		return "Reading the recordings"
+		return locale.Say(i18n.Message{ID: "reading-the-recordings", Other: "Reading the recordings"})
 	}
 	return ""
 }
@@ -375,8 +386,10 @@ func (p *newProject) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		}
 		p.ring.add(a, remove)
 	}
-	p.choose.glyph, p.choose.text = "folder", "Choose files…"
-	p.choose.act = func() { v.child.chooser.files("Choose recordings", &p.message, p.add) }
+	p.choose.glyph, p.choose.text = "folder", locale.Say(i18n.Message{ID: "choose-files", Other: "Choose files…"})
+	p.choose.act = func() {
+		v.child.chooser.files(locale.Say(i18n.Message{ID: "choose-recordings", Other: "Choose recordings"}), &p.message, p.add)
+	}
 	p.ring.add(a, &p.choose)
 	p.buildTiles(a)
 
@@ -396,9 +409,9 @@ func (p *newProject) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		p.model.text, p.model.act = state.action, state.act
 		p.ring.add(a, &p.model)
 	}
-	p.cancel.text, p.cancel.act = "Cancel", p.leave
+	p.cancel.text, p.cancel.act = locale.Say(cancelText), p.leave
 	p.ring.add(a, &p.cancel)
-	p.create.text, p.create.look, p.create.act = "Create project", primary, nil
+	p.create.text, p.create.look, p.create.act = locale.Say(i18n.Message{ID: "create-project", Other: "Create project"}), primary, nil
 	if p.missing() == "" {
 		p.create.act = p.start
 	}
@@ -431,10 +444,14 @@ func (p *newProject) buildTiles(a *guigui.ChildAdder) {
 		chosen, creates := false, false
 		switch i - len(p.installed) {
 		case 0:
-			name, glyph, chosen = "No profile", "microphone", p.profile == ""
+			name, glyph, chosen = locale.Say(noProfileText), "microphone", p.profile == ""
 			tile.act = func() { p.profile = "" }
 		case 1:
-			name, creates = "New…", true
+			name, creates = locale.Say(i18n.Message{
+				ID:          "new-profile-ask",
+				Description: "A button that creates a podcast profile.",
+				Other:       "New…",
+			}), true
 			tile.act = func() { p.root.profiles.open(nil); p.root.profiles.begin(""); p.returning = true }
 		default:
 			s := p.installed[i]
@@ -592,17 +609,27 @@ func (p *newProject) Draw(ctx *guigui.Context, b *guigui.WidgetBounds, dst *ebit
 	u := bw.UnitSize(ctx)
 	c, v := liveCanvas{ctx, dst, u}, p.plan(b.Bounds(), u)
 	c.fill(b.Bounds(), theme.paper)
-	c.header(v.page, "New project", "")
+	c.header(v.page, locale.Say(newProjectText), "")
 	p.drawRecordings(c, v)
 
 	heading := func(value string, x, y int) { c.put(value, x, y, 1.2, theme.ink, true, text.AlignStart) }
-	heading("Podcast profile", v.right, v.top+u/2)
-	about := "Artwork, music, tags and templates."
+	heading(locale.Say(podcastProfileText), v.right, v.top+u/2)
+	about := locale.Say(i18n.Message{
+		ID:    "artwork-music-tags-and-templates",
+		Other: "Artwork, music, tags and templates.",
+	})
 	if p.profile == "" {
-		about = "You can choose a profile later in Show."
+		about = locale.Say(i18n.Message{
+			ID:    "you-can-choose-a-profile-later-in-show",
+			Other: "You can choose a profile later in Show.",
+		})
 	}
 	c.put(about, v.right, v.note, 0.98, theme.subtle, false, text.AlignStart)
-	heading("Transcription", v.right, v.note+7*u/4)
+	heading(locale.Say(i18n.Message{
+		ID:          "transcription",
+		Description: "The heading of the choice of language and model.",
+		Other:       "Transcription",
+	}), v.right, v.note+7*u/4)
 	c.box(v.card, theme.chrome, theme.line, 1)
 	state, y := p.transcript(), v.card.Min.Y+9*u/4
 	c.glyph(state.glyph, image.Pt(v.card.Min.X+5*u/4, y), 3*u/4, state.colour)
@@ -631,12 +658,13 @@ func (p *newProject) Draw(ctx *guigui.Context, b *guigui.WidgetBounds, dst *ebit
 
 func (p *newProject) drawRecordings(c liveCanvas, v newProjectPlan) {
 	u := c.u
-	c.put("Recordings", v.page.Min.X, v.top+u/2, 1.2, theme.ink, true, text.AlignStart)
+	c.put(locale.Say(recordingsText), v.page.Min.X, v.top+u/2, 1.2, theme.ink, true, text.AlignStart)
 	if n := len(p.recordings); n > 0 {
-		people, length := fmt.Sprintf("%d presenters", n), int64(0)
-		if n == 1 {
-			people = "1 presenter"
-		}
+		people, length := locale.Say(i18n.Message{
+			ID:    "presenters",
+			One:   "{{.Count}} presenter",
+			Other: "{{.Count}} presenters",
+		}, locale.With{"Count": n}), int64(0)
 		for _, r := range p.recordings {
 			if r.ready {
 				length = max(length, r.measured.Sound.DurationMS)
@@ -659,7 +687,7 @@ func (p *newProject) drawRecordings(c liveCanvas, v newProjectPlan) {
 		c.put(c.fit(r.name, 1.2, true, names), row.Min.X+3*u/4, middle, 1.2, tone.text, true, text.AlignStart)
 		left := row.Min.X + max(4*u, 5*u/4+names)
 		if r.ready && r.err != nil {
-			c.put(c.fit("Studio cannot read this file", 1, false, row.Max.X-2*u-left), left, middle, 1, theme.warning.text, false, text.AlignStart)
+			c.put(c.fit(locale.Say(i18n.Message{ID: "studio-cannot-read-this-file", Other: "Studio cannot read this file"}), 1, false, row.Max.X-2*u-left), left, middle, 1, theme.warning.text, false, text.AlignStart)
 			continue
 		}
 		r.row.done = 1
@@ -676,11 +704,14 @@ func (p *newProject) drawRecordings(c liveCanvas, v newProjectPlan) {
 	}
 	x, y := (v.drop.Min.X+v.drop.Max.X)/2, (v.drop.Min.Y+v.drop.Max.Y)/2-3*u/4
 	if len(p.recordings) > 0 {
-		c.put("Drop more recordings here", x, y, 1.05, theme.subtle, false, text.AlignCenter)
+		c.put(locale.Say(i18n.Message{ID: "drop-more-recordings-here", Other: "Drop more recordings here"}), x, y, 1.05, theme.subtle, false, text.AlignCenter)
 		return
 	}
-	c.put("Drop your recordings here", x, y-u, 1.2, theme.ink, true, text.AlignCenter)
-	c.put("One FLAC or WAV for each presenter", x, y, 1.05, theme.subtle, false, text.AlignCenter)
+	c.put(locale.Say(i18n.Message{ID: "drop-your-recordings-here", Other: "Drop your recordings here"}), x, y-u, 1.2, theme.ink, true, text.AlignCenter)
+	c.put(locale.Say(i18n.Message{
+		ID:    "one-flac-or-wav-for-each-presenter",
+		Other: "One FLAC or WAV for each presenter",
+	}), x, y, 1.05, theme.subtle, false, text.AlignCenter)
 }
 
 func hours(ms int64) string {

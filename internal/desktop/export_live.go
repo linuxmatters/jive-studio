@@ -14,7 +14,9 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
+	"github.com/linuxmatters/jive-studio/internal/locale"
 	"github.com/linuxmatters/jive-studio/internal/media"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 )
 
 type liveExport struct {
@@ -154,28 +156,56 @@ func (l *liveExport) Draw(ctx *guigui.Context, b *guigui.WidgetBounds, dst *ebit
 	size := "--"
 	switch p.Stage {
 	case media.PreparingFile:
-		stage = fmt.Sprintf("Preparing %s", l.name)
+		stage = locale.Say(i18n.Message{
+			ID:          "preparing-file",
+			Description: "File is a kind of file, such as MP3.",
+			Other:       "Preparing {{.File}}",
+		}, locale.With{"File": l.name})
 	case media.PreparingMaster:
-		stage = "Preparing master"
+		stage = locale.Say(i18n.Message{
+			ID:          "preparing-master",
+			Description: "The master is the finished sound from which Studio makes every file.",
+			Other:       "Preparing master",
+		})
 	case media.Mixing:
-		stage = "Mixing"
+		stage = locale.Say(i18n.Message{
+			ID:          "mixing",
+			Description: "Studio is joining the voices and the music.",
+			Other:       "Mixing",
+		})
 	case media.CheckingEncoders:
-		stage = "Checking video encoders"
+		stage = locale.Say(i18n.Message{ID: "checking-video-encoders", Other: "Checking video encoders"})
 	case media.Analysing:
-		stage, step = "Analysing audio", "Pass 1 of 2"
-		frames = fmt.Sprintf("Frames analysed   %d", p.Frame)
+		stage, step = locale.Say(i18n.Message{ID: "analysing-audio", Other: "Analysing audio"}), locale.Say(i18n.Message{ID: "pass-1-of-2", Other: "Pass 1 of 2"})
+		frames = locale.Say(i18n.Message{
+			ID:          "frames-analysed",
+			Description: "Frames of a video.",
+			Other:       "Frames analysed   {{.Frame}}",
+		}, locale.With{"Frame": p.Frame})
 		if p.TotalFrames > 0 {
-			frames = fmt.Sprintf("Frames analysed   %d / %d", p.Frame, p.TotalFrames)
+			frames = locale.Say(i18n.Message{
+				ID:          "frames-analysed-of",
+				Description: "Frames of a video.",
+				Other:       "Frames analysed   {{.Frame}} / {{.Total}}",
+			}, locale.With{"Frame": p.Frame, "Total": p.TotalFrames})
 		}
 	case media.Rendering:
-		stage, step = "Rendering and encoding", facts(p.Mode, "Pass 2 of 2")
-		frames = fmt.Sprintf("Frames encoded   %d", p.Frame)
+		stage, step = locale.Say(i18n.Message{ID: "rendering-and-encoding", Other: "Rendering and encoding"}), facts(p.Mode, locale.Say(i18n.Message{ID: "pass-2-of-2", Other: "Pass 2 of 2"}))
+		frames = locale.Say(i18n.Message{
+			ID:          "frames-encoded",
+			Description: "Frames of a video.",
+			Other:       "Frames encoded   {{.Frame}}",
+		}, locale.With{"Frame": p.Frame})
 		if p.TotalFrames > 0 {
-			frames = fmt.Sprintf("Frames encoded   %d / %d", p.Frame, p.TotalFrames)
+			frames = locale.Say(i18n.Message{
+				ID:          "frames-encoded-of",
+				Description: "Frames of a video.",
+				Other:       "Frames encoded   {{.Frame}} / {{.Total}}",
+			}, locale.With{"Frame": p.Frame, "Total": p.TotalFrames})
 		}
 		size = passSize(p.Bytes)
 	case media.Encoding:
-		stage = fmt.Sprintf("Encoding %s", p.AudioCodec)
+		stage = locale.Say(i18n.Message{ID: "encoding", Other: "Encoding {{.Format}}"}, locale.With{"Format": p.AudioCodec})
 		size = passSize(p.Bytes)
 	}
 	const between = "   ·   "
@@ -187,7 +217,11 @@ func (l *liveExport) Draw(ctx *guigui.Context, b *guigui.WidgetBounds, dst *ebit
 		}
 		width := c.write(step, r.Max.X, y+u/2, 1.05, theme.subtle, text.AlignEnd)
 		if p.Fallback {
-			c.write("Encoder fallback", r.Max.X-width, y+u/2, 1.05, theme.warning.text, text.AlignEnd)
+			c.write(locale.Say(i18n.Message{
+				ID:          "encoder-fallback",
+				Description: "The graphics card failed, so the processor encodes the video.",
+				Other:       "Encoder fallback",
+			}), r.Max.X-width, y+u/2, 1.05, theme.warning.text, text.AlignEnd)
 		}
 	}
 	l.bar(c, r, y+3*u/2)
@@ -249,7 +283,7 @@ func (c liveCanvas) gauges(r image.Rectangle, values [4]string) {
 	u := c.u
 	y, h, gap := r.Min.Y+2*u+u/6, 9*u/4, u/3
 	edge := [...]int{0, 28, 52, 76, 100}
-	for i, title := range []string{"Elapsed / total", "Speed", "File size", "Remaining"} {
+	for i, title := range []string{locale.Say(i18n.Message{ID: "elapsed-total", Other: "Elapsed / total"}), locale.Say(speedText), locale.Say(i18n.Message{ID: "file-size", Other: "File size"}), locale.Say(i18n.Message{ID: "remaining", Description: "The time that remains.", Other: "Remaining"})} {
 		x := r.Min.X + (r.Dx()+gap)*edge[i]/100
 		right := r.Min.X + (r.Dx()+gap)*edge[i+1]/100 - gap
 		box := image.Rect(x, y, right, y+h)
@@ -319,7 +353,7 @@ func (l *liveExport) render(c liveCanvas, r image.Rectangle) {
 	y += u / 3
 	img := l.progress.Picture
 	if img == nil {
-		c.write("Waiting for the first frame", x+w/2, (y+r.Max.Y)/2, 1, theme.subtle, text.AlignCenter)
+		c.write(locale.Say(i18n.Message{ID: "waiting-for-the-first-frame", Other: "Waiting for the first frame"}), x+w/2, (y+r.Max.Y)/2, 1, theme.subtle, text.AlignCenter)
 		return
 	}
 	if l.picture == nil || l.picture.Bounds().Size() != img.Bounds().Size() {
@@ -346,22 +380,34 @@ func (l *liveExport) audio(c liveCanvas, x, y int) {
 		c.write(value, x+4*u, y, 1.1, theme.ink, text.AlignStart)
 		y += 3 * u / 2
 	}
-	channels := "Mono"
+	channels := locale.Say(monoText)
 	if p.Channels == 2 {
-		channels = "Stereo"
+		channels = locale.Say(stereoText)
 	}
 	format := func(codec string, rate int) string {
 		return facts(codec, fmt.Sprintf("%g kHz", float64(rate)/1000), channels)
 	}
 	if p.AudioCodec == "" {
-		row("Master", format("24-bit PCM", p.Rate))
+		row(locale.Say(i18n.Message{
+			ID:          "master",
+			Description: "The finished sound from which Studio makes every file.",
+			Other:       "Master",
+		}), format("24-bit PCM", p.Rate))
 		return
 	}
 	input := "WAV (24-bit PCM)"
 	if p.AudioCodec == "FLAC" || p.AudioCodec == "PCM" {
-		input = "24-bit PCM mix"
+		input = locale.Say(i18n.Message{ID: "24-bit-pcm-mix", Other: "24-bit PCM mix"})
 	}
-	row("Input", format(input, p.InputRate))
-	row("Output", facts(format(p.AudioCodec, p.Rate), p.Mode+"  "+p.Bitrate))
-	row("Encoder", facts(p.Encoder, p.Device))
+	row(locale.Say(i18n.Message{
+		ID:          "input",
+		Description: "The sound that goes into the encoder.",
+		Other:       "Input",
+	}), format(input, p.InputRate))
+	row(locale.Say(i18n.Message{
+		ID:          "output",
+		Description: "The sound in the finished file.",
+		Other:       "Output",
+	}), facts(format(p.AudioCodec, p.Rate), p.Mode+"  "+p.Bitrate))
+	row(locale.Say(i18n.Message{ID: "encoder", Other: "Encoder"}), facts(p.Encoder, p.Device))
 }

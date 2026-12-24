@@ -10,8 +10,10 @@ import (
 	bw "github.com/guigui-gui/guigui/basicwidget"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
+	"github.com/linuxmatters/jive-studio/internal/locale"
 	"github.com/linuxmatters/jive-studio/internal/render"
 	"github.com/linuxmatters/jive-studio/internal/review"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 )
 
 func (e *editor) correctionIssue() string {
@@ -30,7 +32,11 @@ func (e *editor) correctionIssue() string {
 		}
 		_, audible, whole := mix.Speech(max(lo, start), min(hi, end), c.Track)
 		if audible && (!whole || start < lo || end > hi) {
-			return fmt.Sprintf("Review partial phrase at %s on %s: %s", clock(start), t.Name, c.Text)
+			return locale.Say(i18n.Message{
+				ID:          "review-partial-phrase",
+				Description: "A correction covers only a part of a phrase. Name is a presenter.",
+				Other:       "Review partial phrase at {{.Time}} on {{.Name}}: {{.Words}}",
+			}, locale.With{"Time": clock(start), "Name": t.Name, "Words": c.Text})
 		}
 	}
 	return ""
@@ -88,17 +94,18 @@ func (p *correctionPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	a.AddWidget(&p.one)
 	a.AddWidget(&p.all)
 	c.SetButtonInputReceptive(p, true)
-	label(&p.title, "Correct text", theme.ink, 1.15, true)
-	status := "1 match in this episode"
-	if n := len(p.matches); n > 1 {
-		status = fmt.Sprintf("%d matches in this episode", n)
-	}
+	label(&p.title, locale.Say(correctTextText), theme.ink, 1.15, true)
+	status := locale.Say(i18n.Message{
+		ID:    "matches",
+		One:   "{{.Count}} match in this episode",
+		Other: "{{.Count}} matches in this episode",
+	}, locale.With{"Count": max(1, len(p.matches))})
 	label(&p.status, status, theme.subtle, 1, false)
 	if p.issue != "" {
 		label(&p.status, p.issue, theme.warning.text, 1, false)
 	}
 	p.status.SetEllipsisString("…")
-	p.input.SetPlaceholder("Enter the corrected wording")
+	p.input.SetPlaceholder(locale.Say(i18n.Message{ID: "enter-the-corrected-wording", Other: "Enter the corrected wording"}))
 	text := strings.Join(strings.Fields(p.input.Value()), " ")
 	valid := text != "" && text != p.query
 	apply := func(all bool) {
@@ -133,12 +140,20 @@ func (p *correctionPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		}
 		return guigui.HandleInputResult{}
 	})
-	p.cancel.SetText("Cancel")
+	p.cancel.SetText(locale.Say(cancelText))
 	p.cancel.OnDown(func(*guigui.Context) { p.popup.SetOpen(false) })
-	p.one.SetText("Replace")
+	p.one.SetText(locale.Say(i18n.Message{
+		ID:          "replace-text",
+		Description: "A button that replaces the selected words with the corrected words.",
+		Other:       "Replace",
+	}))
 	p.one.SetTintColor(theme.accent.fill)
 	p.one.OnDown(func(*guigui.Context) { apply(false) })
-	p.all.SetText("Replace all")
+	p.all.SetText(locale.Say(i18n.Message{
+		ID:          "replace-all-text",
+		Description: "A button that replaces every match in the episode.",
+		Other:       "Replace all",
+	}))
 	p.all.OnDown(func(*guigui.Context) { apply(true) })
 	c.SetEnabled(&p.one, valid && p.list.SelectedItemIndex() >= 0)
 	c.SetEnabled(&p.all, valid && len(p.matches) > 1)

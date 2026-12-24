@@ -167,6 +167,10 @@ func (c liveCanvas) fit(value string, scale float64, bold bool, room int) string
 
 // lines breaks a value into at most n lines, and shortens the last one.
 func (c liveCanvas) lines(value string, scale float64, room, n int) []string {
+	if first, rest, broken := strings.Cut(value, "\n"); broken && n > 1 {
+		lines := c.lines(first, scale, room, n-1)
+		return append(lines, c.lines(rest, scale, room, n-len(lines))...)
+	}
 	var lines []string
 	words := strings.Fields(value)
 	for len(words) > 0 {

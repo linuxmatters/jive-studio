@@ -1,7 +1,6 @@
 package desktop
 
 import (
-	"fmt"
 	"image"
 	"path/filepath"
 
@@ -9,6 +8,8 @@ import (
 	bw "github.com/guigui-gui/guigui/basicwidget"
 	"github.com/guigui-gui/guigui/basicwidget/basicwidgetdraw"
 	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/linuxmatters/jive-studio/internal/locale"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 )
 
 func (r *studio) projectFilename() string {
@@ -18,7 +19,7 @@ func (r *studio) projectFilename() string {
 	if path := r.session.ProjectPath(); path != "" {
 		return filepath.Base(path)
 	}
-	return fmt.Sprintf("%s (unsaved)", r.session.Title)
+	return locale.Say(i18n.Message{ID: "unsaved", Other: "{{.Title}} (unsaved)"}, locale.With{"Title": r.session.Title})
 }
 
 func (r *studio) buildToolbar(c *guigui.Context, a *guigui.ChildAdder, mod string) {
@@ -28,24 +29,24 @@ func (r *studio) buildToolbar(c *guigui.Context, a *guigui.ChildAdder, mod strin
 	}
 	a.AddWidget(&r.workspaces)
 	r.workspaces.SetItems([]bw.SegmentedControlItem[editorMode]{
-		{Text: "Show", Value: editingShow},
-		{Text: "Edit", Value: editing},
-		{Text: "Order", Value: arrangingMusic},
-		{Text: "Export", Value: exportingMix},
+		{Text: locale.Say(showText), Value: editingShow},
+		{Text: locale.Say(editText), Value: editing},
+		{Text: locale.Say(orderText), Value: arrangingMusic},
+		{Text: locale.Say(exportText), Value: exportingMix},
 	})
 	r.workspaces.SelectItemByValue(r.mode)
 	r.workspaces.OnItemSelected(func(_ *guigui.Context, index int) {
 		item, _ := r.workspaces.ItemByIndex(index)
 		r.switchWorkspace(item.Value)
 	})
-	save := "Save"
+	save := locale.Say(saveText)
 	if r.tight {
 		save = ""
 	}
-	r.save.add(c, a, "save", save, withKeys("Save project", mod+"S"), r.session != nil, r.saveProject)
+	r.save.add(c, a, "save", save, withKeys(locale.Say(i18n.Message{ID: "save-project", Other: "Save project"}), mod+"S"), r.session != nil, r.saveProject)
 	if r.mode == editing || r.mode == arrangingMusic {
-		r.undo.add(c, a, "undo", "", withKeys("Undo", mod+"Z"), r.canRestore(r.editUndo), func() { r.history(false) })
-		r.redo.add(c, a, "redo", "", withKeys("Redo", mod+"Shift+Z"), r.canRestore(r.editRedo), func() { r.history(true) })
+		r.undo.add(c, a, "undo", "", withKeys(locale.Say(undoText), mod+"Z"), r.canRestore(r.editUndo), func() { r.history(false) })
+		r.redo.add(c, a, "redo", "", withKeys(locale.Say(i18n.Message{ID: "redo", Other: "Redo"}), mod+locale.Say(keyShiftText)+"+Z"), r.canRestore(r.editRedo), func() { r.history(true) })
 	}
 	switch r.mode {
 	case arrangingMusic:
@@ -54,8 +55,11 @@ func (r *studio) buildToolbar(c *guigui.Context, a *guigui.ChildAdder, mod strin
 		if r.playing {
 			glyph = "pause"
 		}
-		r.restart.add(c, a, "previous", "", "Restart transition", p.previewAvailable(), p.restartPreview)
-		r.transition.add(c, a, glyph, p.previewLabel(), withKeys("Hear this transition with speech", "Space"), p.previewAvailable(), p.togglePreview)
+		r.restart.add(c, a, "previous", "", locale.Say(i18n.Message{ID: "restart-transition", Other: "Restart transition"}), p.previewAvailable(), p.restartPreview)
+		r.transition.add(c, a, glyph, p.previewLabel(), withKeys(locale.Say(i18n.Message{
+			ID:    "hear-this-transition-with-speech",
+			Other: "Hear this transition with speech",
+		}), locale.Say(keySpaceText)), p.previewAvailable(), p.togglePreview)
 		r.transition.tint(c, theme.accent.fill)
 	case exportingMix:
 		r.buildExportViews(c, a)
@@ -134,14 +138,15 @@ const (
 )
 
 var exportDestinations = [...]struct {
-	tab         int
-	name, glyph string
+	tab   int
+	name  i18n.Message
+	glyph string
 }{
-	{episodeTab, "Episode", "document"},
-	{coverTab, "Cover & tags", "cover"},
-	{videoTab, "Preview", "play"},
-	{notesTab, "Show Notes", "edit"},
-	{descriptionTab, "Video Description", "video"},
+	{episodeTab, episodeText, "document"},
+	{coverTab, coverTagsText, "cover"},
+	{videoTab, previewText, "play"},
+	{notesTab, showNotesText, "edit"},
+	{descriptionTab, videoDescriptionText, "video"},
 }
 
 // Keep view navigation quieter than the workspace selection. The native
@@ -170,9 +175,14 @@ func (r *studio) buildExportViews(c *guigui.Context, a *guigui.ChildAdder) {
 		a.AddWidget(b)
 		progress := r.exporting != nil && item.tab == videoTab
 		if progress {
-			item.name, item.glyph = "Progress", "waveform"
+			item.glyph = "waveform"
+			item.name = i18n.Message{
+				ID:          "progress",
+				Description: "The page that shows the progress of an export.",
+				Other:       "Progress",
+			}
 		}
-		b.SetText(item.name)
+		b.SetText(locale.Say(item.name))
 		if r.compact {
 			b.SetIcon(nil)
 		} else {

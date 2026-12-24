@@ -4,7 +4,6 @@ package video
 import (
 	"bytes"
 	"embed"
-	"errors"
 	"fmt"
 	"image"
 	"image/color"
@@ -22,6 +21,8 @@ import (
 	"golang.org/x/image/math/fixed"
 
 	"github.com/linuxmatters/jive-studio/internal/language"
+	"github.com/linuxmatters/jive-studio/internal/locale"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 )
 
 //go:embed assets
@@ -182,7 +183,11 @@ func (e Episode) Thumbnail() (*image.RGBA, error) {
 		draw.Draw(img, rotated.Bounds().Add(dest), rotated, image.Point{}, draw.Over)
 		return img, nil
 	}
-	return nil, errors.New("title too long for thumbnail")
+	return nil, locale.Error(i18n.Message{
+		ID:          "title-too-long-for-thumbnail",
+		Description: "The title of the episode does not fit in the picture.",
+		Other:       "title too long for thumbnail",
+	})
 }
 
 func (e Episode) backdrop() (*image.RGBA, error) {
@@ -215,7 +220,11 @@ func (e Episode) backdrop() (*image.RGBA, error) {
 		}
 		face.Close()
 	}
-	return nil, errors.New("title too long for video")
+	return nil, locale.Error(i18n.Message{
+		ID:          "title-too-long-for-video",
+		Description: "The title of the episode does not fit in the picture.",
+		Other:       "title too long for video",
+	})
 }
 
 type picture struct {

@@ -2,11 +2,12 @@ package desktop
 
 import (
 	"errors"
-	"fmt"
 	"os"
 	"path/filepath"
 
 	"github.com/hajimehoshi/dialog"
+	"github.com/linuxmatters/jive-studio/internal/locale"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 )
 
 type fileChooser struct {
@@ -47,7 +48,7 @@ func (ch *fileChooser) ask(message *string, choose func() (func(), error)) {
 			switch {
 			case errors.Is(err, dialog.ErrCancelled):
 			case err != nil:
-				*message = fmt.Sprintf("Cannot open file chooser: %v", err)
+				*message = locale.Say(i18n.Message{ID: "no-file-chooser", Other: "Cannot open file chooser: {{.Error}}"}, locale.With{"Error": err})
 			default:
 				apply()
 			}
@@ -69,7 +70,7 @@ func writeNewFile(path string, data []byte) error {
 	}
 	err = os.Link(f.Name(), path)
 	if errors.Is(err, os.ErrExist) {
-		return fmt.Errorf("%s already exists. Choose another name", filepath.Base(path))
+		return locale.Error(i18n.Message{ID: "file-exists", Other: "{{.File}} already exists. Choose another name"}, locale.With{"File": filepath.Base(path)})
 	}
 	return err
 }
