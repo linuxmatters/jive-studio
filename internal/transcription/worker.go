@@ -44,7 +44,6 @@ func Prepare(ctx context.Context, model Model, code, dir string, paths []string)
 	if !slices.Contains(model.Languages, code) {
 		return fmt.Errorf("%s does not support the language %q", model.ID, code)
 	}
-	const threads = 8
 	start := time.Now()
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return err

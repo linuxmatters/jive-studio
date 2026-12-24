@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strconv"
 
 	"github.com/linuxmatters/jive-studio/internal/locale"
 	"github.com/nicksnyder/go-i18n/v2/i18n"
@@ -39,6 +40,9 @@ type Progress struct {
 	Heard string  `json:",omitempty"` // The words in the newest part.
 }
 
+// More threads than processors slow the recogniser down badly.
+var threads = min(8, runtime.NumCPU())
+
 // Command never searches the project directory or PATH for the recogniser.
 func Command(ctx context.Context, gpu string, args ...string) (*exec.Cmd, error) {
 	path, err := os.Executable()
@@ -51,7 +55,7 @@ func Command(ctx context.Context, gpu string, args ...string) (*exec.Cmd, error)
 	// #nosec G702 -- os.Executable returns Studio's absolute path. Recordings are arguments.
 	cmd := exec.CommandContext(ctx, path, append([]string{WorkerFlag}, args...)...)
 	cmd.Env = append(cmd.Environ(),
-		"OMP_NUM_THREADS=8", "OPENBLAS_NUM_THREADS=1", "JIVE_STUDIO_ASR_GPU="+gpu,
+		"OMP_NUM_THREADS="+strconv.Itoa(threads), "OPENBLAS_NUM_THREADS=1", "JIVE_STUDIO_ASR_GPU="+gpu,
 		// Guigui starts polling the system clipboard before main unless it is emulated.
 		"GUIGUI_DEBUG=emulateclipboard", "GUIGUI_DEBUG_CLIPBOARD_TEXT=", "DISPLAY=", "WAYLAND_DISPLAY=",
 	)
