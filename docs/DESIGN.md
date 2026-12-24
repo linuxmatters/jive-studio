@@ -1248,8 +1248,7 @@ Apply a new selection to fresh preparations. Record the model revision,
 language and runtime used. Do not silently prepare an existing session
 again: until the first save, the cache holds corrections and edits against
 the original words. Retain cached analysis and unplaced words. Linux import
-checks cover CPU and acceleration. Handover to an independent producer remains
-outstanding.
+checks cover CPU and acceleration.
 
 State the language of an import once, for the whole project. The models can also
 detect it, but short clips do better with a stated language, and a wrong guess
@@ -1585,8 +1584,8 @@ declares. Nobody has checked this.
    which tests the fonts and text input. Built on 24 December 2026.
 5. Add the other 10 languages as machine translations, marked as drafts. Studio
    can be released from here. Built on 24 December 2026.
-6. A speaker of each language reviews the interface, the word lists and one
-   complete episode.
+6. Correct the texts and the word lists when people report mistakes. A review by
+   speakers was planned, and Martin cancelled it on 24 December 2026.
 
 The usual language of a show in the [podcast profile](#podcast-profiles) is
 independent of this order. Built on 24 December 2026.
@@ -1982,12 +1981,13 @@ With Magic Edit on processed recordings without edits:
 The pauses that stay double have another cut or sound without a word between the
 words. Studio does not look past an earlier cut, so "um, uh" can keep part of a
 second pause. It also does not shorten the pause that stays, because timing alone
-does not show that a pause sounds wrong. WW-1123 asks that question with a
-listener.
+does not show that a pause sounds wrong. A listening study of that question
+(WW-1123) was cancelled. Look at it again if producers report joins that sound
+wrong.
 
 ### Mark sound without words
 
-Delivered in WW-1167, not yet reviewed by Martin.
+Delivered in WW-1167, and accepted by Martin on 24 December 2026.
 [`soundMarkers`](../internal/review/speaker.go) marks 400 ms or more of sound that
 still has no word after the second pass, on the microphone that recorded it. It
 can be laughter, a cough or missed speech, so the marker names only the presenter

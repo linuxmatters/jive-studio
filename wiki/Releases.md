@@ -1,6 +1,6 @@
 # Releases
 
-Studio has no published releases yet. Builder produces private candidates for Linux x86-64 and Apple silicon. The Mac app still needs desktop checks. Use [Getting started](Getting-Started.md#install-studio) to run from source.
+Studio has no published releases yet. Builder produces private candidates for Linux x86-64 and Apple silicon. Use [Getting started](Getting-Started.md#install-studio) to run from source.
 
 ## What a version means
 

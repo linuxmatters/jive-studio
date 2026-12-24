@@ -151,7 +151,7 @@ these two languages gets the form that Studio has.
 same accuracy, because the models are better in some languages than in others.
 
 Martin asked for this plan to be built on 24 December 2026, and accepted the
-result that day. The wording still needs a speaker of each language. Keep three
+result that day. Keep three
 languages apart, because a German producer can edit an English podcast for a
 client:
 
@@ -171,13 +171,14 @@ Use Brazilian Portuguese and Simplified Chinese, because most readers of those
 two languages use them. Show English for a text that has no translation.
 
 Magic Edit cuts what the word lists mark, so a wrong word in a list damages an
-episode. A speaker who checks one complete episode is worth more than a longer
-list.
+episode. Correct a list when a producer reports a wrong word, with an example
+from a recording. Do not make it longer without one.
 
 Agreed on 24 December 2026: release machine translations before a speaker has
 reviewed them. All 13 languages then arrive together, and producers can report
 the mistakes. Mark such a language as a draft until a speaker has reviewed it in
-the application. The [technical plan](DESIGN.md#interface-languages) has the
+the application. Do not organise reviews: Martin decided on the same day that bug
+reports are enough. The [technical plan](DESIGN.md#interface-languages) has the
 tools and the order of work.
 
 ## Manual editing and an automatic first cut
@@ -365,17 +366,13 @@ producer acceptance or permission for wider distribution.
 
 ## Open product questions
 
-- Which language should be tested first with a complete episode from a
-  producer who speaks it?
-- Who can review the interface and the word lists in each of the other 12
-  languages?
 - How should a producer align a clap or a recording without timed words?
   How should they place Start and End within silence?
 - Do joins sound natural when the editor preserves unlabelled audio?
 - Does a producer want laughter named in the transcript, and is that worth
   another model?
 - How much of an automatic draft can a producer trust without listening
-  throughout? Can another presenter finish it on modest hardware?
+  throughout?
 - Should Studio integrate Jive Vocals or continue to accept prepared
   tracks? Would local recording and group calls belong in a separate
   application? Is drift correction necessary when real recordings show
