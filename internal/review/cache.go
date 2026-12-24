@@ -13,6 +13,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
+	"time"
 
 	"github.com/linuxmatters/jive-studio/internal/profile"
 	"github.com/linuxmatters/jive-studio/internal/transcription"
@@ -20,17 +22,64 @@ import (
 
 const preparedName = "session.db"
 
+// Progress describes the preparation of new recordings for the screen.
+type Progress struct {
+	Stage    string
+	Tracks   []TrackProgress // Empty until Studio knows that it must prepare them.
+	Started  time.Time       // When the stage started.
+	Fallback bool            // Acceleration failed and the processor took over.
+}
+
+type TrackProgress struct {
+	Name   string
+	Levels []float64 // The sound of the recording, as in Sound.
+	Done   float64   // The share that has a transcript, from 0 to 1.
+	Heard  string    // The words in the newest part.
+}
+
+// Fraction weighs each recording by its length.
+func (p Progress) Fraction() float64 {
+	var done, total float64
+	for _, t := range p.Tracks {
+		length := float64(len(t.Levels))
+		done += t.Done * length
+		total += length
+	}
+	return done / max(1, total)
+}
+
+// The screen reads each report later, so give it its own copy.
+type reporter struct {
+	mu   sync.Mutex
+	now  Progress
+	send func(Progress)
+}
+
+func (r *reporter) update(change func(*Progress)) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	change(&r.now)
+	p := r.now
+	p.Tracks = slices.Clone(p.Tracks)
+	r.send(p)
+}
+
+func (r *reporter) stage(name string) {
+	r.update(func(p *Progress) { p.Stage, p.Started = name, time.Now() })
+}
+
 // OpenSession uses a stable track order for the transcripts, levels and cues.
-func OpenSession(ctx context.Context, root string, paths []string, progress func(string)) (*Session, error) {
+func OpenSession(ctx context.Context, root string, paths []string, progress func(Progress)) (*Session, error) {
 	if len(paths) == 0 {
 		return nil, errors.New("choose a recording")
 	}
 	if progress == nil {
-		progress = func(string) {}
+		progress = func(Progress) {}
 	}
+	report := &reporter{send: progress}
 	paths = slices.Clone(paths)
 	slices.Sort(paths)
-	progress("Checking recordings")
+	report.stage("Checking recordings")
 	key, hashes, err := recordingKey(ctx, paths)
 	if err != nil {
 		return nil, err
@@ -38,9 +87,20 @@ func OpenSession(ctx context.Context, root string, paths []string, progress func
 	base := filepath.Join(root, "renders", "prepared", "sessions")
 	dir := filepath.Join(base, key)
 	if _, err := os.Stat(filepath.Join(dir, preparedName)); err == nil {
-		progress("Loading saved review")
+		report.stage("Loading saved review")
 		return openPrepared(ctx, dir, nil)
 	} else if !errors.Is(err, os.ErrNotExist) {
+		return nil, err
+	}
+	names, title := recordingNames(paths)
+	report.update(func(p *Progress) {
+		p.Stage = "Preparing waveforms"
+		for _, name := range names {
+			p.Tracks = append(p.Tracks, TrackProgress{Name: name})
+		}
+	})
+	sounds, err := analyseAll(ctx, paths, report)
+	if err != nil {
 		return nil, err
 	}
 	// Keep transcripts from an earlier version of Studio, which had no database.
@@ -54,29 +114,25 @@ func OpenSession(ctx context.Context, root string, paths []string, progress func
 			return nil, err
 		}
 		defer os.RemoveAll(work)
-		if err := transcribe(ctx, root, work, paths, progress); err != nil {
+		if err := transcribe(ctx, root, work, paths, report); err != nil {
 			return nil, err
 		}
 	} else if err != nil {
 		return nil, err
 	}
 	s := &Session{Title: filepath.Base(filepath.Dir(paths[0])), recordingHashes: hashes}
-	names, title := recordingNames(paths)
 	if title != "" {
 		s.Title = title
 	}
 	for i, path := range paths {
-		if err := ctx.Err(); err != nil {
-			return nil, err
-		}
-		progress(fmt.Sprintf("Analysing %d/%d: %s", i+1, len(paths), filepath.Base(path)))
-		t, err := loadTrack(ctx, work, i, path)
+		t, err := loadTrack(work, i, path, sounds[i])
 		if err != nil {
 			return nil, err
 		}
 		t.Name = names[i]
 		s.Tracks = append(s.Tracks, t)
 	}
+	report.stage("Storing the audio")
 	// Inference can take minutes. Never publish timings under a stale key.
 	after, _, err := recordingKey(ctx, paths)
 	if err != nil {
@@ -194,23 +250,28 @@ func recordingKey(ctx context.Context, paths []string) (string, []string, error)
 	return fmt.Sprintf("%x", key.Sum(nil)), hashes, nil
 }
 
-func transcribe(ctx context.Context, root, dir string, paths []string, progress func(string)) error {
+func transcribe(ctx context.Context, root, dir string, paths []string, report *reporter) error {
 	if err := transcription.CheckRuntime(ctx); err != nil {
 		return err
 	}
 	model := transcription.Selected(filepath.Join(root, "models"))
-	progress("Preparing transcription")
+	report.stage("Checking the model")
 	if name := transcription.GPU(ctx); name != "" {
-		err := recognise(ctx, root, dir, paths, model.ID, name, progress)
+		err := recognise(ctx, root, dir, paths, model.ID, name, report)
 		if err == nil || errors.Is(err, transcription.ErrModelRequired) || ctx.Err() != nil {
 			return err
 		}
-		progress("Acceleration failed. Retrying on CPU")
+		report.update(func(p *Progress) {
+			p.Fallback = true
+			for i := range p.Tracks {
+				p.Tracks[i].Done, p.Tracks[i].Heard = 0, ""
+			}
+		})
 	}
-	return recognise(ctx, root, dir, paths, model.ID, "", progress)
+	return recognise(ctx, root, dir, paths, model.ID, "", report)
 }
 
-func recognise(ctx context.Context, root, dir string, paths []string, model, gpu string, progress func(string)) error {
+func recognise(ctx context.Context, root, dir string, paths []string, model, gpu string, report *reporter) error {
 	cmd, err := transcription.Command(ctx, gpu, append([]string{"prepare", model, dir}, paths...)...)
 	if err != nil {
 		return err
@@ -229,12 +290,22 @@ func recognise(ctx context.Context, root, dir string, paths []string, model, gpu
 	lines := bufio.NewScanner(out)
 	var last string
 	for lines.Scan() {
-		last = lines.Text()
-		if i, err := strconv.Atoi(last); err == nil && i >= 0 && i < len(paths) {
-			progress(fmt.Sprintf("Transcribed %d/%d: %s", i+1, len(paths), filepath.Base(paths[i])))
-		} else {
-			progress(last)
+		var step transcription.Progress
+		if json.Unmarshal(lines.Bytes(), &step) != nil {
+			last = lines.Text() // A message from a native library.
+			continue
 		}
+		if step.Stage != "" {
+			report.stage(step.Stage)
+			continue
+		}
+		if step.Track < 0 || step.Track >= len(paths) {
+			continue
+		}
+		report.update(func(p *Progress) {
+			t := &p.Tracks[step.Track]
+			t.Done, t.Heard = step.Done, step.Heard
+		})
 	}
 	out.Close()
 	err = cmd.Wait()
@@ -259,12 +330,38 @@ func recognise(ctx context.Context, root, dir string, paths []string, model, gpu
 	}
 	if strings.HasPrefix(msg, "Transcription: ") {
 		fmt.Fprintln(os.Stderr, msg)
-		progress(msg)
 	}
 	return lines.Err()
 }
 
-func loadTrack(ctx context.Context, dir string, i int, path string) (Track, error) {
+// maxAnalyses limits the memory that decoded recordings need at one time.
+const maxAnalyses = 3
+
+func analyseAll(ctx context.Context, paths []string, report *reporter) ([]Sound, error) {
+	ctx, cancel := context.WithCancelCause(ctx)
+	defer cancel(nil)
+	sounds := make([]Sound, len(paths))
+	slots := make(chan struct{}, maxAnalyses)
+	var workers sync.WaitGroup
+	for i, path := range paths {
+		workers.Go(func() {
+			slots <- struct{}{}
+			defer func() { <-slots }()
+			sound, err := Analyse(ctx, path, nil, 0)
+			if err != nil {
+				cancel(err) // The first failure stops the other recordings.
+				return
+			}
+			sounds[i] = sound
+			levels := slices.Clone(sound.Levels) // OpenSession rounds its own later.
+			report.update(func(p *Progress) { p.Tracks[i].Levels = levels })
+		})
+	}
+	workers.Wait()
+	return sounds, context.Cause(ctx)
+}
+
+func loadTrack(dir string, i int, path string, sound Sound) (Track, error) {
 	var tr transcription.Transcript
 	if err := readJSON(filepath.Join(dir, strconv.Itoa(i)+".json"), &tr); err != nil {
 		return Track{}, err
@@ -273,10 +370,6 @@ func loadTrack(ctx context.Context, dir string, i int, path string) (Track, erro
 		return Track{}, fmt.Errorf("invalid transcript for %s", path)
 	}
 	if err := checkWords(path, tr.Words, tr.DurationMS); err != nil {
-		return Track{}, err
-	}
-	sound, err := Analyse(ctx, path, tr.Words, 0)
-	if err != nil {
 		return Track{}, err
 	}
 	if d := sound.DurationMS - tr.DurationMS; d < -1 || d > 1 || len(sound.Levels) == 0 {

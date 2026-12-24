@@ -15,11 +15,12 @@ func isProject(paths []string) bool {
 	return len(paths) == 1 && strings.EqualFold(filepath.Ext(paths[0]), ".jive")
 }
 
-func prepareEditor(ctx context.Context, paths []string, progress func(string)) (editor, error) {
+func prepareEditor(ctx context.Context, paths []string, progress func(review.Progress)) (editor, error) {
+	var last review.Progress
 	var s *review.Session
 	var err error
 	if isProject(paths) {
-		progress("Opening project")
+		progress(review.Progress{Stage: "Opening project"})
 		s, err = review.OpenProject(ctx, paths[0])
 	} else {
 		var root string
@@ -27,20 +28,24 @@ func prepareEditor(ctx context.Context, paths []string, progress func(string)) (
 		if err != nil {
 			return editor{}, err
 		}
-		s, err = review.OpenSession(ctx, root, paths, progress)
+		s, err = review.OpenSession(ctx, root, paths, func(p review.Progress) {
+			last = p
+			progress(p)
+		})
 	}
 	if err != nil {
 		return editor{}, err
 	}
-	e, err := prepareSession(ctx, s, progress)
+	last.Stage = "Preparing the editor"
+	progress(last)
+	e, err := prepareSession(ctx, s)
 	if err != nil {
 		return editor{}, errors.Join(err, s.Close()) // The producer can try again.
 	}
 	return e, nil
 }
 
-func prepareSession(ctx context.Context, s *review.Session, progress func(string)) (editor, error) {
-	progress("Preparing waveforms")
+func prepareSession(ctx context.Context, s *review.Session) (editor, error) {
 	e, err := projectReview(ctx, s.Episode, nil)
 	if err != nil {
 		return editor{}, err

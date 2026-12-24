@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 	"time"
 
@@ -36,7 +35,7 @@ func TestMain(m *testing.M) {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(1)
 		}
-		fmt.Println(i)
+		fmt.Printf("{\"Track\":%d,\"Done\":1}\n", i)
 		if mode == "interrupt" {
 			<-time.After(10 * time.Second)
 			os.Exit(1)
@@ -80,8 +79,8 @@ func TestInterruptedImportDoesNotPublishPartialSession(t *testing.T) {
 	t.Setenv("STUDIO_TEST_WORKER", "interrupt")
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
-	_, err := OpenSession(ctx, root, paths, func(progress string) {
-		if strings.HasPrefix(progress, "Transcribed 1/") {
+	_, err := OpenSession(ctx, root, paths, func(p Progress) {
+		if len(p.Tracks) != 0 && p.Tracks[0].Done == 1 {
 			cancel()
 		}
 	})

@@ -23,7 +23,7 @@ func TestCountIn(t *testing.T) {
 	path := filepath.Join(dir, "LMP-98-martin-LUFS-16-processed.flac")
 	for _, m := range transcription.DesktopModels {
 		t.Run(m.ID, func(t *testing.T) {
-			engine, err := transcription.Open(m, 8)
+			engine, err := transcription.Open(m, 8, func(string) {})
 			if errors.Is(err, os.ErrNotExist) {
 				t.Skip(err)
 			}
@@ -31,7 +31,7 @@ func TestCountIn(t *testing.T) {
 				t.Fatal(err)
 			}
 			defer engine.Close()
-			track, _, err := engine.Transcribe(t.Context(), path, 90*time.Second)
+			track, _, err := engine.Transcribe(t.Context(), path, 90*time.Second, func(float64, []transcription.Word) {})
 			if err != nil {
 				t.Fatal(err)
 			}

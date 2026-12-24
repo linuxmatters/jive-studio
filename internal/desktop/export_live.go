@@ -91,12 +91,22 @@ type liveCanvas struct {
 	u   int
 }
 
-func (c liveCanvas) write(value string, x, y int, scale float64, clr color.RGBA, align text.Align) int {
+func (c liveCanvas) face(scale float64) *text.GoTextFace {
 	face := &text.GoTextFace{Source: interfaceFace, Size: float64(c.u) * scale / 2}
 	face.SetFeature(text.MustParseTag("tnum"), 1)
 	if scale > 1 {
 		face.SetVariation(text.MustParseTag("wght"), 650)
 	}
+	return face
+}
+
+func (c liveCanvas) width(value string) int {
+	width, _ := text.Measure(value, c.face(1), 0)
+	return int(math.Ceil(width))
+}
+
+func (c liveCanvas) write(value string, x, y int, scale float64, clr color.RGBA, align text.Align) int {
+	face := c.face(scale)
 	var op text.DrawOptions
 	op.PrimaryAlign, op.SecondaryAlign = align, text.AlignCenter
 	op.GeoM.Translate(float64(x), float64(y))
@@ -180,19 +190,27 @@ func fillGradient(dst *ebiten.Image, x, top, h float32, w, lo, hi int) {
 func (l *liveExport) bar(c liveCanvas, r image.Rectangle, y int) {
 	w, h := r.Dx()-2*c.u, c.u/2
 	x, top := r.Min.X, y-h/2
-	vector.FillRect(c.dst, float32(x), float32(top), float32(w), float32(h), theme.line, false)
 	// Use the same measurement for the fill and percentage. The last packet
 	// can still fail to flush. Only a saved file is complete.
 	fraction := min(0.999, l.progress.Fraction())
-	lo, hi := 0, int(float64(w)*fraction)
-	if l.progress.TotalFrames == 0 && l.progress.Duration == 0 {
-		// A moving highlight, never a fabricated fraction.
-		lo = int(float64(w-w/6) * (1 - math.Cos(l.elapsed.Seconds()*4)) / 2)
-		hi = lo + w/6
-	} else {
+	known := l.progress.TotalFrames != 0 || l.progress.Duration != 0
+	c.progress(image.Rect(x, top, x+w, top+h), fraction, known, l.elapsed.Seconds())
+	if known {
 		c.write(fmt.Sprintf("%d%%", int(100*fraction)), r.Max.X, y, 1.12, theme.ink, text.AlignEnd)
 	}
-	fillGradient(c.dst, float32(x), float32(top), float32(h), w, lo, hi)
+}
+
+func (c liveCanvas) progress(r image.Rectangle, fraction float64, known bool, seconds float64) {
+	w := r.Dx()
+	lo, hi := 0, int(float64(w)*fraction)
+	if !known {
+		// A moving highlight, never a fabricated fraction.
+		lo = int(float64(w-w/6) * (1 - math.Cos(seconds*4)) / 2)
+		hi = lo + w/6
+	}
+	x, y, h := float32(r.Min.X), float32(r.Min.Y), float32(r.Dy())
+	vector.FillRect(c.dst, x, y, float32(w), h, theme.line, false)
+	fillGradient(c.dst, x, y, h, w, lo, hi)
 }
 
 func (c liveCanvas) gauges(r image.Rectangle, values [4]string) {

@@ -16,6 +16,17 @@ const (
 	radeonICD  = "/run/opengl-driver/share/vulkan/icd.d/radeon_icd.x86_64.json"
 )
 
+// Transcribing is the stage in which recordings make progress.
+const Transcribing = "Transcribing"
+
+// Progress is one line on the worker's standard output.
+type Progress struct {
+	Stage string `json:",omitempty"` // Set when a stage starts, and then alone.
+	Track int
+	Done  float64 // The share of the recording that is ready, from 0 to 1.
+	Heard string  `json:",omitempty"` // The words in the newest part.
+}
+
 // Command never searches the project directory or PATH for the recogniser.
 func Command(ctx context.Context, gpu string, args ...string) (*exec.Cmd, error) {
 	path, err := os.Executable()

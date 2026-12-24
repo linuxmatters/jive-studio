@@ -1064,6 +1064,18 @@ the original words. Retain cached analysis and unplaced words. Linux import
 checks cover CPU and acceleration; physical Mac interaction and independent
 producer handover remain outstanding.
 
+Show progress for every recording during an import. Measure the levels first,
+so that each waveform is on the card before recognition starts. The recogniser
+already works in parts of up to 30 seconds. After each part, the worker writes
+one JSON line with the track, the share that is ready and the new words. Fill
+the waveform to that point only. For other stages, name the stage and move a
+highlight instead of inventing a percentage. Estimate the time left from the
+speed so far, and limit the effect of one slow part: a quiet part can need 30
+times longer than the others. Show one phrase at a time, because a GPU produces
+words faster than a person can read. Do not show the growing transcript: turns
+need every track. **Cancel** stops the worker and leaves no partial session.
+The producer has not reviewed this card yet.
+
 Transcribe each microphone locally. Identify the presenter by track.
 Store each word's source times separately from corrections. Keep overlapping
 contributions distinct. Unknown timing is not zero. Do not manufacture a

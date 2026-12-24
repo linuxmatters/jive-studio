@@ -15,6 +15,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/hajimehoshi/ebiten/v2/vector"
+	"github.com/linuxmatters/jive-studio/internal/review"
 	"github.com/linuxmatters/jive-studio/internal/transcription"
 )
 
@@ -29,7 +30,8 @@ type importer struct {
 	ctx        context.Context
 	dark       <-chan bool // The Linux desktop's preference. Nil elsewhere.
 	pending    <-chan importResult
-	progress   atomic.Pointer[string]
+	cancel     context.CancelFunc
+	progress   atomic.Pointer[review.Progress]
 	paths      []string
 	message    string
 	ticks      int
@@ -51,6 +53,8 @@ type openingPanel struct {
 	project, retry, models, showProfiles bw.Button
 	focus                                *bw.Button
 	divider                              bw.Divider
+	cancel                               bw.Button
+	live                                 preparing
 }
 
 func newImport(ctx context.Context, paths []string) *importer {
@@ -93,6 +97,8 @@ func (v *importer) chooseProject() {
 
 func (v *importer) open(paths []string, files fs.FS) {
 	done := make(chan importResult, 1)
+	ctx, cancel := context.WithCancel(v.ctx)
+	v.cancel, v.opening.live = cancel, preparing{}
 	v.catalogue.resume = nil
 	v.pending, v.paths, v.message = done, nil, "Checking recordings"
 	v.progress.Store(nil)
@@ -103,7 +109,7 @@ func (v *importer) open(paths []string, files fs.FS) {
 			r.paths, r.err = droppedPaths(files)
 		}
 		if r.err == nil {
-			r.editor, r.err = prepareEditor(v.ctx, r.paths, func(s string) { v.progress.Store(&s) })
+			r.editor, r.err = prepareEditor(ctx, r.paths, func(p review.Progress) { v.progress.Store(&p) })
 		}
 		done <- r
 	}()
@@ -180,11 +186,15 @@ func (v *importer) Tick(c *guigui.Context, _ *guigui.WidgetBounds) error {
 	select {
 	case r := <-v.pending:
 		v.pending = nil
+		v.cancel()
 		v.help.popup.SetOpen(false) // The card explains the screen that is about to change.
 		if r.err != nil {
 			v.paths, v.message = r.paths, "Could not open recordings: "+r.err.Error()
 			if isProject(r.paths) {
 				v.message = "Could not open project: " + r.err.Error()
+			}
+			if errors.Is(r.err, context.Canceled) {
+				v.message = "Preparation cancelled."
 			}
 			if errors.Is(r.err, transcription.ErrModelRequired) {
 				v.message = transcription.ErrModelRequired.Error()
@@ -206,11 +216,12 @@ func (v *importer) Tick(c *guigui.Context, _ *guigui.WidgetBounds) error {
 			v.child.notice = "Peaks above full scale are now clipped in " + strings.Join(names, " and ")
 		}
 	default:
-		if s := v.progress.Load(); s != nil {
-			v.message = *s
+		if p := v.progress.Load(); p != nil {
+			v.message = p.Stage
+			v.opening.live.update(*p)
 		}
 		v.ticks++
-		if v.ticks%4 == 0 {
+		if v.ticks%2 == 0 {
 			guigui.RequestRedraw(&v.opening)
 		}
 	}
@@ -228,6 +239,7 @@ func (v *importer) WriteStateKey(_ *guigui.Context, k *guigui.StateKeyWriter) {
 	k.WriteBool(v.pending != nil)
 	k.WriteString(v.message)
 	k.WriteInt(len(v.paths))
+	k.WriteInt(len(v.opening.live.now.Tracks))
 }
 
 func (v *importer) Build(c *guigui.Context, a *guigui.ChildAdder) error {
@@ -282,13 +294,28 @@ func (v *importer) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	return nil
 }
 
+// The card fades out after the editor opens, so keep its content until then.
+func (p *openingPanel) busy() bool { return p.root.pending != nil || p.root.child.session != nil }
+
+// The card shows the recordings when Studio must transcribe them.
+func (p *openingPanel) preparing() bool {
+	return p.busy() && len(p.live.now.Tracks) != 0
+}
+
 func (p *openingPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	v := p.root
 	a.AddWidget(&p.heading)
-	a.AddWidget(&p.detail)
+	if !p.preparing() {
+		a.AddWidget(&p.detail)
+	}
 	title, detail, colour := "Jive Studio", v.message, theme.subtle
-	if v.pending != nil {
+	if p.busy() {
 		title = "Preparing review"
+		if p.preparing() {
+			a.AddWidget(&p.cancel)
+			p.cancel.SetText("Cancel")
+			p.cancel.OnDown(func(*guigui.Context) { v.cancel() })
+		}
 	} else {
 		a.AddWidget(&p.project)
 		p.project.SetText("Open project…")
@@ -367,10 +394,13 @@ func (v *importer) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.C
 
 func (p *openingPanel) Measure(c *guigui.Context, _ guigui.Constraints) image.Point {
 	u := bw.UnitSize(c)
+	if p.preparing() {
+		return image.Pt(28*u, 23*u/4+p.live.height(u))
+	}
 	w := 18 * u
 	height := min(6*u, p.detail.Measure(c, guigui.FixedWidthConstraints(w-2*u)).Y)
 	h := 6*u + height
-	if p.root.pending == nil {
+	if !p.busy() {
 		h += 5 * u
 	}
 	return image.Pt(w, h)
@@ -379,9 +409,14 @@ func (p *openingPanel) Measure(c *guigui.Context, _ guigui.Constraints) image.Po
 func (p *openingPanel) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.ChildLayouter) {
 	u, w, h := bw.UnitSize(c), b.Bounds().Dx(), b.Bounds().Dy()
 	mid := b.Bounds().Min.Add(image.Pt(w/2, 0))
+	if p.preparing() {
+		l.LayoutWidget(&p.heading, image.Rect(-w/2, u, w/2, 5*u/2).Add(mid))
+		l.LayoutWidget(&p.cancel, image.Rect(-2*u, h-5*u/2, 2*u, h-u).Add(mid))
+		return
+	}
 	l.LayoutWidget(&p.heading, image.Rect(-w/2, 3*u, w/2, 9*u/2).Add(mid))
 	end := h - u
-	if p.root.pending == nil {
+	if !p.busy() {
 		end -= 5 * u
 		x := -7 * u / 2
 		if p.root.canRetry() {
@@ -403,8 +438,14 @@ func (p *openingPanel) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guig
 func (p *openingPanel) Draw(c *guigui.Context, b *guigui.WidgetBounds, dst *ebiten.Image) {
 	u := bw.UnitSize(c)
 	mid := b.Bounds().Min.Add(image.Pt(b.Bounds().Dx()/2, 7*u/4))
-	if p.root.pending == nil {
+	if !p.busy() {
 		drawStudioIcon(dst, mid, 9*u/4)
+		return
+	}
+	if p.preparing() {
+		r := b.Bounds().Inset(u)
+		r.Min.Y += 7 * u / 4
+		p.live.draw(liveCanvas{c, dst, u}, r, p.root.ticks)
 		return
 	}
 	for i, h := range []int{4, 8, 12, 7, 4} {

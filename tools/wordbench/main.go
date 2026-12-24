@@ -93,7 +93,7 @@ func infer(dir *os.Root, id string, clips []recording) error {
 	}
 	const threads = 8
 	start := time.Now()
-	engine, err := transcription.Open(models[i], threads)
+	engine, err := transcription.Open(models[i], threads, func(string) {})
 	if err != nil {
 		return err
 	}
@@ -101,7 +101,7 @@ func infer(dir *os.Root, id string, clips []recording) error {
 	fmt.Printf("%s backend=%s threads=%d load=%s\n", id, engine.Backend, threads, engine.LoadTime)
 	var input, inference time.Duration
 	for _, c := range clips {
-		t, elapsed, err := engine.Transcribe(context.Background(), c.File, 0)
+		t, elapsed, err := engine.Transcribe(context.Background(), c.File, 0, func(float64, []transcription.Word) {})
 		if err != nil {
 			return err
 		}

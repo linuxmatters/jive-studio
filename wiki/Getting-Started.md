@@ -51,7 +51,7 @@ Selecting a different model affects new preparation, not saved projects or previ
 ## Import your first episode
 
 1. Drop the individual recordings from the folder into Studio. If a model is needed, Studio opens Transcription models and resumes preparation after verification.
-2. Wait for Studio to prepare the transcript and waveforms. If preparation fails, read the message and choose **Try again** after resolving the problem.
+2. Wait for Studio to prepare the transcript and waveforms. Each recording has a row, and its waveform fills with colour as Studio transcribes it. Studio also shows the time left and some of the words that it heard. Choose **Cancel** to stop. If preparation fails, read the message and choose **Try again** after resolving the problem.
 3. In Edit, align the same spoken cue on each recording. A solo recording needs no alignment, so go to the next step. Otherwise, Studio needs a sync point on every microphone before you can cut, mute or mark the programme. Follow [Align the recordings](Edit-the-Conversation.md) for the controls.
 4. Choose **Save** to create a `.jive` project beside the first recording. See [Save and hand over a project](Project-Handover.md) for the files you need to keep.
 

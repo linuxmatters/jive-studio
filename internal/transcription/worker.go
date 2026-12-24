@@ -43,17 +43,25 @@ func Prepare(ctx context.Context, model Model, dir string, paths []string) error
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return err
 	}
-	engine, err := Open(model, threads)
+	out := json.NewEncoder(os.Stdout)
+	engine, err := Open(model, threads, func(stage string) { _ = out.Encode(Progress{Stage: stage}) })
 	if err != nil {
 		return err
 	}
 	defer engine.Close()
+	_ = out.Encode(Progress{Stage: Transcribing})
 	log := os.Stderr
 	fmt.Fprintf(log, "%s backend=%s threads=%d load=%s\n", model.ID, engine.Backend, threads, engine.LoadTime)
 	var input, inference time.Duration
 	var device string
 	for i, path := range paths {
-		t, elapsed, err := engine.Transcribe(ctx, path, 0)
+		t, elapsed, err := engine.Transcribe(ctx, path, 0, func(done float64, words []Word) {
+			heard := make([]string, len(words))
+			for j, w := range words {
+				heard[j] = strings.TrimSpace(w.Text)
+			}
+			_ = out.Encode(Progress{Track: i, Done: done, Heard: strings.Join(heard, " ")})
+		})
 		if err != nil {
 			return err
 		}
@@ -79,7 +87,6 @@ func Prepare(ctx context.Context, model Model, dir string, paths []string) error
 		if err := os.WriteFile(filepath.Join(dir, name), data, 0o600); err != nil {
 			return err
 		}
-		fmt.Println(i)
 		input += time.Duration(t.DurationMS) * time.Millisecond
 		inference += elapsed
 		fmt.Fprintf(log, "%s words=%d inference=%s\n", t.Track, len(t.Words), elapsed)

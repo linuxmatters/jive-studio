@@ -34,15 +34,18 @@ type Engine struct {
 
 func RuntimeVersion() string { return "CrispASR " + C.GoString(C.whisper_version()) }
 
-// Open verifies cached weights before passing them to the native runtime.
-func Open(model Model, threads int) (*Engine, error) {
+// Open verifies cached weights before passing them to the native runtime. It
+// names each slow step.
+func Open(model Model, threads int, stage func(string)) (*Engine, error) {
 	dir, err := ModelDir()
 	if err != nil {
 		return nil, err
 	}
+	stage("Checking the model")
 	if err := model.Verify(dir); err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrModelRequired, err)
 	}
+	stage("Loading the model")
 	path := C.CString(filepath.Join(dir, model.File))
 	defer C.free(unsafe.Pointer(path))
 	start := time.Now()
@@ -61,8 +64,9 @@ func (e *Engine) Close() {
 }
 
 // Transcribe returns the transcript and time spent in recognition, excluding
-// model loading and audio decoding. A zero limit reads the entire track.
-func (e *Engine) Transcribe(ctx context.Context, path string, limit time.Duration) (Transcript, time.Duration, error) {
+// model loading and audio decoding. A zero limit reads the entire track. After
+// each part, it reports the share of the track that is ready and the new words.
+func (e *Engine) Transcribe(ctx context.Context, path string, limit time.Duration, report func(done float64, heard []Word)) (Transcript, time.Duration, error) {
 	pcm, err := decode(ctx, path, limit)
 	if err != nil {
 		return Transcript{}, 0, err
@@ -73,11 +77,12 @@ func (e *Engine) Transcribe(ctx context.Context, path string, limit time.Duratio
 		if err := ctx.Err(); err != nil {
 			return Transcript{}, 0, err
 		}
-		n := chunkSize(pcm[offset:])
+		n, known := chunkSize(pcm[offset:]), len(t.Words)
 		if err := e.recognise(&t, pcm[offset:offset+n], offset); err != nil {
 			return Transcript{}, 0, err
 		}
 		offset += n
+		report(float64(offset)/float64(len(pcm)), t.Words[known:])
 	}
 	return t, time.Since(start), nil
 }
