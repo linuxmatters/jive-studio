@@ -12,6 +12,7 @@ export PKG_CONFIG_PATH="$PWD/build/soxr/lib/pkgconfig"
 export CGO_CFLAGS="-I$PWD/build/crisp/include"
 CGO_LDFLAGS="-L$PWD/build/soxr/lib -L$PWD/build/crisp/lib -lcrispasr $(<build/crisp/lib/ldflags)"
 export CGO_LDFLAGS
+[[ -s build/crisp/lib/libcrispasr.a ]] || bash packaging/crispasr.sh build/crisp
 rm -rf build/notices
 bash packaging/notices.sh build/notices build/crisp/share/doc/crispasr
 cp build/soxr-0.1.3-Source.tar.xz build/notices/
