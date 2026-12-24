@@ -717,8 +717,10 @@ retain exactly the rounded output length. Linux trials found this converter
 faster than libsamplerate and with less aliasing than the tested SWR path.
 Compressed-format conversion uses the separate Encoder filter path.
 
-At a jump between retained samples, apply the same 22-frame ramp at
-44,100 Hz (scaled to the render rate) on each microphone. Use only
+At a jump between retained samples, apply the same 2.5 ms ramp (110 frames at
+44,100 Hz, scaled to the render rate) on each microphone. It is the shortest
+ramp that left no click in [the trial](#fade-each-side-of-a-cut-for-25-ms). An
+earlier ramp of 22 frames left a click at 42 of 694 joins. Use only
 retained audio. Do not move an edge, shorten the programme further or fade the start or end of the recording. A mute
 ramps only the voice that stops or returns, so the other voices keep their
 level. Without that ramp, 5 of the 15 mute edges in episode 98 started a
@@ -1754,8 +1756,10 @@ reads the original words correctly before the cut.
 
 ### Fade each side of a cut for 2.5 ms
 
-Change the 22-frame ramp at 44,100 Hz to 110 frames. It is the shortest fade in
-the trial that left no burst. A longer fade softens more of the speech beside the
+Delivered in WW-1163, not yet heard by Martin. The 22-frame ramp at 44,100 Hz is
+now 110 frames. It is the shortest fade in the trial that left no burst. On 532
+other test joins of LMP-97 and LMP-98, the gain that Studio applies left a burst
+at 38 before the change and at none after it. A longer fade softens more of the speech beside the
 cut: an earlier study of 1,920 cuts chose the shortest fade that met its limit
 for the same reason. That study measured the size of the step at the join, not
 the burst that it makes.

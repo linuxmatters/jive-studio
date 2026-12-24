@@ -82,16 +82,16 @@ func TestExportKeepsAbsoluteBoundariesAcrossReopenAndRestore(t *testing.T) {
 			}
 			// Only the voice that returns from the mute ramps up.
 			gain := 1.0
-			if d := i - 148608 + 1; muted && d > 0 && d < 25 {
-				gain = float64(d) / 25
+			if d := i - 148608 + 1; muted && d > 0 && d < 121 {
+				gain = float64(d) / 121
 			}
 			sum[i] = int32(math.Round(float64(sum[i]) + float64(b[i-537]>>8)*gain))
 		}
 		want := slices.Concat(sum[385:106667], sum[106680:481802], sum[481816:486176])
 		for _, join := range []int{106667 - 385, 481802 - 385 - 13} {
-			for d := 1; d <= 24; d++ {
+			for d := 1; d <= 120; d++ {
 				for _, i := range []int{join - d, join + d - 1} {
-					want[i] = int32(math.Round(float64(want[i]) * float64(d) / 25))
+					want[i] = int32(math.Round(float64(want[i]) * float64(d) / 121))
 				}
 			}
 		}
@@ -99,7 +99,7 @@ func TestExportKeepsAbsoluteBoundariesAcrossReopenAndRestore(t *testing.T) {
 			// Two frames of the second voice survive between the cut and the
 			// mute. The second one is nearer to the mute than to the cut.
 			i := 106681
-			want[106667-385+1] = int32(math.Round((float64(a[i]>>8)*2 + float64(b[i-537]>>8)) / 25))
+			want[106667-385+1] = int32(math.Round((float64(a[i]>>8)*2 + float64(b[i-537]>>8)) / 121))
 		}
 		return want
 	}

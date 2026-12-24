@@ -29,7 +29,7 @@ func TestWaveformDragKeepsAnchorBeyondWindow(t *testing.T) {
 func TestMuteDoesNotInterruptAnotherVoiceAtAJoin(t *testing.T) {
 	tracks := [][]int16{make([]int16, 128), make([]int16, 128)}
 	for i := range tracks[0] {
-		tracks[0][i], tracks[1][i] = 2300, 600
+		tracks[0][i], tracks[1][i] = 2220, 600
 	}
 	p := newPlayback(tracks)
 	p.Apply([]edit{{67, 80, -1}, {83, 86, 1}})
@@ -40,7 +40,7 @@ func TestMuteDoesNotInterruptAnotherVoiceAtAJoin(t *testing.T) {
 	}
 	sample := math.Float32frombits(binary.LittleEndian.Uint32(audio[:]))
 	w := waveform{editor: &editor{player: p}}
-	if sample != 400.0/32768 || w.peak(0, 70, 71) != sample || w.peak(1, 70, 71) != 0 {
+	if sample != 80.0/32768 || w.peak(0, 70, 71) != sample || w.peak(1, 70, 71) != 0 {
 		t.Fatal("the mute changed the level of the other microphone")
 	}
 }

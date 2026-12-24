@@ -51,8 +51,9 @@ func Plan(n, tracks, rate int, edits []Edit) ([]Passage, int) {
 	// Count overlaps so ending one cut or mute cannot undo another.
 	// Index zero counts shared cuts. The remaining indices count mutes.
 	active := make([]int, tracks+1)
-	// Preserve the duration of the 22-frame join at the playback rate.
-	ramp := media.Frames(22, review.PlaybackRate, rate)
+	// The shortest fade in a trial of 694 joins that left no click. It lasts
+	// 2.5 ms at every rate.
+	ramp := media.Frames(110, review.PlaybackRate, rate)
 	var parts []Passage
 	start, output := 0, 0
 	for _, e := range edges {
