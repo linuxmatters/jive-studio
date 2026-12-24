@@ -96,6 +96,7 @@ func legacyNotice(saved *review.Publication) string {
 func (r *studio) initPublication() {
 	p := &r.exportPanel
 	p.root, p.details = r, render.Details(r.session)
+	p.preview.root = r // Cover & tags uses its thumbnail, so Preview may never have been open.
 	p.legacy = legacyNotice(r.session.Publication)
 	p.destination = render.Destination(r.session)
 	p.preview.tab = episodeTab
@@ -574,7 +575,6 @@ func (p *exportPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		a.AddWidget(&p.cover)
 		p.cover.root, p.cover.canPlay = r, canPlay
 	case videoTab:
-		p.preview.root = r
 		p.preview.configure(c, a, s, canPlay, video)
 	}
 

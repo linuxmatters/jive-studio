@@ -62,6 +62,14 @@ func TestAudioPreviewProtectsPeakAtTrimmedJoin(t *testing.T) {
 	}
 }
 
+func TestCoverThumbnailNeedsNoPreview(t *testing.T) {
+	r := &studio{editor: restartProject(t)()}
+	r.initPublication()
+	if _, err := r.exportPanel.preview.thumbnailImage(*r.exportPanel.snapshot().Publication); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestMusicPreviewKeepsBreakTarget(t *testing.T) {
 	open := restartProject(t)
 	r := studio{editor: open()}
