@@ -112,7 +112,7 @@ Before wider distribution, check redistribution rights for the [video fonts](htt
 
 ## Package links
 
-[Haberdasher](https://github.com/wimpysworld/Haberdasher) reads the latest published release of each registered project. Studio is not registered. The README has no package buttons until the first release. Then add the keys of the registered repositories to `packages` in [the Tailor configuration](https://github.com/linuxmatters/jive-studio/blob/main/.tailor.yml). The keys select the buttons, not the release targets.
+[Haberdasher](https://github.com/wimpysworld/Haberdasher) reads the latest published release of each registered project. Studio is not registered. The README already links to all eight package repositories. The package keys in [the Tailor configuration](../.tailor.yml) select the buttons, not the release targets.
 
 After registration and publication, check that each host opens the Studio installation instructions at `#jive-studio`. Verify each package on its target platform before listing it in release notes.
 
