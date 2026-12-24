@@ -1324,7 +1324,7 @@ speaker. Event detection does not establish editorial relevance. Keep
 sound markers separate from editable words and do not automatically mute
 unexplained sound.
 
-The filler and repetition rules follow a producer's finished edit of a
+The filler and repetition rules follow a producer's edit of a
 33-minute episode. The earlier rules required 400 ms of sound for a filler
 and a comma for a repeated word. They marked 42 places, and the producer cut
 41. The current rules mark 101, and the producer cut 85. Of the 59 new
@@ -1334,6 +1334,12 @@ was cut 4 times in 11. The same edit gave no
 reason to change the other rules. The producer cut none of the 12 shorter
 restarts and 15 of the 17 marked pauses. This is one episode and one
 producer, so repeat the comparison before changing the rules again.
+
+On 24 December 2026 Martin said that the edit of LMP-98 is complete only in its
+first segment. That programme is 33.8 minutes long, so it is probably the
+episode above. Treat these counts as provisional, and do not choose a rule from
+them. [Cleaner cuts and missed speech](#cleaner-cuts-and-missed-speech) uses
+test cuts that do not depend on a producer's edit.
 
 ### Transcription models screen
 
@@ -1603,14 +1609,14 @@ Vietnamese "ừ" mean yes, and Chinese "那个", Korean "그" and Japanese "あ�
 the word "that".
 
 No speaker has checked a list yet. When one does, write the date in the table.
-The English list follows a producer's finished edit, as described in
+The English list follows a producer's edit, which is probably incomplete, as described in
 [Local transcription and timing](#local-transcription-and-timing).
 
 | Language | Fillers | Only between commas | Source of the fillers | Checked |
 | --- | --- | --- | --- | --- |
 | Chinese | | 呃 | [Zhao and Jurafsky, 2005][zh], Wiktionary | No |
 | Dutch | eh, ehm, uh, uhm, euh | | Wiktionary | No |
-| English | um, uh, er, erm | | Finished edit of one episode | Yes |
+| English | um, uh, er, erm | | Edit of one episode, probably incomplete | In part |
 | French | euh | | [Wiktionnaire][fr] | No |
 | German | äh, ähm, öh, öhm | | [German Wiktionary][de] | No |
 | Greek | εε, εεμ | | [Michalis][el], a study of spoken grammar | No |
@@ -1658,7 +1664,7 @@ Use separate samples for pauses within each speaker's speech and handovers.
   can be a breath or a quiet word missing from the transcript.
 
 An earlier version refused faint sound and required a longer pause than the
-marker did. In the finished edit above it offered 4 of the 17 marked pauses,
+marker did. In the edit above it offered 4 of the 17 marked pauses,
 although the producer cut 15. It also retained the third quartile, which
 removed only 50 ms from one pause. The median retains 400 to 760 ms there.
 
@@ -1711,7 +1717,138 @@ runs it only on request, never when a project opens.
   marker's buttons, not as a third button in every row. The same words or pause
   line offer to show it again.
 
-On the finished episode above, starting without its edits, Magic Edit applies
+On the episode above, starting without its edits, Magic Edit applies
 141 cuts. The producer had also cut 116 of those places. The other 25 are the
 places to listen for. It removes 55 seconds, against 257 seconds in the
-finished edit, so it replaces the repetitive work and not the editorial work.
+producer's edit, so it replaces the repetitive work and not the editorial work. The
+edit is probably incomplete, so treat these counts as provisional.
+
+## Cleaner cuts and missed speech
+
+Agreed on 24 December 2026 and not built yet. WW-1161 tracks the work, and
+WW-1163 to WW-1167 hold one part each, in the order below. When a part ships,
+move its contract to the section that describes that behaviour, and keep only
+the evidence here.
+
+### What the measurements show
+
+The measurements used LMP-97 and LMP-98: three presenters, English and Cohere 2B
+on a Radeon 8060S. The test cuts were every filler and immediate repeat in the
+transcript, and random words, on speech without any edits. Nobody listened to
+the results.
+
+| Question | Result |
+| --- | --- |
+| Does a cut damage the words beside it? | The recogniser still read both neighbours in 94% of 77 cuts with a pause of 100 ms or more on each side, and in 56% of 216 cuts inside a running phrase. Broken grammar causes part of that difference. |
+| Does a join click? | With the 0.5 ms fade, 42 of 694 joins had a burst above the nearby sound. With 2.5 ms or 5 ms, none had. |
+| What does a cut of a filler or repeat leave? | The pauses on both sides, with a median total of 320 ms and 375 ms. That is longer than 90% of the presenter's own gaps in 46% and 59% of the cuts. About two thirds hold faint sound. |
+| Does the full pass miss replies? | Yes. Sound without a word gave 79 replies in LMP-98 and 74 in LMP-97 when recognised alone. In 55 of those 74 places the raw recording also gave a reply. |
+| Can a cut remove a reply without a warning? | Yes. In LMP-98, 10 of 132 cuts held at least 60 ms of another presenter's voice with no word. |
+| Do quiet recordings work? | Not well. The raw LMP-97 transcripts hold 101 fillers, but Studio marks 47. The processed recordings give 119 markers, including "you know". |
+| Do the 30-second parts split words? | Rarely: one of 454 parts. |
+
+A burst is energy above 5 kHz in the 3 ms around the join that is higher than the
+95th percentile of the sound within 30 ms. To test the neighbours, recognise the
+passage before and after the cut. Count only passages in which the recogniser
+reads the original words correctly before the cut.
+
+### Fade each side of a cut for 2.5 ms
+
+Change the 22-frame ramp at 44,100 Hz to 110 frames. It is the shortest fade in
+the trial that left no burst. A longer fade softens more of the speech beside the
+cut: an earlier study of 1,920 cuts chose the shortest fade that met its limit
+for the same reason. That study measured the size of the step at the join, not
+the burst that it makes.
+
+The saved edit does not change, but the exported audio of an existing project
+does. The rules about edges, mutes and the start and end of a recording stay.
+
+Rejected: moving each cut to the quietest point within 30 ms. The neighbours
+stayed intact in 62% of cuts inside a phrase instead of 56%, which is too small a
+gain on this sample. The earlier study also rejected it, because it increased the
+step at 402 of 1,920 joins.
+
+### Measure loudness against the recording
+
+The [brief](BRIEF.md#what-a-good-edit-sounds-like) already asks for this. The
+fixed limits in `speaker.go`, `conversation.go`, `pause.go`, `edge.go` and
+`sound.go` suit recordings at about -16 LUFS. Take one speech level for each
+microphone and express each limit relative to it. The same recording at a lower
+level must give the same suggestions.
+
+Studio finds suggestions again when it opens a project, so a saved project can
+show different suggestions. Its edits do not change. The limits that place the
+sync point stay fixed, because a change there can move a whole recording.
+
+### Recognise short replies in a second pass
+
+After the full pass, find sound that has no word on its own microphone and
+recognise each stretch alone. Add the result only when every word is on a short
+list of replies for the language, such as "yeah" and "mm-hmm". Never change,
+move or remove a word of the full pass.
+
+This differs from the rejected retries, which replaced or averaged the times of
+existing words. The list is necessary. Of 21 other texts in LMP-97, the raw
+recording gave the same text only twice. On 75 faint sounds without speech, the
+recogniser wrote "Thank you" five times and never a reply. Its confidence value
+was 1.0 for every reply, so it cannot separate good results from bad ones.
+
+The trial used these values:
+
+- Sound: 5 ms blocks above a level 22 dB below the loud speech of that
+  microphone (the 97th percentile of blocks above -100 dBFS).
+- A stretch: at least 100 ms of sound, joined across gaps of up to 120 ms, and
+  at least 60 ms from a word.
+- The clip: 100 ms more on each side, but never into a neighbouring word, with
+  400 ms of silence before and after it.
+
+It took 13 to 15 seconds for each episode, against 64 seconds for the full pass
+of LMP-97. The time on a processor without a GPU is unknown.
+
+Only a new transcription gets the replies. A saved project keeps its words. The
+lists for the other 12 languages have no evidence yet.
+
+### Remove one of the two pauses
+
+When a cut of words leaves a pause of 40 ms or more on each side, keep the longer
+pause and remove the shorter one, except for 20 ms beside the next word. Do not
+extend the cut over a timed word or 60 ms of voice on any microphone. Apply this
+to a cut of a marker, to Magic Edit and to words selected in the transcript. A
+selection on the waveform stays exact. Mutes do not change.
+
+Extend the cut when the producer makes it, and save the result as an ordinary
+cut. The renderer still never moves an edge, and a saved project does not change.
+
+In the trial, this changed 102 of 292 cuts of fillers and repeats, and removed a
+median of 90 ms and 140 ms more. Both neighbours stayed intact in 136 of 140
+fillers instead of 130, and in 104 of 113 repeats instead of 98. It does not
+shorten the pause that stays, because timing alone does not show that a pause
+sounds wrong. WW-1123 asks that question with a listener.
+
+### Mark sound without words
+
+Mark sound of 400 ms or more that still has no word after the second pass, on the
+microphone that recorded it. It can be laughter, a cough or missed speech. The
+marker only points to the place: it offers no cut, and Magic Edit ignores it.
+The producer can ignore it like any other suggestion.
+
+There were 22 such places in LMP-98 and 28 in LMP-97, before the marker existed.
+Broader rules in an earlier study raised the prompts without a matching event
+from 1 to 42 in 46 minutes, so the limit of 400 ms matters. Keep the marker only
+if a producer finds it useful.
+
+### Laughter, later
+
+WW-1162 holds this study, and nothing beyond it is agreed. The recogniser
+sometimes writes "Ha ha ha" for sound that it hears alone: four places in LMP-98
+and eight in LMP-97. That is not a detector.
+
+A small sound classifier could label the places that have no words. Candidates
+include [CED-tiny](https://huggingface.co/mudler/ced-gguf) (5.5 million
+parameters, Apache-2.0) and
+[Zencastr's laughter model](https://huggingface.co/zencastr/laughter-detection)
+(90.7 million parameters, MIT). Zencastr reports 88% precision and 70% recall on
+its own podcast audio, with starts that are 1.6 seconds off. The level of the
+microphone can place the start better. CrispASR 0.8.61 has no function for such a
+model, so either candidate needs a second runtime inside the one binary. Weigh
+that cost first.

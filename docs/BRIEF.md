@@ -87,16 +87,19 @@ of success.
 | One presenter coughs while another speaks | Mute only the cough on that microphone without removing time. |
 | Two or more people speak at once | Show coincident words. Let the producer mute one voice without cutting the others. Preserve laughter and natural responses. |
 | An unusually long pause interrupts the flow | Shorten it in context, preserving deliberate pauses and music. |
+| A cut word had a pause on each side | Leave one natural pause, not both. Never remove another voice to do it. |
 | A presenter breathes | Normally keep the breath. Reduce only an intrusive breath when the result sounds natural. |
 
 Retain fillers, repetitions and abandoned starts in the transcript.
+Show short replies such as "yeah" and "mm-hmm" as words.
 Aim to show laughs, coughs, claps, overlaps and long pauses with their
 duration. Identifying a sound does not mean it should be removed.
 
 Calculate silence thresholds from the programme, not a fixed decibel
-setting for the producer to adjust. Judge whether a pause interrupts
-the conversation separately from how much quiet to leave. Do not
-apply a universal duration.
+setting for the producer to adjust. A quiet recording must get the same
+suggestions as a loud one. Judge whether a pause interrupts the
+conversation separately from how much quiet to leave. Do not apply a
+universal duration.
 
 A cut removes the selected time on every microphone. If other timed
 speech would disappear, identify it and require confirmation. Never
@@ -368,6 +371,8 @@ producer acceptance or permission for wider distribution.
 - How should a producer align a clap or a recording without timed words?
   How should they place Start and End within silence?
 - Do joins sound natural when the editor preserves unlabelled audio?
+- Does a producer want laughter named in the transcript, and is that worth
+  another model?
 - How much of an automatic draft can a producer trust without listening
   throughout? Can another presenter finish it on modest hardware?
 - Should Studio integrate Jive Vocals or continue to accept prepared
