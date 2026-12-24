@@ -25,15 +25,23 @@ const (
 var (
 	gtkInitCheck func(argc, argv uintptr) bool
 	// The final button pairs and terminator are variadic in the C API.
-	gtkFileChooserDialogNew      func(string, uintptr, int32, string, int32, string, int32, uintptr) uintptr
-	gtkFileChooserSetCurrentName func(uintptr, string)
-	gtkFileChooserGetFilename    func(uintptr) *byte
-	gtkDialogRun                 func(uintptr) int32
-	gtkWidgetDestroy             func(uintptr)
-	gtkEventsPending             func() bool
-	gtkMainIteration             func() bool
-	gFree                        func(*byte)
+	gtkFileChooserDialogNew         func(string, uintptr, int32, string, int32, string, int32, uintptr) uintptr
+	gtkFileChooserSetCurrentName    func(uintptr, string)
+	gtkFileChooserSetSelectMultiple func(uintptr, bool)
+	gtkFileChooserGetFilenames      func(uintptr) *gSList
+	gtkDialogRun                    func(uintptr) int32
+	gtkWidgetDestroy                func(uintptr)
+	gtkEventsPending                func() bool
+	gtkMainIteration                func() bool
+	gFree                           func(*byte)
+	gSListFree                      func(*gSList)
 )
+
+// A list of file names, as GLib stores it.
+type gSList struct {
+	data *byte
+	next *gSList
+}
 
 func loadGTK() error {
 	gtk, err := purego.Dlopen("libgtk-3.so.0", purego.RTLD_NOW|purego.RTLD_GLOBAL)
@@ -47,12 +55,14 @@ func loadGTK() error {
 		"gtk_init_check":                       &gtkInitCheck,
 		"gtk_file_chooser_dialog_new":          &gtkFileChooserDialogNew,
 		"gtk_file_chooser_set_current_name":    &gtkFileChooserSetCurrentName,
-		"gtk_file_chooser_get_filename":        &gtkFileChooserGetFilename,
+		"gtk_file_chooser_set_select_multiple": &gtkFileChooserSetSelectMultiple,
+		"gtk_file_chooser_get_filenames":       &gtkFileChooserGetFilenames,
 		"gtk_dialog_run":                       &gtkDialogRun,
 		"gtk_widget_destroy":                   &gtkWidgetDestroy,
 		"gtk_events_pending":                   &gtkEventsPending,
 		"gtk_main_iteration":                   &gtkMainIteration,
 		"g_free":                               &gFree,
+		"g_slist_free":                         &gSListFree,
 		"g_settings_schema_source_get_default": &schemaSource,
 		"g_settings_schema_source_lookup":      &schemaLookup,
 		"g_settings_schema_unref":              &schemaUnref,
@@ -97,7 +107,7 @@ var gtkThread = sync.OnceValue(func() chan func(error) {
 	return calls
 })
 
-func choose(title, suggested string, folder bool) (path string, err error) {
+func show(title, suggested string, kind panel) (paths []string, err error) {
 	done := make(chan struct{})
 	gtkThread() <- func(initErr error) {
 		defer close(done)
@@ -106,9 +116,10 @@ func choose(title, suggested string, folder bool) (path string, err error) {
 			return
 		}
 		action, button := int32(gtkActionOpen), "Open"
-		if folder {
+		switch kind {
+		case openFolder:
 			action = gtkActionSelectFolder
-		} else if suggested != "" {
+		case saveFile:
 			action, button = gtkActionSave, "Save"
 		}
 		dlg := gtkFileChooserDialogNew(title, 0, action, "Cancel", gtkResponseCancel, button, gtkResponseAccept, 0)
@@ -116,14 +127,19 @@ func choose(title, suggested string, folder bool) (path string, err error) {
 			err = errors.New("GTK 3 cannot open the file chooser")
 			return
 		}
-		if suggested != "" {
+		if kind == saveFile {
 			gtkFileChooserSetCurrentName(dlg, suggested)
 		}
+		gtkFileChooserSetSelectMultiple(dlg, kind == openFiles)
 		if gtkDialogRun(dlg) != gtkResponseAccept {
 			err = ErrCancelled
-		} else if p := gtkFileChooserGetFilename(dlg); p != nil {
-			path = unix.BytePtrToString(p)
-			gFree(p)
+		} else {
+			names := gtkFileChooserGetFilenames(dlg)
+			for n := names; n != nil; n = n.next {
+				paths = append(paths, unix.BytePtrToString(n.data))
+				gFree(n.data)
+			}
+			gSListFree(names)
 		}
 		gtkWidgetDestroy(dlg)
 		// There is no GTK main loop between panels to finish closing them.
@@ -132,5 +148,5 @@ func choose(title, suggested string, folder bool) (path string, err error) {
 		}
 	}
 	<-done
-	return path, err
+	return paths, err
 }
