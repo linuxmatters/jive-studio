@@ -186,17 +186,6 @@ jobs:
       - name: Use the Flatpak in its sandbox
         if: runner.os == 'Linux'
         run: dbus-run-session -- xvfb-run -a bash packaging/verify-flatpak.sh "${BUILD_TAG#v}"
-      - name: Temporary proof
-        if: runner.os == 'Linux' && github.event_name == 'pull_request'
-        run: |
-          sudo apt-get install -y --no-install-recommends pulseaudio pulseaudio-utils espeak-ng imagemagick
-          timeout 420 dbus-run-session -- xvfb-run -a -s "-screen 0 1280x860x24" bash packaging/proof.sh
-      - name: Upload the proof
-        if: runner.os == 'Linux' && github.event_name == 'pull_request'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: proof-${{ matrix.arch }}
-          path: proof
       - name: Check the relocated Mac worker with the synthetic pair and Nano
         if: runner.os == 'macOS' && github.event_name == 'push' && github.ref == 'refs/heads/main'
         timeout-minutes: 25
