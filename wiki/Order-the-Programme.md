@@ -2,7 +2,7 @@
 
 Use **Order** to attach intros, bumpers, adverts and outros to the programme markers. You can name chapters without assigning any music.
 
-Start by marking the programme in [Edit](Edit-the-Conversation.md#mark-the-programme). Set sync on all microphones first. Choose an optional [podcast profile](Show-and-Podcast-Profiles.md) in Show to make reusable clips available in Order.
+Start by marking the programme in [Edit](https://github.com/linuxmatters/jive-studio/wiki/Edit-the-Conversation#mark-the-programme). Set sync on all microphones first. Choose an optional [podcast profile](https://github.com/linuxmatters/jive-studio/wiki/Show-and-Podcast-Profiles) in Show to make reusable clips available in Order.
 
 ## Assign clips
 
@@ -56,7 +56,7 @@ New clips without an explicit entry use the clip end automatically. The resultin
 
 Choose **Play transition** to hear the outgoing speech, the full advert if present, the full bumper and the incoming words. Use **Pause** and **Resume** during playback, or the restart control to listen from the beginning of the transition. Check for retained sounds before the bumper and whether music obscures the next words.
 
-Press <kbd>Space</kbd> to play or pause the transition when you are outside the Chapter title field. Undo and redo use the [same shortcuts as Edit](Edit-the-Conversation.md#cut-or-mute-audio). Press <kbd>Esc</kbd> to return to Edit when no menu is open.
+Press <kbd>Space</kbd> to play or pause the transition when you are outside the Chapter title field. Undo and redo use the [same shortcuts as Edit](https://github.com/linuxmatters/jive-studio/wiki/Edit-the-Conversation#cut-or-mute-audio). Press <kbd>Esc</kbd> to return to Edit when no menu is open.
 
 ## Move or remove a marker
 
@@ -70,6 +70,6 @@ Moving a marker retains its clip assignment and timing choices. The list updates
 
 ## Name chapters
 
-Select Segment 1 and each later segment in turn, then enter a **Chapter title**. For the widest player support, name the first chapter as well as the later ones. Adverts do not start chapters. Studio calculates chapter times from the finished programme, including the effects of music, adverts and removed time. See [Formats and chapters](Formats-and-Chapters.md) for where each format stores chapter information.
+Select Segment 1 and each later segment in turn, then enter a **Chapter title**. For the widest player support, name the first chapter as well as the later ones. Adverts do not start chapters. Studio calculates chapter times from the finished programme, including the effects of music, adverts and removed time. See [Formats and chapters](https://github.com/linuxmatters/jive-studio/wiki/Formats-and-Chapters) for where each format stores chapter information.
 
-Choose **Save** or press <kbd>Ctrl</kbd>+<kbd>S</kbd> (<kbd>Command</kbd>+<kbd>S</kbd> on macOS) to save the running order. When the transitions sound right and the chapters are named, [preview and export the programme](Preview-and-Export.md).
+Choose **Save** or press <kbd>Ctrl</kbd>+<kbd>S</kbd> (<kbd>Command</kbd>+<kbd>S</kbd> on macOS) to save the running order. When the transitions sound right and the chapters are named, [preview and export the programme](https://github.com/linuxmatters/jive-studio/wiki/Preview-and-Export).

@@ -1,11 +1,11 @@
 # Releases
 
-Studio has no published releases yet. Builder produces private candidates for Linux x86-64 and Apple silicon. Use [Getting started](Getting-Started.md#install-studio) to run from source.
+Studio has no published releases yet. Builder produces private candidates for Linux x86-64 and Apple silicon. Use [Getting started](https://github.com/linuxmatters/jive-studio/wiki/Getting-Started#install-studio) to run from source.
 
 ## What a version means
 
 - `go run ./cmd/jive-studio --version` reports `dev` in the development shell.
-- Just, the [Builder workflow](../.github/workflows/build-go.yml) and Nix set `main.version` at build time. The tag has a `v` prefix. The binary and packages do not.
+- Just, the [Builder workflow](https://github.com/linuxmatters/jive-studio/blob/main/.github/workflows/build-go.yml) and Nix set `main.version` at build time. The tag has a `v` prefix. The binary and packages do not.
 - On `main`, Builder uses the candidate version in `BUILD_TAG`, currently `v0.1.0`. Update that fallback for the next release. A candidate reports `Version: 0.1.0`, so use the workflow run and commit to identify it.
 - Only a push of a tag such as `v0.1.0` publishes a release. A manual run never publishes, even when you select a tag.
 
@@ -33,7 +33,7 @@ Studio uses GTK 3 on Linux and AppKit on macOS for file and folder selection.
 
 ## Check a local snapshot
 
-Use a clean, disposable checkout on the target desktop with the [native build dependencies](../.github/workflows/build-go.yml). The [packaging scripts](../packaging/) verify the same Statigo, CrispASR and SoXR versions as the [Nix package](../nix/package.nix). Do not prepare the native build over a development shell's Statigo link.
+Use a clean, disposable checkout on the target desktop with the [native build dependencies](https://github.com/linuxmatters/jive-studio/blob/main/.github/workflows/build-go.yml). The [packaging scripts](https://github.com/linuxmatters/jive-studio/tree/main/packaging) verify the same Statigo, CrispASR and SoXR versions as the [Nix package](https://github.com/linuxmatters/jive-studio/blob/main/nix/package.nix). Do not prepare the native build over a development shell's Statigo link.
 
 The intended first tag is `v0.1.0`. These commands build version `0.1.0` without creating a tag or publishing:
 
@@ -70,7 +70,7 @@ Verify the candidate checksums before extracting the packages into fresh directo
 
 Use a controlled, non-empty `PATH`. Verify that the observer detects a missing command, a failed absolute launch and a successful child process. A failed Go command lookup need not start a process. Treat lost events, missed controls or insufficient privileges as incomplete evidence.
 
-Trace file and directory selection, cancellation, errors, playback, editing, model availability, preparation and export. On Linux, the system graphics probe is expected. The recognition worker is another process of Studio itself. Observe network attempts with verified local weights, then deny network access externally and repeat. Check explicit model downloads separately. Verify the CPU fallback when the GPU is absent or unusable. Compare preparation with the same [synthetic pair](Development.md#synthetic-recordings-and-offline-preparation), including transcript timings, backend, wall time and peak memory use.
+Trace file and directory selection, cancellation, errors, playback, editing, model availability, preparation and export. On Linux, the system graphics probe is expected. The recognition worker is another process of Studio itself. Observe network attempts with verified local weights, then deny network access externally and repeat. Check explicit model downloads separately. Verify the CPU fallback when the GPU is absent or unusable. Compare preparation with the same [synthetic pair](https://github.com/linuxmatters/jive-studio/wiki/Development#synthetic-recordings-and-offline-preparation), including transcript timings, backend, wall time and peak memory use.
 
 Startup probes and direct dependencies alone do not establish desktop parity. Native build and worker checks do not replace interactive playback, file selection, shortcuts, hardware encoding and independent producer handover on the target desktop.
 
@@ -103,16 +103,16 @@ Before distributing a package, including for private testing, provide each recip
 After native verification and approval to publish:
 
 1. On a clean checkout of the checked commit, run `just release 0.1.0`. This creates the local annotated tag only.
-2. Run `git push origin v0.1.0`. Both runners rebuild from the tag. Builder checks the three packages together before [GoReleaser](../.goreleaser.yaml) publishes them and their SHA-256 file.
+2. Run `git push origin v0.1.0`. Both runners rebuild from the tag. Builder checks the three packages together before [GoReleaser](https://github.com/linuxmatters/jive-studio/blob/main/.goreleaser.yaml) publishes them and their SHA-256 file.
 3. Check the release downloads against the checksum file from the release, not the earlier candidate. Test on each desktop. Download a model, import recordings, save, reopen offline, preview and export.
 
 Only the release job can write to the repository. After publication it records the version in `nix/version` on a separate commit and moves `latest` there. It does not change `main` or the version tag.
 
-Before wider distribution, check redistribution rights for the [video fonts](../internal/video/README.md), [interface fonts](../internal/desktop/fonts/README.md), [fallback fonts](../internal/fonts/README.md), media libraries, recogniser and model downloads.
+Before wider distribution, check redistribution rights for the [video fonts](https://github.com/linuxmatters/jive-studio/blob/main/internal/video/README.md), [interface fonts](https://github.com/linuxmatters/jive-studio/blob/main/internal/desktop/fonts/README.md), [fallback fonts](https://github.com/linuxmatters/jive-studio/blob/main/internal/fonts/README.md), media libraries, recogniser and model downloads.
 
 ## Package links
 
-[Haberdasher](https://github.com/wimpysworld/Haberdasher) reads the latest published release of each registered project. Studio is not registered. The README has no package buttons until the first release. Then add the keys of the registered repositories to `packages` in [the Tailor configuration](../.tailor.yml). The keys select the buttons, not the release targets.
+[Haberdasher](https://github.com/wimpysworld/Haberdasher) reads the latest published release of each registered project. Studio is not registered. The README has no package buttons until the first release. Then add the keys of the registered repositories to `packages` in [the Tailor configuration](https://github.com/linuxmatters/jive-studio/blob/main/.tailor.yml). The keys select the buttons, not the release targets.
 
 After registration and publication, check that each host opens the Studio installation instructions at `#jive-studio`. Verify each package on its target platform before listing it in release notes.
 

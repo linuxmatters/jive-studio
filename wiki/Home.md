@@ -4,25 +4,25 @@ Jive Studio turns separate microphone recordings into a finished podcast. Your e
 
 ## Where are you starting?
 
-- **I have recordings.** [Prepare your first episode](Getting-Started.md). You need one FLAC or WAV file per presenter. You can start without a podcast profile.
-- **I have a project.** [Open the saved `.jive` file](Getting-Started.md#open-an-existing-project). It holds the audio, clips and profile, so [you need nothing else](Project-Handover.md).
-- **I cannot export.** [Follow the repair links in Export](Preview-and-Export.md#repair-problems-before-export). A warning alone does not stop an export.
+- **I have recordings.** [Prepare your first episode](https://github.com/linuxmatters/jive-studio/wiki/Getting-Started). You need one FLAC or WAV file per presenter. You can start without a podcast profile.
+- **I have a project.** [Open the saved `.jive` file](https://github.com/linuxmatters/jive-studio/wiki/Getting-Started#open-an-existing-project). It holds the audio, clips and profile, so [you need nothing else](https://github.com/linuxmatters/jive-studio/wiki/Project-Handover).
+- **I cannot export.** [Follow the repair links in Export](https://github.com/linuxmatters/jive-studio/wiki/Preview-and-Export#repair-problems-before-export). A warning alone does not stop an export.
 
 ## Produce an episode
 
 | Workspace | What to do |
 | --- | --- |
-| [Show](Show-and-Podcast-Profiles.md) | Check the recordings. Set up reusable artwork, music and publication templates for your podcast. |
-| [Edit](Edit-the-Conversation.md) | Align the microphones, correct names and listen to edits. Mark the start, end, segments and adverts. |
-| [Order](Order-the-Programme.md) | Name chapters, attach clips and hear how the next voice comes in over the music. |
-| [Export](Preview-and-Export.md) | Enter the episode details, check the finished mix and create the files. [Prepare Show Notes and video text](Publication-Text.md) for publication. |
+| [Show](https://github.com/linuxmatters/jive-studio/wiki/Show-and-Podcast-Profiles) | Check the recordings. Set up reusable artwork, music and publication templates for your podcast. |
+| [Edit](https://github.com/linuxmatters/jive-studio/wiki/Edit-the-Conversation) | Align the microphones, correct names and listen to edits. Mark the start, end, segments and adverts. |
+| [Order](https://github.com/linuxmatters/jive-studio/wiki/Order-the-Programme) | Name chapters, attach clips and hear how the next voice comes in over the music. |
+| [Export](https://github.com/linuxmatters/jive-studio/wiki/Preview-and-Export) | Enter the episode details, check the finished mix and create the files. [Prepare Show Notes and video text](https://github.com/linuxmatters/jive-studio/wiki/Publication-Text) for publication. |
 
 ## Check a detail
 
-- [What does each format contain?](Formats-and-Chapters.md)
-- [How do I move a project to another computer?](Project-Handover.md)
-- [Why do the MP3 measurements need checking?](Publication-Text.md#check-the-mp3-measurements)
+- [What does each format contain?](https://github.com/linuxmatters/jive-studio/wiki/Formats-and-Chapters)
+- [How do I move a project to another computer?](https://github.com/linuxmatters/jive-studio/wiki/Project-Handover)
+- [Why do the MP3 measurements need checking?](https://github.com/linuxmatters/jive-studio/wiki/Publication-Text#check-the-mp3-measurements)
 
 ## Contribute
 
-See [Development and testing](Development.md) for the source build and engineering records, or [Releases](Releases.md) for packaging and distribution.
+See [Development and testing](https://github.com/linuxmatters/jive-studio/wiki/Development) for the source build and engineering records, or [Releases](https://github.com/linuxmatters/jive-studio/wiki/Releases) for packaging and distribution.

@@ -18,8 +18,8 @@ Studio never changes the original recordings. Keep them if you may want to proce
 
 1. Save the project and close Studio.
 2. Copy the `.jive` file to the other computer. A 36-minute episode with three presenters is about 100 MB.
-3. On the other computer, open it with [Open project…](Getting-Started.md#open-an-existing-project).
-4. Check the profile in Show, the transcript and sync in Edit, and the transitions in Order. Use [Preview and export](Preview-and-Export.md) to check the finished mix.
+3. On the other computer, open it with [Open project…](https://github.com/linuxmatters/jive-studio/wiki/Getting-Started#open-an-existing-project).
+4. Check the profile in Show, the transcript and sync in Edit, and the transitions in Order. Use [Preview and export](https://github.com/linuxmatters/jive-studio/wiki/Preview-and-Export) to check the finished mix.
 
 The transcript, corrections, sync points, edits, running order, episode details and publication choices travel with the project. Permission to replace or delete previous exports does not.
 
@@ -37,4 +37,4 @@ Studio cannot open projects from versions that saved the audio separately. Impor
 
 A project from a newer version asks you to update Studio.
 
-When the project opens correctly on the new computer, [review the conversation](Edit-the-Conversation.md) before continuing the edit.
+When the project opens correctly on the new computer, [review the conversation](https://github.com/linuxmatters/jive-studio/wiki/Edit-the-Conversation) before continuing the edit.

@@ -22,7 +22,7 @@ To try Studio without installing the package, install Nix and Just, then run fro
 just run
 ```
 
-This command enters the development shell if needed. The previous `just studio` command also works. See [Development](Development.md) for build and test instructions.
+This command enters the development shell if needed. The previous `just studio` command also works. See [Development](https://github.com/linuxmatters/jive-studio/wiki/Development) for build and test instructions.
 
 ## Change the language of Studio
 
@@ -66,8 +66,8 @@ Selecting a different model does not change saved projects. To transcribe the sa
 4. If Studio needs a model, choose **Download** beside the message.
 5. Choose **Create project**. If the button is not available, the reason is beside it.
 6. Wait for Studio to prepare the transcript and waveforms. Each recording has a row, and its waveform fills with colour as Studio transcribes it. Studio also shows the time left and some of the words that it heard. At the end of each recording, Studio listens again for short replies such as "yeah" and "mm-hmm" that it missed, and adds them to the transcript. Projects from an earlier version keep their transcript. Choose **Cancel** to stop. If preparation fails, New project keeps your choices and shows the reason. Resolve the problem and choose **Create project** again.
-7. In Edit, align the same spoken cue on each recording. A solo recording needs no alignment, so go to the next step. Otherwise, Studio needs a sync point on every microphone before you can cut, mute or mark the programme. Follow [Align the recordings](Edit-the-Conversation.md) for the controls.
-8. Choose **Save** to create a `.jive` project beside the first recording. See [Save and hand over a project](Project-Handover.md) for the files you need to keep.
+7. In Edit, align the same spoken cue on each recording. A solo recording needs no alignment, so go to the next step. Otherwise, Studio needs a sync point on every microphone before you can cut, mute or mark the programme. Follow [Align the recordings](https://github.com/linuxmatters/jive-studio/wiki/Edit-the-Conversation) for the controls.
+8. Choose **Save** to create a `.jive` project beside the first recording. See [Save and hand over a project](https://github.com/linuxmatters/jive-studio/wiki/Project-Handover) for the files you need to keep.
 
 Recognition runs locally. The Linux tarball and Debian package use the CPU. The x86-64 Linux Nix package can also use a supported Radeon Vulkan device. On x86-64, recognition requires AVX2, FMA and F16C, not AVX-512. On ARM64 Linux it needs dot product and half-precision floating point instructions. You can still open a prepared project on a computer without those CPU instructions.
 
@@ -89,10 +89,10 @@ Reopen the saved project, not the individual recordings. The project holds the a
 
 The toolbar has four workspaces. Switch between them as you work:
 
-- [Show](Show-and-Podcast-Profiles.md): check the recordings, project and optional podcast profile.
-- [Edit](Edit-the-Conversation.md): correct the transcript, cut passages or mute a single voice.
-- [Order](Order-the-Programme.md): arrange music, adverts and chapters.
-- [Export](Preview-and-Export.md): enter episode details, preview the mix and prepare publication files.
+- [Show](https://github.com/linuxmatters/jive-studio/wiki/Show-and-Podcast-Profiles): check the recordings, project and optional podcast profile.
+- [Edit](https://github.com/linuxmatters/jive-studio/wiki/Edit-the-Conversation): correct the transcript, cut passages or mute a single voice.
+- [Order](https://github.com/linuxmatters/jive-studio/wiki/Order-the-Programme): arrange music, adverts and chapters.
+- [Export](https://github.com/linuxmatters/jive-studio/wiki/Preview-and-Export): enter episode details, preview the mix and prepare publication files.
 
 For a short summary of the current workspace and its main shortcuts, choose the question mark at the top right or press <kbd>F1</kbd>.
 
@@ -100,4 +100,4 @@ For a short summary of the current workspace and its main shortcuts, choose the 
 
 The red power button at the far right quits Studio, as does <kbd>Ctrl</kbd>+<kbd>Q</kbd> (<kbd>Command</kbd>+<kbd>Q</kbd> on macOS). Studio asks first when episode details are unsaved or an export is running. An export continues after the window closes, until its files are finished.
 
-Try [editing the conversation](Edit-the-Conversation.md) by muting one voice, listening to the result and restoring the edit.
+Try [editing the conversation](https://github.com/linuxmatters/jive-studio/wiki/Edit-the-Conversation) by muting one voice, listening to the result and restoring the edit.

@@ -44,7 +44,7 @@ The Clips page shows every clip with its own waveform. Choose a file for the int
 
 For an intro or bumper, drag the blue handle to where the next presenter starts to speak. For an exact place, select the time under **Voice starts**, type the seconds and press <kbd>Enter</kbd>. Use the play button to listen to the clip. An outro ends the show, so it does not need a voice entry point.
 
-These cues are defaults for new clip assignments. Adjust an individual episode's transitions later in [Order](Order-the-Programme.md).
+These cues are defaults for new clip assignments. Adjust an individual episode's transitions later in [Order](https://github.com/linuxmatters/jive-studio/wiki/Order-the-Programme).
 
 ## Change or delete a profile
 
@@ -56,7 +56,7 @@ Each project has its own copy of its profile, so changing or deleting a profile 
 
 When this computer has a newer version of the episode's profile, Show offers **Update profile**. It replaces the artwork, templates and profile clips together. It does not change audio files that you assigned yourself, or text that you have already edited for the episode.
 
-New clips can move a transition. After an update, listen to each transition in [Order](Order-the-Programme.md). You cannot undo an update.
+New clips can move a transition. After an update, listen to each transition in [Order](https://github.com/linuxmatters/jive-studio/wiki/Order-the-Programme). You cannot undo an update.
 
 If a co-host's project uses a profile that you do not have, choose **Add to my profiles** in Show to use it for your own episodes.
 
@@ -66,6 +66,6 @@ Select a profile in Podcast profiles and choose **Export…** to save a `.jive-p
 
 On the other computer, open **Podcast profiles…** and choose **Import…**. Importing does not change an open episode. If the file is not newer than the installed version, Studio shows both dates and asks before replacing it.
 
-To share an episode, [send the project file](Project-Handover.md). It already includes the profile.
+To share an episode, [send the project file](https://github.com/linuxmatters/jive-studio/wiki/Project-Handover). It already includes the profile.
 
-Once a profile is ready, [prepare the publication text](Publication-Text.md) with the episode details and its templates.
+Once a profile is ready, [prepare the publication text](https://github.com/linuxmatters/jive-studio/wiki/Publication-Text) with the episode details and its templates.

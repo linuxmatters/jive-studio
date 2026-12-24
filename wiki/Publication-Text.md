@@ -1,12 +1,12 @@
 # Prepare publication text
 
-Use Show Notes for the episode's publication draft and Video Description for text to accompany the video. Neither replaces the corrected transcript in [Formats, chapters and captions](Formats-and-Chapters.md). Studio creates files and drafts locally. It does not publish the episode or update the website or feed.
+Use Show Notes for the episode's publication draft and Video Description for text to accompany the video. Neither replaces the corrected transcript in [Formats, chapters and captions](https://github.com/linuxmatters/jive-studio/wiki/Formats-and-Chapters). Studio creates files and drafts locally. It does not publish the episode or update the website or feed.
 
 ## Write Show Notes
 
-In Export, choose **Show Notes**. Studio uses the active profile's website template if supplied, or a plain draft otherwise. Edit the entire Markdown document, including any front matter. If the template uses `<hosts>`, Studio fills it from **Hosts** in the profile. Add guest and sponsor IDs in the draft. Configure the template in [Podcast profiles](Show-and-Podcast-Profiles.md).
+In Export, choose **Show Notes**. Studio uses the active profile's website template if supplied, or a plain draft otherwise. Edit the entire Markdown document, including any front matter. If the template uses `<hosts>`, Studio fills it from **Hosts** in the profile. Add guest and sponsor IDs in the draft. Configure the template in [Podcast profiles](https://github.com/linuxmatters/jive-studio/wiki/Show-and-Podcast-Profiles).
 
-Enter the episode number, recording date, publication date, title and summary once in [Episode](Preview-and-Export.md#enter-episode-details). Studio refreshes generated fields as episode details and MP3 measurements change, preserving edited prose and manual fields.
+Enter the episode number, recording date, publication date, title and summary once in [Episode](https://github.com/linuxmatters/jive-studio/wiki/Preview-and-Export#enter-episode-details). Studio refreshes generated fields as episode details and MP3 measurements change, preserving edited prose and manual fields.
 
 ### Check the MP3 measurements
 
@@ -34,6 +34,6 @@ Choose **Save** to keep the draft and episode details with the project. A separa
 
 In Export, choose **Video Description**. Review the generated title and description for YouTube or PeerTube. The line above the title gives the publication time in your chosen zone and in UTC, for scheduling the video on either site. The active profile supplies any custom video templates. The summary and named chapter timestamps use the current episode details and finished programme times.
 
-Review any chapter warnings and correct the titles or positions in [Order](Order-the-Programme.md). Choose **Copy title** and **Copy description** beside their respective headings to copy each complete field. You can also select text within either read-only field. To copy just the chapter lines, use **Copy timestamps** in Cover & tags.
+Review any chapter warnings and correct the titles or positions in [Order](https://github.com/linuxmatters/jive-studio/wiki/Order-the-Programme). Choose **Copy title** and **Copy description** beside their respective headings to copy each complete field. You can also select text within either read-only field. To copy just the chapter lines, use **Copy timestamps** in Cover & tags.
 
-After uploading the video yourself, add any video IDs to Show Notes and choose **Save** to keep the publication changes. See [Save and hand over a project](Project-Handover.md) if another producer will finish the episode.
+After uploading the video yourself, add any video IDs to Show Notes and choose **Save** to keep the publication changes. See [Save and hand over a project](https://github.com/linuxmatters/jive-studio/wiki/Project-Handover) if another producer will finish the episode.

@@ -1,6 +1,6 @@
 # Formats, chapters and captions
 
-Studio uses one finished mix for its audio, video and text outputs. Select the formats in Export to produce the files needed for your publication. See [Preview and export](Preview-and-Export.md) for destinations and file protection.
+Studio uses one finished mix for its audio, video and text outputs. Select the formats in Export to produce the files needed for your publication. See [Preview and export](https://github.com/linuxmatters/jive-studio/wiki/Preview-and-Export) for destinations and file protection.
 
 ## What each format contains
 
@@ -24,7 +24,7 @@ MP4 always creates its companion PNG thumbnail. Older projects may contain selec
 
 ## Name and check chapters
 
-In [Order](Order-the-Programme.md), enter a **Chapter title** for Segment 1 and each later segment you want listeners to navigate to. Chapters use finished programme time, including music and adverts, rather than recording time.
+In [Order](https://github.com/linuxmatters/jive-studio/wiki/Order-the-Programme), enter a **Chapter title** for Segment 1 and each later segment you want listeners to navigate to. Chapters use finished programme time, including music and adverts, rather than recording time.
 
 - A named Segment 1 starts at zero, including any intro.
 - A later named segment starts at its bumper, after any advert at that point. Without a bumper, it starts at the retained segment boundary.
@@ -54,4 +54,4 @@ Review the warnings for untimed words and words or corrected phrases split by ed
 
 Do not rely on video services to import ordinary MP4 subtitle tracks. Studio's checks cover local media and players, not live uploads. Use the separate caption and thumbnail uploads supported by your destination.
 
-See [Prepare publication text](Publication-Text.md) for the description and Show Notes drafts.
+See [Prepare publication text](https://github.com/linuxmatters/jive-studio/wiki/Publication-Text) for the description and Show Notes drafts.

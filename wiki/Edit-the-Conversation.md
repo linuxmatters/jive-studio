@@ -16,7 +16,7 @@ The handles always line up once every microphone has a cue. To check the alignme
 
 Your first cut, mute, segment, Start or End locks sync, because moving it would put every edit on other words. The handles turn grey and the sync commands disappear. If you find a misalignment later, right-click a handle and choose **Unlock sync**. Choose **Lock sync** there when you finish, or let your next edit lock it. Undo reverses a sync change.
 
-Click a presenter name beside the waveforms to locate their cue. Jumping to the Sync marker also reveals a folded count-in. A microphone with no timed words cannot receive its first cue in the current editor. If Studio reports this, check the source recording and its preparation. See [Getting started](Getting-Started.md).
+Click a presenter name beside the waveforms to locate their cue. Jumping to the Sync marker also reveals a folded count-in. A microphone with no timed words cannot receive its first cue in the current editor. If Studio reports this, check the source recording and its preparation. See [Getting started](https://github.com/linuxmatters/jive-studio/wiki/Getting-Started).
 
 ## Listen and navigate
 
@@ -145,4 +145,4 @@ Folding changes the view only. Switching workspaces preserves your choices. Reop
 
 Choose **Save** or press <kbd>Ctrl</kbd>+<kbd>S</kbd> (<kbd>Command</kbd>+<kbd>S</kbd> on macOS). Before the first save, Studio stores edits in a local preparation cache. The first save creates a `.jive` file beside the first recording, named after the episode prefix or folder name. Further editing decisions save automatically. Reopen the project rather than importing the recordings again.
 
-See [Project handover](Project-Handover.md) to move the saved edit between computers. When the conversation is ready, use [Order](Order-the-Programme.md) to assign clips and name chapters.
+See [Project handover](https://github.com/linuxmatters/jive-studio/wiki/Project-Handover) to move the saved edit between computers. When the conversation is ready, use [Order](https://github.com/linuxmatters/jive-studio/wiki/Order-the-Programme) to assign clips and name chapters.

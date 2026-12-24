@@ -16,11 +16,11 @@ Studio preserves saved dates, geographic zones and legacy fixed offsets when you
 
 New projects default to Mono. Choose **Stereo** if the episode needs two channels. Studio remembers explicit channel and format choices in the project. An older project with automatic channel selection retains that behaviour until you choose a layout.
 
-FLAC, MP3, MP4 and Transcript (Markdown) are the four default format selections. MP4 also creates a PNG thumbnail, so the default selections produce five files. For lossless audio alone, select FLAC and WAV. See [Formats, chapters and captions](Formats-and-Chapters.md) for the other choices and their metadata.
+FLAC, MP3, MP4 and Transcript (Markdown) are the four default format selections. MP4 also creates a PNG thumbnail, so the default selections produce five files. For lossless audio alone, select FLAC and WAV. See [Formats, chapters and captions](https://github.com/linuxmatters/jive-studio/wiki/Formats-and-Chapters) for the other choices and their metadata.
 
 Drop a folder onto Export, enter its absolute path in **Destination** or select **Choose…** to pick one. Studio remembers the local export folder. On the first export, it defaults to the project folder, or the first recording's folder if no project exists yet.
 
-Desktop exports require a destination that supports atomic file rename and exchange operations for safe publication and replacement. The first project save and new profile bundles and Show Notes files instead require hard links. See [Save and hand over a project](Project-Handover.md) for project storage requirements.
+Desktop exports require a destination that supports atomic file rename and exchange operations for safe publication and replacement. The first project save and new profile bundles and Show Notes files instead require hard links. See [Save and hand over a project](https://github.com/linuxmatters/jive-studio/wiki/Project-Handover) for project storage requirements.
 
 ## Repair problems before export
 
@@ -30,8 +30,8 @@ If the export button is unavailable, check the **Required** reasons above Destin
 | --- | --- |
 | Invalid episode number or recording date | Correct the fields in Episode. |
 | Missing recording, before the first save | Restore the original recording to the reported path and choose **Check again**. |
-| Missing sync cue or no retained programme audio | Return to [Edit](Edit-the-Conversation.md) and set the cues or restore audio. |
-| Invalid join or marker | Return to [Order](Order-the-Programme.md) to repair the transition. |
+| Missing sync cue or no retained programme audio | Return to [Edit](https://github.com/linuxmatters/jive-studio/wiki/Edit-the-Conversation) and set the cues or restore audio. |
+| Invalid join or marker | Return to [Order](https://github.com/linuxmatters/jive-studio/wiki/Order-the-Programme) to repair the transition. |
 | Feed chapters selected without valid named chapters | Name a chapter, move the marker or restore its incoming passage in Order. |
 | Invalid destination or no selected format | Correct the folder path and select at least one format. |
 
@@ -72,4 +72,4 @@ Check the result of each file when the job finishes. A failed encode does not in
 
 Studio protects source recordings and projects. It does not follow file links or accept a matching filename as proof of ownership. Files exported before Studio recorded ownership, files changed outside Studio and copies without a matching local ownership record are protected collisions. Studio cannot replace or delete them. Choose a separate destination to export without disturbing these files.
 
-When the media are ready, [prepare the publication text](Publication-Text.md).
+When the media are ready, [prepare the publication text](https://github.com/linuxmatters/jive-studio/wiki/Publication-Text).
