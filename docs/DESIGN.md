@@ -487,7 +487,8 @@ sessions keep their original rounded delays and edit positions on load.
 **Set Start** and **Set End** act on the whole conversation. From a timecode,
 allow up to 100 ms before the first word or 200 ms after the last.
 Stop at a timed word, a missing measurement or a 10 ms block at or above
--50 dBFS on any microphone. Leave an unset boundary at the corresponding
+[the limit for silence](#measure-loudness-against-the-recording) of any
+microphone. Leave an unset boundary at the corresponding
 edge of the recordings. Preserve exact saved points, including points in
 silence. Right-click the Segment 1 or End divider label to clear that point.
 
@@ -1655,14 +1656,16 @@ Take their union before measuring gaps so overlapping speech is protected.
 Use separate samples for pauses within each speaker's speech and handovers.
 
 - Collect gaps from 200 ms through 3 seconds only when both neighbouring
-  word edges are audible (at least -35 dBFS within 400 ms) and every
-  microphone measures below -50 dBFS in the gap, excluding 50 ms at each edge.
+  word edges are audible (at most 15 dB below speech within 400 ms) and every
+  microphone stays below its limit for silence in the gap, excluding 50 ms at
+  each edge. The limits follow
+  [the level of each microphone](#measure-loudness-against-the-recording).
 - Offer a cut for every Pause marker within programme bounds. Retain 400 ms
   or the median of at least eight comparable pauses, whichever is larger,
   distributed across both edges.
 - Refuse the cut if a timed word on any microphone overlaps it.
-- Warn, but still offer the cut, when any microphone reaches -70 dBFS inside
-  it or for 150 ms on either side, or has no measurement there. The sound
+- Warn, but still offer the cut, when any microphone comes within 50 dB of
+  its speech level inside it or for 150 ms on either side, or has no measurement there. The sound
   can be a breath or a quiet word missing from the transcript.
 
 An earlier version refused faint sound and required a longer pause than the
@@ -1774,15 +1777,67 @@ step at 402 of 1,920 joins.
 
 ### Measure loudness against the recording
 
-The [brief](BRIEF.md#what-a-good-edit-sounds-like) already asks for this. The
-fixed limits in `speaker.go`, `conversation.go`, `pause.go`, `edge.go` and
-`sound.go` suit recordings at about -16 LUFS. Take one speech level for each
-microphone and express each limit relative to it. The same recording at a lower
-level must give the same suggestions.
+Delivered in WW-1164. The [brief](BRIEF.md#what-a-good-edit-sounds-like) asks for
+this. The earlier fixed limits suited recordings at about -16 LUFS only.
+[`loudness`](../internal/review/sound.go) now measures each microphone:
+
+- Speech is the median 10 ms block inside its timed words. Ignore words longer
+  than 1.5 s, because the recogniser can stretch one over silence. When the words
+  are not 15 dB louder than the sound between them, nobody speaks there and the
+  recogniser was wrong. Speech then counts as -20 dBFS, as in a prepared recording.
+- Silence is below a limit of 30 dB under speech. When the usual sound between
+  the words is less than 15 dB below that limit, the limit rises to 15 dB above
+  that sound, but never to less than 15 dB under speech. A raw recording needs
+  this because of its room noise.
+
+| Purpose | Before | Now |
+| --- | --- | --- |
+| A word is loud enough for a filler, repeat or restart | -30 dBFS | speech - 10 dB |
+| A word counts for an overlap or beside a pause | -35 dBFS | speech - 15 dB |
+| Silence in a pause, beside Start and End, and in a stretched word | -50 dBFS | the limit for silence |
+| Warning about faint sound in a pause | -70 dBFS | speech - 50 dB |
+
+LMP-97 at 0, -6, -12 and -18 dB now gives the same markers at each level, and so
+do LMP-98 and the raw recordings of both. Before, -18 dB left one marker in
+LMP-97. Only the end of the sync marker still follows its fixed limit.
+
+| Markers at the original level | Fillers | Repeats and restarts | Overlaps | Pauses |
+| --- | --- | --- | --- | --- |
+| LMP-97 processed, before | 119 | 75 | 6 | 25 |
+| LMP-97 processed, now | 119 | 75 | 6 | 23 |
+| LMP-98 processed, before | 79 | 62 | 5 | 22 |
+| LMP-98 processed, now | 79 | 64 | 5 | 16 |
+| LMP-97 raw, before | 47 | 34 | 2 | 20 |
+| LMP-97 raw, now | 117 | 77 | 7 | 17 |
+| LMP-98 raw, before | 35 | 26 | 2 | 16 |
+| LMP-98 raw, now | 80 | 70 | 6 | 20 |
+
+Fillers include "you know". All 101 of "um", "uh", "er" and "erm" in raw LMP-97
+have a marker, against 46 before. The raw recordings used the sync points of the
+processed ones.
+
+These markers changed on the processed recordings:
+
+- LMP-97 lost two pauses, of 1.0 s and 1.6 s. Sound between the old and the new
+  limit now divides them.
+- LMP-98 gained two repeats. The speech of that presenter is 1.3 dB quieter than
+  the level that the old limits suited, so two words were just too quiet.
+- LMP-98 lost seven pauses of 1.06 to 1.10 s. Studio compares each pause with the
+  others in the episode, and that limit moved from 1.05 to 1.12 s. The episode
+  gained one pause, because a faint sound no longer divides it.
+- Other pauses and one overlap start or end 10 to 70 ms earlier or later.
+
+The limit for silence in raw recordings comes from a sweep on these two episodes,
+with the processed pauses as the reference. It finds 22 of 39, against 15 with
+-50 dBFS, and marks 37 pauses instead of 36. Check it on another show.
 
 Studio finds suggestions again when it opens a project, so a saved project can
-show different suggestions. Its edits do not change. The limits that place the
-sync point stay fixed, because a change there can move a whole recording.
+show different suggestions. Its edits and words do not change. The limits that
+place the sync point stay fixed, because a change there can move a whole
+recording. Follow-up, not planned: automatic sync needs a peak of -23 dBFS and
+quiet below -60 dBFS before it. A complete import of LMP-97 at -18 dB found 120
+fillers and 75 repeats, but no sync point. Studio shows overlaps and pauses only
+after the producer sets it.
 
 ### Recognise short replies in a second pass
 

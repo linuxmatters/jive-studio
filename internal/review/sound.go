@@ -66,11 +66,51 @@ func Analyse(ctx context.Context, path string) (Sound, error) {
 	return sound, nil
 }
 
+// loudness measures one microphone, so that a quiet recording gets the same
+// suggestions as a loud one. Speech is the median level inside the words.
+// Silence is below quiet, which stays above the usual noise between the words.
+func loudness(words []transcription.Word, levels []float64) (speech, quiet float64) {
+	inside := make([]bool, len(levels))
+	var spoken, between []float64
+	for _, w := range words {
+		if w.StartMS == nil || w.EndMS == nil {
+			continue
+		}
+		for t := *w.StartMS / 10; t < min(*w.EndMS/10, int64(len(levels))); t++ {
+			inside[t] = true
+			if *w.EndMS-*w.StartMS <= 1500 { // Not stretched over silence.
+				spoken = append(spoken, levels[t])
+			}
+		}
+	}
+	for t, level := range levels {
+		if !inside[t] {
+			between = append(between, level)
+		}
+	}
+	speech, noise := -20.0, -120.0 // Speech in a prepared recording, and digital silence.
+	if len(between) > 0 {
+		slices.Sort(between)
+		noise = between[len(between)/2]
+	}
+	if len(spoken) > 0 {
+		slices.Sort(spoken)
+		// The recogniser can write a word where nobody speaks.
+		if level := spoken[len(spoken)/2]; level >= noise+15 {
+			speech = level
+		}
+	}
+	return speech, max(speech-30, min(noise+15, speech-15))
+}
+
+func (t Track) loudness() (speech, quiet float64) { return loudness(t.Words, t.Sound.Levels) }
+
 // The recogniser can stretch a word over seconds of silence. A cut would then
 // remove other people's speech. Keep the loudest sound in such a word. A word
 // with no sound at all keeps its time, because its place is only a guess.
 func fitWords(words []transcription.Word, levels []float64) {
-	const quiet, gap = -50, 50 // dBFS, and 500 ms of silence.
+	const gap = 50 // 500 ms of silence.
+	_, quiet := loudness(words, levels)
 	for i, w := range words {
 		if w.StartMS == nil || w.EndMS == nil {
 			continue

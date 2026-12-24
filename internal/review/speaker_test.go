@@ -73,3 +73,46 @@ func TestCountInFollowsTheLanguage(t *testing.T) {
 		}
 	}
 }
+
+// Many producers import a recording before they raise its level. Without these
+// markers, Magic Edit has nothing to do.
+func TestQuietRecordingKeepsItsMarkers(t *testing.T) {
+	type said struct {
+		text       string
+		start, end int64
+	}
+	markers := func(change float64) []Marker {
+		tracks := make([]Track, 2)
+		for i, words := range [][]said{
+			{
+				{"it", 1000, 1200},
+				{"was", 1300, 1500},
+				{"was", 1600, 1800},
+				{"um,", 2300, 2500},
+				{"we", 3000, 3300},
+				{"talk", 3300, 3600},
+				{"again.", 5650, 5900},
+			},
+			{{"oh", 3050, 3350}, {"no", 3350, 3650}},
+		} {
+			levels := slices.Repeat([]float64{-80 + change}, 700)
+			for _, w := range words {
+				tracks[i].Words = append(tracks[i].Words, transcription.Word{Text: w.text, StartMS: &w.start, EndMS: &w.end})
+				for t := w.start / 10; t < w.end/10; t++ {
+					levels[t] = -20 + change
+				}
+			}
+			tracks[i].Sound = Sound{Levels: levels, DurationMS: 7000}
+		}
+		return append(sharedMarkers(tracks), SpeakerMarkers(tracks)...)
+	}
+	loud := markers(0)
+	for _, kind := range []string{OverlapMarker, PauseMarker, RepetitionMarker, HesitationMarker} {
+		if !slices.ContainsFunc(loud, func(m Marker) bool { return m.Kind == kind }) {
+			t.Fatalf("the test has no %s marker: %v", kind, loud)
+		}
+	}
+	if quiet := markers(-18); !slices.Equal(quiet, loud) {
+		t.Errorf("18 dB lower: got %v, want %v", quiet, loud)
+	}
+}

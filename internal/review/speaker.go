@@ -19,6 +19,7 @@ func SpeakerMarkers(tracks []Track) []Marker {
 	code := Episode{Tracks: tracks}.Language()
 	stops, speech := language.Stops(code), language.SpeechOf(code)
 	for speaker, track := range tracks {
+		usual, _ := track.loudness()
 		// Keep unsupported words in place so a missing time cannot join two runs.
 		words, keys := make([]heardWord, len(track.Words)), make([]string, len(track.Words))
 		for i, w := range track.Words {
@@ -31,7 +32,7 @@ func SpeakerMarkers(tracks []Track) []Marker {
 			}
 			var loud int64
 			for _, level := range track.Sound.Levels[start/10 : end/10] {
-				if level >= -30 {
+				if level >= usual-10 {
 					loud += 10
 				}
 			}

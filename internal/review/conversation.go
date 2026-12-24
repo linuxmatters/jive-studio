@@ -20,8 +20,9 @@ func sharedMarkers(tracks []Track) []Marker {
 	for i, track := range tracks {
 		base := (start - track.OffsetMS) / 10
 		levels := track.Sound.Levels[base : base+int64(n)]
+		usual, quiet := track.loudness()
 		for t, level := range levels {
-			if level >= -50 {
+			if level >= quiet {
 				sound[t] = true
 			}
 		}
@@ -35,7 +36,7 @@ func sharedMarkers(tracks []Track) []Marker {
 			from := max(0, *w.StartMS/10-base)
 			to := min(int64(n), *w.EndMS/10-base)
 			for t := from; t < to; t++ {
-				if levels[t] >= -35 {
+				if levels[t] >= usual-15 {
 					words[i][t] = k + 1
 					speech[t] = true
 				}

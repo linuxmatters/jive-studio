@@ -53,14 +53,19 @@ func (s *Session) PauseCuts() []PauseCut {
 	}
 	slices.SortStableFunc(words, func(a, b span) int { return a.start - b.start })
 
+	usual, limit, faint := make([]float64, len(s.Tracks)), make([]float64, len(s.Tracks)), make([]float64, len(s.Tracks))
+	for i, t := range s.Tracks {
+		usual[i], limit[i] = t.loudness()
+		faint[i] = usual[i] - 50
+	}
 	audible := func(i, a, b int) bool {
 		l := levels(s.Tracks[i], a, b)
-		return len(l) > 0 && slices.Max(l) >= -35
+		return len(l) > 0 && slices.Max(l) >= usual[i]-15
 	}
-	quiet := func(a, b int, limit float64) bool {
-		for _, t := range s.Tracks {
+	quiet := func(a, b int, limit []float64) bool {
+		for i, t := range s.Tracks {
 			l := levels(t, a, b)
-			if len(l) == 0 || !(slices.Max(l) < limit) {
+			if len(l) == 0 || !(slices.Max(l) < limit[i]) {
 				return false
 			}
 		}
@@ -80,7 +85,7 @@ func (s *Session) PauseCuts() []PauseCut {
 			}
 			clear := audible(last.speaker, max(last.start, last.end-Frame(400)), last.end) &&
 				audible(w.speaker, w.start, min(w.end, w.start+Frame(400))) &&
-				quiet(g.start+Frame(50), g.end-Frame(50), -50)
+				quiet(g.start+Frame(50), g.end-Frame(50), limit)
 			if clear {
 				samples[g.speaker] = append(samples[g.speaker], length)
 			}
@@ -117,7 +122,7 @@ func (s *Session) PauseCuts() []PauseCut {
 			continue
 		}
 		// Look 150 ms beyond the cut in case a microphone moves by 90 ms.
-		cuts = append(cuts, PauseCut{start, end, !quiet(start-Frame(150), end+Frame(150), -70)})
+		cuts = append(cuts, PauseCut{start, end, !quiet(start-Frame(150), end+Frame(150), faint)})
 	}
 	return cuts
 }

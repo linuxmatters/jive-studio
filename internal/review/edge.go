@@ -18,6 +18,7 @@ func (s *Session) WordBoundaryMS(at int64, start bool) int64 {
 		}
 	}
 	for _, t := range s.Tracks {
+		_, quiet := t.loudness()
 		for _, w := range t.Words {
 			if w.StartMS != nil && w.EndMS != nil {
 				exclude(t.OffsetMS+*w.StartMS, t.OffsetMS+*w.EndMS)
@@ -25,7 +26,7 @@ func (s *Session) WordBoundaryMS(at int64, start bool) int64 {
 		}
 		// A manual cue can put a 10 ms block across the word boundary.
 		for i := max(0, from-t.OffsetMS) / 10; i*10 < min(to-t.OffsetMS, t.Sound.DurationMS); i++ {
-			if i >= int64(len(t.Sound.Levels)) || t.Sound.Levels[i] >= -50 {
+			if i >= int64(len(t.Sound.Levels)) || t.Sound.Levels[i] >= quiet {
 				begin := t.OffsetMS + i*10
 				exclude(begin, begin+10)
 			}
