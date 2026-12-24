@@ -126,10 +126,11 @@ jobs:
           category: govulncheck
 
   # Nothing is packaged until every check has passed.
+  # always() would keep a job of an old run alive, and the new run would wait for it.
   sentinel:
     name: Sentinel 👁️
     needs: [lint-code, lint-actions, test, security]
-    if: always()
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-slim
     permissions: {}
     steps:
@@ -146,7 +147,7 @@ jobs:
   build:
     name: Build ${{ matrix.os }} ${{ matrix.arch }}
     needs: [sentinel]
-    if: always() && needs.sentinel.result == 'success'
+    if: ${{ !cancelled() && needs.sentinel.result == 'success' }}
     strategy:
       fail-fast: false
       matrix:
@@ -167,7 +168,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: 2
       - uses: ./.github/actions/native
       # Only the package needs the recogniser. It takes most of the build time.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -185,7 +185,7 @@ jobs:
           BEFORE: ${{ github.event.before }}
         run: |
           # Avoid downloading weights for unrelated changes. Check the whole push if available.
-          if git cat-file -e "$BEFORE^{commit}" 2>/dev/null &&
+          if git fetch --quiet --depth=1 origin "$BEFORE" 2>/dev/null &&
              git diff --quiet "$BEFORE" HEAD -- .github/workflows/build-go.yml .github/actions packaging cmd/jive-studio \
                internal/transcription internal/review/cache.go internal/studypcm tools/fixtures tools/transcribe; then
             exit 0
@@ -234,7 +234,7 @@ jobs:
   verify:
     name: Verify release packages
     needs: [build]
-    if: always() && needs.build.result == 'success'
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -294,7 +294,7 @@ jobs:
   release:
     name: Release 📦
     needs: [verify]
-    if: always() && needs.verify.result == 'success' && github.event_name == 'push' && github.ref_type == 'tag' && !github.event.deleted
+    if: ${{ !cancelled() && needs.verify.result == 'success' && github.event_name == 'push' && github.ref_type == 'tag' && !github.event.deleted }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
