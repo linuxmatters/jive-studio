@@ -11,14 +11,14 @@ Studio has no published releases yet. Builder produces candidate packages for Li
 
 ## Check the candidate on GitHub
 
-Open [Builder](https://github.com/linuxmatters/jive-studio/actions/workflows/build-go.yml) for the intended commit on `main`. Builder runs the lint, security and test jobs first. **Sentinel** lets the package builds start only when every check has passed. **Verify release packages** then checks the checksums and installs the x86-64 packages on Debian, Fedora, openSUSE and Arch Linux. Pull requests run the same jobs. Only a version tag starts **Release**.
+Open [Builder](https://github.com/linuxmatters/jive-studio/actions/workflows/build-go.yml) for the intended commit on `main`. Builder runs the lint, security and test jobs first. **Sentinel** lets the package builds start only when every check has passed. Each Linux build also installs its Flatpak, starts Studio in the sandbox and opens a file dialogue. **Verify release packages** then checks the checksums and installs the x86-64 packages on Debian, Fedora, openSUSE and Arch Linux. Pull requests run the same jobs. Only a version tag starts **Release**.
 
 Download the following workflow artefacts from the same run within three days. Extract the outer GitHub archives into one folder. Keep the Mac app ZIP and the Linux tarballs intact for the checksum check.
 
 | Workflow artefact | Files for 0.1.0 |
 | --- | --- |
-| `jive-studio-linux-amd64` | `jive-studio_0.1.0_amd64.deb`, `jive-studio-0.1.0-1.x86_64.rpm`, `jive-studio-0.1.0-1-x86_64.pkg.tar.zst` and `jive-studio-0.1.0-linux-amd64.tar.gz` |
-| `jive-studio-linux-arm64` | `jive-studio_0.1.0_arm64.deb`, `jive-studio-0.1.0-1.aarch64.rpm`, `jive-studio-0.1.0-1-aarch64.pkg.tar.zst` and `jive-studio-0.1.0-linux-arm64.tar.gz` |
+| `jive-studio-linux-amd64` | `jive-studio_0.1.0_amd64.deb`, `jive-studio-0.1.0-1.x86_64.rpm`, `jive-studio-0.1.0-1-x86_64.pkg.tar.zst`, `jive-studio-0.1.0-x86_64.flatpak` and `jive-studio-0.1.0-linux-amd64.tar.gz` |
+| `jive-studio-linux-arm64` | `jive-studio_0.1.0_arm64.deb`, `jive-studio-0.1.0-1.aarch64.rpm`, `jive-studio-0.1.0-1-aarch64.pkg.tar.zst`, `jive-studio-0.1.0-aarch64.flatpak` and `jive-studio-0.1.0-linux-arm64.tar.gz` |
 | `jive-studio-darwin-arm64` | `jive-studio-0.1.0-macos-arm64.zip` |
 | `jive-studio-checksums` | `jive-studio_0.1.0_checksums.txt` |
 
@@ -30,6 +30,12 @@ On Ubuntu 24.04 or Debian 13, install the package with
 `glxinfo` through `mesa-demos`. For the tarball, install GTK 3 with its
 settings schemas, ALSA, X11, GL, EGL and your distribution's package for
 `glxinfo`. Extract the archive and run `./jive-studio/jive-studio`.
+
+Test the Flatpak with
+`flatpak install --user ./jive-studio-0.1.0-x86_64.flatpak`. It can read and
+write your files, but it keeps its models and settings in
+`~/.var/app/sh.linuxmatters.jive-studio/`, apart from other installations.
+
 Studio uses GTK 3 on Linux and AppKit on macOS for file and folder selection.
 
 ## Check a local snapshot

@@ -51,9 +51,10 @@ The screen compares accuracy, speed and size. The accuracy and speed are the fig
 
 Studio shows the amount and the time left, and checks the model before use. Choose **Cancel** to stop a download, **Try again** after a failure or **Use** to select an installed model. A download continues when you leave the screen. **Remove…** deletes the model file after a question, not your recordings, transcripts or edits.
 
-Studio stores downloads in the same place whether you run it from source or install a package:
+Studio stores downloads in the same place whether you run it from source or install a package. Only the Flatpak has its own place:
 
 - Linux: `~/.config/jive-studio/models/`, or `$XDG_CONFIG_HOME/jive-studio/models/` if you set `XDG_CONFIG_HOME`.
+- Flatpak: `~/.var/app/sh.linuxmatters.jive-studio/config/jive-studio/models/`.
 - macOS: `~/Library/Application Support/jive-studio/models/`.
 
 Selecting a different model does not change saved projects. To transcribe the same recordings with another model, start a new project from them. When Studio holds a transcript of these recordings from another model, New project says **New transcript** and makes one with the selected model. Choose **Use the last one** to keep the old transcript. When Studio holds your unsaved edits of these recordings, New project says **Your earlier edits** and offers **Transcribe again**. After that choice it warns that a new transcript replaces the edits, and **Keep them** cancels the choice. A new transcript replaces unsaved edits only when it is complete.

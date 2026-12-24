@@ -176,10 +176,16 @@ jobs:
         with:
           path: build/crisp
           key: crispasr-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('packaging/crispasr*') }}
+      - name: Install the Flatpak tools
+        if: runner.os == 'Linux'
+        run: sudo apt-get install -y --no-install-recommends flatpak appstream appstream-compose librsvg2-common dbus xdotool
       - name: Build and check the desktop package
         run: |
           [[ $BUILD_TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
           bash packaging/build.sh "${BUILD_TAG#v}"
+      - name: Use the Flatpak in its sandbox
+        if: runner.os == 'Linux'
+        run: dbus-run-session -- xvfb-run -a bash packaging/verify-flatpak.sh "${BUILD_TAG#v}"
       - name: Check the relocated Mac worker with the synthetic pair and Nano
         if: runner.os == 'macOS' && github.event_name == 'push' && github.ref == 'refs/heads/main'
         timeout-minutes: 25
@@ -264,6 +270,7 @@ jobs:
             "jive-studio_${version}"_{amd64,arm64}.deb
             "jive-studio-$version-1".{x86_64,aarch64}.rpm
             "jive-studio-$version-1"-{x86_64,aarch64}.pkg.tar.zst
+            "jive-studio-$version"-{x86_64,aarch64}.flatpak
             "jive-studio-$version-linux"-{amd64,arm64}.tar.gz
             "jive-studio-$version-macos-arm64.zip"
           )
