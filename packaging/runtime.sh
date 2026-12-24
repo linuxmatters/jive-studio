@@ -19,6 +19,10 @@ case "$(go env GOOS)/$(go env GOARCH)" in
         platform=linux-amd64
         ffmpeg=e6639da84b9f1c91c41776558a97a8dc3ff348b476df71cb582b3872bb6af5d4
         ;;
+    linux/arm64)
+        platform=linux-arm64
+        ffmpeg=896224acfcfe8750ead359e004a94eced85190971977aea9ec57199ec1e5b09d
+        ;;
     darwin/arm64)
         platform=darwin-arm64
         ffmpeg=2a2cc43c159e534d35bdbc3ea6db25217317cc05d2bf1130df95c05e02665f5f
@@ -30,13 +34,12 @@ extract "https://codeload.github.com/linuxmatters/ffmpeg-statigo/tar.gz/$statigo
 extract "https://github.com/linuxmatters/ffmpeg-statigo/releases/download/lib-8.1.3.0/ffmpeg-$platform.tar.gz" \
     "$ffmpeg" third_party/ffmpeg-statigo/lib 0
 bash packaging/crispasr.sh build/crisp
-bash packaging/notices.sh build/notices build/crisp/share/doc/crispasr
 
 # Use the same source and Apple silicon fix as the pinned Nix package.
 mkdir build/soxr-src
 extract https://deb.debian.org/debian/pool/main/libs/libsoxr/libsoxr_0.1.3.orig.tar.xz \
     b111c15fdc8c029989330ff559184198c161100a59312f5dc19ddeb9b5a15889 \
-    build/soxr-src 1 build/notices/soxr-0.1.3-Source.tar.xz
+    build/soxr-src 1 build/soxr-0.1.3-Source.tar.xz
 patch -d build/soxr-src -p1 < packaging/notices/arm64-check.patch
 cmake -S build/soxr-src -B build/soxr-build -DCMAKE_INSTALL_PREFIX="$PWD/build/soxr" \
     -DCMAKE_POLICY_VERSION_MINIMUM=3.10 -DCMAKE_POSITION_INDEPENDENT_CODE=ON \

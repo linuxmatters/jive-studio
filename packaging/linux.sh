@@ -2,42 +2,27 @@
 set -euo pipefail
 
 version=${1:?usage: bash packaging/linux.sh VERSION}
-output="artifacts/jive-studio-$version-linux-amd64"
+GOARCH=$(go env GOARCH)
+export VERSION=$version GOARCH
+archive="artifacts/jive-studio-$version-linux-$GOARCH.tar.gz"
+deb="artifacts/jive-studio_${version}_$GOARCH.deb"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-deb="$work/deb"
-app="$deb/usr/lib/jive-studio"
 
-mkdir -p artifacts "$app" "$deb/usr/bin" "$deb/DEBIAN"
-install -m755 build/bin/jive-studio "$app/jive-studio"
-cp -r build/notices "$app/"
-tar -czf "$output.tar.gz" -C "$deb/usr/lib" jive-studio
-
-ln -s ../lib/jive-studio/jive-studio "$deb/usr/bin/jive-studio"
-install -Dm644 pages/icon.svg "$deb/usr/share/icons/hicolor/scalable/apps/jive-studio.svg"
-install -Dm644 /dev/stdin "$deb/usr/share/applications/jive-studio.desktop" <<'EOF'
-[Desktop Entry]
-Type=Application
-Name=Jive Studio
-Exec=jive-studio %F
-Icon=jive-studio
-StartupWMClass=jive-studio
-Categories=AudioVideo;Audio;AudioVideoEditing;
-EOF
-install -m644 /dev/stdin "$deb/DEBIAN/control" <<EOF
-Package: jive-studio
-Version: $version
-Architecture: amd64
-Maintainer: Martin Wimpress <code@wimpress.io>
-Description: Edit multi-presenter podcasts by editing the transcript
-Depends: libc6 (>= 2.39), libstdc++6, libgcc-s1, libatomic1, zlib1g, libasound2t64, libgl1, libegl1, libx11-6, libxcursor1, libxext6, libxi6, libxinerama1, libxrandr2, libxrender1, mesa-utils, libgtk-3-0t64
-EOF
-dpkg-deb --root-owner-group --build "$deb" "$output.deb"
+mkdir -p artifacts "$work/jive-studio"
+install -m755 build/bin/jive-studio "$work/jive-studio/jive-studio"
+cp -r build/notices "$work/jive-studio/"
+tar -czf "$archive" -C "$work" jive-studio
+for format in deb rpm archlinux; do
+    # nfpm is plain Go. Do not link it with the libraries of Studio.
+    CGO_ENABLED=0 go run github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.49.2 package \
+        --config packaging/nfpm.yaml --packager "$format" --target artifacts/
+done
 
 moved="$work/Studio test"
 mkdir -p "$moved/archive"
-tar -xzf "$output.tar.gz" -C "$moved/archive"
-dpkg-deb --extract "$output.deb" "$moved/installed"
+tar -xzf "$archive" -C "$moved/archive"
+dpkg-deb --extract "$deb" "$moved/installed"
 test "$(readlink "$moved/installed/usr/bin/jive-studio")" = ../lib/jive-studio/jive-studio
 for package in "$moved/archive" "$moved/installed"; do
     studio="$package/jive-studio/jive-studio"
