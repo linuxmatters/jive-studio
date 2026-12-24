@@ -41,7 +41,7 @@ func (r *studio) helpCard() helpCard {
 				}),
 				locale.Say(i18n.Message{
 					ID:    "edit-sync-the-microphones-then-cut-mute-and",
-					Other: "Edit: sync the microphones, then cut, mute and correct.",
+					Other: "Edit: sync the recordings, then cut, mute and correct.",
 				}),
 				locale.Say(i18n.Message{
 					ID:    "order-place-the-music-and-name-the-chapters",
@@ -132,7 +132,7 @@ func (r *studio) helpCard() helpCard {
 	if !r.session.Solo() {
 		sync = []string{locale.Say(i18n.Message{
 			ID:    "help-edit-sync",
-			Other: "Right-click the same spoken cue on each microphone and set sync.",
+			Other: "Right-click the same spoken cue in each recording and set sync.",
 		})}
 	}
 	return helpCard{

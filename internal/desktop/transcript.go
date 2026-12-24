@@ -491,7 +491,7 @@ func (p *transcript) soundTool(a *guigui.ChildAdder, r *row, t turn) {
 		locale.Say(i18n.Message{
 			ID:          "select-this-sound",
 			Description: "Name is a presenter. The sound has no words, for example a laugh or a cough.",
-			Other:       "Sound without words. Select it on {{.Name}}'s microphone",
+			Other:       "Sound without words. Select it in {{.Name}}'s recording",
 		}, locale.With{"Name": name}), clr, selected,
 		func() { p.selectTime(t.start(), t.end(), track) })
 }

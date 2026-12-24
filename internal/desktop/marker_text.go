@@ -124,7 +124,7 @@ func (m inlineMarker) cutTexts(risk string) (action, tip, warning string) {
 		})
 		tip = locale.Say(i18n.Message{
 			ID:    "cut-second-across-all-microphones",
-			Other: "Cut second across all microphones",
+			Other: "Cut second across all recordings",
 		})
 		warning = locale.Say(i18n.Message{
 			ID:          "cut-second-also-removes",
@@ -139,7 +139,7 @@ func (m inlineMarker) cutTexts(risk string) (action, tip, warning string) {
 		})
 		tip = locale.Say(i18n.Message{
 			ID:    "cut-first-across-all-microphones",
-			Other: "Cut first across all microphones",
+			Other: "Cut first across all recordings",
 		})
 		warning = locale.Say(i18n.Message{
 			ID:          "cut-first-also-removes",
@@ -148,7 +148,7 @@ func (m inlineMarker) cutTexts(risk string) (action, tip, warning string) {
 		}, names)
 	default:
 		action = locale.Say(cutText)
-		tip = locale.Say(i18n.Message{ID: "cut-across-all-microphones", Other: "Cut across all microphones"})
+		tip = locale.Say(i18n.Message{ID: "cut-across-all-microphones", Other: "Cut across all recordings"})
 		warning = locale.Say(cutAlsoRemovesText, names)
 	}
 	return action, tip, warning

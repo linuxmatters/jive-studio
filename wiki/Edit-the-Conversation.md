@@ -2,21 +2,21 @@
 
 Open **Edit** to listen, correct the transcript and remove unwanted audio. Studio never changes the original recordings. The project holds a copy of the audio and your editing decisions.
 
-## Align the microphones
+## Align the recordings
 
 Skip this section for a solo recording, which has nothing to align.
 
-Set a common sync cue before cutting, muting or placing programme markers. **Sync needed** lists the microphones that still need a cue.
+Set a common sync cue before cutting, muting or placing programme markers. **Sync needed** lists the presenters whose recordings still need a cue.
 
-1. Find the count-in, or another spoken cue audible in every microphone.
-2. Right-click the corresponding word on each microphone and choose **Set sync for** that presenter. Studio finds the moment that the voice gets loud near the start of the word. If the word has no clear start, Studio uses the transcript time and asks you to check the handle.
-3. Listen to the aligned recordings. To refine a cue, drag its blue handle on that microphone's waveform. Right-click the handle to choose **Clear sync for** that presenter.
+1. Find the count-in, or another spoken cue that you can hear in every recording.
+2. Right-click the corresponding word in each recording and choose **Set sync for** that presenter. Studio finds the moment that the voice gets loud near the start of the word. If the word has no clear start, Studio uses the transcript time and asks you to check the handle.
+3. Listen to the aligned recordings. To refine a cue, drag its blue handle on that recording's waveform. Right-click the handle to choose **Clear sync for** that presenter.
 
-The handles always line up once every microphone has a cue. To check the alignment, compare where the voices get loud, not the handles.
+The handles always line up once every recording has a cue. To check the alignment, compare where the voices get loud, not the handles.
 
 Your first cut, mute, segment, Start or End locks sync, because moving it would put every edit on other words. The handles turn grey and the sync commands disappear. If you find a misalignment later, right-click a handle and choose **Unlock sync**. Choose **Lock sync** there when you finish, or let your next edit lock it. Undo reverses a sync change.
 
-Click a presenter name beside the waveforms to locate their cue. Jumping to the Sync marker also reveals a folded count-in. A microphone with no timed words cannot receive its first cue in the current editor. If Studio reports this, check the source recording and its preparation. See [Getting started](https://github.com/linuxmatters/jive-studio/wiki/Getting-Started).
+Click a presenter name beside the waveforms to locate their cue. Jumping to the Sync marker also reveals a folded count-in. A recording with no timed words cannot receive its first cue in the current editor. If Studio reports this, check the source recording and its preparation. See [Getting started](https://github.com/linuxmatters/jive-studio/wiki/Getting-Started).
 
 ## Listen and navigate
 
@@ -70,23 +70,23 @@ Select words in the transcript, including across turns, or drag across the horiz
 
 | Edit | Effect | When to use it |
 | --- | --- | --- |
-| **Cut audio** | Removes the selected time from every microphone | A false start or interruption that nobody needs to hear |
-| **Mute** | Silences one selected microphone and keeps the timing | A cough while another presenter speaks |
+| **Cut audio** | Removes the selected time from every recording | A false start or interruption that nobody needs to hear |
+| **Mute** | Silences one presenter in the selected time and keeps the timing | A cough while another presenter speaks |
 
 You can also right-click the selected words and choose **Cut** or **Mute**. Right-click a word outside the selection to cut or mute only that word. If the cut would remove another presenter, the menu item names them.
 
 When you cut words that have a pause on each side, Studio also removes the shorter pause, so one natural pause stays instead of two. It never removes another word or voice to do this. A cut that you select on the waveform removes exactly what you selected.
 
-For a mute, select words from one presenter or start a waveform selection on that presenter's microphone.
+For a mute, select words from one presenter or start a waveform selection on that presenter's recording.
 
 If a transcript cut would remove other timed speech outside your text selection, Studio names the affected voices. Listen before choosing **Cut all voices**. A quiet reply that is missing from the transcript can escape this warning.
 
-**A waveform selection already includes every microphone.** Check all the tracks before cutting. Studio does not ask for the same overlap confirmation or turn a cut into a mute.
+**A waveform selection already includes every recording.** Check all the tracks before cutting. Studio does not ask for the same overlap confirmation or turn a cut into a mute.
 
 | Action | Linux | macOS |
 | --- | --- | --- |
 | Cut selection | <kbd>Ctrl</kbd>+<kbd>K</kbd> or <kbd>Delete</kbd> | <kbd>Command</kbd>+<kbd>K</kbd> or <kbd>Delete</kbd> |
-| Mute selected microphone | <kbd>Ctrl</kbd>+<kbd>L</kbd> | <kbd>Command</kbd>+<kbd>L</kbd> |
+| Mute the selected presenter | <kbd>Ctrl</kbd>+<kbd>L</kbd> | <kbd>Command</kbd>+<kbd>L</kbd> |
 | Undo | <kbd>Ctrl</kbd>+<kbd>Z</kbd> | <kbd>Command</kbd>+<kbd>Z</kbd> |
 | Redo | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> or <kbd>Ctrl</kbd>+<kbd>Y</kbd> | <kbd>Command</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> or <kbd>Command</kbd>+<kbd>Y</kbd> |
 
@@ -110,11 +110,11 @@ You can choose Magic Edit again later. It does not repeat an edit that you resto
 
 A line such as **Mark   Sound   1.31 s** shows where a presenter made a sound that has no words in the transcript. It can be a laugh, a cough or speech that the transcript misses. Choose **Preview** to hear it in context.
 
-Studio suggests no edit for a sound, and Magic Edit leaves it alone. To silence a cough, click the line to select the sound on that microphone, then choose **Mute**. To dismiss the marker, right-click its button and choose **Ignore this sound**.
+Studio suggests no edit for a sound, and Magic Edit leaves it alone. To silence a cough, click the line to select the sound in that presenter's recording, then choose **Mute**. To dismiss the marker, right-click its button and choose **Ignore this sound**.
 
 ### Shorten a pause
 
-Choose **Play** beside a Pause suggestion to hear the gap in context. Once the microphones are aligned, Pause suggestions offer **Shorten**. This removes the middle of the gap across all microphones and leaves at least 400 ms between the words.
+Choose **Play** beside a Pause suggestion to hear the gap in context. Once the recordings are aligned, Pause suggestions offer **Shorten**. This removes the middle of the gap across all recordings and leaves at least 400 ms between the words.
 
 Studio keeps a gap close to the usual pause for that speaker, or for a change of speaker. It withholds the action when the gap conflicts with a timed word, programme boundaries, music or an existing edit. The Shorten tooltip says when the gap contains faint sound, such as a breath or a quiet word. Play the gap before you shorten it.
 
@@ -122,7 +122,7 @@ Studio shortens a pause only when you choose Shorten or Magic Edit. Check that a
 
 ## Mark the programme
 
-Once all microphones have sync cues, right-click a turn timecode to place a marker:
+Once all recordings have sync cues, right-click a turn timecode to place a marker:
 
 - **Set Start** marks the opening of the programme and Segment 1. It can exclude the count-in without changing sync.
 - **Set End** marks the end of the programme.
@@ -133,7 +133,7 @@ When Start or End is unset, the respective recording edge bounds the programme. 
 
 ## Expand a folded passage
 
-On opening a project, Studio collapses eligible preambles, all-microphone cuts and excluded endings. Click the triangle beside a folded passage to reveal the text. Click again to collapse it. The fold explains why the passage is absent and its duration.
+On opening a project, Studio collapses eligible preambles, cuts across all recordings and excluded endings. Click the triangle beside a folded passage to reveal the text. Click again to collapse it. The fold explains why the passage is absent and its duration.
 
 Expanding the text does not bring back suggestions for excluded speech. Studio skips suggestions that cross Start, End or a shared cut. Both attempts of a restart must remain audible. You can still jump to Sync to check the alignment.
 

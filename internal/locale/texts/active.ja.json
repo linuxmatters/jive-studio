@@ -684,8 +684,8 @@
     "other": "カット"
   },
   "cut-across-all-microphones": {
-    "hash": "sha1-edcee0b3a744c0ff6829fa89a4ab9841ca20654b",
-    "other": "すべてのマイクでカット"
+    "hash": "sha1-f6dd8e2c3eaecfeceed42d66b1a14298acd934ec",
+    "other": "すべての録音でカット"
   },
   "cut-all-voices": {
     "hash": "sha1-47c387059c9898327c7a72d385a89bc324b760e6",
@@ -708,8 +708,8 @@
     "other": "1回目をカット"
   },
   "cut-first-across-all-microphones": {
-    "hash": "sha1-6a12c7ac6b529509f13fe0929fd86906141902fd",
-    "other": "すべてのマイクで1回目をカット"
+    "hash": "sha1-698bf2b11f56a758ea90e58d8ee999299884e7f3",
+    "other": "すべての録音で1回目をカット"
   },
   "cut-first-also-removes": {
     "hash": "sha1-f0745907d4f9b57548574fbc243cfe4da6fe6a83",
@@ -724,8 +724,8 @@
     "other": "2回目をカット"
   },
   "cut-second-across-all-microphones": {
-    "hash": "sha1-17cf9905aebdfc2898e6ceada2b48077ea6b5edb",
-    "other": "すべてのマイクで2回目をカット"
+    "hash": "sha1-ca935dc5585d6d970855a433d631fb31c11eb9f7",
+    "other": "すべての録音で2回目をカット"
   },
   "cut-second-also-removes": {
     "hash": "sha1-564bd01faef5d0b4cc1220493fc8fdb94f4c0b77",
@@ -896,8 +896,8 @@
     "other": "共通のジングルを編集"
   },
   "edit-sync-the-microphones-then-cut-mute-and": {
-    "hash": "sha1-80016fdeae8ce99940afcd099cf81fb9f4ea36ae",
-    "other": "編集: マイクを同期してから、カット、ミュート、訂正をします。"
+    "hash": "sha1-f7fde4573a94a64502850dbaeec5df9447ed37e6",
+    "other": "編集: 録音を同期してから、カット、ミュート、訂正をします。"
   },
   "edit-the-episode-in-export": {
     "hash": "sha1-6ea439d15c439153aab4ed17ec62a77e1c1f55df",
@@ -1276,8 +1276,8 @@
     "other": "ヘルプ"
   },
   "help-edit-sync": {
-    "hash": "sha1-b554094a1e4a3618baad85b78d1f67569500d4a2",
-    "other": "各マイクで同じ言葉を右クリックし、同期を設定します。"
+    "hash": "sha1-2933c05da7bd5105ac3141108a3ef621747d93a3",
+    "other": "各録音で同じ言葉を右クリックし、同期を設定します。"
   },
   "hosts": {
     "hash": "sha1-7d658702a7e74afaf1e4130dcd1939b4eaa5fe49",
@@ -1600,8 +1600,8 @@
     "other": "{{.Model}}のファイルが壊れています。もう一度試すと置き換えます。"
   },
   "model-first-microphone": {
-    "hash": "sha1-c5e9ed480e7a88190e87553ee3a2107a357617c8",
-    "other": "最初のマイク: {{.Model}}"
+    "hash": "sha1-633d2b30564a2d6d56abd46f7b083e60063da3a7",
+    "other": "最初の録音: {{.Model}}"
   },
   "model-in-use": {
     "hash": "sha1-17588639eb1cc9ec76fb566fb48a2af42432a0dd",
@@ -2596,8 +2596,8 @@
     "other": "タイムコードを右クリックし、開始、終了、セグメントを設定します。"
   },
   "right-click-the-same-spoken-cue-on-each": {
-    "hash": "sha1-0f2d354bab89ab606ab4a7b5bd65b930d55de9e7",
-    "other": "各マイクで同じ言葉を右クリックしてください"
+    "hash": "sha1-c9777fd765be03f8d60c8ad8634a52f1bfcb09c8",
+    "other": "各録音で同じ言葉を右クリックしてください"
   },
   "same-as-the-desktop": {
     "hash": "sha1-dc488e7b6a38a45ede1fcf5b35588d5ac14f6f0f",
@@ -2716,8 +2716,8 @@
     "other": "すべてのトラックでこの間を選択"
   },
   "select-this-sound": {
-    "hash": "sha1-a67db082f06fa3d3798fff59031d5e3548f5a858",
-    "other": "言葉のない音。{{.Name}}のマイクで選択"
+    "hash": "sha1-cb4dbdd3ec0c440d57ef45b3b220b4411572a599",
+    "other": "言葉のない音。{{.Name}}の録音で選択"
   },
   "select-words-then-cut-or-mute-them-right": {
     "hash": "sha1-6ed101b0e40b7a75b69df8730d141771dcc8fd9d",
@@ -2776,12 +2776,12 @@
     "other": "{{.Name}}の同期を設定"
   },
   "set-sync-on-each-microphone-before-editing-audio": {
-    "hash": "sha1-95c782b13ba4cc47e31ad7ae840532284f7a6617",
-    "other": "音声を編集する前に、各マイクで同期を設定してください"
+    "hash": "sha1-422a8400ec5946bbeabdeffd5850099199762443",
+    "other": "音声を編集する前に、各録音で同期を設定してください"
   },
   "set-sync-on-each-microphone-before-exporting": {
-    "hash": "sha1-b4abe015bf4d949bdf3a56375b48c618ddefbc4e",
-    "other": "書き出す前に、各マイクで同期を設定してください"
+    "hash": "sha1-270e98db749ca25236187ff44732e1c4478c18e1",
+    "other": "書き出す前に、各録音で同期を設定してください"
   },
   "set-the-publication-date-time-and-zone": {
     "hash": "sha1-ab0c2165e5ca3bc1cf22ef8e45806caaf3e70f56",
@@ -3036,12 +3036,12 @@
     "other": "同期が必要: {{.Names}}"
   },
   "sync-the-microphones-before-placing-a-marker": {
-    "hash": "sha1-393857b7015909eed5b54b9dcfe267ed7c4dfea9",
-    "other": "マーカーを置く前にマイクを同期してください"
+    "hash": "sha1-ff0b670495bac05062fe73d998cf131670dbc617",
+    "other": "マーカーを置く前に録音を同期してください"
   },
   "sync-the-microphones-in-edit-to-hear-the": {
-    "hash": "sha1-65564cc948f50db2b839570f8906ab476ec09c55",
-    "other": "つなぎを聞くには、「編集」でマイクを同期してください。"
+    "hash": "sha1-9de578589695d105196ceca33ffc5f7ebbd9db1e",
+    "other": "つなぎを聞くには、「編集」で録音を同期してください。"
   },
   "sync-unlocked": {
     "hash": "sha1-a5a4b0fd93190ce6faa5508347e3a7759e6ed7e6",

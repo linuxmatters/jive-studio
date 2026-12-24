@@ -73,7 +73,7 @@ func master(ctx context.Context, s *review.Session, report func(media.Progress))
 	if len(s.Tracks) == 0 || !s.Synced() {
 		return nil, locale.Error(i18n.Message{
 			ID:    "set-sync-on-each-microphone-before-exporting",
-			Other: "set sync on each microphone before exporting",
+			Other: "set sync on each recording before exporting",
 		})
 	}
 	type source struct {

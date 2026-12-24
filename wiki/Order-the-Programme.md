@@ -2,7 +2,7 @@
 
 Use **Order** to attach intros, bumpers, adverts and outros to the programme markers. You can name chapters without assigning any music.
 
-Start by marking the programme in [Edit](https://github.com/linuxmatters/jive-studio/wiki/Edit-the-Conversation#mark-the-programme). Set sync on all microphones first. Choose an optional [podcast profile](https://github.com/linuxmatters/jive-studio/wiki/Show-and-Podcast-Profiles) in Show to make reusable clips available in Order.
+Start by marking the programme in [Edit](https://github.com/linuxmatters/jive-studio/wiki/Edit-the-Conversation#mark-the-programme). Set sync on all recordings first. Choose an optional [podcast profile](https://github.com/linuxmatters/jive-studio/wiki/Show-and-Podcast-Profiles) in Show to make reusable clips available in Order.
 
 ## Assign clips
 

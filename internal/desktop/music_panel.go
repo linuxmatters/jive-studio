@@ -198,7 +198,7 @@ func (p *musicPanel) placeBreak(r *studio, b review.Break, moving int) {
 	if !r.session.Synced() {
 		r.notice = locale.Say(i18n.Message{
 			ID:    "sync-the-microphones-before-placing-a-marker",
-			Other: "Sync the microphones before placing a marker",
+			Other: "Sync the recordings before placing a marker",
 		})
 		return
 	}
@@ -472,7 +472,7 @@ func (p *musicPanel) beforeClip(c *guigui.Context, a *guigui.ChildAdder) {
 	} else if !r.session.Synced() {
 		message, colour = locale.Say(i18n.Message{
 			ID:    "sync-the-microphones-in-edit-to-hear-the",
-			Other: "Sync the microphones in Edit to hear the transition.",
+			Other: "Sync the recordings in Edit to hear the transition.",
 		}), theme.warning.text
 	}
 	p.showDetail = message != ""

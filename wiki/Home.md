@@ -1,6 +1,6 @@
 # Jive Studio manual
 
-Jive Studio turns separate microphone recordings into a finished podcast. Your edits live in a project, not in the recordings.
+Jive Studio turns a separate recording of each presenter into a finished podcast. Your edits live in a project, not in the recordings.
 
 ## Where are you starting?
 
@@ -13,7 +13,7 @@ Jive Studio turns separate microphone recordings into a finished podcast. Your e
 | Workspace | What to do |
 | --- | --- |
 | [Show](https://github.com/linuxmatters/jive-studio/wiki/Show-and-Podcast-Profiles) | Check the recordings. Set up reusable artwork, music and publication templates for your podcast. |
-| [Edit](https://github.com/linuxmatters/jive-studio/wiki/Edit-the-Conversation) | Align the microphones, correct names and listen to edits. Mark the start, end, segments and adverts. |
+| [Edit](https://github.com/linuxmatters/jive-studio/wiki/Edit-the-Conversation) | Align the recordings, correct names and listen to edits. Mark the start, end, segments and adverts. |
 | [Order](https://github.com/linuxmatters/jive-studio/wiki/Order-the-Programme) | Name chapters, attach clips and hear how the next voice comes in over the music. |
 | [Export](https://github.com/linuxmatters/jive-studio/wiki/Preview-and-Export) | Enter the episode details, check the finished mix and create the files. [Prepare Show Notes and video text](https://github.com/linuxmatters/jive-studio/wiki/Publication-Text) for publication. |
 

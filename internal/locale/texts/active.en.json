@@ -311,7 +311,7 @@
     "description": "A verb. The button that removes the sound.",
     "other": "Cut"
   },
-  "cut-across-all-microphones": "Cut across all microphones",
+  "cut-across-all-microphones": "Cut across all recordings",
   "cut-all-voices": "Cut all voices",
   "cut-all-voices-including": {
     "description": "Names is a list of presenters.",
@@ -329,7 +329,7 @@
     "description": "A verb. Remove the first attempt at a sentence.",
     "other": "Cut first"
   },
-  "cut-first-across-all-microphones": "Cut first across all microphones",
+  "cut-first-across-all-microphones": "Cut first across all recordings",
   "cut-first-also-removes": {
     "description": "Names is a list of presenters, or \"all voices\" or \"other voices\".",
     "other": "Cut first also removes speech from {{.Names}}"
@@ -339,7 +339,7 @@
     "description": "A verb. Remove the second attempt at a sentence.",
     "other": "Cut second"
   },
-  "cut-second-across-all-microphones": "Cut second across all microphones",
+  "cut-second-across-all-microphones": "Cut second across all recordings",
   "cut-second-also-removes": {
     "description": "Names is a list of presenters, or \"all voices\" or \"other voices\".",
     "other": "Cut second also removes speech from {{.Names}}"
@@ -427,7 +427,7 @@
     "other": "Edit"
   },
   "edit-shared-bumper": "Edit shared bumper",
-  "edit-sync-the-microphones-then-cut-mute-and": "Edit: sync the microphones, then cut, mute and correct.",
+  "edit-sync-the-microphones-then-cut-mute-and": "Edit: sync the recordings, then cut, mute and correct.",
   "edit-the-episode-in-export": "Edit the episode in Export",
   "edits-applied": {
     "description": "Edits that Studio made by itself.",
@@ -643,7 +643,7 @@
   },
   "hear-this-transition-with-speech": "Hear this transition with speech",
   "help": "Help",
-  "help-edit-sync": "Right-click the same spoken cue on each microphone and set sync.",
+  "help-edit-sync": "Right-click the same spoken cue in each recording and set sync.",
   "hosts": {
     "description": "The people who present the podcast.",
     "other": "Hosts"
@@ -869,7 +869,7 @@
   },
   "model-converted-by": "Converted by huggingface.co/cstr",
   "model-damaged": "The file of {{.Model}} is damaged. Try again to replace it.",
-  "model-first-microphone": "First microphone: {{.Model}}",
+  "model-first-microphone": "First recording: {{.Model}}",
   "model-in-use": {
     "description": "Studio transcribes with this model.",
     "other": "In use"
@@ -1357,7 +1357,7 @@
   },
   "review-this-edit-in-the-mix": "Review this edit in the mix",
   "right-click-a-timecode-to-set-start-end": "Right-click a timecode to set Start, End and segments.",
-  "right-click-the-same-spoken-cue-on-each": "Right-click the same spoken cue on each microphone",
+  "right-click-the-same-spoken-cue-on-each": "Right-click the same spoken cue in each recording",
   "same-as-the-desktop": {
     "description": "The first choice in the list of interface languages.",
     "other": "Same as the desktop"
@@ -1416,7 +1416,7 @@
   "select-this-pause-on-all-tracks": "Select this pause on all tracks",
   "select-this-sound": {
     "description": "Name is a presenter. The sound has no words, for example a laugh or a cough.",
-    "other": "Sound without words. Select it on {{.Name}}'s microphone"
+    "other": "Sound without words. Select it in {{.Name}}'s recording"
   },
   "select-words-then-cut-or-mute-them-right": "Select words, then cut or mute them. Right-click them to correct the text.",
   "selected-for-deletion": "Selected for deletion",
@@ -1450,8 +1450,8 @@
     "description": "Name is a presenter.",
     "other": "Set sync for {{.Name}}"
   },
-  "set-sync-on-each-microphone-before-editing-audio": "Set sync on each microphone before editing audio",
-  "set-sync-on-each-microphone-before-exporting": "set sync on each microphone before exporting",
+  "set-sync-on-each-microphone-before-editing-audio": "Set sync on each recording before editing audio",
+  "set-sync-on-each-microphone-before-exporting": "set sync on each recording before exporting",
   "set-the-publication-date-time-and-zone": "Set the publication date, time and zone",
   "set-the-recording-date": "Set the recording date",
   "shared-assignment": "Shared assignment",
@@ -1620,8 +1620,8 @@
     "description": "Names is a list of presenters.",
     "other": "Sync needed: {{.Names}}"
   },
-  "sync-the-microphones-before-placing-a-marker": "Sync the microphones before placing a marker",
-  "sync-the-microphones-in-edit-to-hear-the": "Sync the microphones in Edit to hear the transition.",
+  "sync-the-microphones-before-placing-a-marker": "Sync the recordings before placing a marker",
+  "sync-the-microphones-in-edit-to-hear-the": "Sync the recordings in Edit to hear the transition.",
   "sync-unlocked": "Sync unlocked",
   "tags": {
     "description": "Facts inside an audio file, such as the artist.",

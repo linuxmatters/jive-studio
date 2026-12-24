@@ -16,10 +16,10 @@
 </p>
 <!-- tailor:social-community:end -->
 
-Jive Studio is a desktop editor for podcasts recorded with one microphone per presenter.
+Jive Studio is a desktop editor for podcasts with a separate recording for each presenter.
 If someone coughs while another person is talking, select the cough on the waveform
-and mute just that microphone. To remove a false start, select the words in the
-transcript and cut across all microphones. Everyone stays in sync.
+and mute just that presenter. To remove a false start, select the words in the
+transcript and cut them from every recording. Everyone stays in sync.
 
 We built Studio for [Linux Matters](https://linuxmatters.sh/). You can use it for
 your own show, from the first transcript to the finished audio, video and publication
@@ -88,7 +88,7 @@ See [Getting started](wiki/Getting-Started.md) for system requirements and model
    Check the podcast profile and the language, and download a transcription model if Studio needs one.
    Then choose **Create project**.
 2. With two or more recordings, open **Edit** and find a count-in or another spoken cue that they share.
-   Right-click the matching word on each microphone and choose **Set sync for** that presenter.
+   Right-click the matching word in each recording and choose **Set sync for** that presenter.
 3. Choose **Save**. Studio creates one `.jive` project beside the first recording. It holds the whole episode, including the audio.
 4. Select a few words from one presenter. Choose **Mute**, listen with **Play** beside it,
    then choose **Restore** to bring the voice back.

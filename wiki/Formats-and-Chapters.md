@@ -41,7 +41,7 @@ The Markdown transcript contains the corrected, speaker-labelled conversation, n
 
 Select **WebVTT** for a separate caption file. Studio times captions to audible speech in the finished programme and preserves overlapping speakers as separate cues. To add a selectable caption track to the video, select **Embed reviewed captions** beneath MP4. Studio resets this choice each time you open Export. Embedded captions show simultaneous speakers together during overlaps.
 
-Review the warnings for untimed words and words or corrected phrases split by edits. Studio omits these from the exported text. Supplied adverts have no captions because the microphone transcripts do not contain their dialogue.
+Review the warnings for untimed words and words or corrected phrases split by edits. Studio omits these from the exported text. Supplied adverts have no captions because the transcripts of the recordings do not contain their dialogue.
 
 ## Supply the files to your host
 

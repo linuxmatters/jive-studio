@@ -487,7 +487,7 @@ func (e *editor) changePassage(a edit, restore bool) bool {
 	if !s.Synced() {
 		e.notice = locale.Say(i18n.Message{
 			ID:    "set-sync-on-each-microphone-before-editing-audio",
-			Other: "Set sync on each microphone before editing audio",
+			Other: "Set sync on each recording before editing audio",
 		})
 		return false
 	}

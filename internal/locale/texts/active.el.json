@@ -685,8 +685,8 @@
     "other": "Κοπή"
   },
   "cut-across-all-microphones": {
-    "hash": "sha1-edcee0b3a744c0ff6829fa89a4ab9841ca20654b",
-    "other": "Κοπή σε όλα τα μικρόφωνα"
+    "hash": "sha1-f6dd8e2c3eaecfeceed42d66b1a14298acd934ec",
+    "other": "Κοπή σε όλες τις ηχογραφήσεις"
   },
   "cut-all-voices": {
     "hash": "sha1-47c387059c9898327c7a72d385a89bc324b760e6",
@@ -709,8 +709,8 @@
     "other": "Κοπή 1ης"
   },
   "cut-first-across-all-microphones": {
-    "hash": "sha1-6a12c7ac6b529509f13fe0929fd86906141902fd",
-    "other": "Κοπή της πρώτης προσπάθειας σε όλα τα μικρόφωνα"
+    "hash": "sha1-698bf2b11f56a758ea90e58d8ee999299884e7f3",
+    "other": "Κοπή της πρώτης προσπάθειας σε όλες τις ηχογραφήσεις"
   },
   "cut-first-also-removes": {
     "hash": "sha1-f0745907d4f9b57548574fbc243cfe4da6fe6a83",
@@ -725,8 +725,8 @@
     "other": "Κοπή 2ης"
   },
   "cut-second-across-all-microphones": {
-    "hash": "sha1-17cf9905aebdfc2898e6ceada2b48077ea6b5edb",
-    "other": "Κοπή της δεύτερης προσπάθειας σε όλα τα μικρόφωνα"
+    "hash": "sha1-ca935dc5585d6d970855a433d631fb31c11eb9f7",
+    "other": "Κοπή της δεύτερης προσπάθειας σε όλες τις ηχογραφήσεις"
   },
   "cut-second-also-removes": {
     "hash": "sha1-564bd01faef5d0b4cc1220493fc8fdb94f4c0b77",
@@ -897,8 +897,8 @@
     "other": "Επεξεργασία κοινού τζινγκλ"
   },
   "edit-sync-the-microphones-then-cut-mute-and": {
-    "hash": "sha1-80016fdeae8ce99940afcd099cf81fb9f4ea36ae",
-    "other": "Μοντάζ: συγχρόνισε τα μικρόφωνα, μετά κόψε και διόρθωσε."
+    "hash": "sha1-f7fde4573a94a64502850dbaeec5df9447ed37e6",
+    "other": "Μοντάζ: συγχρόνισε τις ηχογραφήσεις, μετά κόψε και διόρθωσε."
   },
   "edit-the-episode-in-export": {
     "hash": "sha1-6ea439d15c439153aab4ed17ec62a77e1c1f55df",
@@ -1285,8 +1285,8 @@
     "other": "Βοήθεια"
   },
   "help-edit-sync": {
-    "hash": "sha1-b554094a1e4a3618baad85b78d1f67569500d4a2",
-    "other": "Κάνε δεξί κλικ στο ίδιο ηχητικό σημάδι κάθε μικροφώνου και όρισε τον συγχρονισμό."
+    "hash": "sha1-2933c05da7bd5105ac3141108a3ef621747d93a3",
+    "other": "Κάνε δεξί κλικ στο ίδιο ηχητικό σημάδι κάθε ηχογράφησης και όρισε τον συγχρονισμό."
   },
   "hosts": {
     "hash": "sha1-7d658702a7e74afaf1e4130dcd1939b4eaa5fe49",
@@ -1613,8 +1613,8 @@
     "other": "Το αρχείο του {{.Model}} έχει βλάβη. Δοκίμασε ξανά για να αντικατασταθεί."
   },
   "model-first-microphone": {
-    "hash": "sha1-c5e9ed480e7a88190e87553ee3a2107a357617c8",
-    "other": "Πρώτο μικρόφωνο: {{.Model}}"
+    "hash": "sha1-633d2b30564a2d6d56abd46f7b083e60063da3a7",
+    "other": "Πρώτη ηχογράφηση: {{.Model}}"
   },
   "model-in-use": {
     "hash": "sha1-17588639eb1cc9ec76fb566fb48a2af42432a0dd",
@@ -2612,8 +2612,8 @@
     "other": "Κάνε δεξί κλικ σε έναν χρόνο για αρχή, τέλος και ενότητες."
   },
   "right-click-the-same-spoken-cue-on-each": {
-    "hash": "sha1-0f2d354bab89ab606ab4a7b5bd65b930d55de9e7",
-    "other": "Κάνε δεξί κλικ στο ίδιο ηχητικό σημάδι κάθε μικροφώνου"
+    "hash": "sha1-c9777fd765be03f8d60c8ad8634a52f1bfcb09c8",
+    "other": "Κάνε δεξί κλικ στο ίδιο ηχητικό σημάδι κάθε ηχογράφησης"
   },
   "same-as-the-desktop": {
     "hash": "sha1-dc488e7b6a38a45ede1fcf5b35588d5ac14f6f0f",
@@ -2733,8 +2733,8 @@
     "other": "Επιλογή αυτής της παύσης σε όλα τα κανάλια"
   },
   "select-this-sound": {
-    "hash": "sha1-a67db082f06fa3d3798fff59031d5e3548f5a858",
-    "other": "Ήχος χωρίς λόγια. Επιλογή στο μικρόφωνο: {{.Name}}"
+    "hash": "sha1-cb4dbdd3ec0c440d57ef45b3b220b4411572a599",
+    "other": "Ήχος χωρίς λόγια. Επιλογή στην ηχογράφηση: {{.Name}}"
   },
   "select-words-then-cut-or-mute-them-right": {
     "hash": "sha1-6ed101b0e40b7a75b69df8730d141771dcc8fd9d",
@@ -2793,12 +2793,12 @@
     "other": "Ορισμός συγχρονισμού: {{.Name}}"
   },
   "set-sync-on-each-microphone-before-editing-audio": {
-    "hash": "sha1-95c782b13ba4cc47e31ad7ae840532284f7a6617",
-    "other": "Όρισε συγχρονισμό σε κάθε μικρόφωνο πριν επεξεργαστείς τον ήχο"
+    "hash": "sha1-422a8400ec5946bbeabdeffd5850099199762443",
+    "other": "Όρισε συγχρονισμό σε κάθε ηχογράφηση πριν επεξεργαστείς τον ήχο"
   },
   "set-sync-on-each-microphone-before-exporting": {
-    "hash": "sha1-b4abe015bf4d949bdf3a56375b48c618ddefbc4e",
-    "other": "όρισε συγχρονισμό σε κάθε μικρόφωνο πριν από την εξαγωγή"
+    "hash": "sha1-270e98db749ca25236187ff44732e1c4478c18e1",
+    "other": "όρισε συγχρονισμό σε κάθε ηχογράφηση πριν από την εξαγωγή"
   },
   "set-the-publication-date-time-and-zone": {
     "hash": "sha1-ab0c2165e5ca3bc1cf22ef8e45806caaf3e70f56",
@@ -3053,12 +3053,12 @@
     "other": "Λείπει συγχρονισμός: {{.Names}}"
   },
   "sync-the-microphones-before-placing-a-marker": {
-    "hash": "sha1-393857b7015909eed5b54b9dcfe267ed7c4dfea9",
-    "other": "Συγχρόνισε τα μικρόφωνα πριν βάλεις δείκτη"
+    "hash": "sha1-ff0b670495bac05062fe73d998cf131670dbc617",
+    "other": "Συγχρόνισε τις ηχογραφήσεις πριν βάλεις δείκτη"
   },
   "sync-the-microphones-in-edit-to-hear-the": {
-    "hash": "sha1-65564cc948f50db2b839570f8906ab476ec09c55",
-    "other": "Συγχρόνισε τα μικρόφωνα στο Μοντάζ για να ακούσεις τη μετάβαση."
+    "hash": "sha1-9de578589695d105196ceca33ffc5f7ebbd9db1e",
+    "other": "Συγχρόνισε τις ηχογραφήσεις στο Μοντάζ για να ακούσεις τη μετάβαση."
   },
   "sync-unlocked": {
     "hash": "sha1-a5a4b0fd93190ce6faa5508347e3a7759e6ed7e6",

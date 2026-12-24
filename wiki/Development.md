@@ -71,7 +71,7 @@ go run -tags espeak ./tools/fixtures "$work/pair" >"$work/turns.tsv"
 just run "$work/pair/"*.wav
 ```
 
-The fixture has two microphones: `fern.wav` at 48 kHz with its sync cue at 1.250 s, and `moss.wav` at 44.1 kHz with its cue at 2.100 s. Align both before placing shared programme markers. Check individual cue moves and restoration, and protect the interruption and retry when cutting an abandoned sentence. The generated turn timings are synthesiser events, not human speech annotations. Use **Download and use** in Studio to install a recognition model if needed.
+The fixture has two recordings: `fern.wav` at 48 kHz with its sync cue at 1.250 s, and `moss.wav` at 44.1 kHz with its cue at 2.100 s. Align both before placing shared programme markers. Check individual cue moves and restoration, and protect the interruption and retry when cutting an abandoned sentence. The generated turn timings are synthesiser events, not human speech annotations. Use **Download and use** in Studio to install a recognition model if needed.
 
 On Linux x86-64, the offline helper builds a reference transcriber with the pinned runtime and applies a socket filter. It needs cached Go dependencies and verified local Cohere 2B weights. It accepts an empty output directory and one or more input tracks, without running a previous trial.
 
@@ -117,7 +117,7 @@ go test -c -tags joinstudy -o "$work/joins" ./internal/desktop
 
 These checks require specific external inputs. Neither the original episode recordings nor the complete prepared dialogue corpus is included in a clean checkout. The historical join cue table and full-dialogue extractor are in the private study history.
 
-- `TestJoinStudy` uses the `joinstudy` binary above. Supply one row per episode on standard input: episode number, three cue positions in milliseconds (in the microphone order in the test), then a status label. Its working directory must contain the corresponding processed FLAC recordings. It checks the retained audio around each join without a window, playback device or recogniser.
+- `TestJoinStudy` uses the `joinstudy` binary above. Supply one row per episode on standard input: episode number, three cue positions in milliseconds (in the order of the recordings in the test), then a status label. Its working directory must contain the corresponding processed FLAC recordings. It checks the retained audio around each join without a window, playback device or recogniser.
 - `TestCountIn` uses the `crispasr` build tag with `JIVE_STUDIO_RECORDINGS` set to the directory of the original processed recordings. It checks source-time selection for each locally installed catalogue model.
 - `TestCutSafety` uses the `cutsafety` build tag and `JIVE_STUDIO_CORPUS` for the external prepared corpus. `CUT_STUDY=reserved` covers Map Task dialogues q3 to q8. `CUT_STUDY=dev` covers q1 and q2, and also requires `JIVE_STUDIO_RECORDINGS` and `EP98_SESSION` for the original private development recordings and saved session identifier. Store its three transcript JSON files (`0.json`, `1.json` and `2.json`) under `sessions/$EP98_SESSION/` inside the corpus directory.
 

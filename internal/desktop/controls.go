@@ -232,7 +232,7 @@ func (r *studio) sessionTools(a *guigui.ChildAdder) {
 		} else {
 			hint = facts(hint, locale.Say(i18n.Message{
 				ID:    "right-click-the-same-spoken-cue-on-each",
-				Other: "Right-click the same spoken cue on each microphone",
+				Other: "Right-click the same spoken cue in each recording",
 			}))
 		}
 	case r.from != r.to || r.window.start < r.window.end:

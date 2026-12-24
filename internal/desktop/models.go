@@ -135,7 +135,7 @@ func (v *importer) showModels() {
 			if slices.ContainsFunc(tracks, func(t review.Track) bool { return t.Preparation != prep }) {
 				scope = i18n.Message{
 					ID:    "model-first-microphone",
-					Other: "First microphone: {{.Model}}",
+					Other: "First recording: {{.Model}}",
 				}
 			}
 			p.prepared = []string{locale.Say(scope, locale.With{"Model": modelName(prep.Model)}), languageName(prep.Language), prep.Runtime, prep.Device}

@@ -685,8 +685,8 @@
     "other": "Knippen"
   },
   "cut-across-all-microphones": {
-    "hash": "sha1-edcee0b3a744c0ff6829fa89a4ab9841ca20654b",
-    "other": "Op alle microfoons knippen"
+    "hash": "sha1-f6dd8e2c3eaecfeceed42d66b1a14298acd934ec",
+    "other": "In alle opnamen knippen"
   },
   "cut-all-voices": {
     "hash": "sha1-47c387059c9898327c7a72d385a89bc324b760e6",
@@ -709,8 +709,8 @@
     "other": "Knip 1e"
   },
   "cut-first-across-all-microphones": {
-    "hash": "sha1-6a12c7ac6b529509f13fe0929fd86906141902fd",
-    "other": "De eerste op alle microfoons knippen"
+    "hash": "sha1-698bf2b11f56a758ea90e58d8ee999299884e7f3",
+    "other": "De eerste in alle opnamen knippen"
   },
   "cut-first-also-removes": {
     "hash": "sha1-f0745907d4f9b57548574fbc243cfe4da6fe6a83",
@@ -725,8 +725,8 @@
     "other": "Knip 2e"
   },
   "cut-second-across-all-microphones": {
-    "hash": "sha1-17cf9905aebdfc2898e6ceada2b48077ea6b5edb",
-    "other": "De tweede op alle microfoons knippen"
+    "hash": "sha1-ca935dc5585d6d970855a433d631fb31c11eb9f7",
+    "other": "De tweede in alle opnamen knippen"
   },
   "cut-second-also-removes": {
     "hash": "sha1-564bd01faef5d0b4cc1220493fc8fdb94f4c0b77",
@@ -897,8 +897,8 @@
     "other": "Gedeelde bumper bewerken"
   },
   "edit-sync-the-microphones-then-cut-mute-and": {
-    "hash": "sha1-80016fdeae8ce99940afcd099cf81fb9f4ea36ae",
-    "other": "Montage: sync de microfoons, dan knippen en corrigeren."
+    "hash": "sha1-f7fde4573a94a64502850dbaeec5df9447ed37e6",
+    "other": "Montage: sync de opnamen, dan knippen en corrigeren."
   },
   "edit-the-episode-in-export": {
     "hash": "sha1-6ea439d15c439153aab4ed17ec62a77e1c1f55df",
@@ -1285,8 +1285,8 @@
     "other": "Hulp"
   },
   "help-edit-sync": {
-    "hash": "sha1-b554094a1e4a3618baad85b78d1f67569500d4a2",
-    "other": "Klik rechts op hetzelfde gesproken teken van elke microfoon voor de sync."
+    "hash": "sha1-2933c05da7bd5105ac3141108a3ef621747d93a3",
+    "other": "Klik rechts op hetzelfde gesproken teken van elke opname voor de sync."
   },
   "hosts": {
     "hash": "sha1-7d658702a7e74afaf1e4130dcd1939b4eaa5fe49",
@@ -1613,8 +1613,8 @@
     "other": "Het bestand van {{.Model}} is beschadigd. Probeer het opnieuw om het te vervangen."
   },
   "model-first-microphone": {
-    "hash": "sha1-c5e9ed480e7a88190e87553ee3a2107a357617c8",
-    "other": "Eerste microfoon: {{.Model}}"
+    "hash": "sha1-633d2b30564a2d6d56abd46f7b083e60063da3a7",
+    "other": "Eerste opname: {{.Model}}"
   },
   "model-in-use": {
     "hash": "sha1-17588639eb1cc9ec76fb566fb48a2af42432a0dd",
@@ -2612,8 +2612,8 @@
     "other": "Klik rechts op een tijd voor begin, einde en segmenten."
   },
   "right-click-the-same-spoken-cue-on-each": {
-    "hash": "sha1-0f2d354bab89ab606ab4a7b5bd65b930d55de9e7",
-    "other": "Klik rechts op hetzelfde gesproken teken van elke microfoon"
+    "hash": "sha1-c9777fd765be03f8d60c8ad8634a52f1bfcb09c8",
+    "other": "Klik rechts op hetzelfde gesproken teken van elke opname"
   },
   "same-as-the-desktop": {
     "hash": "sha1-dc488e7b6a38a45ede1fcf5b35588d5ac14f6f0f",
@@ -2733,8 +2733,8 @@
     "other": "Deze pauze op alle sporen selecteren"
   },
   "select-this-sound": {
-    "hash": "sha1-a67db082f06fa3d3798fff59031d5e3548f5a858",
-    "other": "Geluid zonder woorden. Selecteer het op de microfoon van {{.Name}}"
+    "hash": "sha1-cb4dbdd3ec0c440d57ef45b3b220b4411572a599",
+    "other": "Geluid zonder woorden. Selecteer het in de opname van {{.Name}}"
   },
   "select-words-then-cut-or-mute-them-right": {
     "hash": "sha1-6ed101b0e40b7a75b69df8730d141771dcc8fd9d",
@@ -2793,12 +2793,12 @@
     "other": "Sync voor {{.Name}} zetten"
   },
   "set-sync-on-each-microphone-before-editing-audio": {
-    "hash": "sha1-95c782b13ba4cc47e31ad7ae840532284f7a6617",
-    "other": "Zet de sync van elke microfoon voordat je audio bewerkt"
+    "hash": "sha1-422a8400ec5946bbeabdeffd5850099199762443",
+    "other": "Zet de sync van elke opname voordat je audio bewerkt"
   },
   "set-sync-on-each-microphone-before-exporting": {
-    "hash": "sha1-b4abe015bf4d949bdf3a56375b48c618ddefbc4e",
-    "other": "zet de sync van elke microfoon voordat je exporteert"
+    "hash": "sha1-270e98db749ca25236187ff44732e1c4478c18e1",
+    "other": "zet de sync van elke opname voordat je exporteert"
   },
   "set-the-publication-date-time-and-zone": {
     "hash": "sha1-ab0c2165e5ca3bc1cf22ef8e45806caaf3e70f56",
@@ -3053,12 +3053,12 @@
     "other": "Sync nodig: {{.Names}}"
   },
   "sync-the-microphones-before-placing-a-marker": {
-    "hash": "sha1-393857b7015909eed5b54b9dcfe267ed7c4dfea9",
-    "other": "Sync de microfoons voordat je een markering plaatst"
+    "hash": "sha1-ff0b670495bac05062fe73d998cf131670dbc617",
+    "other": "Sync de opnamen voordat je een markering plaatst"
   },
   "sync-the-microphones-in-edit-to-hear-the": {
-    "hash": "sha1-65564cc948f50db2b839570f8906ab476ec09c55",
-    "other": "Sync de microfoons in Montage om de overgang te horen."
+    "hash": "sha1-9de578589695d105196ceca33ffc5f7ebbd9db1e",
+    "other": "Sync de opnamen in Montage om de overgang te horen."
   },
   "sync-unlocked": {
     "hash": "sha1-a5a4b0fd93190ce6faa5508347e3a7759e6ed7e6",
