@@ -15,7 +15,7 @@ snapshot:
 checksum:
   name_template: "{{ .ProjectName }}_{{ .Version }}_checksums.txt"
   extra_files: &packages
-    - glob: "./artifacts/jive-studio*.{deb,rpm,zst,gz,zip}"
+    - glob: "./artifacts/jive-studio*.{deb,rpm,zst,flatpak,gz,zip}"
 
 changelog:
   disable: true
@@ -30,6 +30,7 @@ release:
     ## Install
 
     - **Linux on x86-64 and ARM64**: install the `.deb` (Ubuntu 24.04, Debian 13 or later), the `.rpm` (Fedora, openSUSE) or the `.pkg.tar.zst` (Arch Linux) with your package manager, which also installs what Studio needs.
+    - **Flatpak on x86-64 and ARM64**: run `flatpak install --user` with the `.flatpak` for your computer. Flatpak downloads the runtime from Flathub.
     - **Other Linux distributions** (glibc 2.39 or later): install GTK 3 with its settings schemas, ALSA, X11, GL, EGL and your distribution's package for `glxinfo`. Extract the `.tar.gz` and run `./jive-studio/jive-studio`.
     - **macOS on Apple silicon**: unzip the download and drag **Jive Studio** to Applications. The app is ad-hoc signed, not notarised. If macOS blocks the first launch, verify the download, then use **System Settings > Privacy & Security > Open Anyway**.
 

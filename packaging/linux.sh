@@ -18,6 +18,7 @@ for format in deb rpm archlinux; do
     CGO_ENABLED=0 go run github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.49.2 package \
         --config packaging/nfpm.yaml --packager "$format" --target artifacts/
 done
+bash packaging/flatpak.sh "$version" "$deb"
 
 moved="$work/Studio test"
 mkdir -p "$moved/archive"
