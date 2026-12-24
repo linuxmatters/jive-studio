@@ -48,7 +48,7 @@ jobs:
 
   test:
     name: Test 🧪 ${{ matrix.os }} ${{ matrix.arch }}
-    strategy: &native
+    strategy:
       fail-fast: false
       matrix:
         include:
@@ -135,7 +135,19 @@ jobs:
     name: Build ${{ matrix.os }} ${{ matrix.arch }}
     needs: [sentinel]
     if: always() && needs.sentinel.result == 'success'
-    strategy: *native
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: linux
+            arch: amd64
+            runner: ubuntu-24.04
+          - os: linux
+            arch: arm64
+            runner: ubuntu-24.04-arm
+          - os: darwin
+            arch: arm64
+            runner: macos-15
     runs-on: ${{ matrix.runner }}
     permissions:
       contents: read
