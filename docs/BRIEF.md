@@ -111,7 +111,8 @@ first people waiting for it do not record in English. Both models support
 Arabic, Chinese (Mandarin), Dutch, English, French, German, Greek, Italian,
 Japanese, Korean, Polish, Portuguese, Spanish and Vietnamese. The transcript,
 edits, captions and exports must work in each of them, not only the
-recognition. Translating Studio's own interface is a separate question.
+recognition. Studio's own interface follows the same list, as
+[Interface language](#interface-language) describes.
 
 Transcribe on this computer, with the processor or a GPU where it helps. Do not require a hosted service or a powerful GPU. Opening a prepared
 project must not require recognition or access to the internet.
@@ -130,6 +131,38 @@ Keep the source transcript and timing. Accurate wording matters for
 search and captions, but the test for an edit is what the producer hears.
 Never hide apparently duplicated speech automatically. Keep the recording
 accessible when timing is unknown.
+
+## Interface language
+
+Agreed on 24 December 2026: show Studio in every language that it can
+transcribe, which is the 13 languages above without Arabic. A producer who
+does not read English must be able to finish an episode. Translate the
+application only. The producer guide, this brief and the other documents stay
+in English. None of this is built yet.
+
+"The same in every language" means the same features. It does not promise the
+same accuracy, because the models are better in some languages than in others.
+
+The rest of this section is a proposal that Martin has seen and has not yet
+reviewed in the application. Keep three languages apart, because a German
+producer can edit an English podcast for a client:
+
+- **Interface:** belongs to the person at this computer. It follows the desktop
+  until the producer chooses another language. Do not store it in a `.jive` file
+  or a podcast profile, because both go to other people.
+- **Speech:** belongs to the project. New project asks for it, as now. The
+  profile can hold the usual language of the show and select it first.
+- **Published text:** belongs to the show. The templates in the profile set it,
+  as now. The interface language must never change an exported file.
+
+Use Brazilian Portuguese and Simplified Chinese, because most readers of those
+two languages use them. Show English for a text that has no translation.
+
+Magic Edit cuts what the word lists mark, so a wrong word in a list damages an
+episode. A speaker who checks one complete episode is worth more than a longer
+list. Mark a language as a draft until a speaker has reviewed it in the
+application. The [technical plan](DESIGN.md#interface-languages) has the
+tools and the order of work.
 
 ## Manual editing and an automatic first cut
 
@@ -317,7 +350,9 @@ producer acceptance or permission for wider distribution.
 ## Open product questions
 
 - Which language should be tested first with a complete episode from a
-  producer who speaks it? Should Studio translate its own interface?
+  producer who speaks it?
+- Who can review the interface and the word lists in each of the other 12
+  languages? Can Studio release a language that no speaker has reviewed?
 - How should a producer align a clap or a recording without timed words?
   How should they place Start and End within silence?
 - Do joins sound natural when the editor preserves unlabelled audio?

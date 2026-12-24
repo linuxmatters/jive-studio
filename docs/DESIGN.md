@@ -1407,6 +1407,103 @@ setting, but Guigui does not pass it on. It also needs the cause of the wrong
 letter forms, which is not known, and a video renderer that shapes text. Ask
 Martin before Studio offers it.
 
+### Interface languages
+
+This is a plan from 24 December 2026, and nothing here is built. The brief says
+[which languages and why](BRIEF.md#interface-language).
+
+**Tools.** Use three packages, all of them pure Go, so Studio stays one binary:
+
+| Need | Use | Reason |
+| --- | --- | --- |
+| Texts and plurals | [go-i18n](https://github.com/nicksnyder/go-i18n) 2.7.0, MIT | The most used Go library for this, in development since 2012. The Fyne desktop toolkit uses it, and Hugo uses a fork |
+| Dates and numbers | [go-playground/locales](https://github.com/go-playground/locales) 0.14.2, MIT | It wrote correct dates for all 13 languages in the trial. Go itself writes only English month names |
+| Language of the desktop | Guigui | It already reads the setting on Linux, macOS and Windows |
+
+A trial on 24 December 2026 with Go 1.27.4 showed that go-i18n fits:
+
+- It chose the three Polish forms of "cut" correctly for 1, 2, 5 and 22.
+- Its `goi18n` tool collected messages from variables, lists, maps, struct fields
+  and function calls. It missed messages that used an alias of the type, so
+  write `i18n.Message` in full.
+- `goi18n merge` listed only the texts that a language lacks or that changed in
+  English. For a complete language, it wrote no file. A lint check can use that.
+- A missing translation returned the English text.
+- A lookup took 0.1 microseconds, or 0.6 with a plural, so `Build` can look up
+  every text on each rebuild.
+
+Store the translations as JSON files in the repository and embed them. Weblate
+can edit that format with the notes for translators, so a hosted service stays
+possible without a new format. Do not choose a service until speakers ask for one.
+
+Alternatives:
+
+- [gotext](https://github.com/leonelquinteros/gotext) 1.8.0 reads gettext `.po`
+  files, which more translation programs can edit. It is the second choice. The
+  released `xgotext` tool failed on Go 1.27.4 until its `x/tools` dependency was
+  replaced, and it missed texts that pass through a helper function. The English
+  text is the key, so a corrected English word loses its translations unless
+  another program merges them.
+- [spreak](https://github.com/vorlif/spreak) 1.0.0 had the shortest calls and
+  the best collection tool. One person wrote it, and the last change was in
+  September 2025.
+- `golang.org/x/text/message` comes from the Go team, but it cannot write dates,
+  and its translations are generated Go code. Its plural rules
+  [date from 2017](https://github.com/golang/go/issues/80753).
+- [golocales](https://github.com/bep/golocales) has newer date rules, but its own
+  README does not promise a long life.
+- A table of our own would need the plural rules and the check for missing texts.
+
+**Text is not program logic.** About 20 places compare a label on the screen,
+such as `m.title == "Sync"`, and would stop working in another language. About
+130 texts are pieces that the code joins into a sentence, which fails where the
+word order differs. Fix both before any translation, with the English unchanged.
+
+- Give each message a fixed name, its English text and, where the meaning is
+  unclear, a note for the translator. "Cut" is a noun in one place and a verb in
+  another.
+- Do not save a translated text where the program reads it again. A project must
+  open the same way in every interface language.
+- A name that Studio suggests and the producer can change, such as a clip name,
+  is the producer's text after that. Do not translate it again.
+- System and FFmpeg error messages stay in English at first.
+
+**Dates.** Use the full and medium forms from the library. Do not build
+"December 2026" from its month name. In Polish that name is the form for a date
+with a day, so make the calendar heading a translated message. File names keep
+the ISO form.
+
+**Fonts.** Studio loads one Chinese, Japanese or Korean font, for the language of
+the project. A Japanese interface with a Chinese project needs both forms, and
+the two languages share the one locale of the window. Decide which text uses
+which form with a real screen. Work Sans has the German, French, Polish and
+Vietnamese letters, and Inter supplies Greek, as in the transcript.
+
+**Space.** German and French texts are longer, and some buttons already fit
+tightly at 940 × 560. Check each language at the three sizes in the brief.
+
+**Keyboard.** Studio reads shortcuts by the position of a key on a United States
+keyboard. On a German keyboard, Ctrl+Z is therefore Redo, and on a French one
+Ctrl+A asks to quit. This comes from the code and the Ebitengine documentation,
+not from a test. It is a fault today in the English interface, so fix it first,
+with `ebiten.KeyName`.
+
+**macOS.** The system file dialogs can depend on the languages that `Info.plist`
+declares. Nobody has checked this.
+
+**Order of work:**
+
+1. Make the shortcuts follow the letters on the keyboard.
+2. Separate program logic from text, and turn joined pieces into whole sentences.
+3. Move the texts into go-i18n messages, with dates, plurals and the lint check.
+4. Add the choice of language with German, which tests the space, and Japanese,
+   which tests the fonts and text input.
+5. Add the other 10 languages as drafts.
+6. A speaker of each language reviews the interface, the word lists and one
+   complete episode.
+
+The usual language of a show in the podcast profile is independent of this order.
+
 ### Fillers, repeats and the count-in
 
 Magic Edit cuts what these rules mark, so a missed filler is better than a
