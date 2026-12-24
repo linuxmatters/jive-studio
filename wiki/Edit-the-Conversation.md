@@ -6,6 +6,8 @@ Open **Edit** to listen, correct the transcript and remove unwanted audio. Studi
 
 Skip this section for a solo recording, which has nothing to align.
 
+Studio sets the sync cues for you when it hears a spoken count-in, "one, two, three, four", in the language of the project. One presenter must say all four numbers, and the others say "four" at the same time. Studio then finds that moment in every recording. If Studio finds no count-in, or two presenters say it, **Sync needed** lists the presenters without a cue. Set those cues by hand with the steps below.
+
 Set a common sync cue before cutting, muting or placing programme markers. **Sync needed** lists the presenters whose recordings still need a cue.
 
 1. Find the count-in, or another spoken cue that you can hear in every recording.
@@ -14,9 +16,9 @@ Set a common sync cue before cutting, muting or placing programme markers. **Syn
 
 The handles always line up once every recording has a cue. To check the alignment, compare where the voices get loud, not the handles.
 
-Your first cut, mute, segment, Start or End locks sync, because moving it would put every edit on other words. The handles turn grey and the sync commands disappear. If you find a misalignment later, right-click a handle and choose **Unlock sync**. Choose **Lock sync** there when you finish, or let your next edit lock it. Undo reverses a sync change.
+Your first cut, mute, segment, Start or End locks sync, because moving it would put every edit on other words. The handles turn grey and the sync commands disappear. If you find a misalignment later, right-click a handle and choose **Unlock sync**. Choose **Lock sync** there when you finish, or let your next cut, mute, segment, Start or End lock it. Undo reverses a sync change.
 
-Click a presenter name beside the waveforms to locate their cue. Jumping to the Sync marker also reveals a folded count-in. A recording with no timed words cannot receive its first cue in the current editor. If Studio reports this, check the source recording and its preparation. See [Getting started](https://github.com/linuxmatters/jive-studio/wiki/Getting-Started).
+Click a presenter name beside the waveforms to locate their cue. Jumping to the Sync marker also reveals a folded count-in. A recording with no timed words cannot receive its first cue. If Studio reports this, check the source recording and its preparation. See [Getting started](https://github.com/linuxmatters/jive-studio/wiki/Getting-Started).
 
 ## Listen and navigate
 
@@ -40,6 +42,8 @@ Use these shortcuts on Linux or macOS. A shortcut with a letter follows the lett
 | Preview second attempt of a restart marker | <kbd>Shift</kbd>+<kbd>Enter</kbd> | <kbd>Shift</kbd>+<kbd>Enter</kbd> |
 | Previous transcript page | <kbd>Page Up</kbd> | <kbd>Page Up</kbd> |
 | Next transcript page | <kbd>Page Down</kbd> | <kbd>Page Down</kbd> |
+| Open Help | <kbd>F1</kbd> | <kbd>F1</kbd> |
+| Open Export | <kbd>Ctrl</kbd>+<kbd>E</kbd> | <kbd>Command</kbd>+<kbd>E</kbd> |
 | Larger text | <kbd>Ctrl</kbd>+<kbd>+</kbd> | <kbd>Command</kbd>+<kbd>+</kbd> |
 | Smaller text | <kbd>Ctrl</kbd>+<kbd>-</kbd> | <kbd>Command</kbd>+<kbd>-</kbd> |
 | Normal text | <kbd>Ctrl</kbd>+<kbd>0</kbd> | <kbd>Command</kbd>+<kbd>0</kbd> |
@@ -62,7 +66,7 @@ Enter the replacement and review the matching passages in the episode. Choose **
 A red background with a strikethrough marks cut words. A yellow background with italics marks muted words. A green background marks corrections. Hover over a correction to see the original wording. Restoring the original wording removes the green highlight. You can copy transcript text, but cannot paste new speech into it. Copied text and exported captions contain no highlighting.
 
 > [!NOTE]
-> Use the Correct text dialogue when shortening a phrase. Pressing <kbd>Delete</kbd> on selected words in the main transcript removes audio, subject to the overlap check. Deleting characters within the correction field changes text only.
+> Use the Correct text dialogue when shortening a phrase. Cutting selected words in the main transcript removes audio, subject to the overlap check. Deleting characters within the correction field changes text only.
 
 ## Cut or mute audio
 
@@ -73,7 +77,7 @@ Select words in the transcript, including across turns, or drag across the horiz
 | **Cut audio** | Removes the selected time from every recording | A false start or interruption that nobody needs to hear |
 | **Mute** | Silences one presenter in the selected time and keeps the timing | A cough while another presenter speaks |
 
-You can also right-click the selected words and choose **Cut** or **Mute**. Right-click a word outside the selection to cut or mute only that word. If the cut would remove another presenter, the menu item names them.
+You can also right-click the selected words and choose **Cut "words"** or **Mute** with the presenter's name, such as **Mute Mark**. Right-click a word outside the selection to cut or mute only that word. If the cut would remove another presenter, the item reads **Cut all voices, including speech from** that presenter, and it confirms the cut.
 
 When you cut words that have a pause on each side, Studio also removes the shorter pause, so one natural pause stays instead of two. It never removes another word or voice to do this. A cut that you select on the waveform removes exactly what you selected.
 
@@ -85,14 +89,23 @@ If a transcript cut would remove other timed speech outside your text selection,
 
 | Action | Linux | macOS |
 | --- | --- | --- |
-| Cut selection | <kbd>Ctrl</kbd>+<kbd>K</kbd> or <kbd>Delete</kbd> | <kbd>Command</kbd>+<kbd>K</kbd> or <kbd>Delete</kbd> |
+| Cut selection | <kbd>Ctrl</kbd>+<kbd>K</kbd> or <kbd>Delete</kbd> | <kbd>Command</kbd>+<kbd>K</kbd> |
 | Mute the selected presenter | <kbd>Ctrl</kbd>+<kbd>L</kbd> | <kbd>Command</kbd>+<kbd>L</kbd> |
 | Undo | <kbd>Ctrl</kbd>+<kbd>Z</kbd> | <kbd>Command</kbd>+<kbd>Z</kbd> |
 | Redo | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> or <kbd>Ctrl</kbd>+<kbd>Y</kbd> | <kbd>Command</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> or <kbd>Command</kbd>+<kbd>Y</kbd> |
 
-The cut shortcut stops at an overlap warning. Use the explicit **Cut all voices** button to confirm.
+The cut shortcut stops at an overlap warning. Use the **Cut all voices** button or the matching right-click item to confirm.
 
-A suggestion is not a requirement to edit. Leave deliberate pauses, laughter and ordinary breaths where they help the conversation.
+A suggestion is not a requirement to edit. Leave deliberate pauses, laughter and ordinary breaths where they help the conversation. Each suggestion has a play icon to hear it in context. Its other button depends on what Studio found:
+
+| Suggestion | What Studio finds | Button |
+| --- | --- | --- |
+| Hesitation | A filler such as "um" | **Cut** |
+| Repetition | The same words said twice | **Cut** removes the first |
+| Restart | A sentence that the presenter starts again | **Cut first** or **Cut second** |
+| Overlap | Two presenters speaking at once | **Mute** with the presenter's name |
+| Pause | A long gap between words | **Shorten** |
+| Sound | 400 ms or more of sound with no word | None. Only **Preview** |
 
 To dismiss a suggestion, right-click its words, its pause line or its buttons and choose, for example, **Ignore this repetition**. Its marker disappears, the marker arrows skip it and Magic Edit leaves it alone, even after you reopen the project. Ignoring a restart dismisses both attempts. To bring a suggestion back, undo, or right-click the same words or pause line and choose **Show this repetition again**.
 
@@ -100,11 +113,21 @@ Choose **Restore** beside an applied edit to reverse that edit. Its tooltip give
 
 ### Edit the suggestions automatically
 
-Choose **Magic Edit**, the wand after **Cut audio**, to cut the marked fillers and repeats and shorten the marked pauses in one step. Then listen through and choose **Restore** beside any edit that spoils the cadence.
+Choose **Magic Edit**, the wand after **Cut audio**, to edit the suggestions in one step. It works once every recording has sync. Magic Edit:
 
-Magic Edit leaves overlaps and restarts for you to decide. It skips any cut that would remove another presenter's words, and anything outside the programme, so set Start and End first. Undo reverses the whole step.
+- cuts each Hesitation, and the first of the two phrases in each Repetition
+- shortens each Pause that offers **Shorten**
 
-You can choose Magic Edit again later. It does not repeat an edit that you restored, cut words that you corrected or remove both halves of a repetition. It can apply a suggestion that you never acted on, so choose **Ignore** for any that you want to keep.
+Then listen through and choose **Restore** beside any edit that spoils the cadence. Undo reverses the whole step.
+
+Magic Edit leaves overlaps, restarts and sounds for you to decide. It also skips a suggestion when:
+
+- the cut would remove another presenter's words
+- the suggestion is outside Start and End, so set Start and End first
+- it overlaps a cut that you made, or a mute of the same presenter
+- you restored it, corrected its words or ignored it
+
+You can choose Magic Edit again later. It can apply a suggestion that you never acted on. To keep one, right-click it and choose its **Ignore this** item, such as **Ignore this repetition**.
 
 ### Check a sound without words
 

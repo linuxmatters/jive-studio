@@ -2,25 +2,44 @@
 
 Studio uses one finished mix for its audio, video and text outputs. Select the formats in Export to produce the files needed for your publication. See [Preview and export](https://github.com/linuxmatters/jive-studio/wiki/Preview-and-Export) for destinations and file protection.
 
+## Format settings
+
+Names are as on the Export screen. The programme rate is the highest sample rate among your recordings and music clips. Bit rates are for mono or stereo.
+
+| Format | File | Ticked by default | Settings |
+| --- | --- | --- | --- |
+| FLAC | `.flac` | Yes | FLAC, 24-bit, programme rate |
+| MP3 | `.mp3` | Yes | MP3, constant 112 or 192 kb/s, 44.1 kHz |
+| MP4 video | `.mp4` | Yes | H.264 video, 1280 × 720, 30 frames per second. AAC audio at 192 kb/s, at the standard AAC rate nearest to the programme rate |
+| Thumbnail | `.png` | With MP4 video | PNG. Not selectable on its own |
+| Transcript | `.md` | Yes | Markdown text |
+| WAV | `.wav` | No | PCM, 24-bit, programme rate |
+| AAC in M4A | `.m4a` | No | AAC-LC, constant 64 or 128 kb/s, 44.1 kHz |
+| Ogg Opus | `.opus` | No | Opus, variable 32 or 48 kb/s, 48 kHz |
+| WebVTT | `.vtt` | No | Timed captions |
+| Feed chapters | `.chapters.json` | No | Podcasting 2.0 chapter JSON |
+
+Studio keeps the level of the recordings and does not normalise loudness. When presenters are loud together, it clips the few samples that pass full scale. It fades each voice for 2.5 ms at every cut and mute.
+
 ## What each format contains
 
 The metadata below describes Studio's exports, not every feature of each file format. Profile artwork and non-empty episode tags are included only where supported. Use **Cover & tags** to inspect the resolved values for your episode.
 
 | Format | Artwork | Episode tags | Chapters | Transcript or captions |
 | --- | --- | --- | --- | --- |
-| FLAC (24-bit) | None | None | Xiph comments | None |
-| WAV (24-bit) | None | None | None | None |
+| FLAC | None | None | Xiph comments | None |
+| WAV | None | None | None | None |
 | MP3 | Embedded PNG | Up to six | ID3 CHAP and CTOC | None |
-| AAC-LC in M4A | Embedded PNG | Up to six | QuickTime and Nero | None |
+| AAC in M4A | Embedded PNG | Up to six | QuickTime and Nero | None |
 | Ogg Opus | None | Up to six | Xiph comments | None |
-| MP4 | Video artwork and separate PNG thumbnail | Title without episode number | QuickTime and Nero | Optional selectable captions (`mov_text`) |
-| Transcript (Markdown) | None | None | None | Corrected speaker-labelled text |
-| WebVTT (`.vtt`) | None | None | None | Separate timed captions |
-| Feed chapters (`.chapters.json`) | None | None | Podcasting 2.0 JSON | None |
+| MP4 video | Video artwork and separate PNG thumbnail | Title without episode number | QuickTime and Nero | Optional selectable captions (`mov_text`) |
+| Transcript | None | None | None | Corrected speaker-labelled Markdown text |
+| WebVTT | None | None | None | Separate timed captions |
+| Feed chapters | None | None | Podcasting 2.0 JSON | None |
 
 The six possible audio episode tags are title, artist, album, date, comment and track. The title includes the episode number when both fields are set. Studio omits empty tags. Artist and album default to the show name where the profile supplies no override. The date is the publication date, not the recording date, so Studio omits it until you set the publication time. If the tag changes after an MP3 export, Studio marks that MP3 as out of date.
 
-MP4 always creates its companion PNG thumbnail. Older projects may contain selections for standalone PNG, plain text or timestamp files. Studio explains these changes on opening Export. Select MP4 to create a thumbnail, Transcript for Markdown or use Copy timestamps for chapter text. A legacy standalone PNG selection does not select MP4 automatically.
+MP4 video always creates its companion PNG thumbnail, and nothing creates the thumbnail without it. Select Transcript for Markdown text. For chapter text, use **Copy timestamps** in Cover & tags instead of a file.
 
 ## Name and check chapters
 
@@ -37,9 +56,9 @@ Choose **Feed chapters** to create a separate chapter JSON file for a feed that 
 
 ## Review the transcript and captions
 
-The Markdown transcript contains the corrected, speaker-labelled conversation, not the Show Notes draft. Studio excludes the preamble, excluded ending, cuts and muted contributions. Folding the transcript in Edit has no effect on the export.
+The Markdown transcript contains the corrected, speaker-labelled conversation, not the Show Notes draft. The transcript, WebVTT and embedded captions use the project language for spacing and line breaks, and so does the thumbnail title. Studio excludes the preamble, excluded ending, cuts and muted contributions. Folding the transcript in Edit has no effect on the export.
 
-Select **WebVTT** for a separate caption file. Studio times captions to audible speech in the finished programme and preserves overlapping speakers as separate cues. To add a selectable caption track to the video, select **Embed reviewed captions** beneath MP4. Studio resets this choice each time you open Export. Embedded captions show simultaneous speakers together during overlaps.
+Select **WebVTT** for a separate caption file. Studio times captions to audible speech in the finished programme and preserves overlapping speakers as separate cues. To add a selectable caption track to the video, select **Embed reviewed captions** beneath MP4 video. Studio resets this choice each time you open Export. Embedded captions show simultaneous speakers together during overlaps.
 
 Review the warnings for untimed words and words or corrected phrases split by edits. Studio omits these from the exported text. Supplied adverts have no captions because the transcripts of the recordings do not contain their dialogue.
 

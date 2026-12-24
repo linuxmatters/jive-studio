@@ -10,7 +10,7 @@ Enter the episode number, recording date, publication date, title and summary on
 
 ### Check the MP3 measurements
 
-Above the draft, Studio shows the MP3 filename, duration in whole seconds, exact byte count and the source of the measurements. Studio measures the finished MP3 after closing it. It does not estimate the values from the mix or another selected format.
+Above the draft, Studio shows the MP3 filename, duration as hours, minutes and whole seconds (HH:MM:SS), exact byte count and the source of the measurements. Studio measures the finished MP3 after closing it. It does not estimate the values from the mix or another selected format.
 
 | Status | What to do |
 | --- | --- |

@@ -32,6 +32,8 @@ Choose **New profile** in Podcast profiles, or **New…** in New project. Fill i
 | Show Notes | Write a Markdown template for the publication draft, using the fields listed in the editor. |
 | Video Description | Enter a title and description template. For example, `<nn>: <title>` for the title. Use `<episode_summary>` and `<timestamps>` in the description. |
 
+Each profile needs its own show name. Studio ignores capitals, spaces and punctuation when it compares names, so Save and Import refuse a name that matches another profile.
+
 Artwork supports PNG images up to 4096 × 4096 pixels. Profile assets have a limit of 16 MiB per file and a saved profile bundle has a limit of 96 MiB.
 
 Choose **Save profile**, then **Use profile** when you want to apply it to the episode. Saving a profile alone does not change an open episode.

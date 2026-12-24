@@ -4,7 +4,7 @@ Start with one recording per presenter. A solo recording works too. Studio prepa
 
 ## Install Studio
 
-Studio has no published releases yet. Obtain a checkout of the repository and run from source. The Nix configuration targets Linux on x86-64 and ARM64, and macOS on Apple silicon.
+Studio has no release yet. The first release will come as packages from the [Wimpy's World package repositories](https://wimpys.world/), and until then you run Studio from a checkout of the repository. The Nix configuration targets Linux on x86-64 and ARM64, and macOS on Apple silicon.
 
 With Nix installed and flakes enabled, run this command from the repository root:
 
@@ -22,7 +22,7 @@ To try Studio without installing the package, install Nix and Just, then run fro
 just run
 ```
 
-This command enters the development shell if needed. The previous `just studio` command also works. See [Development](https://github.com/linuxmatters/jive-studio/wiki/Development) for build and test instructions.
+This command enters the development shell if needed. See [Development](https://github.com/linuxmatters/jive-studio/wiki/Development) for build and test instructions.
 
 ## Change the language of Studio
 
@@ -30,7 +30,7 @@ Studio starts in the language of your desktop if it has that language, and other
 
 To choose another language, select the globe at the top of the opening screen. In an open project, choose the question mark at the top right and select the globe in Help. Each language has its own name in the list. **Same as the desktop** follows your desktop again. The change applies at once, and you keep unsaved edits. Studio remembers it on this computer only.
 
-A language with the mark **Draft** is a machine translation that no speaker has reviewed. Text from your computer or from the media libraries, such as the reason why a file does not open, can stay in English.
+A language with the mark **Draft** is a machine translation that no speaker has reviewed. Every language except English has the mark. Text from your computer or from the media libraries, such as the reason why a file does not open, can stay in English.
 
 The language of Studio does not change your projects or the files that you export. You choose the language that the presenters speak in New project.
 
@@ -56,32 +56,35 @@ Studio stores downloads in the same place whether you run it from source or inst
 - Linux: `~/.config/jive-studio/models/`, or `$XDG_CONFIG_HOME/jive-studio/models/` if you set `XDG_CONFIG_HOME`.
 - macOS: `~/Library/Application Support/jive-studio/models/`.
 
-Selecting a different model does not change saved projects. To transcribe the same recordings with another model, start a new project from them. **New project** shows when Studio already has a transcript or unsaved edits of these recordings, and offers **Transcribe again**. A new transcript replaces unsaved edits, but only when it is complete.
+Selecting a different model does not change saved projects. To transcribe the same recordings with another model, start a new project from them. When Studio holds a transcript of these recordings from another model, New project says **New transcript** and makes one with the selected model. Choose **Use the last one** to keep the old transcript. When Studio holds your unsaved edits of these recordings, New project says **Your earlier edits** and offers **Transcribe again**. After that choice it warns that a new transcript replaces the edits, and **Keep them** cancels the choice. A new transcript replaces unsaved edits only when it is complete.
 
 ## Import your first episode
 
 1. Drop the individual recordings from the folder into Studio, or choose **New project** and then **Choose files…**. Studio shows each presenter with a waveform. It does not start yet.
 2. Check the podcast profile. Choose **No profile** for an episode without one, or **New…** to make one.
 3. Check the language that the presenters speak. A podcast profile can select the usual language of its show, and you can change it here. Studio offers Chinese, Dutch, English, French, German, Greek, Italian, Japanese, Korean, Polish, Portuguese, Spanish and Vietnamese. A project has one language.
-4. If Studio needs a model, choose **Download** beside the message.
+4. If Studio needs a model, choose the button beside the message. It shows the download size, for example **Download 2.31 GB**. When a model is installed but not selected, it reads **Use this model**.
 5. Choose **Create project**. If the button is not available, the reason is beside it.
-6. Wait for Studio to prepare the transcript and waveforms. Each recording has a row, and its waveform fills with colour as Studio transcribes it. Studio also shows the time left and some of the words that it heard. At the end of each recording, Studio listens again for short replies such as "yeah" and "mm-hmm" that it missed, and adds them to the transcript. Projects from an earlier version keep their transcript. Choose **Cancel** to stop. If preparation fails, New project keeps your choices and shows the reason. Resolve the problem and choose **Create project** again.
-7. In Edit, align the same spoken cue on each recording. A solo recording needs no alignment, so go to the next step. Otherwise, Studio needs a sync point on every recording before you can cut, mute or mark the programme. Follow [Align the recordings](https://github.com/linuxmatters/jive-studio/wiki/Edit-the-Conversation) for the controls.
+6. Wait for Studio to prepare the transcript and waveforms. Each recording has a row, and its waveform fills with colour as Studio transcribes it. Studio also shows the time left and some of the words that it heard. At the end of each recording, Studio listens again for short replies such as "yeah" and "mm-hmm" that it missed, and adds them to the transcript. Choose **Cancel** to stop. If preparation fails, New project keeps your choices and shows the reason. Resolve the problem and choose **Create project** again.
+7. In Edit, check the sync. Studio sets the sync points itself when exactly one presenter counts "one, two, three, four" and the others say "four" within a second of that presenter. If a recording has no sync point, or a point is wrong, align the same spoken cue on each recording by hand. A solo recording needs no alignment, so go to the next step. Otherwise, Studio needs a sync point on every recording before you can cut, mute or mark the programme. Follow [Align the recordings](https://github.com/linuxmatters/jive-studio/wiki/Edit-the-Conversation) for the controls.
 8. Choose **Save** to create a `.jive` project beside the first recording. See [Save and hand over a project](https://github.com/linuxmatters/jive-studio/wiki/Project-Handover) for the files you need to keep.
 
 Recognition runs locally. The Linux tarball and Debian package use the CPU. The x86-64 Linux Nix package can also use a supported Radeon Vulkan device. On x86-64, recognition requires AVX2, FMA and F16C, not AVX-512. On ARM64 Linux it needs dot product and half-precision floating point instructions. You can still open a prepared project on a computer without those CPU instructions.
 
-With a verified model, you can import recordings offline. Studio only downloads a model when you ask. Linux packages no longer use a kernel socket filter to enforce this. If you need network isolation, disconnect before importing.
+With a verified model, you can import recordings offline. Studio only downloads a model when you ask. If you need network isolation, disconnect before importing.
 
 ## Open an existing project
 
 Choose **Open project** on the opening screen and select the `.jive` file. You can also drop the project into the window or press <kbd>Ctrl</kbd>+<kbd>O</kbd> to open the file chooser. On macOS, use <kbd>Command</kbd> instead of <kbd>Ctrl</kbd>.
 
-When using the development launcher, you can pass the filename:
+You can also pass the filename on the command line. Pass recordings in the same way to start New project with them:
 
 ```sh
+jive-studio /path/to/episode.jive
 just run /path/to/episode.jive
 ```
+
+The second command is for a checkout.
 
 Reopen the saved project, not the individual recordings. The project holds the audio, so it does not need the original recordings, a transcription model or a network connection.
 
@@ -90,7 +93,7 @@ Reopen the saved project, not the individual recordings. The project holds the a
 The toolbar has four workspaces. Switch between them as you work:
 
 - [Show](https://github.com/linuxmatters/jive-studio/wiki/Show-and-Podcast-Profiles): check the recordings, project and optional podcast profile.
-- [Edit](https://github.com/linuxmatters/jive-studio/wiki/Edit-the-Conversation): correct the transcript, cut passages or mute a single voice.
+- [Edit](https://github.com/linuxmatters/jive-studio/wiki/Edit-the-Conversation): correct the transcript, cut passages or mute a single voice. Magic Edit cuts fillers and repeats and shortens pauses.
 - [Order](https://github.com/linuxmatters/jive-studio/wiki/Order-the-Programme): arrange music, adverts and chapters.
 - [Export](https://github.com/linuxmatters/jive-studio/wiki/Preview-and-Export): enter episode details, preview the mix and prepare publication files.
 

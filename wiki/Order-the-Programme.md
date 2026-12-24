@@ -6,16 +6,22 @@ Start by marking the programme in [Edit](https://github.com/linuxmatters/jive-st
 
 ## Assign clips
 
-The **Programme** list displays segments and adverts in listening order. Select a row and open the clip lane menu above its waveform.
+The **Programme** list shows these rows in listening order:
 
-- Choose an available profile clip for the intro, segment bumper or outro. Each advert needs its own audio file.
+- **Segment 1** holds the intro and the first chapter title.
+- Each later marker follows, such as **Segment 2** or **Ad break 1**.
+- **End** holds the outro.
+
+The shared bumper has no row. Open it from the clip lane menu, as described below. Select a row and open the clip lane menu above its waveform.
+
+- Choose an available profile clip for the intro (Segment 1), a segment bumper or the outro (End). Each advert needs its own audio file.
 - Choose **Choose audio file…** or **Replace with audio file…** to assign a FLAC or WAV file. You can also drop a sound file onto the panel. The project keeps its own copy.
 - Choose **Reuse music from project…** to copy the intro, shared bumper and outro assignments from a previous `.jive` project. This does not copy adverts, segment markers or individual segment overrides.
 - Choose **Detach clip** to keep the marker but remove its assigned audio.
 
-Studio preserves shared bumper assignments from saved projects. To return a segment to its shared bumper, choose **Use default** when available. Choose **Edit shared bumper** to change the clip for all segments that inherit it. Replacing the clip on one segment creates an override. Detaching the clip opts the segment out of shared music until you choose Use default again. Studio does not alternate bumpers automatically.
+To return a segment to its shared bumper, choose **Use default** when available. Choose **Edit shared bumper** to change the clip for all segments that inherit it. On the shared bumper row, **Detach from all shared segments** removes the clip for every segment that inherits it. Replacing the clip on one segment creates an override. Detaching the clip opts the segment out of shared music until you choose Use default again. Studio does not alternate bumpers automatically.
 
-Studio sets the level of each intro, bumper and outro automatically, so that music sits slightly below the speech. It turns loud clips down and never turns quiet clips up. Preview and export use the same level. Adverts play at their original level.
+Studio sets the level of each intro, bumper and outro automatically, so that music sits about 5 dB below the speech, measured over the loudest three seconds of the clip. It turns loud clips down and never turns quiet clips up. Preview and export use the same level. Adverts play at their original level.
 
 ## Understand a transition
 
@@ -25,15 +31,14 @@ The transition panel shows two separate timing decisions: when the clip starts a
 
 ### Set the gap before a bumper
 
-For new segments with a bumper, or when you assign a segment its first bumper, Studio closes the gap. The clip starts 150 ms after the last word, without cutting the transcript. When an advert shares the marker position, the full advert plays before the bumper. Studio protects earlier music tails.
+For new segments with a bumper, or when you assign a segment its first bumper, Studio closes the gap. The clip starts 150 ms after the last word, or later while that word is still sounding. The transcript keeps every word. When an advert shares the marker position, the full advert plays before the bumper. Studio protects earlier music tails.
 
-If the closed gap contained loud sound, such as a laugh or a reply that is missing from the transcript, **Before the bumper** names the presenter and the time. Listen to it before you continue. Open the gap menu to choose another treatment:
+If the closed gap contained loud sound, such as a laugh or a reply that is missing from the transcript, **Before the bumper** reports "Removed sound from" the presenter, with the time. The closed gap has removed that sound. To hear it, choose **Gap with sounds** in the gap menu and play the transition. The menu offers these treatments:
 
 | Gap | Result |
 | --- | --- |
-| **Closed gap** | Removes everything between the last word and the marker, except 150 ms |
+| **Closed gap** | Keeps 150 ms after the last word, or longer while that word is still sounding, and removes the rest of the gap |
 | **Gap with sounds** | Removes only the quiet parts and keeps every sound, including breaths and clicks |
-| **Shortened gap** | Keeps the treatment from an older project. Appears only where one was saved |
 | **Original gap** | Removes nothing |
 
 Existing segments keep their saved gap. Choose **Closed gap** to close it. Replacing a bumper keeps your gap choice.
@@ -56,7 +61,7 @@ New clips without an explicit entry use the clip end automatically. The resultin
 
 Choose **Play transition** to hear the outgoing speech, the full advert if present, the full bumper and the incoming words. Use **Pause** and **Resume** during playback, or the restart control to listen from the beginning of the transition. Check for retained sounds before the bumper and whether music obscures the next words.
 
-Press <kbd>Space</kbd> to play or pause the transition when you are outside the Chapter title field. Undo and redo use the [same shortcuts as Edit](https://github.com/linuxmatters/jive-studio/wiki/Edit-the-Conversation#cut-or-mute-audio). Press <kbd>Esc</kbd> to return to Edit when no menu is open.
+Outside the Chapter title field, press <kbd>Space</kbd> or <kbd>Enter</kbd> to play or pause the transition. Undo and redo use the [same shortcuts as Edit](https://github.com/linuxmatters/jive-studio/wiki/Edit-the-Conversation#cut-or-mute-audio) there too. Press <kbd>Esc</kbd> to return to Edit when no menu is open.
 
 ## Move or remove a marker
 
@@ -72,4 +77,4 @@ Moving a marker retains its clip assignment and timing choices. The list updates
 
 Select Segment 1 and each later segment in turn, then enter a **Chapter title**. For the widest player support, name the first chapter as well as the later ones. Adverts do not start chapters. Studio calculates chapter times from the finished programme, including the effects of music, adverts and removed time. See [Formats and chapters](https://github.com/linuxmatters/jive-studio/wiki/Formats-and-Chapters) for where each format stores chapter information.
 
-Choose **Save** or press <kbd>Ctrl</kbd>+<kbd>S</kbd> (<kbd>Command</kbd>+<kbd>S</kbd> on macOS) to save the running order. When the transitions sound right and the chapters are named, [preview and export the programme](https://github.com/linuxmatters/jive-studio/wiki/Preview-and-Export).
+Choose **Save** or press <kbd>Ctrl</kbd>+<kbd>S</kbd> (<kbd>Command</kbd>+<kbd>S</kbd> on macOS) to save the project. When the transitions sound right and the chapters are named, [preview and export the programme](https://github.com/linuxmatters/jive-studio/wiki/Preview-and-Export).

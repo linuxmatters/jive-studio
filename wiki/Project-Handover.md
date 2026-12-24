@@ -4,9 +4,9 @@ A saved `.jive` file holds the whole episode. Send that one file, and another pr
 
 ## Save the project
 
-Choose **Save** or press <kbd>Ctrl</kbd>+<kbd>S</kbd> (<kbd>Command</kbd>+<kbd>S</kbd> on macOS) to create a `.jive` file beside the first recording. Studio names the project using the recording prefix or folder name. If that filename already exists, Studio chooses a new name.
+Choose **Save** or press <kbd>Ctrl</kbd>+<kbd>S</kbd> (<kbd>Command</kbd>+<kbd>S</kbd> on macOS) to create a `.jive` file beside the first recording. Studio names the project using the recording prefix or folder name. If that filename already exists, Studio chooses a new name. Studio has no Save as. To rename the project, close Studio and rename the file.
 
-The first save copies the recordings, assigned clips and podcast profile into the project. FLAC files are copied unchanged. WAV files become FLAC. This loses nothing from 16-bit and 24-bit files. Studio tells you if a 32-bit float file has peaks above full scale, because they are clipped.
+The first save copies the recordings, assigned clips and podcast profile into the project. FLAC files are copied unchanged. Studio converts WAV files to FLAC when it prepares them, before the first save. This loses nothing from 16-bit and 24-bit files, and Studio stores 32-bit files as 24-bit FLAC. When the editor opens after an import, Studio tells you if a 32-bit float file has peaks above full scale, because they are clipped.
 
 Before the first save, Studio stores preparation and edits in a local cache. The first project save requires a folder that supports hard links. Do not move the recordings before the first save, because the cached edits do not move with them. After the first save, the cache keeps only the transcripts, and the project file holds the only copy of your edits. Include it in your backups.
 
@@ -18,7 +18,7 @@ Studio never changes the original recordings. Keep them if you may want to proce
 
 1. Save the project and close Studio.
 2. Copy the `.jive` file to the other computer. A 36-minute episode with three presenters is about 100 MB.
-3. On the other computer, open it with [Open project…](https://github.com/linuxmatters/jive-studio/wiki/Getting-Started#open-an-existing-project).
+3. On the other computer, open it with [Open project](https://github.com/linuxmatters/jive-studio/wiki/Getting-Started#open-an-existing-project).
 4. Check the profile in Show, the transcript and sync in Edit, and the transitions in Order. Use [Preview and export](https://github.com/linuxmatters/jive-studio/wiki/Preview-and-Export) to check the finished mix.
 
 The transcript, corrections, sync points, edits, running order, episode details and publication choices travel with the project. Permission to replace or delete previous exports does not.
@@ -32,8 +32,6 @@ One producer edits at a time. Studio cannot merge two edited copies, and it refu
 If you rename or replace a project while it is open, Studio stops saving to it. Restore its name, or open the project again.
 
 ## Compatibility
-
-Studio cannot open projects from versions that saved the audio separately. Import those recordings again. Studio reuses the transcript if the preparation cache is still on the computer.
 
 A project from a newer version asks you to update Studio.
 

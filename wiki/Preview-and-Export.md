@@ -10,17 +10,19 @@ On first import, Studio prefers embedded recording dates to file modification da
 
 Publication is a separate date, time and time zone. When you open an unset publication picker, Studio proposes today at 15:30 in your computer's geographic time zone. Set the intended publication date, local time and zone. Studio calculates the UTC offset for the chosen date, including daylight saving. For a repeated hour, choose the correct offset. For a skipped hour, choose another time. Choose **Apply** to confirm or **Cancel** to leave the previous value unchanged. Opening the picker does not schedule publication.
 
-Studio preserves saved dates, geographic zones and legacy fixed offsets when you move a project to another computer. Choose **Save** to keep the episode details and publication drafts.
+Studio keeps saved dates, zones and UTC offsets when you move a project to another computer. Choose **Save** to keep the episode details and publication drafts.
 
 ## Choose the files and destination
 
-New projects default to Mono. Choose **Stereo** if the episode needs two channels. Studio remembers explicit channel and format choices in the project. An older project with automatic channel selection retains that behaviour until you choose a layout.
+New projects default to Mono. Choose **Stereo** if the episode needs two channels. Studio remembers explicit channel and format choices in the project. A project with no saved choice uses stereo when any music clip is stereo, and mono otherwise.
 
-FLAC, MP3, MP4 and Transcript (Markdown) are the four default format selections. MP4 also creates a PNG thumbnail, so the default selections produce five files. For lossless audio alone, select FLAC and WAV. See [Formats, chapters and captions](https://github.com/linuxmatters/jive-studio/wiki/Formats-and-Chapters) for the other choices and their metadata.
+FLAC, MP3, MP4 video and Transcript are ticked by default. MP4 video also creates a PNG thumbnail, so these selections write five files. For lossless audio alone, select FLAC and WAV. See [Formats, chapters and captions](https://github.com/linuxmatters/jive-studio/wiki/Formats-and-Chapters) for codecs, bit rates and metadata.
 
 Drop a folder onto Export, enter its absolute path in **Destination** or select **Choose…** to pick one. Studio remembers the local export folder. On the first export, it defaults to the project folder, or the first recording's folder if no project exists yet.
 
 Desktop exports require a destination that supports atomic file rename and exchange operations for safe publication and replacement. The first project save and new profile bundles and Show Notes files instead require hard links. See [Save and hand over a project](https://github.com/linuxmatters/jive-studio/wiki/Project-Handover) for project storage requirements.
+
+For WAV, MP3, M4A, Opus and MP4 video, Studio first writes the finished mix as a 24-bit WAV file in the temporary folder of your system. Keep enough free space there for the whole programme.
 
 ## Repair problems before export
 
@@ -39,16 +41,18 @@ If the export button is unavailable, check the **Required** reasons above Destin
 
 ## Inspect and preview the programme
 
-Check the filenames and status of the selected formats. Open **Cover & tags** to inspect the artwork, resolved episode tags, chapter names and programme positions. The format list shows which metadata each selected media format embeds. With MP4 selected, the page also shows the PNG thumbnail that accompanies it.
+Check the filenames and status of the selected formats. Open **Cover & tags** to inspect the artwork, resolved episode tags, chapter names and programme positions. The format list shows which metadata each selected media format embeds. With MP4 video selected, the page also shows the PNG thumbnail that accompanies it.
 
 Choose **Preview**, check the source label and press **Play** or <kbd>Space</kbd>.
 
-| Source | Playback |
+| Source label | Playback |
 | --- | --- |
-| Current MP4 | Studio verifies and plays the existing, full exported video. |
-| Current edit | Without a current MP4, Studio plays about eight seconds around every join of the edit. |
-| Earlier or unverified MP4 | Studio identifies the existing file and plays the joins of the current edit, not the old file. |
-| Current mix | When MP4 is unticked, Studio plays the full current audio mix, even without a rendered file. The thumbnail and embedded caption controls are hidden. |
+| Current MP4 · filename | Studio verifies and plays the existing, full exported video. |
+| The N joins of this edit | No MP4 file exists in the destination. Studio plays about eight seconds around every join of the edit. |
+| Earlier MP4 or Unverified MP4, then the joins label | Studio plays the joins of the current edit, not the old file. |
+| Current mix · Mono or Stereo | When MP4 video is unticked, Studio plays the full current audio mix, even without a rendered file. The thumbnail and embedded caption controls are hidden. |
+
+An existing MP4 is current only when it matches the edit. When **Embed reviewed captions** is ticked, it must also contain captions.
 
 The joins are the intro, the start of each later segment and the outro. A card under the picture shows the name, chapter title and waveforms of each join, with the clip in pink and the voice in blue. Select a card to play from there, or use the previous, play and next buttons. When there are more joins than fit, use **‹** and **›** beside the cards or scroll. An advert plays with the segment that follows it. Without an intro or outro clip, the cards are **Start** and **End**.
 
@@ -56,11 +60,11 @@ In a full preview, drag the playhead to seek, or use **Next chapter**, Pause and
 
 ## Start an export
 
-Choose **Export N formats** to save the choices and start the job. Studio checks for existing paths, including the thumbnail, before mixing. If paths collide, choose **Replace**, **Skip existing** or **Cancel**. Studio always skips protected files, even when you choose Replace.
+Choose **Export N formats** to save the choices and start the job. The button counts formats, not files. MP4 video adds the thumbnail, so the default selection shows **Export 4 formats** and writes five files. Studio checks for existing paths, including the thumbnail, before mixing. If paths collide, choose **Replace**, **Skip existing** or **Cancel**. Studio always skips protected files, even when you choose Replace.
 
 Studio prepares the mix once, then writes all the selected files at the same time. Each unfinished file in the list has its own progress bar.
 
-The large progress display follows the video, or the slowest audio format when there is no MP4. It shows the actual codec, encoder and device, elapsed time, speed, size and estimated time remaining. Audio progress counts processed samples. Video progress counts encoded pictures and shows the current image and spectrum. Studio tries hardware H.264 encoding automatically and falls back to software if no hardware path works. A file error stops that output instead of switching encoders.
+The large progress display follows the video, or the slowest audio format when there is no MP4. It shows the actual codec, encoder and device, elapsed time, speed, size and estimated time remaining. Audio progress counts processed samples. Video progress counts encoded pictures and shows the current image and spectrum. Studio tries hardware H.264 encoding on Linux and on Apple silicon Macs, and falls back to software if no hardware path works. Other systems use software. A file error stops that output instead of switching encoders.
 
 While the job runs, you can move to Show, Edit or Order and return to Export. You can also edit Episode or Show Notes, or copy the Video Description. Choose **Progress** to return to the running job. Changes to the next draft do not affect the export already in progress.
 
