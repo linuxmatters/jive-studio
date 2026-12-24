@@ -1,6 +1,6 @@
 # Jive Studio design brief
 
-Jive Studio helps a producer turn separate microphone recordings into a
+Jive Studio helps a producer turn a separate recording of each presenter into a
 finished podcast by editing the conversation as text. The transcript is
 the editing surface, with audio available for every decision.
 
@@ -36,7 +36,7 @@ An automatic first cut is a product aspiration, not a prerequisite for
 manual editing.
 
 Linux Matters is the reference show. It records as live, uses processed
-microphone tracks and prepares a programme around conversations separated
+recordings and prepares a programme around conversations separated
 by music. Producers primarily remove distractions rather than rearrange
 the show. Studio must not require a particular presenter count, naming
 scheme, count-in, segment structure or music arrangement. It must accept
@@ -68,7 +68,7 @@ solo show to a group of six.
   practical. Respect manual scrolling and text correction. Keep the caret,
   timecode and playhead together. Seeking, paging and jumping between
   segments must not start playback.
-- Select across turns and speakers, or select exact time on all microphones,
+- Select across turns and speakers, or select exact time on all recordings,
   including silence. Extend the selection past either edge without losing
   its origin. Distinguish hover preview from the playhead.
 - Correct repeated names in one action and undo the batch. Preserve original
@@ -90,7 +90,7 @@ of success.
 | --- | --- |
 | The transcript misspells a name | Correct text without changing the recording. |
 | A presenter abandons a sentence and starts again | Cut the false start across the conversation, keeping all tracks in sync. |
-| One presenter coughs while another speaks | Mute only the cough on that microphone without removing time. |
+| One presenter coughs while another speaks | Mute only that presenter for the cough, without removing time. |
 | Two or more people speak at once | Show coincident words. Let the producer mute one voice without cutting the others. Preserve laughter and natural responses. |
 | An unusually long pause interrupts the flow | Shorten it in context, preserving deliberate pauses and music. |
 | A cut word had a pause on each side | Leave one natural pause, not both. Never remove another voice to do it. |
@@ -108,7 +108,7 @@ suggestions as a loud one. Judge whether a pause interrupts the
 conversation separately from how much quiet to leave. Do not apply a
 universal duration.
 
-A cut removes the selected time on every microphone. If other timed
+A cut removes the selected time from every recording. If other timed
 speech would disappear, identify it and require confirmation. Never
 silently turn a cut into a mute. Timed words do not identify every
 reply. Let the producer hear the original as well as the result.
@@ -210,7 +210,7 @@ not a demonstrated result.
 ## Align the recordings and mark what to keep
 
 Align the same sound at its own position on each recording. Suggest a
-cue when the word and the sound agree. Moving one microphone's cue
+cue when the word and the sound agree. Moving one recording's cue
 must not move the others. Until every track has a cue, identify the
 missing cues rather than inferring shared pauses or interruptions.
 
@@ -246,7 +246,7 @@ speech against the outro. Keep the outgoing gap separate from incoming
 voice entry. Reuse music cues between episodes. Earlier cuts must not
 disturb the relationship between speech and music.
 
-Collapse the preamble, excluded ending and cuts across all microphones
+Collapse the preamble, excluded ending and cuts across all recordings
 when opening or reopening a project. Let the producer expand or collapse
 each passage and retain those choices when switching workspaces. Show
 the reason for the fold and its duration. Expanding a passage reveals
@@ -346,7 +346,7 @@ Judge the workflow by what a producer can do without developer help.
 Start with the installed application, not a development shell.
 
 1. On a fresh machine, accept or choose a model, download it and prepare
-   processed microphones locally without a terminal, build tools or GPU.
+   processed recordings locally without a terminal, build tools or GPU.
    Cancel and retry preparation without losing a saved edit.
 2. Sync and bound the programme, correct a repeated name, select
    overlapping speech, mute one voice, listen and restore the edit without

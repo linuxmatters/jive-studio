@@ -1,7 +1,7 @@
 # Jive Studio design
 
 Studio stores edit decisions without changing the recordings.
-A project ties each word to its microphone, aligns the recordings and
+A project ties each word to its recording, aligns the recordings and
 describes what to play. Preview and export use the same decisions.
 
 The [brief](BRIEF.md) defines the intended experience. The
@@ -176,7 +176,7 @@ Keep its range separate from the longer contextual preview. For a restart,
 store both attempts so either can play without selecting the conversation
 between them. For an overlap, show which other voices a shared cut would
 remove. Do not infer overlap from coincident word times alone. Suggestions can
-miss an event or misidentify its type, microphone or extent.
+miss an event or misidentify its type, presenter or extent.
 
 Put a marker's action first and **Play** last, as an icon at the right edge.
 The icons form one column and leave more width for the transcript. The
@@ -209,12 +209,12 @@ A text cut uses the earliest start and latest end of the selected words,
 including intervening silence. When it leaves a pause of 40 ms or more on each
 side, extend it over the shorter pause, except for 20 ms beside the next word.
 Then one natural pause stays instead of two. Stop at a timed word, 60 ms of voice
-on any microphone or another cut. Silence between a word and the start or end of
+on any recording or another cut. Silence between a word and the start or end of
 the programme is not such a pause, so that cut stays exact. Do the same for the
 cut of a marker and for Magic Edit. A waveform selection and a mute stay exact.
 If an unselected audible word overlaps the selection, require confirmation that
 the cut removes all voices. A waveform selection already includes every
-microphone. A mute targets one microphone only when the selection identifies it.
+recording. A mute targets one presenter only when the selection identifies them.
 
 Colour the toolbar's **Cut audio** red and **Mute** yellow while a selection
 enables them, to match the edits that they make. **Cut all voices** stays red,
@@ -226,7 +226,7 @@ transcript turn. A batch replacement takes one undo step. Cancel changes
 nothing. Corrections are limited to a single turn (up to 50 words).
 
 Keep corrections tied to original word references. For a phrase that
-changes the word count, preserve the original range on one microphone.
+changes the word count, preserve the original range on one recording.
 Do not invent timings for replacement words. If a later cut splits the
 range, flag it for review rather than printing the full phrase against
 partial speech. Version 4 protects multi-word corrections from older readers.
@@ -253,7 +253,7 @@ so a longer replacement does not shift the next cue. Keep a corrected
 phrase together over its retained source range.
 
 The shared-cut warning uses timed words, not proof that no other voice is
-present. Comparing microphone levels cannot certify that a reply is absent.
+present. Comparing the levels of the recordings cannot certify that a reply is absent.
 Additional energy checks interrupted editing while still missing quiet
 replies. Listen to the source and the join, since the result alone can
 conceal lost speech. Assess missed replies separately from word-edge errors.
@@ -263,7 +263,7 @@ frames relative to sync. Derive playback, waveforms, seeking and preview
 from the same retained intervals. Keep the transcript on the source
 clock and cross out the removed words.
 
-A mute uses a similar range on one microphone but keeps the time.
+A mute uses a similar range on one recording but keeps the time.
 Keep each decision separately, even when intervals touch or overlap.
 Restoring a mute must not expose sound covered by another mute.
 Undo and redo follow the sequence of changes. Restore targets one edit,
@@ -281,12 +281,12 @@ would show a false gap or cover the sound now playing there.
 ### Fold excluded passages
 
 Offer a disclosure triangle for a run of two or more complete turns
-before Start, after End or cut across all microphones. On every project
+before Start, after End or cut across all recordings. On every project
 open, show all eligible passages collapsed from the first visible frame.
 Replace each passage with one line such as
 "Preamble · 1m 55s" or "Cut · 2m 34s". Measure the excluded interval on
 the shared source clock. Do not add overlapping speakers' durations.
-Keep partial turns, individual word edits and single-microphone mutes
+Keep partial turns, individual word edits and mutes of one presenter
 visible. Never hide another speaker's retained words.
 
 Folding changes the view, not the transcript, selections, edits or mix.
@@ -320,7 +320,7 @@ selection or edit the project.
 
 Use the existing [quiet allowances](#sync-points-and-programme-boundaries)
 for Start and End. Reserve all four commands for timecodes. Keep sync
-per microphone. Allow a producer to move or remove a marker without
+per recording. Allow a producer to move or remove a marker without
 cutting audio.
 
 Use thin labelled dividers, not suggestions in the edit queue. Derive
@@ -433,7 +433,7 @@ a multi-turn cut and an excluded ending. Check that all three start
 collapsed. Expand them, switch workspaces and return, then reopen the
 project. Only reopening should collapse them again. Review and restore
 the cut. Check that the transcript stays in place and the other
-microphones stay aligned.
+recordings stay aligned.
 Place three segments out of order without audio, then attach the show
 music. Add an advert between turns and test the shared boundary separately.
 Cut earlier speech, move a marker, undo, redo, save and reopen. Verify
@@ -444,13 +444,13 @@ and after folding and placing unassigned markers. The samples must match.
 ## Sync points and programme boundaries
 
 Cut, mute and programme markers require a cue for each
-microphone. Opening or dismissing a menu must not change the project or seek.
+recording. Opening or dismissing a menu must not change the project or seek.
 Draw menu items at the transcript's text size and line height, because the
 toolkit's menu text is smaller and its rows are hard to hit. Give actions in
 Edit the icon of the matching button. Order's menus mostly list choices, so
 keep that space for the tick beside the current one.
 
-Sync acts on the microphone of the word under the pointer, not the caret
+Sync acts on the recording of the word under the pointer, not the caret
 or first speaker in the selection. A track without timed words has no
 word to click for its initial cue.
 This remains an [open question](BRIEF.md#open-product-questions).
@@ -476,7 +476,7 @@ The desktop displays time from the earliest recording rather than showing negati
 times. Add the latest source cue to the shared clock for display.
 Remember that origin if a cue is cleared. When sync changes, move the
 displayed programme boundaries by the change in origin. Correcting one
-microphone must not move the programme on the other microphones.
+recording must not move the programme on the other recordings.
 Edits keep their distance from the shared cue, so moving a cue puts them on
 other words. Lock sync after the first cut, mute, segment, Start or End.
 Derive the lock from the edits rather than storing a setting. Show the
@@ -485,7 +485,7 @@ locks it again. Text
 corrections belong to words, so they do not lock it. Undo covers sync, Start
 and End, in the order that the producer changed them.
 Keep cues and programme boundaries in playback frames. Convert each word
-time from milliseconds once, then add the exact padding for its microphone.
+time from milliseconds once, then add the exact padding for its recording.
 Use the decoded length, not a duration rounded to milliseconds. Earlier
 sessions keep their original rounded delays and edit positions on load.
 
@@ -493,7 +493,7 @@ sessions keep their original rounded delays and edit positions on load.
 allow up to 100 ms before the first word or 200 ms after the last.
 Stop at a timed word, a missing measurement or a 10 ms block at or above
 [the limit for silence](#measure-loudness-against-the-recording) of any
-microphone. Leave an unset boundary at the corresponding
+recording. Leave an unset boundary at the corresponding
 edge of the recordings. Preserve exact saved points, including points in
 silence. Right-click the Segment 1 or End divider label to clear that point.
 
@@ -724,7 +724,7 @@ faster than libsamplerate and with less aliasing than the tested SWR path.
 Compressed-format conversion uses the separate Encoder filter path.
 
 At a jump between retained samples, apply the same 2.5 ms ramp (110 frames at
-44,100 Hz, scaled to the render rate) on each microphone. It is the shortest
+44,100 Hz, scaled to the render rate) on each recording. It is the shortest
 ramp that left no click in [the trial](#fade-each-side-of-a-cut-for-25-ms). An
 earlier ramp of 22 frames left a click at 42 of 694 joins. Use only
 retained audio. Do not move an edge, shorten the programme further or fade the start or end of the recording. A mute
@@ -744,7 +744,7 @@ The [shared arrangement](../internal/render/music.go)
 maps the retained voices and music to output frames. The mix clock includes
 the intro, inserted time at breaks and the full outro. The source clock
 stops during inserted time. One extra waveform shows clips without
-adding a microphone to sync, transcription or automatic editing.
+adding a recording to sync, transcription or automatic editing.
 
 Save breaks relative to sync and voice cues in the clip's original frames.
 Keep the original word index for breaks set in the transcript. If a cut,
@@ -986,7 +986,7 @@ shares, but not from a date. A confirmed show, number, title, date and file
 selection travel with the project. The destination is local to the
 exporting computer. Leave a project without a profile unbranded.
 
-Map retained speech through each microphone's alignment, cuts, mutes
+Map retained speech through each recording's alignment, cuts, mutes
 and inserted clips. Apply corrections without moving source boundaries.
 Do not print excluded speech because its fold was open. Flag uncertain
 word ranges and missing advert captions instead of manufacturing text.
@@ -1290,7 +1290,7 @@ words faster than a person can read. Do not show the growing transcript: turns
 need every track. **Cancel** stops the worker and leaves no partial session.
 Martin accepted this card on 24 December 2026.
 
-Transcribe each microphone locally. Identify the presenter by track.
+Transcribe each recording locally. Identify the presenter by track.
 Store each word's source times separately from corrections. Keep overlapping
 contributions distinct. Unknown timing is not zero. Do not manufacture a
 word end from the next start. A pair of valid times can still span silence.
@@ -1312,7 +1312,7 @@ speech. Keep the original full-track pass rather than applying these
 changes automatically.
 
 [Speaker markers](../internal/review/speaker.go) require short, valid word
-ranges supported by measured sound on that microphone. Unsupported words
+ranges supported by measured sound on that recording. Unsupported words
 break a repetition. Mark every transcribed `um`, `uh`, `er` and `erm`,
 however short, and "you know" when punctuation follows it. Mark one to three words repeated within a second, except
 brief acknowledgements and emphasis such as "very, very". Mark a longer
@@ -1320,7 +1320,7 @@ repeated phrase only with a gap before the restart. Preserve the ranges of
 both restart attempts. Cut a marked word only when the producer asks, one
 marker at a time or with [Magic Edit](#magic-edit).
 [Shared markers](../internal/review/conversation.go) require measured sound
-on both microphones and multiple distinct words on each for an overlap.
+on both recordings and multiple distinct words on each for an overlap.
 Unlabelled sound interrupts a quiet gap but cannot establish overlapping
 speech. Pause markers locate unusually long measured gaps between audible
 words.
@@ -1677,20 +1677,20 @@ the English list has a test with recordings.
 
 The manual **Shorten** action applies a reversible cut to a Pause marker.
 [Pause analysis](../internal/review/pause.go) requires sync on all
-microphones and limits timed word intervals to programme bounds.
+recordings and limits timed word intervals to programme bounds.
 Take their union before measuring gaps so overlapping speech is protected.
 Use separate samples for pauses within each speaker's speech and handovers.
 
 - Collect gaps from 200 ms through 3 seconds only when both neighbouring
   word edges are audible (at most 15 dB below speech within 400 ms) and every
-  microphone stays below its limit for silence in the gap, excluding 50 ms at
+  recording stays below its limit for silence in the gap, excluding 50 ms at
   each edge. The limits follow
-  [the level of each microphone](#measure-loudness-against-the-recording).
+  [the level of each recording](#measure-loudness-against-the-recording).
 - Offer a cut for every Pause marker within programme bounds. Retain 400 ms
   or the median of at least eight comparable pauses, whichever is larger,
   distributed across both edges.
-- Refuse the cut if a timed word on any microphone overlaps it.
-- Warn, but still offer the cut, when any microphone comes within 50 dB of
+- Refuse the cut if a timed word on any recording overlaps it.
+- Warn, but still offer the cut, when any recording comes within 50 dB of
   its speech level inside it or for 150 ms on either side, or has no measurement there. The sound
   can be a breath or a quiet word missing from the transcript.
 
@@ -1708,7 +1708,7 @@ The checks do not prove the absence of untranscribed speech.
 Finding quiet audio does not establish which pauses should be shorter or
 how natural a result sounds. Studio accepts prepared recordings without a
 separate noise-removal stage. Linux Matters uses Jive Vocals for preparation.
-Per-microphone checks protect against
+Checks of each recording protect against
 cancellation but can reject genuine quiet passages. Never shorten
 pauses until the producer asks. A historical release-to-source comparison could not
 distinguish manual edits from automatic mix truncation or infer speech
@@ -1744,7 +1744,7 @@ runs it only on request, never when a project opens.
   marker, because the producer can still choose to cut them.
 - Let the producer ignore a suggestion, for deliberate repetition or a cut that
   would break the cadence. Save it in the project as `Ignored`, by kind,
-  microphone and range. It leaves the transcript, the marker arrows and Magic
+  presenter and range. It leaves the transcript, the marker arrows and Magic
   Edit. Keep this separate from `Kept`: after a Restore the suggestion returns,
   because the producer may want to cut the other attempt.
 - Offer Ignore in the right-click menu of the words, the pause line and the
@@ -1831,7 +1831,7 @@ step at 402 of 1,920 joins.
 
 Delivered in WW-1164. The [brief](BRIEF.md#what-a-good-edit-sounds-like) asks for
 this. The earlier fixed limits suited recordings at about -16 LUFS only.
-[`loudness`](../internal/review/sound.go) now measures each microphone:
+[`loudness`](../internal/review/sound.go) now measures each recording:
 
 - Speech is the median 10 ms block inside its timed words. Ignore words longer
   than 1.5 s, because the recogniser can stretch one over silence. When the words
@@ -1895,7 +1895,7 @@ after the producer sets it.
 
 Delivered in WW-1165, not yet heard by Martin. After the full pass of a
 recording, [`unheard`](../internal/transcription/replies.go) finds sound that has
-no word on that microphone, and the recogniser reads each stretch alone. Studio
+no word on that recording, and the recogniser reads each stretch alone. Studio
 adds the result only when every word is on the
 [list of replies](#fillers-repeats-and-the-count-in) for the language, such as
 "yeah" and "mm-hmm". It never changes, moves or removes a word of the full pass.
@@ -1907,7 +1907,7 @@ wrote "Thank you" for five of 75 faint sounds. Its confidence value was 1.0 for
 every reply, so it cannot separate good results from bad ones.
 
 - Sound: 5 ms blocks above a level 22 dB below the loud speech of that
-  microphone (the 97th percentile of blocks above -100 dBFS).
+  recording (the 97th percentile of blocks above -100 dBFS).
 - A stretch: at least 100 ms of sound, joined across gaps of up to 120 ms, and
   at least 60 ms from a word. Between two words with an untimed word between
   them, there is no stretch, because that word can be the sound.
@@ -1989,11 +1989,11 @@ wrong.
 
 Delivered in WW-1167, and accepted by Martin on 24 December 2026.
 [`soundMarkers`](../internal/review/speaker.go) marks 400 ms or more of sound that
-still has no word after the second pass, on the microphone that recorded it. It
+still has no word after the second pass, on the recording that contains it. It
 can be laughter, a cough or missed speech, so the marker names only the presenter
 and the length. It offers no cut and no mute, and Magic Edit leaves it alone.
 
-- Count sound that reaches 10 dB below the speech of that microphone, the limit
+- Count sound that reaches 10 dB below the speech of that recording, the limit
   that a filler must also reach. Join sounds up to 120 ms apart, and count only
   the blocks with sound.
 - Leave 60 ms beside each timed word, because its time is an estimate. Skip the
@@ -2001,7 +2001,7 @@ and the length. It offers no cut and no mute, and Magic Edit leaves it alone.
 - Give each sound a row, as a pause has, because no words exist to hold the
   buttons. The row divides the turn of a presenter who stopped for more than
   750 ms. During playback, highlight the presenter who talks over the sound.
-- A click on the row selects the sound on its microphone. The producer can then
+- A click on the row selects the sound on its recording. The producer can then
   use Mute, for example for a cough.
 - The marker arrows visit it, and Ignore hides the button and saves the choice.
   The previous version opens such a project and passes over the unknown kind.
@@ -2010,7 +2010,7 @@ and the length. It offers no cut and no mute, and Magic Edit leaves it alone.
 | --- | ---: | ---: | ---: | ---: |
 | Sound markers | 24 | 27 | 27 | 24 |
 | For each hour after the sync point | 37 | 39 | 43 | 40 |
-| Over a timed word on that microphone | 0 | 0 | 0 | 0 |
+| Over a timed word on that recording | 0 | 0 | 0 | 0 |
 
 The first trial found 28 places in LMP-97 and 22 in LMP-98. It counted only the
 sound that the recogniser read as nothing or as "ha". The markers also hold
@@ -2034,6 +2034,6 @@ parameters, Apache-2.0) and
 [Zencastr's laughter model](https://huggingface.co/zencastr/laughter-detection)
 (90.7 million parameters, MIT). Zencastr reports 88% precision and 70% recall on
 its own podcast audio, with starts that are 1.6 seconds off. The level of the
-microphone can place the start better. CrispASR 0.8.61 has no function for such a
+recording can place the start better. CrispASR 0.8.61 has no function for such a
 model, so either candidate needs a second runtime inside the one binary. Weigh
 that cost first.
