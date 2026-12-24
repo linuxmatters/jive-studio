@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"image"
+	"image/color"
 	"math"
 	"strconv"
 	"strings"
@@ -345,11 +346,13 @@ func (w *clipEditor) cards(v editorPlan, u int) (top, lane int) {
 	return top, (v.foot - top - u/2) / max(1, w.inView)
 }
 
-func (w *clipEditor) layout(ring *focusRing, v editorPlan, u int, l *guigui.ChildLayouter) {
+func (w *clipEditor) layout(c *guigui.Context, ring *focusRing, v editorPlan, l *guigui.ChildLayouter) {
+	u := bw.UnitSize(c)
 	in, roles := v.in, clipRoles(*w.settings)
-	ring.place(l, &w.add, image.Rect(in.Max.X-5*u, in.Min.Y, in.Max.X, in.Min.Y+5*u/4))
-	ring.place(l, &w.up, image.Rect(in.Max.X-15*u/2, in.Min.Y+u/8, in.Max.X-13*u/2, in.Min.Y+9*u/8))
-	ring.place(l, &w.down, image.Rect(in.Max.X-13*u/2, in.Min.Y+u/8, in.Max.X-11*u/2, in.Min.Y+9*u/8))
+	add := in.Max.X - wide(c, 5*u, &w.add)
+	ring.place(l, &w.add, image.Rect(add, in.Min.Y, in.Max.X, in.Min.Y+5*u/4))
+	ring.place(l, &w.up, image.Rect(add-5*u/2, in.Min.Y+u/8, add-3*u/2, in.Min.Y+9*u/8))
+	ring.place(l, &w.down, image.Rect(add-3*u/2, in.Min.Y+u/8, add-u/2, in.Min.Y+9*u/8))
 	top, lane := w.cards(v, u)
 	if fit := min(len(roles), (v.foot-u/2-top)/(7*u/2)); fit != w.inView && fit > 0 {
 		w.inView = fit
@@ -362,7 +365,8 @@ func (w *clipEditor) layout(ring *focusRing, v editorPlan, u int, l *guigui.Chil
 		middle := (r.Min.Y + r.Max.Y) / 2
 		if w.settings.Music[role].Audio == nil {
 			x := (r.Min.X + r.Max.X) / 2
-			ring.place(l, w.part(i, partChoose), image.Rect(x-3*u, middle-5*u/8, x+3*u, middle+5*u/8))
+			half := wide(c, 6*u, w.part(i, partChoose)) / 2
+			ring.place(l, w.part(i, partChoose), image.Rect(x-half, middle-5*u/8, x+half, middle+5*u/8))
 			continue
 		}
 		for k := range 3 {
@@ -401,17 +405,23 @@ func (w *clipEditor) draw(c liveCanvas, v editorPlan) {
 			}
 			c.put(w.settings.ClipName(role), r.Min.X+3*u/4, y, 1.15, theme.ink, true, text.AlignStart)
 		}
+		aside := func(value string, y int, clr color.RGBA) {
+			lines := c.lines(value, 0.95, 17*u/4, 2)
+			for i, line := range lines {
+				c.put(line, r.Max.X-3*u/4, y+(2*i-len(lines)+1)*3*u/8, 0.95, clr, false, text.AlignEnd)
+			}
+		}
 		switch {
 		case empty:
-			c.put(locale.Say(i18n.Message{ID: "flac-or-wav", Other: "FLAC or WAV"}), r.Max.X-3*u/4, middle, 0.95, theme.subtle, false, text.AlignEnd)
+			aside(locale.Say(i18n.Message{ID: "flac-or-wav", Other: "FLAC or WAV"}), middle, theme.subtle)
 		case role == "outro":
-			c.put(locale.Say(i18n.Message{ID: "ends-the-show", Other: "Ends the show"}), r.Max.X-3*u/4, middle, 0.95, theme.subtle, false, text.AlignEnd)
+			aside(locale.Say(i18n.Message{ID: "ends-the-show", Other: "Ends the show"}), middle, theme.subtle)
 		default:
-			c.put(locale.Say(i18n.Message{
+			aside(locale.Say(i18n.Message{
 				ID:          "voice-starts",
 				Description: "The time in the music at which the voice starts.",
 				Other:       "Voice starts",
-			}), r.Max.X-3*u/4, middle-3*u/5, 0.95, theme.sync.text, false, text.AlignEnd)
+			}), middle-3*u/5, theme.sync.text)
 		}
 	}
 }
@@ -466,7 +476,7 @@ func (b *cueBed) HandlePointingInput(c *guigui.Context, r *guigui.WidgetBounds) 
 
 func (b *cueBed) Draw(ctx *guigui.Context, r *guigui.WidgetBounds, dst *ebiten.Image) {
 	w, u, wave := b.clips, bw.UnitSize(ctx), b.wave(ctx, r)
-	c, view := liveCanvas{ctx, dst, u}, w.views[b.role]
+	c, view := liveCanvas{ctx: ctx, dst: dst, u: u}, w.views[b.role]
 	c.fill(wave, theme.paper)
 	if view.frames == 0 {
 		return

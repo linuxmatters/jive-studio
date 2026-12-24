@@ -211,14 +211,15 @@ func (p *exportPanel) saved(next *review.Session) {
 // A render updates its own results even if the producer has returned to
 // the transcript. It must not wait for a UI tick while Studio is minimised.
 type exportJob struct {
-	mu                      sync.Mutex
-	revision                int
-	files                   map[string]render.Result
-	failure, folder, layout string
-	pub                     review.Publication
-	mp3Key                  string
-	live                    map[string]media.Progress
-	active                  string
+	mu              sync.Mutex
+	revision        int
+	files           map[string]render.Result
+	failure, folder string
+	stereo          bool
+	pub             review.Publication
+	mp3Key          string
+	live            map[string]media.Progress
+	active          string
 }
 
 // The large display follows the slowest file that is still being written.
@@ -551,11 +552,8 @@ func (p *exportPanel) run(plan *render.ExportPlan, action render.CollisionAction
 	job := &exportJob{
 		files:  make(map[string]render.Result),
 		mp3Key: s.MP3Key(),
-		folder: p.destination, pub: *s.Publication, layout: locale.Say(monoText),
+		folder: p.destination, pub: *s.Publication, stereo: s.Music.OutputChannels() == 2,
 		live: map[string]media.Progress{"": {Stage: media.PreparingMaster, Started: time.Now(), Channels: s.Music.OutputChannels()}},
-	}
-	if s.Music.OutputChannels() == 2 {
-		job.layout = locale.Say(stereoText)
 	}
 	done := make(chan string, 1)
 	p.job, r.exporting, p.progress = job, done, true
@@ -753,8 +751,12 @@ func (p *exportPanel) running(c *guigui.Context, a *guigui.ChildAdder) {
 	if active != "" {
 		title = base + active
 	}
+	channels := monoText
+	if j.stereo {
+		channels = stereoText
+	}
 	a.AddWidget(&p.status)
-	label(&p.status, facts(j.layout, title), theme.subtle, 1, false)
+	label(&p.status, facts(locale.Say(channels), title), theme.subtle, 1, false)
 	p.status.SetEllipsisString("…")
 	a.AddWidget(&p.pathTip.area)
 	p.pathTip.set(c, j.folder)
@@ -974,10 +976,10 @@ func (o *outputRow) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.
 	u := bw.UnitSize(c)
 	r := b.Bounds()
 	y := r.Min.Y + (r.Dy()-bw.LineHeight(c))/2
-	file := image.Rect(r.Min.X, r.Min.Y, r.Max.X-3*u, r.Max.Y)
+	file := image.Rect(r.Min.X, r.Min.Y, r.Max.X-wide(c, 3*u, &o.status), r.Max.Y)
 	if !o.running {
 		l.LayoutWidget(&o.check, image.Rect(r.Min.X, y, r.Min.X+u, y+bw.LineHeight(c)))
-		file.Min.X += max(21*u/4, r.Dx()*2/5)
+		file.Min.X += max(21*u/4, r.Dx()*2/5, u+o.name.Measure(c, guigui.Constraints{}).X+u/4)
 		file.Max.X = r.Max.X - o.status.Measure(c, guigui.Constraints{}).X - u/4
 		l.LayoutWidget(&o.name, image.Rect(r.Min.X+u, r.Min.Y, file.Min.X, r.Max.Y))
 	}
@@ -1032,8 +1034,9 @@ func (p *exportPanel) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigu
 		l.LayoutWidget(&p.heading, image.Rect(x, y, end, y+u))
 		l.LayoutWidget(&p.status, image.Rect(x, y+u, end, y+2*u))
 		y += 5 * u / 2
-		l.LayoutWidget(&p.columns[0], image.Rect(x, y, end-3*u, y+u))
-		l.LayoutWidget(&p.columns[1], image.Rect(end-3*u, y, end, y+u))
+		status := wide(c, 3*u, &p.columns[1])
+		l.LayoutWidget(&p.columns[0], image.Rect(x, y, end-status, y+u))
+		l.LayoutWidget(&p.columns[1], image.Rect(end-status, y, end, y+u))
 		y += u
 		step := min(5*u/4, (side.Max.Y-u-y)/p.outputs.Len())
 		for i, row := range p.outputs.All() {

@@ -76,6 +76,7 @@ var (
 		"ignore":    "\uf070",
 		"show":      "\uf06e",
 		"help":      "\uf059",
+		"language":  "\uf0ac",
 	}
 )
 

@@ -215,15 +215,16 @@ func (t *previewReel) Layout(ctx *guigui.Context, b *guigui.WidgetBounds, l *gui
 	}
 	y += 19 * u / 4
 	x := (in.Min.X + in.Max.X) / 2
-	t.ring.place(l, &t.play, image.Rect(x-7*u/4, y, x+7*u/4, y+5*u/4))
-	t.ring.place(l, &t.previous, image.Rect(x-15*u/4, y, x-9*u/4, y+5*u/4))
-	t.ring.place(l, &t.next, image.Rect(x+9*u/4, y, x+15*u/4, y+5*u/4))
+	half := wide(ctx, 7*u/2, &t.play) / 2
+	t.ring.place(l, &t.play, image.Rect(x-half, y, x+half, y+5*u/4))
+	t.ring.place(l, &t.previous, image.Rect(x-half-2*u, y, x-half-u/2, y+5*u/4))
+	t.ring.place(l, &t.next, image.Rect(x+half+u/2, y, x+half+2*u, y+5*u/4))
 	t.ring.place(l, &t.earlier, image.Rect(in.Min.X, y+u/8, in.Min.X+u, y+9*u/8))
 	t.ring.place(l, &t.later, image.Rect(in.Max.X-u, y+u/8, in.Max.X, y+9*u/8))
 }
 
 func (t *previewReel) Draw(ctx *guigui.Context, b *guigui.WidgetBounds, dst *ebiten.Image) {
-	v, c := t.preview, liveCanvas{ctx, dst, bw.UnitSize(ctx)}
+	v, c := t.preview, liveCanvas{ctx: ctx, dst: dst, u: bw.UnitSize(ctx)}
 	in, picture := t.plan(b.Bounds(), c.u)
 	c.put(locale.Say(previewText), in.Min.X, in.Min.Y+c.u/2, 1.5, theme.ink, true, text.AlignStart)
 	status := t.about()
@@ -242,9 +243,9 @@ func (t *previewReel) Draw(ctx *guigui.Context, b *guigui.WidgetBounds, dst *ebi
 	t.ring.draw(c)
 }
 
-// The last text is for each larger count.
+// The first text is for two joins, and the last one for each larger count.
 var joinCounts = []i18n.Message{
-	2: {
+	{
 		ID:    "the-two-joins-of-this-edit",
 		Other: "The two joins of this edit",
 	},
@@ -296,7 +297,7 @@ func (t *previewReel) about() string {
 			Other: "The start and the end of this edit",
 		})
 	case n > 1:
-		what = locale.Say(joinCounts[min(n, len(joinCounts)-1)], locale.With{"Count": n})
+		what = locale.Say(joinCounts[min(n-2, len(joinCounts)-1)], locale.With{"Count": n})
 	}
 	seconds := int(t.start(n).Round(time.Second) / time.Second)
 	return facts(t.preview.origin, what, fmt.Sprintf("%d:%02d", seconds/60, seconds%60))
@@ -314,7 +315,9 @@ func (t *previewReel) paint(c liveCanvas, r image.Rectangle, i int, over bool) {
 	c.box(r, theme.chrome, edge, 1)
 	room := r.Dx() - u
 	c.put(c.fit(t.joins[i].Name, 1, true, room), r.Min.X+u/2, r.Min.Y+3*u/5, 1, ink, true, text.AlignStart)
-	c.put(c.fit(t.joins[i].Title, 0.88, false, room), r.Min.X+u/2, r.Min.Y+3*u/2, 0.88, theme.subtle, false, text.AlignStart)
+	title := c
+	title.forms = projectForms
+	title.put(title.fit(t.joins[i].Title, 0.88, false, room), r.Min.X+u/2, r.Min.Y+3*u/2, 0.88, theme.subtle, false, text.AlignStart)
 	bed := image.Rect(r.Min.X+u/2, r.Min.Y+2*u, r.Max.X-u/2, r.Max.Y-u/4)
 	drawWave(c.dst, bed, t.waves[i].voice, max(3, u/8), theme.sync.fill)
 	drawWave(c.dst, bed, t.waves[i].clip, max(3, u/8), theme.music.fill)

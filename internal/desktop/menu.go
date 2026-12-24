@@ -36,6 +36,7 @@ type menuRow struct {
 	glyph string
 	flag  string // A language, in place of the glyph.
 	size  int    // Index into textSizes.
+	font  *bw.FontFamily
 }
 
 func (r *menuRow) Build(c *guigui.Context, a *guigui.ChildAdder) error {
@@ -48,10 +49,22 @@ func (r *menuRow) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	return nil
 }
 
+func (r *menuRow) style(clr color.Color) {
+	var style bw.TextStyle
+	if clr != nil {
+		style.SetColor(clr)
+	}
+	if r.font != nil {
+		style.SetFontFamily(r.font)
+	}
+	r.text.SetBaseStyle(&style)
+}
+
 func (r *menuRow) iconSize(u int) int { return int(float64(u) * textSizes[r.size] * 4 / 3) }
 
 func (r *menuRow) Measure(c *guigui.Context, _ guigui.Constraints) image.Point {
 	u := bw.UnitSize(c)
+	r.style(nil)
 	r.text.SetFontSize(float64(u) * textSizes[r.size])
 	width := r.text.Measure(c, guigui.Constraints{}).X + u
 	if r.glyph != "" || r.flag != "" {
@@ -63,9 +76,7 @@ func (r *menuRow) Measure(c *guigui.Context, _ guigui.Constraints) image.Point {
 func (r *menuRow) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.ChildLayouter) {
 	v, _ := c.Env(r, bw.EnvKeyListItemColorType)
 	state, _ := v.(bw.ListItemColorType)
-	var style bw.TextStyle
-	style.SetColor(state.TextColor(c))
-	r.text.SetBaseStyle(&style)
+	r.style(state.TextColor(c))
 	u := bw.UnitSize(c)
 	rect := b.Bounds()
 	rect.Min.X += u / 2

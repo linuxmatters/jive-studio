@@ -105,6 +105,7 @@ func (p *correctionPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		label(&p.status, p.issue, theme.warning.text, 1, false)
 	}
 	p.status.SetEllipsisString("…")
+	inProjectForms(&p.input)
 	p.input.SetPlaceholder(locale.Say(i18n.Message{ID: "enter-the-corrected-wording", Other: "Enter the corrected wording"}))
 	text := strings.Join(strings.Fields(p.input.Value()), " ")
 	valid := text != "" && text != p.query
@@ -197,8 +198,10 @@ func (p *correctionPanel) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *g
 	l.LayoutWidget(&p.input, image.Rect(0, 5*u/4, w, 5*u/2).Add(r.Min))
 	l.LayoutWidget(&p.status, image.Rect(0, 11*u/4, w, 15*u/4).Add(r.Min))
 	l.LayoutWidget(&p.list, image.Rect(0, 4*u, w, h-7*u/4).Add(r.Min))
-	for i, button := range []*bw.Button{&p.one, &p.all, &p.cancel} {
-		x := w - i*19*u/4
-		l.LayoutWidget(button, image.Rect(x-9*u/2, h-5*u/4, x, h).Add(r.Min))
+	x := w
+	for _, button := range []*bw.Button{&p.one, &p.all, &p.cancel} {
+		width := wide(c, 9*u/2, button)
+		l.LayoutWidget(button, image.Rect(x-width, h-5*u/4, x, h).Add(r.Min))
+		x -= width + 19*u/4 - 9*u/2
 	}
 }

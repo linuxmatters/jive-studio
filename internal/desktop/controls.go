@@ -49,6 +49,7 @@ func (n *navigator) place(l *guigui.ChildLayouter, row image.Rectangle, u int) {
 	row.Min.X += 5 * u / 4
 	row.Max.X -= 9 * u / 8
 	l.LayoutWidget(&n.countTip, row)
+	row.Max.X += u / 3 // The chevron is narrower than its box.
 	row.Min.X += 9 * u / 8
 	l.LayoutWidget(&n.count, row)
 }
@@ -63,8 +64,11 @@ func (n *navigator) setCount(tips countTips, current, total int) {
 		tip = locale.Say(tips.position, locale.With{"Position": current + 1, "Total": total})
 	}
 	scale := 0.92
-	if len(count) > 7 { // 1000 markers or more.
+	switch {
+	case len(count) > 7: // 1000 markers or more.
 		scale = 0.72
+	case len(count) == 7: // 100 or more, with the position.
+		scale = 0.84
 	}
 	label(&n.count, count, theme.ink, scale, false)
 	n.countTip.SetText(tip)

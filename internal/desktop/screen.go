@@ -4,6 +4,7 @@ import (
 	"image"
 	"image/color"
 	"strings"
+	"unicode"
 
 	"github.com/guigui-gui/guigui"
 	bw "github.com/guigui-gui/guigui/basicwidget"
@@ -12,6 +13,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
+	"github.com/linuxmatters/jive-studio/internal/language"
 )
 
 // The parts of a screen that fills the window: buttons that work with the
@@ -65,7 +67,7 @@ func (v *control) CursorShape(*guigui.Context, *guigui.WidgetBounds) (ebiten.Cur
 }
 
 func (v *control) Draw(ctx *guigui.Context, b *guigui.WidgetBounds, dst *ebiten.Image) {
-	c := liveCanvas{ctx, dst, bw.UnitSize(ctx)}
+	c := liveCanvas{ctx: ctx, dst: dst, u: bw.UnitSize(ctx)}
 	if v.paint != nil {
 		v.paint(c, b.Bounds().Inset(1), v.over)
 		return
@@ -107,6 +109,28 @@ func (c liveCanvas) button(r image.Rectangle, look look, glyph, value string, en
 		c.glyph(glyph, middle.Sub(image.Pt((c.measure(value, 1, bold)+c.u*6/5)/2, 0)), c.u*4/5, ink)
 	}
 	c.put(value, middle.X, middle.Y, 1, ink, bold, text.AlignCenter)
+}
+
+// Measure returns the width that the text needs in a button.
+func (v *control) Measure(ctx *guigui.Context, _ guigui.Constraints) image.Point {
+	c := liveCanvas{ctx: ctx, u: bw.UnitSize(ctx)}
+	width := c.measure(v.text, 1, v.look == primary) + c.u/2
+	if v.glyph != "" {
+		width += c.u
+	}
+	return image.Pt(width, 5*c.u/4)
+}
+
+// wide is the width of a button or a label: least, or more for a longer text.
+func wide(c *guigui.Context, least int, w guigui.Widget) int {
+	slack := 0
+	if _, ok := w.(*bw.Text); !ok {
+		slack = bw.UnitSize(c) / 8 // A button has margins.
+	}
+	if need := w.Measure(c, guigui.Constraints{}).X; need > least+slack {
+		return need
+	}
+	return least
 }
 
 // box draws a rounded surface with its edge outside r.
@@ -172,17 +196,24 @@ func (c liveCanvas) lines(value string, scale float64, room, n int) []string {
 		return append(lines, c.lines(rest, scale, room, n-len(lines))...)
 	}
 	var lines []string
-	words := strings.Fields(value)
-	for len(words) > 0 {
+	for value = strings.Join(strings.Fields(value), " "); value != ""; {
 		if len(lines) == n-1 {
-			return append(lines, c.fit(strings.Join(words, " "), scale, false, room))
+			return append(lines, c.fit(value, scale, false, room))
 		}
-		k := 1
-		for k < len(words) && c.measure(strings.Join(words[:k+1], " "), scale, false) <= room {
-			k++
+		at, prev := 0, ' ' // Korean has spaces, so break it only there.
+		for i, r := range value + " " {
+			if i == 0 || !language.Breaks(prev, r) || prev == ' ' || r != ' ' && unicode.Is(unicode.Hangul, prev) {
+				prev = r
+				continue
+			}
+			prev = r
+			if at > 0 && c.measure(value[:i], scale, false) > room {
+				break
+			}
+			at = i
 		}
-		lines = append(lines, c.fit(strings.Join(words[:k], " "), scale, false, room))
-		words = words[k:]
+		lines = append(lines, c.fit(value[:at], scale, false, room))
+		value = strings.TrimSpace(value[at:])
 	}
 	return lines
 }

@@ -22,6 +22,7 @@ type welcome struct {
 	begin, resume   control
 	profiles, model control
 	help, quit      control
+	language        languagePicker
 	ticks           int
 }
 
@@ -42,6 +43,7 @@ func (w *welcome) Tick(c *guigui.Context, _ *guigui.WidgetBounds) error {
 func (w *welcome) WriteStateKey(_ *guigui.Context, k *guigui.StateKeyWriter) {
 	k.WriteBool(w.root.pending != nil)
 	k.WriteString(w.root.message)
+	k.WriteBool(w.language.menu.IsOpen())
 	w.ring.writeStateKey(k)
 }
 
@@ -58,7 +60,9 @@ func (w *welcome) Build(_ *guigui.Context, a *guigui.ChildAdder) error {
 		c.box(r, surface, blend(theme.line, theme.end.fill, 0.4), 1)
 		c.glyph("quit", r.Min.Add(r.Size().Div(2)), 4*c.u/5, theme.end.text)
 	}
+	w.language.build(v, a)
 	if v.pending != nil {
+		a.AddWidget(&w.language.button)
 		a.AddWidget(&w.help)
 		a.AddWidget(&w.quit)
 		return nil
@@ -79,7 +83,7 @@ func (w *welcome) Build(_ *guigui.Context, a *guigui.ChildAdder) error {
 	w.profiles.act = func() { v.profiles.open(nil) }
 	w.model.glyph, w.model.text = "waveform", locale.Say(modelsTitle)
 	w.model.act = v.showModels
-	for _, button := range []*control{&w.begin, &w.resume, &w.profiles, &w.model, &w.help, &w.quit} {
+	for _, button := range []*control{&w.begin, &w.resume, &w.profiles, &w.model, &w.language.button, &w.help, &w.quit} {
 		w.ring.add(a, button)
 	}
 	return nil
@@ -112,21 +116,25 @@ func (w *welcome) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.Ch
 	help, quit := w.root.corner(c, b.Bounds())
 	w.ring.place(l, &w.help, help)
 	w.ring.place(l, &w.quit, quit)
+	u := bw.UnitSize(c)
+	language := image.Rect(help.Min.X-10*u, help.Min.Y, help.Min.X-u/4, help.Max.Y)
+	w.language.place(l, language)
+	w.ring.mark(&w.language.button, language)
 	if w.root.pending != nil {
 		return
 	}
-	u := bw.UnitSize(c)
 	x, _, y := w.arrange(b.Bounds(), u)
 	w.ring.place(l, &w.begin, image.Rect(x-27*u/2, y, x-u/2, y+7*u))
 	w.ring.place(l, &w.resume, image.Rect(x+u/2, y, x+27*u/2, y+7*u))
 	y += 7*u + 9*u/4
-	w.ring.place(l, &w.profiles, image.Rect(x-8*u, y, x-u/4, y+5*u/4))
-	w.ring.place(l, &w.model, image.Rect(x+u/4, y, x+8*u, y+5*u/4))
+	half := wide(c, wide(c, 31*u/4, &w.profiles), &w.model)
+	w.ring.place(l, &w.profiles, image.Rect(x-u/4-half, y, x-u/4, y+5*u/4))
+	w.ring.place(l, &w.model, image.Rect(x+u/4, y, x+u/4+half, y+5*u/4))
 }
 
 func (w *welcome) Draw(ctx *guigui.Context, b *guigui.WidgetBounds, dst *ebiten.Image) {
 	r, u := b.Bounds(), bw.UnitSize(ctx)
-	c := liveCanvas{ctx, dst, u}
+	c := liveCanvas{ctx: ctx, dst: dst, u: u}
 	c.fill(r, theme.paper)
 	w.backdrop(c, r)
 	if w.root.pending != nil {

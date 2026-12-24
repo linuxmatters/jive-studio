@@ -24,6 +24,16 @@ just run
 
 This command enters the development shell if needed. The previous `just studio` command also works. See [Development](Development.md) for build and test instructions.
 
+## Change the language of Studio
+
+Studio starts in the language of your desktop if it has that language, and otherwise in English. It has English, German and Japanese.
+
+To choose another language, select the globe at the top of the opening screen. In an open project, choose the question mark at the top right and select the globe in Help. Each language has its own name in the list. **Same as the desktop** follows your desktop again. The change applies at once, and you keep unsaved edits. Studio remembers it on this computer only.
+
+A language with the mark **Draft** is a machine translation that no speaker has reviewed. Text from your computer or from the media libraries, such as the reason why a file does not open, can stay in English.
+
+The language of Studio does not change your projects or the files that you export. You choose the language that the presenters speak in New project.
+
 ## Prepare recordings
 
 Put one recording per presenter in the same folder, on a file system that supports hard links for the first project save. Studio accepts mono or stereo FLAC and 16-, 24- or 32-bit PCM WAV, including 32-bit floating-point WAV. If you use Jive Vocals, import its processed recordings.

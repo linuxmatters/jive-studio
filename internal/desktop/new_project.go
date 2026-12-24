@@ -583,7 +583,8 @@ func (p *newProject) Layout(ctx *guigui.Context, b *guigui.WidgetBounds, l *guig
 	if v.drop.Dy() < 3*u {
 		y -= 5 * u / 8 // No room for the text.
 	}
-	p.ring.place(l, &p.choose, image.Rect(x-3*u, y, x+3*u, y+5*u/4))
+	half := wide(ctx, 6*u, &p.choose) / 2
+	p.ring.place(l, &p.choose, image.Rect(x-half, y, x+half, y+5*u/4))
 	for i := range p.inView {
 		if p.first+i >= p.tiles.Len() {
 			break
@@ -601,13 +602,14 @@ func (p *newProject) Layout(ctx *guigui.Context, b *guigui.WidgetBounds, l *guig
 	p.ring.place(l, &p.speaks, speaks)
 	l.LayoutWidget(&p.menu, image.Rectangle{Min: image.Pt(speaks.Min.X, speaks.Max.Y), Max: speaks.Max})
 	p.ring.place(l, &p.model, image.Rect(v.card.Max.X-u/2-p.modelButton(ctx), v.card.Min.Y+13*u/8, v.card.Max.X-u/2, v.card.Min.Y+23*u/8))
-	p.ring.place(l, &p.cancel, image.Rect(v.page.Max.X-11*u, v.foot, v.page.Max.X-15*u/2, v.page.Max.Y))
-	p.ring.place(l, &p.create, image.Rect(v.page.Max.X-7*u, v.foot, v.page.Max.X, v.page.Max.Y))
+	create := v.page.Max.X - wide(ctx, 7*u, &p.create)
+	p.ring.place(l, &p.cancel, image.Rect(create-u/2-wide(ctx, 7*u/2, &p.cancel), v.foot, create-u/2, v.page.Max.Y))
+	p.ring.place(l, &p.create, image.Rect(create, v.foot, v.page.Max.X, v.page.Max.Y))
 }
 
 func (p *newProject) Draw(ctx *guigui.Context, b *guigui.WidgetBounds, dst *ebiten.Image) {
 	u := bw.UnitSize(ctx)
-	c, v := liveCanvas{ctx, dst, u}, p.plan(b.Bounds(), u)
+	c, v := liveCanvas{ctx: ctx, dst: dst, u: u}, p.plan(b.Bounds(), u)
 	c.fill(b.Bounds(), theme.paper)
 	c.header(v.page, locale.Say(newProjectText), "")
 	p.drawRecordings(c, v)

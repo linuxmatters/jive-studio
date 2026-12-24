@@ -101,6 +101,19 @@ func Join(code string, words []string) string {
 	return text.String()
 }
 
+// Breaks reports whether a line can end between two characters.
+func Breaks(prev, next rune) bool {
+	switch {
+	case next == ' ', prev == ' ':
+		return true
+	case unicode.Is(unicode.Katakana, prev) && unicode.Is(unicode.Katakana, next),
+		unicode.In(prev, unicode.Ps, unicode.Pi), unicode.In(next, unicode.Pe, unicode.Pf, unicode.Po),
+		strings.ContainsRune("ーぁぃぅぇぉっゃゅょァィゥェォッャュョ々", next):
+		return false // Inside a katakana word, or beside a mark.
+	}
+	return wide(prev) || wide(next)
+}
+
 // Halves breaks a title into two lines. Without spaces, it breaks near the
 // middle, but never inside a katakana word or before a mark that belongs to the
 // line above.
@@ -114,15 +127,7 @@ func Halves(code, title string) (string, string) {
 	at, total, column := len(title), Width(title), 0
 	var prev rune
 	for i, r := range title {
-		var together bool // Inside a katakana word, or beside a mark.
-		switch {
-		case unicode.Is(unicode.Katakana, prev) && unicode.Is(unicode.Katakana, r),
-			unicode.In(prev, unicode.Ps, unicode.Pi), unicode.In(r, unicode.Pe, unicode.Pf, unicode.Po),
-			strings.ContainsRune("ーぁぃぅぇぉっゃゅょァィゥェォッャュョ々", r):
-			together = true
-		}
-		breaks := r == ' ' || prev == ' ' || (wide(prev) || wide(r)) && !together
-		if i > 0 && breaks && (at == len(title) || 2*column <= total) {
+		if i > 0 && Breaks(prev, r) && (at == len(title) || 2*column <= total) {
 			at = i
 		}
 		column += Width(string(r))

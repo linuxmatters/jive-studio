@@ -110,7 +110,7 @@ func (t *previewTimeline) Draw(c *guigui.Context, b *guigui.WidgetBounds, dst *e
 	}
 	thumb := max(h, min(float32(w)-h, float32(w)*float32(fraction)))
 	vector.FillCircle(dst, float32(x)+thumb, float32(y), h, theme.ink, true)
-	canvas := liveCanvas{c, dst, u}
+	canvas := liveCanvas{ctx: c, dst: dst, u: u}
 	stamp := func(d time.Duration) string {
 		s := int(d / time.Second)
 		return fmt.Sprintf("%02d:%02d", s/60, s%60)

@@ -375,15 +375,17 @@ func (p *profilePanel) plan(b image.Rectangle, u int) profilePlan {
 func (p *profilePanel) Layout(ctx *guigui.Context, b *guigui.WidgetBounds, l *guigui.ChildLayouter) {
 	u := bw.UnitSize(ctx)
 	if p.draft != nil {
-		p.draft.layout(p, within(b.Bounds(), u), u, l)
+		p.draft.layout(ctx, p, within(b.Bounds(), u), l)
 		return
 	}
 	v := p.plan(within(b.Bounds(), u), u)
 	r := v.page
-	p.ring.place(l, &p.done, image.Rect(r.Max.X-4*u, r.Min.Y, r.Max.X, r.Min.Y+5*u/4))
-	p.ring.place(l, &p.load, image.Rect(r.Max.X-17*u/2, r.Min.Y, r.Max.X-9*u/2, r.Min.Y+5*u/4))
+	done := r.Max.X - wide(ctx, 4*u, &p.done)
+	p.ring.place(l, &p.done, image.Rect(done, r.Min.Y, r.Max.X, r.Min.Y+5*u/4))
+	p.ring.place(l, &p.load, image.Rect(done-u/2-wide(ctx, 4*u, &p.load), r.Min.Y, done-u/2, r.Min.Y+5*u/4))
 	x := v.x
-	put := func(button *control, width int) {
+	put := func(button *control, least int) {
+		width := wide(ctx, least, button)
 		p.ring.place(l, button, image.Rect(x, v.row.Min.Y, x+width, v.row.Max.Y))
 		x += width + u/2
 	}
@@ -429,7 +431,7 @@ func (p *profilePanel) Layout(ctx *guigui.Context, b *guigui.WidgetBounds, l *gu
 
 func (p *profilePanel) Draw(ctx *guigui.Context, b *guigui.WidgetBounds, dst *ebiten.Image) {
 	u := bw.UnitSize(ctx)
-	c := liveCanvas{ctx, dst, u}
+	c := liveCanvas{ctx: ctx, dst: dst, u: u}
 	c.fill(b.Bounds(), theme.paper)
 	if p.draft != nil {
 		p.draft.draw(p, c, within(b.Bounds(), u))

@@ -680,6 +680,7 @@
     "other": "Input"
   },
   "inspect-files-in-this-destination": "Inspect files in this destination",
+  "interface-language-not-saved": "Interface language not saved: {{.Error}}",
   "into-the-bumper": "{{.Seconds}} s into the bumper",
   "into-the-intro": "{{.Seconds}} s into the intro",
   "intro": {
@@ -1356,6 +1357,10 @@
   "review-this-edit-in-the-mix": "Review this edit in the mix",
   "right-click-a-timecode-to-set-start-end": "Right-click a timecode to set Start, End and segments.",
   "right-click-the-same-spoken-cue-on-each": "Right-click the same spoken cue on each microphone",
+  "same-as-the-desktop": {
+    "description": "The first choice in the list of interface languages.",
+    "other": "Same as the desktop"
+  },
   "save": {
     "description": "A button that saves the project.",
     "other": "Save"
@@ -1628,6 +1633,7 @@
   "the-six-joins-of-this-edit": "The six joins of this edit",
   "the-start-and-the-end-of-this-edit": "The start and the end of this edit",
   "the-three-joins-of-this-edit": "The three joins of this edit",
+  "the-two-joins-of-this-edit": "The two joins of this edit",
   "the-whole-of-this-edit": "The whole of this edit",
   "this-episode-has-no-profile": "This episode has no profile",
   "this-episode-uses-this-profile": "This episode uses this profile",
@@ -1692,6 +1698,10 @@
   "transcription-models": "Transcription models",
   "transcription-models-stay-on-this-device": "Transcription models stay on this device.",
   "transcription-unavailable": "local transcription is unavailable. Install the Studio package or open a prepared project",
+  "translation-draft": {
+    "description": "After the name of a language. No speaker of that language has checked the translation.",
+    "other": "Draft"
+  },
   "try-again": "Try again",
   "turns-speech-into-words-on-this-computer-nothing": "Turns speech into words on this computer. Nothing is uploaded.",
   "type-a-path-or-drop-a-folder": "Type a path or drop a folder",

@@ -48,6 +48,11 @@ var (
 		Description: "A verb. The button that removes the sound.",
 		Other:       "Cut",
 	}
+	cutAudioText = i18n.Message{
+		ID:          "cut-audio",
+		Description: "A button that removes the selected time from every recording.",
+		Other:       "Cut audio",
+	}
 	cutAllVoicesText   = i18n.Message{ID: "cut-all-voices", Other: "Cut all voices"}
 	cutAlsoRemovesText = i18n.Message{
 		ID:          "cut-also-removes",

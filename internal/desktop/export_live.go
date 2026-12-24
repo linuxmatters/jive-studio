@@ -92,19 +92,28 @@ type liveCanvas struct {
 	ctx *guigui.Context
 	dst *ebiten.Image
 	u   int
+
+	forms string // The language of the characters, when the interface uses other forms.
 }
 
 func (c liveCanvas) face(scale float64, bold bool) text.Face {
 	sources := []*text.GoTextFaceSource{interfaceFace, bw.DefaultFaceSourceEntry().FaceSource}
-	if face := localFace(c.ctx); face != nil {
-		sources = append(sources, face)
+	local := localFace(c.ctx)
+	if load := cjkFaces[c.forms]; load != nil {
+		local = load()
+	}
+	if local != nil {
+		sources = append(sources, local)
 	}
 	faces := make([]text.Face, len(sources))
 	for i, source := range sources {
 		face := &text.GoTextFace{Source: source, Size: float64(c.u) * scale / 2}
 		face.SetFeature(text.MustParseTag("tnum"), 1)
-		if bold {
+		switch {
+		case bold:
 			face.SetVariation(text.MustParseTag("wght"), 650)
+		case source == local:
+			face.SetVariation(text.MustParseTag("wght"), 400) // The font starts at its thinnest.
 		}
 		faces[i] = face
 	}
@@ -139,7 +148,7 @@ func (c liveCanvas) put(value string, x, y int, scale float64, clr color.RGBA, b
 
 func (l *liveExport) Draw(ctx *guigui.Context, b *guigui.WidgetBounds, dst *ebiten.Image) {
 	u := bw.UnitSize(ctx)
-	c := liveCanvas{ctx, dst, u}
+	c := liveCanvas{ctx: ctx, dst: dst, u: u}
 	p := &l.progress
 	r := b.Bounds()
 	const precision = 100 * time.Millisecond

@@ -142,6 +142,7 @@ func (v *exportPreview) configure(c *guigui.Context, a *guigui.ChildAdder, s rev
 		a.AddWidget(&v.title)
 		label(&v.show, show, theme.subtle, 1, false)
 		label(&v.title, pub.Title, theme.ink, 1.25, true)
+		inProjectForms(&v.title)
 		canPlay = v.duration > 0 && len(v.mix.music) == len(v.mix.placements) && len(v.root.exportPanel.programmeIssues) == 0
 	}
 	a.AddWidget(&v.timeline)
@@ -152,6 +153,7 @@ func (v *exportPreview) configure(c *guigui.Context, a *guigui.ChildAdder, s rev
 		chapter = v.timeline.chapters[i].Title
 	}
 	label(&v.chapter, chapter, theme.sync.text, 1, false)
+	inProjectForms(&v.chapter)
 	glyph, action := "play", locale.Say(playText)
 	if v.playing {
 		glyph, action = "pause", locale.Say(pauseText)
@@ -194,8 +196,9 @@ func (v *exportPreview) layout(c *guigui.Context, l *guigui.ChildLayouter, r ima
 	}
 	x, y, w := r.Min.X, r.Min.Y, r.Dx()
 	box := func(x, y, w, h int) image.Rectangle { return image.Rect(x, y, x+w, y+h) }
-	l.LayoutWidget(&v.heading, box(x, y, 7*u, u))
-	l.LayoutWidget(&v.source, box(x+7*u, y, w-7*u, u))
+	heading := wide(c, 7*u, &v.heading)
+	l.LayoutWidget(&v.heading, box(x, y, heading, u))
+	l.LayoutWidget(&v.source, box(x+heading, y, w-heading, u))
 	y += 3 * u / 2
 	size := bw.LineHeight(c) + 2*bw.RoundedCornerRadius(c)
 	available := r.Max.Y - y - size - 2*u
@@ -229,8 +232,9 @@ func (v *exportPreview) layout(c *guigui.Context, l *guigui.ChildLayouter, r ima
 	}
 	l.LayoutWidget(&v.timeline, box(x, y, w, h))
 	y += h
-	x += (w - 11*u) / 2
+	play, next := wide(c, 7*u/2, &v.play.button), wide(c, 5*u, &v.next.button)
+	x += (w - 5*u/2 - play - next) / 2
 	v.restart.place(l, box(x, y, 3*u/2, size))
-	v.play.place(l, box(x+2*u, y, 7*u/2, size))
-	v.next.place(l, box(x+6*u, y, 5*u, size))
+	v.play.place(l, box(x+2*u, y, play, size))
+	v.next.place(l, box(x+5*u/2+play, y, next, size))
 }

@@ -123,7 +123,7 @@ func (p *transcript) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	t.SetLineHeight(float64(p.lineHeight(u)))
 	var style bw.TextStyle
 	style.SetColor(theme.ink)
-	style.SetFontFamily(speechFont)
+	speechFont.use(&style)
 	t.SetBaseStyle(&style)
 	p.projectText()
 	if p.resetText || t.Value() != p.view.value {
@@ -190,6 +190,7 @@ func (p *transcript) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		if turn.Speaker >= 0 {
 			a.AddWidget(&r.name)
 			label(&r.name, p.presenters[turn.Speaker], theme.presenter(turn.Speaker).text, 1.1, true)
+			inProjectForms(&r.name)
 			r.name.SetEllipsisString("…")
 		} else {
 			p.pauseTool(a, r, turn)
@@ -755,7 +756,13 @@ func (p *transcript) markerTools(c *guigui.Context, a *guigui.ChildAdder, r *row
 		p.actOnMarker(m.marker, confirm)
 	})
 	r.action.tint(c, colour)
+	if least := markerToolWidth(bw.UnitSize(c)); wide(c, least, &r.action.button) > least {
+		r.action.button.SetIcon(nil) // A long label needs the room.
+	}
 }
+
+// markerToolWidth is the width of the button beside a suggestion.
+func markerToolWidth(u int) int { return 9 * u / 2 }
 
 func (p *transcript) textRect(c *guigui.Context, width int) image.Rectangle {
 	u := bw.UnitSize(c)
@@ -860,7 +867,7 @@ func (p *transcript) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui
 		// Keep Play in one column and the counter still between markers.
 		x := right - 6*u
 		if r.hasAction {
-			r.action.place(l, box(x, 9*u/2))
+			r.action.place(l, box(x, markerToolWidth(u)))
 			r.cue.place(l, box(right-5*u/4, 5*u/4))
 		} else {
 			r.cue.place(l, box(right-9*u/2, 9*u/2))

@@ -319,6 +319,7 @@ func (p *musicPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 			title = m.Breaks[index].Title
 		}
 		p.chapter.SetValue(title)
+		inProjectForms(&p.chapter)
 		p.chapter.OnValueChanged(func(_ *guigui.Context, value string, committed bool) {
 			value = strings.TrimSpace(value)
 			if !committed || value == title {
@@ -684,19 +685,22 @@ func (p *musicPanel) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui
 	}
 	x := right
 	if p.row >= firstBreakRow {
-		x -= 7 * u / 2
-		place(&p.marker, box(x, y, 7*u/2, size))
+		width := wide(c, 7*u/2, &p.marker.button)
+		x -= width
+		place(&p.marker, box(x, y, width, size))
 		x -= u / 3
 	}
 	if p.row != stingRow {
-		x -= 5 * u
-		p.jump.place(l, box(x, y, 5*u, size))
+		width := wide(c, 5*u, &p.jump.button)
+		x -= width
+		p.jump.place(l, box(x, y, width, size))
 	}
 	l.LayoutWidget(&p.heading, box(left, y, x-left-u/2, size))
 	y += size + gap
 	if p.hasChapter() {
-		l.LayoutWidget(&p.chapterLabel, box(left, y, 4*u, size))
-		l.LayoutWidget(&p.chapter, box(left+4*u, y, right-left-4*u, size))
+		width := wide(c, 4*u-u/3, &p.chapterLabel) + u/3
+		l.LayoutWidget(&p.chapterLabel, box(left, y, width, size))
+		l.LayoutWidget(&p.chapter, box(left+width, y, right-left-width, size))
 		y += size + gap
 	}
 	p.separator = row(y, 1)

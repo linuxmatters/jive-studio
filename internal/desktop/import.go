@@ -30,6 +30,7 @@ type importer struct {
 	guigui.DefaultWidget
 	ctx        context.Context
 	version    string
+	paths      []string    // From the command line.
 	dark       <-chan bool // The Linux desktop's preference. Nil elsewhere.
 	pending    <-chan importResult
 	cancel     context.CancelFunc
@@ -47,6 +48,7 @@ type importer struct {
 	quit       tool
 	help       helpPanel
 	helpButton tool
+	speaks     interfaceLanguage
 	leaving    quitPanel
 	covered    bool // At the last tick, so that Esc closes only one thing.
 }
@@ -62,10 +64,9 @@ type openingPanel struct {
 }
 
 func newImport(ctx context.Context, version string, paths []string) *importer {
-	v := &importer{ctx: ctx, version: version}
+	v := &importer{ctx: ctx, version: version, paths: paths}
 	v.profiles.chooser, v.profiles.root, v.profiles.app = &v.child.chooser, &v.child, v
-	v.welcome.root, v.project.root, v.opening.root, v.leaving.root, v.catalogue.root = v, v, v, v, v
-	v.receive(paths)
+	v.welcome.root, v.project.root, v.opening.root, v.leaving.root, v.catalogue.root, v.help.root = v, v, v, v, v, v
 	return v
 }
 
@@ -319,12 +320,16 @@ func (v *importer) WriteStateKey(_ *guigui.Context, k *guigui.StateKeyWriter) {
 }
 
 func (v *importer) Build(c *guigui.Context, a *guigui.ChildAdder) error {
+	if v.speaks.desktop == "" {
+		v.speaks.begin(c)
+		v.receive(v.paths) // The names that it suggests use the language.
+	}
 	usePalette(c.ColorMode())
 	code := v.opening.live.now.Language
 	if s := v.child.session; s != nil {
 		code = s.Language()
 	}
-	useLanguage(c, code)
+	useLanguages(c, v.speaks.code(), code)
 	c.SetPassthrough(v, v.child.chooser.pending != nil)
 	covered := v.catalogue.popup.IsOpen() || v.profiles.popup.IsOpen() || v.leaving.popup.IsOpen()
 	open := covered || v.help.popup.IsOpen()
@@ -478,7 +483,7 @@ func (p *openingPanel) Draw(c *guigui.Context, b *guigui.WidgetBounds, dst *ebit
 	if p.preparing() {
 		r := b.Bounds().Inset(u)
 		r.Min.Y += 7 * u / 4
-		p.live.draw(liveCanvas{c, dst, u}, r, p.root.ticks)
+		p.live.draw(liveCanvas{ctx: c, dst: dst, u: u}, r, p.root.ticks)
 		return
 	}
 	mid := b.Bounds().Min.Add(image.Pt(b.Bounds().Dx()/2, 7*u/4))

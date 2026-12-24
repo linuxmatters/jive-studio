@@ -235,15 +235,17 @@ func (d *profileEditor) plan(b image.Rectangle, u int) editorPlan {
 	return v
 }
 
-func (d *profileEditor) layout(p *profilePanel, b image.Rectangle, u int, l *guigui.ChildLayouter) {
+func (d *profileEditor) layout(c *guigui.Context, p *profilePanel, b image.Rectangle, l *guigui.ChildLayouter) {
+	u := bw.UnitSize(c)
 	v, ring := d.plan(b, u), &p.ring
 	for i := range d.tabs {
 		y := v.cover.Max.Y + 9*u/4 + i*7*u/4
 		ring.place(l, &d.tabs[i], image.Rect(v.side.Min.X+u/2, y, v.side.Max.X-u/2, y+3*u/2))
 	}
 	in := v.in
-	ring.place(l, &d.save, image.Rect(in.Max.X-6*u, v.foot, in.Max.X, in.Max.Y))
-	ring.place(l, &d.cancel, image.Rect(in.Max.X-10*u, v.foot, in.Max.X-13*u/2, in.Max.Y))
+	save := in.Max.X - wide(c, 6*u, &d.save)
+	ring.place(l, &d.save, image.Rect(save, v.foot, in.Max.X, in.Max.Y))
+	ring.place(l, &d.cancel, image.Rect(save-u/2-wide(c, 7*u/2, &d.cancel), v.foot, save-u/2, in.Max.Y))
 	in.Min.Y, in.Max.Y = in.Min.Y+9*u/4, v.foot-u/2
 	field := func(f *profileField, x, y, width, height int) {
 		l.LayoutWidget(&f.caption, image.Rect(x, y, x+width, y+u))
@@ -257,9 +259,9 @@ func (d *profileEditor) layout(p *profilePanel, b image.Rectangle, u int, l *gui
 			field(f, in.Min.X+i%2*(cell+u), in.Min.Y+i/2*7*u/2, cell, size)
 		}
 	case profileArtwork:
-		d.artwork.layout(ring, in, u, l)
+		d.artwork.layout(c, ring, in, l)
 	case profileClips:
-		d.clips.layout(ring, v, u, l)
+		d.clips.layout(c, ring, v, l)
 	case profileWebsite:
 		field(&d.website, in.Min.X, in.Min.Y, width, in.Dy()-3*u)
 	case profileVideo:
@@ -279,7 +281,11 @@ func (d *profileEditor) draw(p *profilePanel, c liveCanvas, b image.Rectangle) {
 	}
 	c.put(c.fit(name, 1.3, true, v.side.Max.X-u/2-v.cover.Min.X), v.cover.Min.X, v.cover.Max.Y+u, 1.3, theme.ink, true, text.AlignStart)
 	c.put(locale.Say(page.name), v.in.Min.X, v.in.Min.Y+u/2, 1.7, theme.ink, true, text.AlignStart)
-	c.put(locale.Say(page.about), v.in.Min.X+c.measure(locale.Say(page.name), 1.7, true)+3*u/2, v.in.Min.Y+7*u/12, 1, theme.subtle, false, text.AlignStart)
+	x, end := v.in.Min.X+c.measure(locale.Say(page.name), 1.7, true)+3*u/2, v.in.Max.X
+	if d.page == profileClips {
+		end -= wide(c.ctx, 5*u, &d.clips.add) + 3*u
+	}
+	c.note(locale.Say(page.about), x, v.in.Min.Y+7*u/12, end-x, theme.subtle, text.AlignStart)
 	in := v.in
 	in.Min.Y, in.Max.Y = in.Min.Y+9*u/4, v.foot-u/2
 	fields := ""

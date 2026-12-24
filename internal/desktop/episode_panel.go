@@ -38,6 +38,7 @@ func (p *episodePanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		a.AddWidget(&f.input)
 		label(&f.name, name, theme.ink, 1, true)
 		f.input.SetValue(*value)
+		inProjectForms(&f.input)
 		f.input.SetPlaceholder(hint)
 		f.input.SetVerticalAlign(bw.VerticalAlignMiddle)
 		f.input.OnValueChanged(func(_ *guigui.Context, text string, _ bool) {
@@ -140,8 +141,9 @@ func (p *episodePanel) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guig
 	l.LayoutWidget(&p.title.name, rect(0, y, w, u))
 	l.LayoutWidget(&p.title.input, rect(0, y+u, w, size))
 	y += step
-	l.LayoutWidget(&p.summary.name, rect(0, y, w-5*u, u))
-	l.LayoutWidget(&p.count, rect(w-5*u, y, 5*u, u))
+	count := wide(c, 5*u, &p.count)
+	l.LayoutWidget(&p.summary.name, rect(0, y, w-count, u))
+	l.LayoutWidget(&p.count, rect(w-count, y, count, u))
 	height := int(float64(5*u) * textSizes[p.root.page.size] / textSizes[0])
 	l.LayoutWidget(&p.summary.input, rect(0, y+u, w, height))
 	l.LayoutWidget(&p.advice, rect(0, y+u+height, w, u))

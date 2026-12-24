@@ -436,22 +436,23 @@ func (p *modelPanel) plan(b image.Rectangle, u int) modelPlan {
 func (p *modelPanel) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.ChildLayouter) {
 	u := bw.UnitSize(c)
 	v := p.plan(within(b.Bounds(), u), u)
-	p.ring.place(l, &p.done, image.Rect(v.page.Max.X-4*u, v.page.Min.Y, v.page.Max.X, v.page.Min.Y+5*u/4))
+	p.ring.place(l, &p.done, image.Rect(v.page.Max.X-wide(c, 4*u, &p.done), v.page.Min.Y, v.page.Max.X, v.page.Min.Y+5*u/4))
 	for i := range p.cards {
 		r, in := &p.cards[i], v.cards[i].Inset(v.inside)
 		in.Min.Y = in.Max.Y - 5*u/4
 		act, other := in, in
 		switch {
 		case p.busy(r):
-			act.Min.X = act.Max.X - 4*u
+			act.Min.X = act.Max.X - wide(c, 4*u, &r.act)
 		case p.confirm == r.model.ID:
-			act.Max.X = in.Min.X + 5*u
-			other.Min.X, other.Max.X = act.Max.X+u/2, act.Max.X+9*u/2
+			act.Max.X = in.Min.X + wide(c, 5*u, &r.act)
+			other.Min.X = act.Max.X + u/2
+			other.Max.X = other.Min.X + wide(c, 4*u, &r.other)
 		case r.other.text != "":
-			other.Min.X = other.Max.X - 5*u
+			other.Min.X = other.Max.X - wide(c, 5*u, &r.other)
 			act.Max.X = other.Min.X - u/2
 		case r.installed && p.active == r.model.ID:
-			act.Max.X = act.Min.X + 5*u
+			act.Max.X = act.Min.X + wide(c, 5*u, &r.act)
 		}
 		p.ring.place(l, &r.act, act)
 		p.ring.place(l, &r.other, other)
@@ -460,7 +461,7 @@ func (p *modelPanel) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui
 
 func (p *modelPanel) Draw(ctx *guigui.Context, b *guigui.WidgetBounds, dst *ebiten.Image) {
 	u := bw.UnitSize(ctx)
-	c, v := liveCanvas{ctx, dst, u}, p.plan(within(b.Bounds(), u), u)
+	c, v := liveCanvas{ctx: ctx, dst: dst, u: u}, p.plan(within(b.Bounds(), u), u)
 	c.fill(b.Bounds(), theme.paper)
 	c.header(v.page, locale.Say(modelsTitle), locale.Say(i18n.Message{
 		ID:    "turns-speech-into-words-on-this-computer-nothing",
@@ -573,6 +574,34 @@ func (p *modelPanel) drawDownload(c liveCanvas, r image.Rectangle) {
 	}
 }
 
+// languageColumns gives the columns of the languages the same width, unless a
+// name needs more. It makes the names smaller when they need the whole width.
+func languageColumns(c liveCanvas, codes []string, room int) (starts [7]int, scale float64) {
+	n := len(starts)
+	for scale = 1; ; scale -= 0.02 {
+		even, x := true, 0
+		for i := range starts {
+			widest := 0
+			for j := i; j < len(codes); j += n {
+				widest = max(widest, c.measure(languageName(codes[j]), scale, true))
+			}
+			even = even && 4*c.u/3+widest+c.u/8 <= room/n
+			starts[i] = x
+			x += 4*c.u/3 + widest + c.u/2
+		}
+		if even || x <= room || scale < 0.7 {
+			for i := range starts {
+				if even {
+					starts[i] = i * (room / n)
+				} else {
+					starts[i] += i * max(0, room-x) / n
+				}
+			}
+			return starts, scale
+		}
+	}
+}
+
 func (p *modelPanel) drawLanguages(c liveCanvas, r image.Rectangle) {
 	u, codes := c.u, offered()
 	count := locale.Say(i18n.Message{ID: "languages", One: "{{.Count}} language", Other: "{{.Count}} languages"}, locale.With{"Count": len(codes)})
@@ -591,15 +620,16 @@ func (p *modelPanel) drawLanguages(c liveCanvas, r image.Rectangle) {
 			break
 		}
 	}
+	starts, scale := languageColumns(c, codes, r.Dx())
 	for i, code := range codes {
-		x, y := r.Min.X+3+i%7*(r.Dx()/7), r.Min.Y+3*u/2+i/7*(3*u/2)
+		x, y := r.Min.X+3+starts[i%len(starts)], r.Min.Y+3*u/2+i/len(starts)*(3*u/2)
 		chosen := code == p.language
 		if chosen {
 			h := 3 * u / 4
 			c.fill(image.Rect(x, y-h/2, x+4*h/3, y-h/2+h).Inset(-3), theme.sync.fill)
 		}
 		c.flag(code, x, y)
-		c.put(languageName(code), x+4*u/3, y, 1, theme.ink, chosen, text.AlignStart)
+		c.put(languageName(code), x+4*u/3, y, scale, theme.ink, chosen, text.AlignStart)
 	}
 	c.put(locale.Say(i18n.Message{
 		ID:    "model-sources",

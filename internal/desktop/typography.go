@@ -5,6 +5,7 @@ import (
 	_ "embed"
 	"encoding/binary"
 	"math"
+	"slices"
 	"sync"
 
 	"github.com/guigui-gui/guigui"
@@ -30,10 +31,66 @@ var firaCode []byte
 var (
 	interfaceFace = fontFace(workSans)
 	// Only the transcript uses italics, to mark muted words.
-	speechFont = bw.NewFontFamily([]bw.FaceSourceEntry{{FaceSource: interfaceFace}, {FaceSource: fontFace(workSansItalic)}}, nil)
+	speechFont = projectFont{faces: []bw.FaceSourceEntry{{FaceSource: interfaceFace}, {FaceSource: fontFace(workSansItalic)}}}
 	// Only publication text and templates use fixed-width type.
-	publicationFont = bw.NewFontFamily([]bw.FaceSourceEntry{{FaceSource: fontFace(firaCode)}}, nil)
+	publicationFont = projectFont{faces: []bw.FaceSourceEntry{{FaceSource: fontFace(firaCode)}}}
 )
+
+// projectFont is a font for text of the project. The project can need another
+// form of the Chinese, Japanese or Korean characters than the interface.
+type projectFont struct {
+	faces    []bw.FaceSourceEntry
+	families map[string]*bw.FontFamily
+}
+
+// family returns the font with the character forms of code. Without a code, the
+// interface supplies those characters.
+func (f *projectFont) family(code string) *bw.FontFamily {
+	if family := f.families[code]; family != nil {
+		return family
+	}
+	if f.families == nil {
+		f.families = map[string]*bw.FontFamily{}
+	}
+	faces := slices.Clone(f.faces)
+	if load := cjkFaces[code]; load != nil {
+		faces = append(faces, bw.FaceSourceEntry{FaceSource: load()})
+	}
+	f.families[code] = bw.NewFontFamily(faces, nil)
+	return f.families[code]
+}
+
+// use sets the font for text of the project. Guigui shapes every text in the
+// language of the window, and the feature locl would then replace the forms of
+// the project with those of the interface.
+func (f *projectFont) use(style *bw.TextStyle) {
+	style.SetFontFamily(f.family(projectForms))
+	style.UnsetFeature(localForms)
+	if projectForms != "" {
+		style.SetFeature(localForms, 0)
+	}
+}
+
+var localForms = text.MustParseTag("locl")
+
+// projectForms is the language of the project when its characters need other
+// forms than those of the interface.
+var projectForms string
+
+// inProjectForms shows a text of the project alone, such as a title.
+func inProjectForms(t interface {
+	ReadBaseStyle(*bw.TextStyle)
+	SetBaseStyle(*bw.TextStyle)
+},
+) {
+	var style bw.TextStyle
+	t.ReadBaseStyle(&style)
+	speechFont.use(&style)
+	if projectForms == "" {
+		style.UnsetFontFamily()
+	}
+	t.SetBaseStyle(&style)
+}
 
 func init() {
 	bw.RegisterFaceSourceEntries(func(_ *guigui.Context, entries *bw.FaceSourceEntryAdder) {
@@ -64,12 +121,19 @@ func loadFace(code string) {
 	}
 }
 
-// Guigui looks for fonts again only when the locale changes, so the language
-// of the project becomes the locale.
-func useLanguage(c *guigui.Context, code string) {
+// Guigui looks for fonts again only when the locale changes. The first locale
+// here supplies the forms for the whole window. The interface comes first,
+// because a sentence of the interface can hold a name from the project.
+func useLanguages(c *guigui.Context, face, project string) {
 	var locales []language.Tag
-	if cjkFaces[code] != nil {
-		locales = []language.Tag{language.MustParse(code)}
+	for _, code := range []string{face, project} {
+		if cjkFaces[code] != nil && !slices.Contains(locales, language.MustParse(code)) {
+			locales = append(locales, language.MustParse(code))
+		}
+	}
+	projectForms = ""
+	if len(locales) == 2 {
+		projectForms = project
 	}
 	c.SetAppLocales(locales)
 }
@@ -119,7 +183,7 @@ func fontFace(data []byte) *text.GoTextFaceSource {
 func monospace(input *bw.TextInput, size int) {
 	var style bw.TextStyle
 	input.ReadBaseStyle(&style)
-	style.SetFontFamily(publicationFont)
+	publicationFont.use(&style)
 	// Show Markdown such as --- as typed, not joined into one ligature.
 	style.SetFeature(text.MustParseTag("calt"), 0)
 	input.SetBaseStyle(&style)

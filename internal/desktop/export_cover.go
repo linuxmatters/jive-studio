@@ -120,14 +120,17 @@ func (v *coverPage) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		a.AddWidget(&f.value)
 		a.AddWidget(&f.divider)
 		label(&f.name, name, theme.subtle, 1, false)
-		value, colour := locale.Say(notSetText), theme.subtle
+		value, colour, set := locale.Say(notSetText), theme.subtle, false
 		for _, tag := range tags {
 			if strings.EqualFold(name, tag.Key) {
-				value, colour = tag.Value, theme.ink
+				value, colour, set = tag.Value, theme.ink, true
 				break
 			}
 		}
 		label(&f.value, value, colour, 1, false)
+		if set {
+			inProjectForms(&f.value)
+		}
 		f.value.SetMultiline(true)
 		f.value.SetWrapMode(bw.WrapModeNormal)
 		f.value.SetSelectable(true)
@@ -293,8 +296,9 @@ func (v *coverPage) layout(c *guigui.Context, width int, origin image.Point, l *
 	size := bw.LineHeight(c) + 2*bw.RoundedCornerRadius(c)
 	y := gap * 3 / 4
 	if l != nil {
-		l.LayoutWidget(&v.heading, box(0, y, w-5*u, size))
-		v.edit.place(l, box(w-5*u, y, 5*u, size))
+		width := wide(c, 5*u, &v.edit.button)
+		l.LayoutWidget(&v.heading, box(0, y, w-width, size))
+		v.edit.place(l, box(w-width, y, width, size))
 	}
 	y += size + 2*gap/3
 	x, bottom := 0, y
@@ -313,6 +317,9 @@ func (v *coverPage) layout(c *guigui.Context, width int, origin image.Point, l *
 		}
 	}
 	key := (w - x) / 4
+	for i := range v.tags {
+		key = min((w-x)/2, max(key, v.tags[i].name.Measure(c, guigui.Constraints{}).X+u/3))
+	}
 	for i := range v.tags {
 		f := &v.tags[i]
 		h := max(row, f.value.Measure(c, guigui.FixedWidthConstraints(w-x-key)).Y+u/6)
@@ -342,8 +349,10 @@ func (v *coverPage) layout(c *guigui.Context, width int, origin image.Point, l *
 		y += u + 2*gap/3
 	}
 	if l != nil {
-		l.LayoutWidget(&v.chapters, box(0, y, w-6*u, size))
-		v.panel.root.exportPanel.copyTimes.place(l, box(w-6*u, y, 6*u, size))
+		times := &v.panel.root.exportPanel.copyTimes
+		width := wide(c, 6*u, &times.button)
+		l.LayoutWidget(&v.chapters, box(0, y, w-width, size))
+		times.place(l, box(w-width, y, width, size))
 	}
 	y += size
 	for _, link := range v.links.All() {

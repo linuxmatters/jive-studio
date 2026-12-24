@@ -68,26 +68,68 @@ func (r *studio) buildToolbar(c *guigui.Context, a *guigui.ChildAdder, mod strin
 
 func arrowsWidth(u int) int { return 11 * u / 2 }
 
-func (r *studio) layoutToolbar(c *guigui.Context, l *guigui.ChildLayouter, bar image.Rectangle) {
+type toolSizes struct {
+	size, margin, gap, start, save, history, transport int
+}
+
+func (r *studio) toolSizes(c *guigui.Context) toolSizes {
 	u, size := bw.UnitSize(c), toolWidth(c, r.compact)
-	margin, gap, x := u/2, u/4, 2*u
-	tabs, save := 17*u/2, 3*u
-	mute, cut := 9*u/2, 5*u
-	if r.tight {
-		save = size
-	}
+	t := toolSizes{size: size, margin: u / 2, gap: u / 4, start: 2 * u, save: size}
 	if r.compact {
-		margin, gap, x = u/4, u/8, u/4
-		tabs = 31 * u / 4
-		mute, cut = 11*u/3, 4*u
+		t.margin, t.gap, t.start = u/4, u/8, u/4
 	}
+	if !r.tight {
+		c := liveCanvas{ctx: c, u: u}
+		t.save = max(3*u, c.measure(locale.Say(saveText), 1, true)+7*u/4)
+	}
+	t.history = 2*size + t.gap + t.margin
+	t.transport = 4*size + 3*t.gap + arrowsWidth(u)
+	return t
+}
+
+// toolbarEnd sets the widths of the words in the toolbar, and returns the end of
+// the tools for a selection.
+func (r *studio) toolbarEnd(ctx *guigui.Context, bar int) int {
+	u, t := bw.UnitSize(ctx), r.toolSizes(ctx)
+	r.tabs, r.muteRoom, r.cutRoom = 17*u/2, 9*u/2, 5*u
+	if r.compact {
+		r.tabs, r.muteRoom, r.cutRoom = 31*u/4, 11*u/3, 4*u
+	}
+	c := liveCanvas{ctx: ctx, u: u}
+	for _, name := range []i18n.Message{showText, editText, orderText, exportText} {
+		r.tabs = max(r.tabs, 4*(c.measure(locale.Say(name), 1, true)+u/5))
+	}
+	edge := u / 2
+	if !r.iconless {
+		edge += 3 * u / 4
+	}
+	// Keep the width for the longest labels, even with no selection.
+	r.muteRoom = max(r.muteRoom, c.measure(locale.Say(muteText), 1, true)+edge)
+	for _, name := range r.presenters {
+		if shortName(name) {
+			r.muteRoom = max(r.muteRoom, c.measure(locale.Say(muteNameText, locale.With{"Name": name}), 1, true)+edge)
+		}
+	}
+	for _, label := range []i18n.Message{cutAudioText, cutAllVoicesText} {
+		r.cutRoom = max(r.cutRoom, c.measure(locale.Say(label), 1, true)+edge)
+	}
+	if r.wordless {
+		r.muteRoom, r.cutRoom = t.size, t.size
+	}
+	x := max(t.start+r.tabs+t.save+2*t.margin, (bar-t.history-t.transport)/2)
+	return x + t.history + t.transport + 2*t.gap + r.muteRoom + r.cutRoom + t.margin + t.size
+}
+
+func (r *studio) layoutToolbar(c *guigui.Context, l *guigui.ChildLayouter, bar image.Rectangle) {
+	u, t := bw.UnitSize(c), r.toolSizes(c)
+	size, margin, gap, x := t.size, t.margin, t.gap, t.start
 	box := func(x, width int) image.Rectangle {
 		return image.Rect(x, 0, x+width, bar.Dy()).Add(bar.Min)
 	}
-	l.LayoutWidget(&r.workspaces, box(x, tabs))
-	x += tabs + margin
-	r.save.place(l, box(x, save))
-	x += save + margin
+	l.LayoutWidget(&r.workspaces, box(x, r.tabs))
+	x += r.tabs + margin
+	r.save.place(l, box(x, t.save))
+	x += t.save + margin
 	end := bar.Dx() - margin
 	switch r.mode {
 	case editingShow:
@@ -96,18 +138,18 @@ func (r *studio) layoutToolbar(c *guigui.Context, l *guigui.ChildLayouter, bar i
 		r.layoutExportViews(c, l, box(x, end-x))
 		return
 	}
-	history := 2*size + gap + margin
-	transport := 4*size + 3*gap + arrowsWidth(u)
+	transport, listen := t.transport, 0
 	if r.mode == arrangingMusic {
-		transport = size + gap + 11*u/2
+		listen = wide(c, 11*u/2, &r.transition.button)
+		transport = size + gap + listen
 	}
-	x = max(x, (bar.Dx()-history-transport)/2)
+	x = max(x, (bar.Dx()-t.history-transport)/2)
 	r.undo.place(l, box(x, size))
 	r.redo.place(l, box(x+size+gap, size))
-	x += history
+	x += t.history
 	if r.mode == arrangingMusic {
 		r.restart.place(l, box(x, size))
-		r.transition.place(l, box(x+size+gap, 11*u/2))
+		r.transition.place(l, box(x+size+gap, listen))
 		return
 	}
 	for i, t := range []*tool{&r.beginning, &r.previous, &r.play, &r.next} {
@@ -123,12 +165,11 @@ func (r *studio) layoutToolbar(c *guigui.Context, l *guigui.ChildLayouter, bar i
 		row.Max.Y = row.Min.Y + r.arrows.Dy()/2
 		n.place(l, row, u)
 	}
-	// Reserve space for both longer overlap labels even with no selection.
 	x += width + gap
-	r.mute.place(l, box(x, mute))
-	x += mute + gap
-	r.cut.place(l, box(x, cut))
-	r.auto.place(l, box(x+cut+margin, size))
+	r.mute.place(l, box(x, r.muteRoom))
+	x += r.muteRoom + gap
+	r.cut.place(l, box(x, r.cutRoom))
+	r.auto.place(l, box(x+r.cutRoom+margin, size))
 }
 
 const (

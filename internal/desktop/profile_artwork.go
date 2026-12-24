@@ -245,10 +245,11 @@ func (art *profileArt) showColours(p *profilePanel, s *profile.Settings, colours
 	}
 	episode := video.Episode{
 		Title: locale.Say(episodeTitleText), Background: s.Background, Regular: s.Regular,
-		TextColour: colours[0], BarColour: colours[1],
+		TextColour: colours[0], BarColour: colours[1], Language: p.app.speaks.code(),
 	}
 	if p.show != nil && p.show.root.exportPanel.details.Title != "" {
 		episode.Title = p.show.root.exportPanel.details.Title
+		episode.Language = p.show.root.session.Language()
 	}
 	art.frameColours = colours
 	img, err := episode.ArtworkPreview()
@@ -315,7 +316,8 @@ func (art *profileArt) buildFont(p *profilePanel, a *guigui.ChildAdder, i int, d
 			op.SecondaryAlign = text.AlignCenter
 			op.GeoM.Translate(float64(r.Min.X+u/4), float64(r.Min.Y+3*u/4))
 			op.ColorScale.ScaleWithColor(theme.ink)
-			text.Draw(c.dst.SubImage(r).(*ebiten.Image), locale.Say(episodeTitleText), &text.GoTextFace{Source: v.source, Size: float64(u) * 0.68}, &op)
+			title := locale.Say(episodeTitleText)
+			text.Draw(c.dst.SubImage(r).(*ebiten.Image), title, c.sample(v.source, title, r.Dx()-u/4), &op)
 			family = v.source.Metadata().Family
 		}
 		if *data == nil {
@@ -353,7 +355,35 @@ func (art *profileArt) plan(in image.Rectangle, u int) (pictures [3]image.Rectan
 	return pictures, colours, colours.Add(image.Pt(half+u, 0))
 }
 
-func (art *profileArt) layout(ring *focusRing, in image.Rectangle, u int, l *guigui.ChildLayouter) {
+// sample shows a font of the profile, smaller when the text needs more than the
+// width. As in a video, another font supplies the letters that it lacks.
+func (c liveCanvas) sample(source *text.GoTextFaceSource, s string, width int) text.Face {
+	size := float64(c.u) * 0.68
+	face := c.sampleFace(source, size)
+	if w, _ := text.Measure(s, face, 0); w > float64(width) {
+		face = c.sampleFace(source, size*float64(width)/w)
+	}
+	return face
+}
+
+func (c liveCanvas) sampleFace(source *text.GoTextFaceSource, size float64) text.Face {
+	faces := []text.Face{&text.GoTextFace{Source: source, Size: size}}
+	for _, spare := range []*text.GoTextFaceSource{bw.DefaultFaceSourceEntry().FaceSource, localFace(c.ctx)} {
+		if spare != nil {
+			face := &text.GoTextFace{Source: spare, Size: size}
+			face.SetVariation(text.MustParseTag("wght"), float32(text.WeightNormal))
+			faces = append(faces, face)
+		}
+	}
+	face, err := text.NewMultiFace(faces...)
+	if err != nil {
+		panic(err)
+	}
+	return face
+}
+
+func (art *profileArt) layout(ctx *guigui.Context, ring *focusRing, in image.Rectangle, l *guigui.ChildLayouter) {
+	u := bw.UnitSize(ctx)
 	pictures, colours, letters := art.plan(in, u)
 	for i, r := range pictures {
 		art.pictures[i].place = r
@@ -369,7 +399,7 @@ func (art *profileArt) layout(ring *focusRing, in image.Rectangle, u int, l *gui
 		ring.place(l, &art.fonts[i].clear, image.Rect(r.Max.X-5*u/4, r.Max.Y-5*u/4, r.Max.X-u/4, r.Max.Y-u/4))
 	}
 	c := colours
-	ring.place(l, &art.done, image.Rect(c.Max.X-7*u/2, c.Min.Y+u/4, c.Max.X-u/2, c.Min.Y+5*u/4))
+	ring.place(l, &art.done, image.Rect(c.Max.X-u/2-wide(ctx, 3*u, &art.done), c.Min.Y+u/4, c.Max.X-u/2, c.Min.Y+5*u/4))
 	ring.place(l, &art.hex, image.Rect(c.Min.X+3*u/4, c.Min.Y+15*u/4, c.Min.X+17*u/4, c.Min.Y+5*u))
 	for i := range art.sliders {
 		y := c.Min.Y + 3*u/2 + i*5*u/4

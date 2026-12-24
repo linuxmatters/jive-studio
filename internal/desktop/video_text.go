@@ -184,13 +184,15 @@ func (p *videoPanel) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui
 	}
 	l.LayoutWidget(&p.schedule, box(0, 0, w, u))
 	y := u + u/3
-	l.LayoutWidget(&p.title.name, box(0, y, w-5*u, y+size))
-	p.copyTitle.place(l, box(w-4*u, y, w, y+size))
+	copy := w - wide(c, 4*u, &p.copyTitle.button)
+	l.LayoutWidget(&p.title.name, box(0, y, copy-u, y+size))
+	p.copyTitle.place(l, box(copy, y, w, y+size))
 	y += size + u/3
 	l.LayoutWidget(&p.title.input, box(0, y, w, y+size))
 	y += size + u/3
-	l.LayoutWidget(&p.description.name, box(0, y, w-7*u, y+size))
-	p.copyDescription.place(l, box(w-6*u, y, w, y+size))
+	copy = w - wide(c, 6*u, &p.copyDescription.button)
+	l.LayoutWidget(&p.description.name, box(0, y, copy-u, y+size))
+	p.copyDescription.place(l, box(copy, y, w, y+size))
 	y += size + u/2
 	if p.warning.Value() != "" {
 		l.LayoutWidget(&p.warning, box(0, h-3*u/2, w, h))

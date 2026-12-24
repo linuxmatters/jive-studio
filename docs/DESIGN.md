@@ -1381,7 +1381,8 @@ transcript that it can make without a font from the desktop.
 
 - Choose the Chinese, Japanese or Korean form of a character from the language
   of the project. Guigui looks for fonts again only when the locale changes, so
-  the project's language becomes the locale of the window.
+  the languages of the interface and the project become the locales of the
+  window. [Interface languages](#interface-languages) describes two forms at once.
 - Unpack the font only for a project or a desktop in one of these languages. It
   takes 0.2 seconds, so do it before the window needs the font. In other
   projects, a Chinese, Japanese or Korean name in the interface shows boxes.
@@ -1492,14 +1493,36 @@ compares the places for values, because `goi18n` does not.
 with a day, so make the calendar heading a translated message. File names keep
 the ISO form.
 
-**Fonts.** Studio loads one Chinese, Japanese or Korean font, for the language of
-the project. A Japanese interface with a Chinese project needs both forms, and
-the two languages share the one locale of the window. Decide which text uses
-which form with a real screen. Work Sans has the German, French, Polish and
-Vietnamese letters, and Inter supplies Greek, as in the transcript.
+**Choice.** `internal/desktop/interface.go` has the choice. The file
+`interface-language` beside the other settings of this computer holds the code
+of the language. No file means "Same as the desktop". Studio then takes the first
+language in the desktop's list that it has, or English when it has none of them.
+The control is on the opening screen and in the title line of Help, which every
+workspace has, so it needs no permanent place in the toolbar. A change looks up
+every text again in the next `Build`. Nothing that the producer typed is a
+looked-up text, so unsaved edits stay.
 
-**Space.** German and French texts are longer, and some buttons already fit
-tightly at 940 × 560. Check each language at the three sizes in the brief.
+**Fonts.** Work Sans has the German, French, Polish and Vietnamese letters, and
+Inter supplies Greek, as in the transcript. Chinese, Japanese and Korean need
+more care, because a Japanese interface with a Chinese project needs both forms:
+
+- The language of the interface is the first locale of the window, so its forms
+  are the default. A sentence of the interface can hold a name from the project,
+  and one sentence must not mix two forms.
+- Text of the project alone uses the forms of the project: the transcript,
+  presenter names, titles, tags, summaries and notes. `inProjectForms` gives
+  these texts their own font.
+- Guigui shapes every text in the first locale. The `locl` feature of Noto Sans
+  CJK then replaces the Chinese forms with the Japanese ones, even in the Chinese
+  font. Project text therefore turns that feature off. A check of 直 at
+  940 × 560 found this.
+
+**Space.** German texts are longer than the English ones. A button or
+label is as wide as its text needs, and never narrower than in English, so the
+English screens keep their layout. The toolbar at 940 × 560 has no room to grow.
+There it gives up, in this order, the word Save, the icons of Mute and Cut, and
+the words of Mute and Cut. The icons then stay with their colours and tips. Check
+each language at the three sizes in the brief.
 
 **Keyboard.** Ebitengine names a key by its position on a United States
 keyboard. Studio therefore quit with Ctrl+A on a French keyboard, and Ctrl+Z was
@@ -1524,7 +1547,7 @@ declares. Nobody has checked this.
 3. Move the texts into go-i18n messages, with dates, plurals and the lint check.
    Built on 24 December 2026.
 4. Add the choice of language with German, which tests the space, and Japanese,
-   which tests the fonts and text input.
+   which tests the fonts and text input. Built on 24 December 2026.
 5. Add the other 10 languages as machine translations, marked as drafts. Studio
    can be released from here.
 6. A speaker of each language reviews the interface, the word lists and one

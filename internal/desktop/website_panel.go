@@ -108,15 +108,11 @@ func (p *websitePanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	}
 	message, colour := p.source.Name, theme.warning.text
 	if pub.MP3.Bytes > 0 {
-		size := strconv.FormatInt(pub.MP3.Bytes, 10)
-		for i := len(size) - 3; i > 0; i -= 3 {
-			size = size[:i] + "," + size[i:]
-		}
 		message += "   " + facts(pub.MP3.Clock(), locale.Say(i18n.Message{
 			ID:          "bytes",
 			Description: "The exact size of a file.",
 			Other:       "{{.Size}} bytes",
-		}, locale.With{"Size": size}))
+		}, locale.With{"Size": locale.Count(pub.MP3.Bytes)}))
 		colour = theme.ink
 	}
 	label(&p.status, facts(message, p.source.Status), colour, 1, false)
@@ -233,24 +229,29 @@ func (p *websitePanel) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guig
 	r := publicationBounds(c, b.Bounds())
 	size := bw.LineHeight(c) + 2*bw.RoundedCornerRadius(c)
 	x, y := r.Max.X, r.Min.Y
-	p.save.place(l, image.Rect(x-4*u, y, x, y+size))
-	p.copy.place(l, image.Rect(x-15*u/2, y, x-13*u/3, y+size))
-	l.LayoutWidget(&p.heading, image.Rect(r.Min.X, y, r.Min.X+5*u, y+size))
+	save := x - wide(c, 4*u, &p.save.button)
+	p.save.place(l, image.Rect(save, y, x, y+size))
+	buttons := save - u/3 - wide(c, 19*u/6, &p.copy.button)
+	p.copy.place(l, image.Rect(buttons, y, save-u/3, y+size))
+	heading := r.Min.X + wide(c, 5*u, &p.heading)
+	l.LayoutWidget(&p.heading, image.Rect(r.Min.X, y, heading, y+size))
 	height := size
 	if p.warning.Value() != "" {
-		warning := image.Rect(r.Min.X+5*u, y, x-8*u, y+size)
+		warning := image.Rect(heading, y, buttons-u/2, y+size)
 		height = max(size, min(3*u, p.warning.Measure(c, guigui.FixedWidthConstraints(warning.Dx())).Y))
 		warning.Max.Y = y + height
 		l.LayoutWidget(&p.warning, warning)
 	}
 	y += height + u/3
 	if !p.source.Verified {
-		p.locate.place(l, image.Rect(x-5*u, y, x, y+size))
-		x -= 5*u + u/3
+		width := wide(c, 5*u, &p.locate.button)
+		p.locate.place(l, image.Rect(x-width, y, x, y+size))
+		x -= width + u/3
 	}
 	if p.source.Measurement.Bytes == 0 {
-		p.export.place(l, image.Rect(x-5*u, y, x, y+size))
-		x -= 5*u + u/3
+		width := wide(c, 5*u, &p.export.button)
+		p.export.place(l, image.Rect(x-width, y, x, y+size))
+		x -= width + u/3
 	}
 	height = max(size, min(3*u, p.status.Measure(c, guigui.FixedWidthConstraints(x-r.Min.X)).Y))
 	l.LayoutWidget(&p.status, image.Rect(r.Min.X, y, x, y+height))

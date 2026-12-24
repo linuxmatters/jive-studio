@@ -85,6 +85,8 @@ type studio struct {
 	lastSize                    image.Point
 	lastText                    int
 	compact, tight              bool // Too narrow for icons beside labels, and for the word Save.
+	iconless, wordless          bool // Mute and Cut have no room for their icons, or for their words.
+	tabs, muteRoom, cutRoom     int  // The widths of the workspaces, Mute and Cut.
 	legend                      guigui.WidgetSlice[*bw.Text]
 	showModels                  func()
 	showPanel                   showPanel
@@ -146,6 +148,7 @@ func (r *studio) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		c.SetPreferredKeyBindingMode(guigui.KeyBindingModeControlDefault)
 	}
 	mod, jumpKey := shortcutKeys()
+	r.fit(c, c.AppBounds().Dx())
 
 	if r.mode == arrangingMusic {
 		r.musicPanel.configure(r)
@@ -223,6 +226,7 @@ func (r *studio) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 			continue
 		}
 		label(t, r.presenters[i], theme.presenter(i).text, 1, true)
+		inProjectForms(t)
 		t.SetEllipsisString("…")
 		t.SetHotspotRanges([]bw.TextRange{{EndInBytes: len(r.presenters[i])}})
 		t.OnHotspotDown(func(*guigui.Context, bw.TextRange) { r.jumpToCue(i) })
@@ -240,11 +244,7 @@ func (r *studio) manualTools(c *guigui.Context, a *guigui.ChildAdder, mod string
 	if r.session != nil && !r.session.Synced() {
 		canCut, canMute = false, false
 	}
-	cut, tip := locale.Say(i18n.Message{
-		ID:          "cut-audio",
-		Description: "A button that removes the selected time from every recording.",
-		Other:       "Cut audio",
-	}), withKeys(locale.Say(i18n.Message{ID: "remove-time-from-all-tracks", Other: "Remove time from all tracks"}), mod+"K")
+	cut, tip := locale.Say(cutAudioText), withKeys(locale.Say(i18n.Message{ID: "remove-time-from-all-tracks", Other: "Remove time from all tracks"}), mod+"K")
 	var tint color.Color
 	if canCut {
 		tint = theme.end.fill
@@ -270,14 +270,18 @@ func (r *studio) manualTools(c *guigui.Context, a *guigui.ChildAdder, mod string
 	tint = nil
 	if canMute {
 		tip = locale.Say(muteNameTipText, locale.With{"Name": r.presenters[s.Speaker]})
-		if len([]rune(r.presenters[s.Speaker])) <= 7 {
+		if shortName(r.presenters[s.Speaker]) {
 			name = locale.Say(muteNameText, locale.With{"Name": r.presenters[s.Speaker]})
 		}
 		tint = theme.warning.fill
 	}
 	r.mute.add(c, a, "mute", name, withKeys(tip, mod+"L"), canMute, r.muteAudio)
 	r.mute.tint(c, tint)
-	if r.compact {
+	switch {
+	case r.wordless:
+		r.cut.button.SetText("")
+		r.mute.button.SetText("")
+	case r.iconless:
 		r.cut.button.SetIcon(nil)
 		r.mute.button.SetIcon(nil)
 	}
@@ -327,6 +331,9 @@ func (r *studio) bottom(u, h int) int {
 func toolbarHeight(c *guigui.Context) int {
 	return bw.LineHeight(c) + 2*bw.RoundedCornerRadius(c)
 }
+
+// A longer name has no room beside Mute.
+func shortName(name string) bool { return len([]rune(name)) <= 7 }
 
 func toolbarBounds(c *guigui.Context, app image.Rectangle) image.Rectangle {
 	size := toolbarHeight(c)
@@ -382,7 +389,7 @@ func (r *studio) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.Chi
 	l.LayoutWidget(&r.overview, rect(left, y, w-left-u, height))
 	n := r.legend.Len()
 	for i, t := range r.legend.All() {
-		l.LayoutWidget(t, rect(u, y+i*height/n, left-5*u/4, height/n))
+		l.LayoutWidget(t, rect(u, y+i*height/n, left-9*u/8, height/n))
 	}
 }
 
@@ -587,9 +594,20 @@ func (r *studio) shortcuts(c *guigui.Context) {
 	}
 }
 
+// fit decides what the toolbar can show. The words of some languages need more
+// room than the English words.
 func (r *studio) fit(c *guigui.Context, width int) {
 	u := bw.UnitSize(c)
 	r.compact, r.tight = width < 42*u, width < 44*u
+	r.iconless, r.wordless = r.compact, false
+	bar := width - quitSpace(c, r.compact)
+	for _, drop := range []*bool{&r.tight, &r.iconless, &r.wordless} {
+		if r.toolbarEnd(c, bar) <= bar {
+			return
+		}
+		*drop = true
+	}
+	r.toolbarEnd(c, bar)
 }
 
 func (r *studio) Tick(c *guigui.Context, bounds *guigui.WidgetBounds) error {

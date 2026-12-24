@@ -175,6 +175,8 @@ type helpPanel struct {
 	numbers, steps, keys, actions guigui.WidgetSlice[*bw.Text]
 	divider                       bw.Divider
 	focus                         bool
+	root                          *importer
+	language                      languagePicker
 }
 
 func (p *helpPanel) Build(_ *guigui.Context, a *guigui.ChildAdder) error {
@@ -185,6 +187,8 @@ func (p *helpPanel) Build(_ *guigui.Context, a *guigui.ChildAdder) error {
 	}
 	a.AddWidget(&p.title)
 	a.AddWidget(&p.purpose)
+	p.language.build(p.root, a)
+	a.AddWidget(&p.language.button)
 	label(&p.title, p.card.title, theme.ink, 1.2, true)
 	label(&p.purpose, p.card.purpose, theme.subtle, 1, false)
 	wrapped(&p.purpose)
@@ -309,6 +313,7 @@ func (p *helpPanel) Measure(c *guigui.Context, _ guigui.Constraints) image.Point
 func (p *helpPanel) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.ChildLayouter) {
 	u := bw.UnitSize(c)
 	at := b.Bounds().Min.Add(image.Pt(u, 3*u/4))
+	p.language.place(l, image.Rect(b.Bounds().Max.X-39*u/4, at.Y-u/8, b.Bounds().Max.X-u/2, at.Y+9*u/8))
 	p.arrange(c, b.Bounds().Dx()-2*u, func(w guigui.Widget, r image.Rectangle) { l.LayoutWidget(w, r.Add(at)) })
 }
 

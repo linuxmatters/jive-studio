@@ -138,18 +138,22 @@ Agreed on 24 December 2026: show Studio in every language that it can
 transcribe, which is the 13 languages above without Arabic. A producer who
 does not read English must be able to finish an episode. Translate the
 application only. The producer guide, this brief and the other documents stay
-in English. None of this is built yet.
+in English. English, German and Japanese are built. The other 10 are not.
 
 "The same in every language" means the same features. It does not promise the
 same accuracy, because the models are better in some languages than in others.
 
 Martin asked for this plan to be built on 24 December 2026. He has not reviewed
-the screens, because they do not exist yet. Keep three languages apart, because
-a German producer can edit an English podcast for a client:
+the screens in any language except the earlier English ones. Keep three
+languages apart, because a German producer can edit an English podcast for a
+client:
 
 - **Interface:** belongs to the person at this computer. It follows the desktop
-  until the producer chooses another language. Do not store it in a `.jive` file
-  or a podcast profile, because both go to other people.
+  until the producer chooses another language on the opening screen or in Help.
+  A change applies at once and keeps unsaved edits. The list shows each language
+  by its own name, so that a producer finds it in any interface language. Do not
+  store the choice in a `.jive` file or a podcast profile, because both go to
+  other people.
 - **Speech:** belongs to the project. New project asks for it, as now. The
   profile can hold the usual language of the show and select it first.
 - **Published text:** belongs to the show. The templates in the profile set it,

@@ -45,6 +45,7 @@ func (r *orderRow) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.C
 		style.SetColor(theme.subtle)
 	}
 	r.title.SetBaseStyle(&style)
+	inProjectForms(&r.title)
 
 	rect := b.Bounds()
 	pad := bw.ListItemTextPadding(c)

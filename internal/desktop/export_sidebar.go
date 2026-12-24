@@ -19,11 +19,16 @@ func (p *exportPanel) layoutSidebar(c *guigui.Context, l *guigui.ChildLayouter, 
 	side = side.Inset(margin)
 	x, end, y := side.Min.X, side.Max.X, side.Min.Y
 	size := bw.LineHeight(c) + 2*bw.RoundedCornerRadius(c)
-	l.LayoutWidget(&p.heading, image.Rect(x, y, end-6*u, y+size))
-	p.browse.place(l, image.Rect(end-6*u, y, end, y+size))
+	browse := wide(c, 6*u, &p.browse.button)
+	l.LayoutWidget(&p.heading, image.Rect(x, y, end-browse, y+size))
+	p.browse.place(l, image.Rect(end-browse, y, end, y+size))
 	y += size + gap
-	l.LayoutWidget(&p.channelLabel, image.Rect(x, y, end-5*u, y+size))
-	l.LayoutWidget(&p.channels, image.Rect(end-5*u, y, end, y+size))
+	channels := 5 * u
+	if need := p.channels.Measure(c, guigui.Constraints{}).X; need > channels+u/2 {
+		channels = need
+	}
+	l.LayoutWidget(&p.channelLabel, image.Rect(x, y, end-channels, y+size))
+	l.LayoutWidget(&p.channels, image.Rect(end-channels, y, end, y+size))
 	y += size + gap
 
 	// Reserve the action and destination first. Long repair lists and the
@@ -31,10 +36,11 @@ func (p *exportPanel) layoutSidebar(c *guigui.Context, l *guigui.ChildLayouter, 
 	bottom := side.Max.Y - size
 	p.export.place(l, image.Rect(x, bottom, end, side.Max.Y))
 	bottom -= gap
-	path := image.Rect(x, bottom-size, end-4*u-u/3, bottom)
+	choose := wide(c, 4*u, &p.choose.button)
+	path := image.Rect(x, bottom-size, end-choose-u/3, bottom)
 	l.LayoutWidget(&p.folder, path)
 	l.LayoutWidget(&p.pathTip.area, path)
-	p.choose.place(l, image.Rect(end-4*u, bottom-size, end, bottom))
+	p.choose.place(l, image.Rect(end-choose, bottom-size, end, bottom))
 	bottom -= size
 	l.LayoutWidget(&p.folderLabel, image.Rect(x, bottom-size, end, bottom))
 	bottom -= size

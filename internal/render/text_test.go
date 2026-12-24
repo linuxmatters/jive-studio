@@ -1,10 +1,12 @@
 package render_test
 
 import (
+	"bytes"
 	"encoding/binary"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -12,6 +14,7 @@ import (
 
 	ff "github.com/linuxmatters/ffmpeg-statigo"
 	"github.com/linuxmatters/ffmpeg-statigo/av"
+	"github.com/linuxmatters/jive-studio/internal/locale"
 	"github.com/linuxmatters/jive-studio/internal/mediatest"
 	"github.com/linuxmatters/jive-studio/internal/render"
 	"github.com/linuxmatters/jive-studio/internal/review"
@@ -290,6 +293,44 @@ func TestUnnamedOpeningDoesNotMoveLaterChaptersToZero(t *testing.T) {
 		file := filepath.Join(dir, s.Publication.Base()+ext)
 		if got := chapterTimes(t, file); got != "700023 Café\n" {
 			t.Errorf("%s lost the named chapter or invented an opening: %q", ext, got)
+		}
+	}
+}
+
+// The files belong to the show, not to the person who exports them. The gaps in
+// this project are places where a translated text could enter.
+func TestExportsDoNotDependOnInterfaceLanguage(t *testing.T) {
+	dir := exportDestination(t)
+	const rate = 44100
+	s := recordings(t, dir, rate, rate, make([]int32, 3*rate), make([]int32, 3*rate))
+	s.Publication = &review.Publication{Show: "Test"}
+	s.Tracks[0].Words = []transcription.Word{{Text: "No"}, {Text: "time", StartMS: new(int64(500)), EndMS: new(int64(900))}}
+	s.Music.Breaks = []review.Break{{Anchor: review.Frame(1000)}, {Title: "Two", Anchor: review.Frame(2000)}}
+	for _, ext := range render.Formats {
+		if ext != ".opus" { // Each Ogg file has a random serial number.
+			s.Publication.Outputs = append(s.Publication.Outputs, ext)
+		}
+	}
+	t.Cleanup(func() { locale.Use("en") })
+	export := func(code string) string {
+		locale.Use(code)
+		out := filepath.Join(dir, code)
+		if err := os.Mkdir(out, 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := render.ExportEpisode(t.Context(), s, out, true, func(render.Result) {}); err != nil {
+			t.Fatal(err)
+		}
+		return filepath.Join(out, s.Publication.Base())
+	}
+	english, japanese := export("en"), export("ja")
+	for _, ext := range render.Files(s.Publication.Outputs) {
+		want, err := os.ReadFile(english + ext)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got, err := os.ReadFile(japanese + ext); err != nil || !bytes.Equal(got, want) {
+			t.Errorf("%s changed with the interface language: %v", ext, err)
 		}
 	}
 }

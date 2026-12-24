@@ -348,6 +348,7 @@ func (p *recordingList) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		a.AddWidget(&row.path.area)
 		a.AddWidget(&row.divider)
 		row.name.SetValue(track.Name)
+		inProjectForms(&row.name)
 		row.name.SetVerticalAlign(bw.VerticalAlignMiddle)
 		row.name.OnValueChanged(func(_ *guigui.Context, text string, committed bool) {
 			if committed && text != track.Name && !p.root.renamePresenter(i, text) {

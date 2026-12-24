@@ -363,14 +363,19 @@ func (p *exportPanel) layoutBrowser(c *guigui.Context, bounds image.Rectangle, l
 		return image.Rect(x, y, x+width, y+height).Add(bounds.Min)
 	}
 	top, size := 7*u/4, bw.LineHeight(c)+2*bw.RoundedCornerRadius(c)
-	l.LayoutWidget(&b.heading, box(u, 0, 6*u, top))
-	path := box(7*u, 0, w-8*u, top)
+	heading := wide(c, 6*u, &b.heading)
+	l.LayoutWidget(&b.heading, box(u, 0, heading, top))
+	path := box(u+heading, 0, w-2*u-heading, top)
 	l.LayoutWidget(&b.folder, path)
 	l.LayoutWidget(&b.path, path)
 	right := w - u
 	browsing := b.plan == nil && b.deleting == nil
+	remove := 4 * u
 	if browsing {
-		right -= 9 * u / 2
+		for _, row := range b.rows.All() {
+			remove = wide(c, remove, &row.remove.button)
+		}
+		right -= remove + u/2
 	}
 	x := [...]int{2 * u, 2*u + w/4, 2*u + w/4 + 4*u, 2*u + w/4 + 11*u, right}
 	for i := range b.columns {
@@ -385,20 +390,23 @@ func (p *exportPanel) layoutBrowser(c *guigui.Context, bounds image.Rectangle, l
 		}
 		l.LayoutWidget(&row.tip.area, box(u, y, right-u, size))
 		if browsing {
-			row.remove.place(l, box(w-5*u, y, 4*u, size))
+			row.remove.place(l, box(w-u-remove, y, remove, size))
 		}
 	}
 	xEnd, y := w-u, h-9*u/8-size/2
 	if !browsing {
-		b.confirm.place(l, box(xEnd-4*u, y, 4*u, size))
-		xEnd -= 9 * u / 2
+		width := wide(c, 4*u, &b.confirm.button)
+		b.confirm.place(l, box(xEnd-width, y, width, size))
+		xEnd -= width + u/2
 		if b.plan != nil {
-			b.skip.place(l, box(xEnd-5*u, y, 5*u, size))
-			xEnd -= 11 * u / 2
+			width = wide(c, 5*u, &b.skip.button)
+			b.skip.place(l, box(xEnd-width, y, width, size))
+			xEnd -= width + u/2
 		}
 	}
-	b.back.place(l, box(xEnd-4*u, y, 4*u, size))
-	detail := box(u, h-9*u/4, xEnd-11*u/2, 9*u/4)
+	back := wide(c, 4*u, &b.back.button)
+	b.back.place(l, box(xEnd-back, y, back, size))
+	detail := box(u, h-9*u/4, xEnd-back-3*u/2, 9*u/4)
 	l.LayoutWidget(&b.detail, detail)
 	l.LayoutWidget(&b.tip, detail)
 }

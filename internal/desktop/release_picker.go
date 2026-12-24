@@ -382,7 +382,8 @@ func (p *releasePicker) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *gui
 		}
 	}
 	y := body.Dy() - size
-	p.clear.place(l, rect(0, y, 3*u))
-	p.cancel.place(l, rect(w-7*u, y, 7*u/2))
-	p.set.place(l, rect(w-3*u, y, 3*u))
+	set, cancel := wide(c, 3*u, &p.set.button), wide(c, 7*u/2, &p.cancel.button)
+	p.clear.place(l, rect(0, y, wide(c, 3*u, &p.clear.button)))
+	p.cancel.place(l, rect(w-set-u/2-cancel, y, cancel))
+	p.set.place(l, rect(w-set, y, set))
 }

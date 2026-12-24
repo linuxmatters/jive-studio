@@ -6,13 +6,16 @@ package locale
 import (
 	"embed"
 	"encoding/json"
+	"slices"
 	"strconv"
 	"strings"
 	"sync/atomic"
 	"time"
 
 	"github.com/go-playground/locales"
+	"github.com/go-playground/locales/de"
 	"github.com/go-playground/locales/en_GB"
+	"github.com/go-playground/locales/ja"
 	"github.com/nicksnyder/go-i18n/v2/i18n"
 	"golang.org/x/text/language"
 )
@@ -37,8 +40,28 @@ var current atomic.Pointer[setting]
 
 func init() { Use("en") }
 
-var rules = map[string]func() locales.Translator{
-	"en": en_GB.New,
+// Language is a language of the interface.
+type Language struct {
+	Code  string
+	Name  string // In the language itself.
+	Draft bool   // No speaker has checked the translation.
+	rules func() locales.Translator
+}
+
+// Languages is in the order of the names.
+var Languages = []Language{
+	{"de", "Deutsch", true, de.New},
+	{"en", "English", false, en_GB.New},
+	{"ja", "日本語", true, ja.New},
+}
+
+// Find returns the language with this code.
+func Find(code string) (Language, bool) {
+	i := slices.IndexFunc(Languages, func(l Language) bool { return l.Code == code })
+	if i < 0 {
+		return Language{}, false
+	}
+	return Languages[i], true
 }
 
 // Use sets the language of the interface.
@@ -50,7 +73,8 @@ func Use(code string) {
 			panic(err) // The file is part of Studio.
 		}
 	}
-	r := rules[code]()
+	l, _ := Find(code)
+	r := l.rules()
 	current.Store(&setting{i18n.NewLocalizer(bundle, code), r, strings.Trim(r.FmtNumber(0.5, 1), "05")})
 }
 
@@ -73,6 +97,9 @@ func Say(m i18n.Message, values ...With) string {
 func Decimal(v float64, digits int) string {
 	return strings.Replace(strconv.FormatFloat(v, 'f', digits, 64), ".", current.Load().point, 1)
 }
+
+// Count writes a large number with its separators.
+func Count(n int64) string { return current.Load().rules.FmtNumber(float64(n), 0) }
 
 // Date writes a date for a line of facts.
 func Date(t time.Time) string { return current.Load().rules.FmtDateMedium(t) }
