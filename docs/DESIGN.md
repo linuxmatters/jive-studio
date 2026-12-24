@@ -1106,7 +1106,7 @@ models only. Keep three concerns separate:
 
 The opening screen, file chooser, dropped projects and command line
 share one project reader. The pinned Guigui uses one application root.
-Use its `basicwidget.Popup` for the modal model dialogue as in the
+Use its `basicwidget.Popup` for modal parts as in the
 [correction popup](../internal/desktop/point_menu.go). Do not launch
 another process or introduce a window toolkit. Restore focus and editing
 position on close. See [Getting started](../wiki/Getting-Started.md) for
@@ -1224,6 +1224,35 @@ was cut 4 times in 11. The same edit gave no
 reason to change the other rules. The producer cut none of the 12 shorter
 restarts and 15 of the 17 marked pauses. This is one episode and one
 producer, so repeat the comparison before changing the rules again.
+
+### Transcription models screen
+
+This screen has passed engineering checks at three window sizes in both themes.
+Martin has not reviewed it.
+
+The [screen](../internal/desktop/models.go) answers three questions: which model
+to choose, what it costs, and whether it knows the language. It is a popup that
+fills the window, so the project behind it keeps its place.
+
+- Accuracy is 100 ticks with the wrong words in red, so that the scale is
+  honest. A bar would need an invented one. Speed and download size are bars
+  against the larger of the two.
+- The figures are the publisher's: an average English word error rate of 4.39%
+  and 5.22%, and speeds of 8,700 and 20,000 times real time on a GPU. Sources:
+  the [announcement](https://cohere.com/blog/transcribe-2) and the
+  [2B](https://huggingface.co/CohereLabs/cohere-transcribe-2.0) and
+  [Nano](https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano) model
+  cards. They describe the original weights, not the conversions or our own
+  measurements. The footer names both sources.
+- The interface does not mention our own trial. Its results stay in this
+  section.
+- A download shows the amount and the time left. It continues when the producer
+  leaves the screen, and New project shows it too. **Cancel** stops it.
+- A failure, a failed check and the question before removal take the place of the
+  download size, beside the button that they concern.
+- The screen lists the 13 languages that Studio offers, not the 14 of the models,
+  because a producer cannot choose Arabic. It marks the language of new projects.
+- With an open project, it names the model and the language of the transcript.
 
 ### Languages in the transcript
 
@@ -1448,47 +1477,6 @@ These rules apply to every screen:
 - Download, removal, import and save errors stay visible beside the action that
   failed, with a way to try again.
 - Everything ships inside the one Studio binary. Do not call another program.
-
-### Transcription models screen
-
-The dialogue is dense, describes the models by their results in our own trial,
-and shows a download as a line of text. A producer wants to know which model to
-choose, what it costs and whether it knows their language.
-
-Title "Transcription models", then "Turns speech into words on this computer.
-Nothing is uploaded." and **Done**. Two cards, side by side:
-
-| | Transcribe 2 by Cohere | Transcribe 2 Nano by Cohere |
-| --- | --- | --- |
-| Heading | Most accurate | Smallest and fastest |
-| Text | Best for noisy rooms and accented speech. | Less accurate. Best for laptops with less memory. |
-| Accuracy | About 4 words wrong in 100 | About 5 words wrong in 100 |
-| Speed | 1x | 2.3x |
-| Download | 2.31 GB | 504 MB |
-
-- Draw accuracy as 100 ticks with the wrong words in red, so that the scale is
-  honest. A bar would need an invented one.
-- The active model has a green outline, "In use" and **Remove…**. The other has
-  **Download and use**, or **Use** when it is installed.
-- A download shows the gradient bar of the import card, "994 MB of 2.31 GB",
-  "About 1:10 left" and **Cancel**. Keep retry, the failed check and the
-  question before removal.
-- Below the cards: "14 languages", "Both models understand the same languages."
-  and every flag with its name. Highlight the language used for new projects.
-- Footer: "Accuracy and speed: Cohere, December 2026. English benchmark average.
-  Apache 2.0 licence." Keep the source of the converted weights in reach.
-- Remove all words about our trial from the interface.
-
-The figures are the publisher's: an average English word error rate of 4.39% and
-5.22%, and speeds of 8,700 and 20,000 times real time on a GPU. Sources: the
-[announcement](https://cohere.com/blog/transcribe-2) and the
-[2B](https://huggingface.co/CohereLabs/cohere-transcribe-2.0) and
-[Nano](https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano) model
-cards. They describe the original weights, not our own measurements.
-
-The flags come from flag-icons v7.9.0 under the MIT licence, as 37 kB of PNG
-files. Embed them with that licence. A flag is never shown without the name,
-because a flag stands for a country. Arabic uses the flag of the Arab League.
 
 ### Podcast profiles screen
 

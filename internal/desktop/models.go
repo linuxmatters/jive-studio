@@ -12,42 +12,51 @@ import (
 	"slices"
 	"strings"
 	"sync/atomic"
+	"time"
 
 	"github.com/guigui-gui/guigui"
 	bw "github.com/guigui-gui/guigui/basicwidget"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
+	"github.com/hajimehoshi/ebiten/v2/text/v2"
+	"github.com/linuxmatters/jive-studio/internal/review"
 	"github.com/linuxmatters/jive-studio/internal/transcription"
 )
 
 const modelsTitle = "Transcription models"
 
+// modelPanel is the screen that compares the two models. It is a popup that
+// fills the window, so the project behind it keeps its place.
 type modelPanel struct {
 	guigui.DefaultWidget
-	popup                               bw.Popup
-	ctx                                 context.Context
-	dir, active, status, retry, confirm string
-	prepared, device, details           string
-	damaged                             string // A model file that failed verification.
-	rows                                [2]modelRow
-	title, intro, language, project     bw.Text
-	projectTip                          bw.TooltipArea
-	done                                bw.Button
-	pending                             <-chan string
-	cancel                              context.CancelFunc
-	current                             transcription.Model
-	received                            atomic.Int64
+	root          *importer
+	popup         bw.Popup
+	ring          focusRing
+	ctx           context.Context
+	dir, active   string
+	status, retry string // What failed, and for which model.
+	confirm       string // The model that the producer may remove.
+	damaged       string // A model file that failed verification.
+	language      string // For new projects.
+	prepared      []string
+	cards         [2]modelCard
+	done          control
+	pending       <-chan string
+	cancel        context.CancelFunc
+	current       transcription.Model
+	received      atomic.Int64
+	started       time.Time
+	ticks         int
 }
 
-type modelRow struct {
-	model                                      transcription.Model
-	installed                                  bool
-	group, name, size, recommendation, summary bw.Text
-	features, source, trial, results           bw.Text
-	active                                     bw.Text
-	divider                                    bw.Divider
-	choose, remove, details                    bw.Button
-	progress                                   bw.ProgressBar
+type modelCard struct {
+	model         transcription.Model
+	installed     bool
+	act, other    control
+	name, heading string
+	advice        string
+	wrong         []int // The wrong words among 100, at places that look like speech.
+	speed         float64
 }
 
 func modelName(id string) string {
@@ -99,23 +108,23 @@ func (v *importer) showModels() {
 		}
 		return
 	}
-	p.confirm, p.prepared, p.details = "", "", ""
+	p.confirm, p.prepared, p.language = "", nil, newLanguage()
+	if v.project.open {
+		p.language = v.project.language
+	}
 	if v.child.session != nil {
 		v.child.player.Pause()
 		v.child.endPreview()
 		tracks := v.child.session.Tracks
 		if prep := tracks[0].Preparation; prep.Model != "" {
-			scope := "This project"
-			for _, t := range tracks[1:] {
-				if t.Preparation != prep {
-					scope = "First microphone"
-					break
-				}
+			scope := "This project: "
+			if slices.ContainsFunc(tracks, func(t review.Track) bool { return t.Preparation != prep }) {
+				scope = "First microphone: "
 			}
-			p.prepared = fmt.Sprintf("%s: %s   ·   %s   ·   %s", scope, modelName(prep.Model), languageName(prep.Language), prep.Runtime)
-			p.device = prep.Device
+			p.prepared = []string{scope + modelName(prep.Model), languageName(prep.Language), prep.Runtime, prep.Device}
 		}
 	}
+	p.ring = focusRing{}
 	p.popup.SetOpen(true)
 }
 
@@ -144,9 +153,10 @@ func (p *modelPanel) state() modelState {
 	}
 	m := transcription.DesktopModels[0]
 	s := modelState{glyph: "waveform", colour: theme.subtle, text: "Studio needs a model", action: "Download " + fileSize(m.Bytes), note: p.status}
-	for i := range p.rows {
-		if r := &p.rows[i]; r.installed && r.model.ID != p.damaged {
+	for i := range p.cards {
+		if r := &p.cards[i]; r.installed && r.model.ID != p.damaged {
 			m, s.text, s.action = r.model, modelName(r.model.ID), "Use this model"
+			break
 		}
 	}
 	if p.status != "" {
@@ -177,7 +187,7 @@ func (p *modelPanel) refresh() {
 	for i, m := range transcription.DesktopModels {
 		info, err := os.Lstat(filepath.Join(p.dir, m.File))
 		installed := err == nil && info.Mode().IsRegular()
-		p.rows[i].model, p.rows[i].installed = m, installed
+		p.cards[i].model, p.cards[i].installed = m, installed
 		if p.active != m.ID {
 			continue
 		}
@@ -188,10 +198,6 @@ func (p *modelPanel) refresh() {
 			p.status = "The file of " + modelName(m.ID) + " is damaged. Try again to replace it."
 		}
 	}
-	if !p.rows[0].installed && p.rows[1].installed {
-		p.rows[0].model, p.rows[1].model = p.rows[1].model, p.rows[0].model
-		p.rows[0].installed, p.rows[1].installed = true, false
-	}
 }
 
 func (p *modelPanel) choose(m transcription.Model) {
@@ -201,6 +207,7 @@ func (p *modelPanel) choose(m transcription.Model) {
 	damaged := p.damaged == m.ID
 	p.damaged = ""
 	p.received.Store(0)
+	p.started = time.Now()
 	p.status, p.retry, p.confirm = "", "", ""
 	go func() {
 		err := transcription.CheckRuntime(ctx)
@@ -215,7 +222,7 @@ func (p *modelPanel) choose(m transcription.Model) {
 			done <- ""
 		default:
 			if _, ok := errors.AsType[*url.Error](err); ok {
-				done <- "Could not reach the model source. Check your connection and retry."
+				done <- "Could not reach the model source. Check your connection and try again."
 				return
 			}
 			done <- "Could not use model: " + err.Error()
@@ -230,14 +237,9 @@ func (p *modelPanel) Write(data []byte) (int, error) {
 
 func (p *modelPanel) HandleButtonInput(*guigui.Context, *guigui.WidgetBounds) guigui.HandleInputResult {
 	if inpututil.IsKeyJustPressed(ebiten.KeyEscape) {
-		switch {
-		case p.pending != nil:
-			p.cancel()
-		case p.confirm != "":
+		if p.confirm != "" {
 			p.confirm = ""
-		case p.details != "":
-			p.details = ""
-		default:
+		} else {
 			p.popup.SetOpen(false)
 		}
 		return guigui.HandleInputByWidget(p)
@@ -262,252 +264,263 @@ func (p *modelPanel) poll() {
 	}
 }
 
-func (p *modelPanel) WriteStateKey(_ *guigui.Context, k *guigui.StateKeyWriter) {
-	p.writeProgress(k)
-}
-
-func (p *modelPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
-	c.SetFocused(p, true)
-	a.AddWidget(&p.title)
-	a.AddWidget(&p.language)
-	a.AddWidget(&p.intro)
-	a.AddWidget(&p.done)
-	label(&p.title, modelsTitle, theme.ink, 1.45, true)
-	label(&p.language, "Import language: English", theme.subtle, 1, false)
-	p.language.SetHorizontalAlign(bw.HorizontalAlignEnd)
-	intro := "Choose a model for new recordings. Saved projects and transcripts stay unchanged."
-	label(&p.intro, intro, theme.ink, 1, false)
-	if p.prepared != "" {
-		a.AddWidget(&p.project)
-		a.AddWidget(&p.projectTip)
-		label(&p.project, p.prepared, theme.subtle, 0.95, false)
-		p.project.SetEllipsisString("…")
-		p.projectTip.SetText(p.device)
-	}
-	p.done.SetText("Done")
-	p.done.OnDown(func(*guigui.Context) { p.popup.SetOpen(false) })
-	c.SetEnabled(&p.done, p.pending == nil)
-	for i := range p.rows {
-		r := &p.rows[i]
-		a.AddWidget(&r.divider)
-		if i == 0 || r.installed != p.rows[i-1].installed {
-			a.AddWidget(&r.group)
-			group := "Available"
-			if r.installed {
-				group = "Installed"
-			}
-			label(&r.group, group, theme.accent.text, 1, true)
+func (p *modelPanel) Tick(c *guigui.Context, _ *guigui.WidgetBounds) error {
+	if p.pending != nil {
+		p.ticks++
+		if p.ticks%2 == 0 {
+			guigui.RequestRedraw(p)
 		}
-		p.buildRow(c, a, r)
+	}
+	if !p.root.leaving.popup.IsOpen() && !p.root.help.popup.IsOpen() {
+		p.ring.keys(c)
 	}
 	return nil
 }
 
-func (p *modelPanel) buildRow(c *guigui.Context, a *guigui.ChildAdder, r *modelRow) {
-	m := r.model
-	a.AddWidget(&r.name)
-	a.AddWidget(&r.size)
-	a.AddWidget(&r.recommendation)
-	a.AddWidget(&r.summary)
-	r.summary.SetEllipsisString("…")
-	a.AddWidget(&r.details)
-	label(&r.name, modelName(m.ID), theme.ink, 1.08, true)
-	if m.ID == "nano" {
-		label(&r.size, fmt.Sprintf("%d MB", m.Bytes/1e6), theme.ink, 1, false)
-		label(&r.recommendation, "Smaller and faster", theme.subtle, 1, true)
-		label(&r.summary, "Nano has a smaller download. It prepared the trial recordings faster and used less memory.", theme.subtle, 1, false)
-	} else {
-		label(&r.size, fmt.Sprintf("%.2f GB", float64(m.Bytes)/1e9), theme.ink, 1, false)
-		label(&r.recommendation, "Recommended", theme.accent.text, 1, true)
-		label(&r.summary, "Only 2B found the count-in on all three trial tracks, giving us a shared cue for sync.", theme.subtle, 1, false)
+func (p *modelPanel) WriteStateKey(_ *guigui.Context, k *guigui.StateKeyWriter) {
+	p.writeProgress(k)
+	k.WriteString(p.retry)
+	k.WriteString(p.confirm)
+	k.WriteString(p.language)
+	for i := range p.cards {
+		k.WriteBool(p.cards[i].installed)
 	}
-
-	r.details.SetIcon(icon(c, "details", nil))
-	r.details.SetText("Details")
-	r.details.OnDown(func(*guigui.Context) {
-		if p.details == m.ID {
-			p.details = ""
-		} else {
-			p.details = m.ID
-		}
-	})
-	if p.details == m.ID {
-		r.details.SetText("Less")
-		r.buildDetails(a)
-	}
-	p.buildActions(c, a, r)
+	p.ring.writeStateKey(k)
 }
 
-func (p *modelPanel) buildActions(c *guigui.Context, a *guigui.ChildAdder, r *modelRow) {
-	m := r.model
-	if r.installed {
-		a.AddWidget(&r.remove)
-		r.remove.SetIcon(icon(c, "remove", nil))
-		r.remove.SetText("Remove")
-		c.SetEnabled(&r.remove, p.pending == nil)
-		r.remove.OnDown(func(*guigui.Context) {
-			if p.confirm != m.ID {
-				p.confirm = m.ID
-				if p.retry == "" {
-					p.status = ""
-				}
-				return
-			}
-			p.confirm, p.status, p.retry = "", "", ""
-			if err := os.Remove(filepath.Join(p.dir, m.File)); err != nil {
-				p.status, p.confirm = "Could not remove model: "+err.Error(), m.ID
-				return
-			}
-			p.refresh()
-		})
+func (p *modelPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
+	if !p.ring.shown {
+		c.SetFocused(p, true)
 	}
-	if r.installed && m.ID == p.active && p.confirm != m.ID {
-		a.AddWidget(&r.active)
-		label(&r.active, "Active", theme.accent.text, 1, true)
-		r.active.SetHorizontalAlign(bw.HorizontalAlignCenter)
+	p.ring.reset()
+	p.done.text, p.done.act = "Done", func() { p.popup.SetOpen(false) }
+	p.ring.add(a, &p.done)
+	// The publisher's average English word error rates are 4.39% and 5.22%, and
+	// its speeds are 8,700 and 20,000 times real time. See DESIGN.md.
+	large, nano := &p.cards[0], &p.cards[1]
+	large.name, large.heading, large.advice = "Transcribe 2", "Most accurate", "Best for noisy rooms and accented speech."
+	large.wrong, large.speed = []int{13, 38, 61, 86}, 1
+	nano.name, nano.heading, nano.advice = "Transcribe 2 Nano", "Smallest and fastest", "Less accurate. Best for laptops with less memory."
+	nano.wrong, nano.speed = []int{9, 27, 48, 66, 89}, 2.3
+	for i := range p.cards {
+		p.actions(&p.cards[i])
+		p.ring.add(a, &p.cards[i].act)
+		if p.cards[i].other.text != "" {
+			p.ring.add(a, &p.cards[i].other)
+		}
+	}
+	return nil
+}
+
+// actions gives a card its main button, and Remove when it has a file.
+func (p *modelPanel) actions(r *modelCard) {
+	m := r.model
+	r.act.look, r.other.look = plain, plain
+	r.act.glyph, r.act.text, r.act.act = "download", "Download and use", func() { p.choose(m) }
+	r.other.glyph, r.other.text, r.other.act = "", "", nil
+	if r.installed {
+		r.other.glyph, r.other.text = "remove", "Remove…"
+		r.other.act = func() { p.confirm, p.status, p.retry = m.ID, "", "" }
+	}
+	switch {
+	case p.busy(r):
+		r.act.glyph, r.act.text, r.act.act = "", "Cancel", p.cancel
+		r.other.text = ""
+		return
+	case p.confirm == m.ID:
+		r.act.glyph, r.act.text, r.act.act = "remove", "Remove", func() { p.remove(m) }
+		r.other.glyph, r.other.text, r.other.act = "", "Keep", func() { p.confirm, p.status = "", "" }
+	case r.installed && p.active == m.ID:
+		r.act.glyph, r.act.text, r.act.act = r.other.glyph, r.other.text, r.other.act
+		r.other.text = ""
+	case p.retry == m.ID:
+		r.act.glyph, r.act.text = "redo", "Try again"
+	case r.installed:
+		r.act.glyph, r.act.text = "check", "Use"
+	case p.active == "" && r == &p.cards[0]:
+		r.act.look = primary
+	}
+	if p.pending != nil {
+		r.act.act, r.other.act = nil, nil
+	}
+}
+
+func (p *modelPanel) remove(m transcription.Model) {
+	p.confirm, p.status, p.retry = "", "", ""
+	if err := os.Remove(filepath.Join(p.dir, m.File)); err != nil {
+		p.status, p.confirm = "Could not remove the model: "+err.Error(), m.ID
 		return
 	}
-	a.AddWidget(&r.choose)
-	action, glyph := "Download and use", "download"
-	busy := p.pending != nil && p.current.ID == m.ID
-	r.choose.OnDown(func(*guigui.Context) { p.choose(m) })
-	c.SetEnabled(&r.choose, busy || p.pending == nil)
-	var tint color.Color
-	switch {
-	case p.confirm == m.ID:
-		action, glyph = "Keep", "cancel"
-		message := "Remove this model file? Recordings, transcripts and edits will stay on this computer."
-		if p.status != "" && p.retry == "" {
-			message = p.status
-		}
-		label(&r.summary, message, theme.warning.text, 1, false)
-		r.choose.OnDown(func(*guigui.Context) { p.confirm = "" })
-	case busy:
-		action, glyph = "Cancel", "cancel"
-		r.choose.OnDown(func(*guigui.Context) { p.cancel() })
-		label(&r.summary, "Verifying model…", theme.accent.text, 1, true)
-		if !r.installed {
-			n := p.received.Load()
-			a.AddWidget(&r.progress)
-			r.progress.SetMinimumValue(0)
-			r.progress.SetMaximumValueInt64(m.Bytes)
-			r.progress.SetValueInt64(n)
-			status := fmt.Sprintf("Downloading and verifying   ·   %d / %d MB   ·   %d%%", n/1e6, m.Bytes/1e6, n*100/m.Bytes)
-			label(&r.summary, status, theme.accent.text, 1, true)
-		}
-	case p.retry == m.ID:
-		action, glyph = "Retry", "redo"
-		label(&r.summary, p.status, theme.warning.text, 1, false)
-	case r.installed:
-		action, glyph = "Use", "check"
-	case !r.installed && m.ID == "cohere" && p.active != "nano":
-		tint = theme.accent.fill
-	}
-	r.choose.SetTintColor(tint)
-	r.choose.SetIcon(icon(c, glyph, tint))
-	r.choose.SetText(action)
+	p.refresh()
 }
 
-func (r *modelRow) buildDetails(a *guigui.ChildAdder) {
-	a.AddWidget(&r.features)
-	a.AddWidget(&r.source)
-	a.AddWidget(&r.trial)
-	a.AddWidget(&r.results)
-	m := r.model
-	languages := make([]string, len(m.Languages))
-	for i, code := range m.Languages {
-		languages[i] = languageName(code)
-	}
-	slices.Sort(languages)
-	r.features.SetMultiline(true)
-	r.features.SetWrapMode(bw.WrapModeNormal)
-	label(&r.features, "Local transcription with word timings. "+m.Publisher+" lists these languages: "+strings.Join(languages, ", ")+".", theme.ink, 1, false)
-	label(&r.source, "Q8_0 conversion: "+m.Source+"   ·   "+m.Licence, theme.subtle, 0.95, false)
-	label(&r.trial, "Studio trials on English recordings, not a test of this computer", theme.accent.text, 1, true)
-	replaced, missing, first, second, cpu, gpu := 4, 2, 205, 387, 292, 84
-	if m.ID == "nano" {
-		replaced, missing, first, second, cpu, gpu = 2, 4, 214, 373, 88, 43
-	}
-	results := fmt.Sprintf("Linux Matters 98, three tracks: %d s on a Ryzen AI Max+ 395, %d s on a Radeon 8060S.\n"+
-		"Episode 98 listening pilot, 119 words: %d substitutions, %d omissions and 1 extra word.\n"+
-		"HCRC Map Task: both word edges within 100 ms of human labels for %d/233 and %d/459 words.\n"+
-		"The timing lead changed between samples. These small trials do not establish an accuracy ranking.",
-		cpu, gpu, replaced, missing, first, second)
-	r.results.SetMultiline(true)
-	label(&r.results, results, theme.ink, 1, false)
+func (p *modelPanel) busy(r *modelCard) bool { return p.pending != nil && p.current.ID == r.model.ID }
+
+type modelPlan struct {
+	page, languages image.Rectangle
+	cards           [2]image.Rectangle
+	inside          int
+	tight           bool // No room for the advice.
 }
 
-func (p *modelPanel) Measure(c *guigui.Context, _ guigui.Constraints) image.Point {
-	u := bw.UnitSize(c)
-	h := 23 * u / 2
-	if p.prepared != "" {
-		h += u
+func (p *modelPanel) plan(b image.Rectangle, u int) modelPlan {
+	r := page(b, u, 40)
+	v := modelPlan{page: r, inside: u, tight: r.Dy() < 20*u}
+	y, languages := r.Min.Y+3*u, 11*u/2
+	if v.tight {
+		y, v.inside, languages = y-u/2, 3*u/4, 5*u-u/6
 	}
-	if p.details != "" {
-		h += 15 * u / 2
+	w, h := (r.Dx()-u)/2, min(r.Max.Y-y-languages-u/2, 27*u/2)
+	for i := range v.cards {
+		x := r.Min.X + i*(w+u)
+		v.cards[i] = image.Rect(x, y, x+w, y+h)
 	}
-	return image.Pt(30*u, h)
+	y += h + 5*u/4
+	if v.tight {
+		y -= u / 4
+	}
+	v.languages = image.Rect(r.Min.X, y, r.Max.X, r.Max.Y)
+	return v
 }
 
 func (p *modelPanel) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.ChildLayouter) {
 	u := bw.UnitSize(c)
-	area := b.Bounds().Inset(3 * u / 4)
-	w := area.Dx()
-	rect := func(x, y, end, height int) image.Rectangle {
-		return image.Rect(x, y, end, y+height).Add(area.Min)
+	v := p.plan(within(b.Bounds(), u), u)
+	p.ring.place(l, &p.done, image.Rect(v.page.Max.X-4*u, v.page.Min.Y, v.page.Max.X, v.page.Min.Y+5*u/4))
+	for i := range p.cards {
+		r, in := &p.cards[i], v.cards[i].Inset(v.inside)
+		in.Min.Y = in.Max.Y - 5*u/4
+		act, other := in, in
+		switch {
+		case p.busy(r):
+			act.Min.X = act.Max.X - 4*u
+		case p.confirm == r.model.ID:
+			act.Max.X = in.Min.X + 5*u
+			other.Min.X, other.Max.X = act.Max.X+u/2, act.Max.X+9*u/2
+		case r.other.text != "":
+			other.Min.X = other.Max.X - 5*u
+			act.Max.X = other.Min.X - u/2
+		case r.installed && p.active == r.model.ID:
+			act.Max.X = act.Min.X + 5*u
+		}
+		p.ring.place(l, &r.act, act)
+		p.ring.place(l, &r.other, other)
 	}
-	l.LayoutWidget(&p.title, rect(0, 0, 12*u, 5*u/4))
-	l.LayoutWidget(&p.language, rect(12*u, 0, w-4*u, 5*u/4))
-	l.LayoutWidget(&p.done, rect(w-13*u/4, 0, w, 5*u/4))
-	l.LayoutWidget(&p.intro, rect(0, 3*u/2, w, u))
-	y := 11 * u / 4
-	if p.prepared != "" {
-		l.LayoutWidget(&p.project, rect(0, y-u/4, w, u))
-		l.LayoutWidget(&p.projectTip, rect(0, y-u/4, w, u))
+}
+
+func (p *modelPanel) Draw(ctx *guigui.Context, b *guigui.WidgetBounds, dst *ebiten.Image) {
+	u := bw.UnitSize(ctx)
+	c, v := liveCanvas{ctx, dst, u}, p.plan(within(b.Bounds(), u), u)
+	c.fill(b.Bounds(), theme.paper)
+	c.header(v.page, modelsTitle, "Turns speech into words on this computer. Nothing is uploaded.")
+	for i := range p.cards {
+		p.drawCard(c, v, i)
+	}
+	p.drawLanguages(c, v.languages)
+	p.ring.draw(c)
+}
+
+func (p *modelPanel) drawCard(c liveCanvas, v modelPlan, i int) {
+	u, r, card, tone := c.u, &p.cards[i], v.cards[i], theme.presenter(2-2*i)
+	active := p.active == r.model.ID
+	edge, width := theme.line, 1
+	if active {
+		edge, width = theme.accent.fill, 2
+	}
+	c.box(card, theme.chrome, edge, width)
+	in := card.Inset(v.inside)
+	y := in.Min.Y + u/2
+	c.put(r.name, in.Min.X, y, 1.55, theme.ink, true, text.AlignStart)
+	c.put("by "+r.model.Publisher, in.Min.X+c.measure(r.name, 1.55, true)+u/2, y+u/12, 1, theme.subtle, false, text.AlignStart)
+	if active {
+		c.put("In use", in.Max.X, y, 1.05, theme.accent.text, true, text.AlignEnd)
+		c.glyph("check", image.Pt(in.Max.X-5*u/2, y), 3*u/4, theme.accent.fill)
+	}
+	y += 5 * u / 4
+	if v.tight {
+		y -= u / 6
+	}
+	c.put(r.heading, in.Min.X, y, 1.1, tone.text, true, text.AlignStart)
+	if !v.tight {
 		y += u
+		c.put(r.advice, in.Min.X, y, 1, theme.subtle, false, text.AlignStart)
+	} else if i == 1 {
+		c.put("Less accurate", in.Max.X, y, 1, theme.subtle, false, text.AlignEnd)
 	}
-	for i := range p.rows {
-		r := &p.rows[i]
-		lineStart := 0
-		if i == 0 || r.installed != p.rows[i-1].installed {
-			l.LayoutWidget(&r.group, rect(0, y, 4*u, u))
-			lineStart = 3 * u
+
+	bottom := in.Max.Y - 5*u/4
+	space := (bottom - y - u/2) / 3
+	row := func(j int, name, value string) image.Rectangle {
+		middle := y + space*j + space/2 + u/3
+		c.put(name, in.Min.X, middle-u/3, 1, theme.ink, false, text.AlignStart)
+		c.put(value, in.Max.X, middle-u/3, 1, theme.ink, true, text.AlignEnd)
+		return image.Rect(in.Min.X, middle+u/4, in.Max.X, middle+u/2)
+	}
+	ticks := row(0, "Accuracy", fmt.Sprintf("About %d words wrong in 100", len(r.wrong)))
+	for k := range 100 {
+		clr, top := blend(theme.chrome, tone.fill, 0.75), ticks.Min.Y
+		if slices.Contains(r.wrong, k) {
+			clr, top = theme.end.fill, top-u/5
 		}
-		l.LayoutWidget(&r.divider, rect(lineStart, y, w, u))
-		y += 5 * u / 4
-		h := 5 * u / 4
-		l.LayoutWidget(&r.name, rect(0, y, 33*u/4, h))
-		l.LayoutWidget(&r.size, rect(17*u/2, y, 11*u, h))
-		l.LayoutWidget(&r.recommendation, rect(23*u/2, y, 17*u, h))
-		l.LayoutWidget(&r.details, rect(w-11*u, y, w-15*u/2, h))
-		if r.installed {
-			choose, remove := rect(w-29*u/4, y, w-4*u, h), rect(w-15*u/4, y, w, h)
-			if p.confirm == r.model.ID {
-				choose, remove = remove, choose
-			}
-			if p.active == r.model.ID && p.confirm != r.model.ID {
-				l.LayoutWidget(&r.active, choose)
-			} else {
-				l.LayoutWidget(&r.choose, choose)
-			}
-			l.LayoutWidget(&r.remove, remove)
-		} else {
-			l.LayoutWidget(&r.choose, rect(w-29*u/4, y, w, h))
-		}
-		y += h
-		end := w
-		if p.pending != nil && p.current.ID == r.model.ID && !r.installed {
-			end = w - 13*u
-			l.LayoutWidget(&r.progress, rect(end, y, w, u))
-		}
-		l.LayoutWidget(&r.summary, rect(0, y, end, u))
-		y += 5 * u / 4
-		if p.details == r.model.ID {
-			l.LayoutWidget(&r.features, rect(0, y, w, 9*u/4))
-			l.LayoutWidget(&r.source, rect(0, y+9*u/4, w, u))
-			l.LayoutWidget(&r.trial, rect(0, y+7*u/2, w, u))
-			l.LayoutWidget(&r.results, rect(0, y+9*u/2, w, 3*u))
-			y += 15 * u / 2
+		c.fill(image.Rect(ticks.Min.X+k*ticks.Dx()/100, top, ticks.Min.X+(k+1)*ticks.Dx()/100-2, ticks.Max.Y+u/12), clr)
+	}
+	c.bar(row(1, "Speed", fmt.Sprintf("%g×", r.speed)), r.speed/2.3, tone.fill)
+	switch {
+	case p.confirm == r.model.ID && p.status == "":
+		c.note("Remove this model file? Recordings, transcripts and edits stay on this computer.", in.Min.X, bottom-space/2-u/4, in.Dx(), theme.warning.text, text.AlignStart)
+	case p.confirm == r.model.ID || p.retry == r.model.ID:
+		c.note(p.status, in.Min.X, bottom-space/2-u/4, in.Dx(), theme.warning.text, text.AlignStart)
+	default:
+		c.bar(row(2, "Download", fileSize(r.model.Bytes)), float64(r.model.Bytes)/float64(p.cards[0].model.Bytes), tone.fill)
+	}
+	if p.busy(r) {
+		in.Min.Y, in.Max.X = bottom, in.Max.X-5*u
+		p.drawDownload(c, in)
+	}
+}
+
+func (p *modelPanel) drawDownload(c liveCanvas, r image.Rectangle) {
+	u, n, total := c.u, p.received.Load(), p.current.Bytes
+	bar := image.Rect(r.Min.X, r.Min.Y+3*u/4, r.Max.X, r.Max.Y)
+	if n == 0 || n >= total {
+		c.put("Checking the model", r.Min.X, r.Min.Y+u/6, 0.98, theme.ink, false, text.AlignStart)
+		c.progress(bar, 0, false, float64(p.ticks)/60)
+		return
+	}
+	c.put(fileSize(n)+" of "+fileSize(total), r.Min.X, r.Min.Y+u/6, 0.98, theme.ink, false, text.AlignStart)
+	c.progress(bar, float64(n)/float64(total), true, 0)
+	// The first seconds say little about the speed.
+	if spent := time.Since(p.started); spent > 3*time.Second {
+		left := time.Duration(float64(spent) * float64(total-n) / float64(n))
+		c.put("About "+hours(left.Milliseconds())+" left", r.Max.X, r.Min.Y+u/6, 0.98, theme.subtle, false, text.AlignEnd)
+	}
+}
+
+func (p *modelPanel) drawLanguages(c liveCanvas, r image.Rectangle) {
+	u, codes := c.u, offered()
+	count := fmt.Sprintf("%d languages", len(codes))
+	c.put(count, r.Min.X, r.Min.Y, 1.2, theme.ink, true, text.AlignStart)
+	x := r.Min.X + c.measure(count, 1.2, true) + 3*u/4
+	const same = "Both models understand the same languages."
+	c.put(same, x, r.Min.Y+u/12, 1, theme.subtle, false, text.AlignStart)
+	// Say as much about the project as the line has room for.
+	x += c.measure(same, 1, false) + u
+	for n := len(p.prepared); n > 0; n-- {
+		if about := strings.Join(p.prepared[:n], "   ·   "); c.measure(about, 1, false) <= r.Max.X-x {
+			c.put(about, r.Max.X, r.Min.Y+u/12, 1, theme.subtle, false, text.AlignEnd)
+			break
 		}
 	}
+	for i, code := range codes {
+		x, y := r.Min.X+3+i%7*(r.Dx()/7), r.Min.Y+3*u/2+i/7*(3*u/2)
+		chosen := code == p.language
+		if chosen {
+			h := 3 * u / 4
+			c.fill(image.Rect(x, y-h/2, x+4*h/3, y-h/2+h).Inset(-3), theme.sync.fill)
+		}
+		c.flag(code, x, y)
+		c.put(languageName(code), x+4*u/3, y, 1, theme.ink, chosen, text.AlignStart)
+	}
+	c.put("Accuracy and speed: Cohere, December 2026. English benchmark average. Apache 2.0 licence.", r.Min.X, r.Max.Y-u/3, 0.9, theme.subtle, false, text.AlignStart)
+	c.put("Converted by huggingface.co/cstr", r.Max.X, r.Max.Y-u/3, 0.9, theme.subtle, false, text.AlignEnd)
 }

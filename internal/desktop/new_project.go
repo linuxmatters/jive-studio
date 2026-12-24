@@ -58,6 +58,16 @@ func offered() []string {
 	return codes
 }
 
+// newLanguage is the first choice for a new project.
+func newLanguage() string {
+	if root, err := transcription.StudioRoot(); err == nil {
+		if last := transcription.LastLanguage(root); slices.Contains(offered(), last) {
+			return last
+		}
+	}
+	return "en"
+}
+
 // newProject is the screen where the producer confirms the recordings, the
 // profile and the language. Nothing starts before Create project.
 type newProject struct {
@@ -100,12 +110,7 @@ func (p *newProject) show(paths []string) {
 	if !p.open {
 		p.open, p.message, p.root.message = true, "", ""
 		p.ring = focusRing{}
-		p.language = "en"
-		if root, err := transcription.StudioRoot(); err == nil {
-			if last := transcription.LastLanguage(root); slices.Contains(offered(), last) {
-				p.language = last
-			}
-		}
+		p.language = newLanguage()
 		p.profile = profile.Last().ID
 		p.loadProfiles()
 		if err := p.root.findModels(); err != nil {
@@ -454,10 +459,7 @@ type newProjectPlan struct {
 }
 
 func (p *newProject) plan(b image.Rectangle, u int) newProjectPlan {
-	r := b.Inset(3 * u / 2)
-	if x := (r.Dx() - 42*u) / 2; x > 0 {
-		r.Min.X, r.Max.X = r.Min.X+x, r.Max.X-x
-	}
+	r := page(b, u, 42)
 	v := newProjectPlan{page: r, top: r.Min.Y + 2*u, foot: r.Max.Y - 3*u/2}
 	v.split = r.Min.X + r.Dx()*56/100 - u
 	y := v.top + 3*u/2
@@ -534,7 +536,7 @@ func (p *newProject) Draw(ctx *guigui.Context, b *guigui.WidgetBounds, dst *ebit
 	u := bw.UnitSize(ctx)
 	c, v := liveCanvas{ctx, dst, u}, p.plan(b.Bounds(), u)
 	c.fill(b.Bounds(), theme.paper)
-	c.put("New project", v.page.Min.X, v.page.Min.Y+u/2, 1.9, theme.ink, true, text.AlignStart)
+	c.header(v.page, "New project", "")
 	p.drawRecordings(c, v)
 
 	heading := func(value string, x, y int) { c.put(value, x, y, 1.2, theme.ink, true, text.AlignStart) }

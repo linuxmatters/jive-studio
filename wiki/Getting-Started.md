@@ -32,14 +32,14 @@ When you try an unfamiliar editing or export action, use a disposable copy of th
 
 ## Choose a transcription model
 
-Open **Transcription models…** from the opening screen or Show. Choose one of the following models and select **Download and use**:
+Open **Transcription models** from the opening screen or Show. You can also download the recommended model in New project. Choose one of the following models and select **Download and use**:
 
-- Cohere Transcribe 2 2B (recommended, 2.31 GB).
-- Cohere Transcribe 2 Nano (smaller and faster, 504 MB).
+- **Transcribe 2** by Cohere is the most accurate. The download is 2.31 GB. Choose it for noisy rooms and accented speech.
+- **Transcribe 2 Nano** by Cohere is the smallest and fastest, and it is less accurate. The download is 504 MB. Choose it for a laptop with less memory.
 
-The dialogue groups installed and available models. Expand **Details** to compare supported languages, conversion source, licence and measured English recognition accuracy, timing and speed. Both models understand the same languages.
+The screen compares accuracy, speed and size. The accuracy and speed are the figures of Cohere for English, not a test of your computer. Both models understand the same languages. The screen marks the language of your new projects.
 
-Studio shows download progress and verifies the model before use. Choose **Cancel** to stop a download, **Retry** after a failure or **Use** to select an installed model. **Remove** deletes the model weights after confirmation, not your recordings, transcripts or edits.
+Studio shows the amount and the time left, and checks the model before use. Choose **Cancel** to stop a download, **Try again** after a failure or **Use** to select an installed model. A download continues when you leave the screen. **Remove…** deletes the model file after a question, not your recordings, transcripts or edits.
 
 Studio stores downloads in the same place whether you run it from source or install a package:
 

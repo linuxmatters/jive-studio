@@ -193,6 +193,33 @@ func (c liveCanvas) note(value string, x, y, room int, clr color.RGBA, align tex
 	}
 }
 
+// beyond hides the frame of a popup that fills the window, and within gives the
+// window back to its content.
+func beyond(b image.Rectangle, u int) image.Rectangle { return b.Inset(-u) }
+func within(b image.Rectangle, u int) image.Rectangle { return b.Inset(u) }
+
+// page is the part of a wide window that a screen uses.
+func page(b image.Rectangle, u, wide int) image.Rectangle {
+	r := b.Inset(3 * u / 2)
+	if x := (r.Dx() - wide*u) / 2; x > 0 {
+		r.Min.X, r.Max.X = r.Min.X+x, r.Max.X-x
+	}
+	return r
+}
+
+func (c liveCanvas) header(r image.Rectangle, title, detail string) {
+	c.put(title, r.Min.X, r.Min.Y+c.u/2, 1.9, theme.ink, true, text.AlignStart)
+	c.put(detail, r.Min.X, r.Min.Y+7*c.u/4, 1.05, theme.subtle, false, text.AlignStart)
+}
+
+// bar fills a part of a rounded track.
+func (c liveCanvas) bar(r image.Rectangle, fraction float64, clr color.RGBA) {
+	radius := r.Dy() / 2
+	basicwidgetdraw.DrawRoundedRect(c.ctx, c.dst, r, theme.line, radius)
+	r.Max.X = r.Min.X + int(float64(r.Dx())*fraction)
+	basicwidgetdraw.DrawRoundedRect(c.ctx, c.dst, r, clr, radius)
+}
+
 // A stop is one control that Tab can reach.
 type stop struct {
 	widget guigui.Widget

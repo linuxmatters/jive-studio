@@ -61,7 +61,7 @@ type openingPanel struct {
 func newImport(ctx context.Context, version string, paths []string) *importer {
 	v := &importer{ctx: ctx, version: version}
 	v.profiles.chooser, v.profiles.root = &v.child.chooser, &v.child
-	v.welcome.root, v.project.root, v.opening.root, v.leaving.root = v, v, v, v
+	v.welcome.root, v.project.root, v.opening.root, v.leaving.root, v.catalogue.root = v, v, v, v, v
 	v.receive(paths)
 	return v
 }
@@ -200,6 +200,7 @@ func (v *importer) Tick(c *guigui.Context, _ *guigui.WidgetBounds) error {
 			if paths, err := droppedPaths(files); err != nil {
 				*v.notice() = "Could not take these files: " + err.Error()
 			} else {
+				v.catalogue.popup.SetOpen(false)
 				v.receive(paths)
 			}
 			guigui.RequestRebuild()
@@ -337,8 +338,7 @@ func (v *importer) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		p := &v.catalogue
 		a.AddWidget(&p.popup)
 		p.popup.SetContent(p)
-		p.popup.SetBackgroundDark(true)
-		p.popup.SetTintColor(theme.chrome)
+		p.popup.SetAnimated(false)
 		p.popup.OnClose(func(c *guigui.Context, _ bw.PopupCloseReason) {
 			if v.child.session != nil {
 				c.SetFocused(&v.child.showPanel.models.button, true)
@@ -375,9 +375,7 @@ func (v *importer) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.C
 		l.LayoutWidget(&v.profiles.popup, image.Rectangle{Min: at, Max: at.Add(size)})
 	}
 	if v.catalogue.popup.IsOpen() {
-		size := v.catalogue.Measure(c, guigui.Constraints{})
-		at := b.Bounds().Min.Add(b.Bounds().Size().Sub(size).Div(2))
-		l.LayoutWidget(&v.catalogue.popup, image.Rectangle{Min: at, Max: at.Add(size)})
+		l.LayoutWidget(&v.catalogue.popup, beyond(b.Bounds(), bw.UnitSize(c)))
 	}
 	switch {
 	case v.child.session != nil:
