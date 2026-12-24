@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"unsafe"
@@ -325,6 +326,9 @@ func TestExportsDoNotDependOnInterfaceLanguage(t *testing.T) {
 	}
 	english, japanese := export("en"), export("ja")
 	for _, ext := range render.Files(s.Publication.Outputs) {
+		if ext == ".mp4" && runtime.GOOS == "darwin" {
+			continue // VideoToolbox does not repeat its output exactly. Linux compares the movie.
+		}
 		want, err := os.ReadFile(english + ext)
 		if err != nil {
 			t.Fatal(err)
