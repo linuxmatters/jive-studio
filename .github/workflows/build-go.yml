@@ -6,6 +6,8 @@ on:
     tags: ["v[0-9]+.[0-9]+.[0-9]+"]
   pull_request:
     branches: [main]
+  schedule:
+    - cron: "0 9 * * 0" # Weekly
   workflow_dispatch:
 
 permissions: {}
@@ -29,52 +31,47 @@ jobs:
       - uses: freerangebytes/setup-actionlint@32c8a5082cfc12c6aa71aeb22496372ea6ea15df # v0.1.2
       - run: actionlint -color
 
-  # Test and link the desktop against the same native Statigo archive.
-  build:
-    name: Build ${{ matrix.os }} ${{ matrix.arch }}
-    strategy:
+  lint-code:
+    name: Lint Code 🧹
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/native
+      - run: go vet ./...
+      - uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
+        with:
+          version: v2.16.0
+
+  test:
+    name: Test 🧪 ${{ matrix.os }} ${{ matrix.arch }}
+    strategy: &native
       fail-fast: false
       matrix:
         include:
           - os: linux
             arch: amd64
             runner: ubuntu-24.04
+          - os: linux
+            arch: arm64
+            runner: ubuntu-24.04-arm
           - os: darwin
             arch: arm64
             runner: macos-15
     runs-on: ${{ matrix.runner }}
     permissions:
       contents: read
-    env:
-      CGO_ENABLED: "1"
-      PKG_CONFIG_PATH: ${{ github.workspace }}/build/soxr/lib/pkgconfig
-      CGO_LDFLAGS: -L${{ github.workspace }}/build/soxr/lib
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: 2
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: go.mod
-      - name: Install Linux dependencies
-        if: runner.os == 'Linux'
+      - uses: ./.github/actions/native
+      - name: Test
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends cmake pkg-config libasound2-dev libgl1-mesa-dev libegl1 xorg-dev xvfb xauth mesa-utils libgtk-3-0t64 strace python3 binutils
-      - name: Install macOS dependencies
-        if: runner.os == 'macOS'
-        run: brew install cmake pkgconf
-      - name: Prepare Statigo, CrispASR, SoXR and notices
-        run: bash packaging/runtime.sh
-      - name: Lint Code 🧹
-        if: runner.os == 'Linux'
-        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
-        with:
-          version: v2.16.0
-      - name: Test 🧪
-        run: |
-          go vet ./...
+          # Studio must not need a command from PATH.
           mkdir build/test-bin
           test_exec="env PATH=$PWD/build/test-bin"
           if [[ "$RUNNER_OS" == Linux ]]; then
@@ -82,6 +79,72 @@ jobs:
           else
             go test -exec "$test_exec" ./...
           fi
+
+  security:
+    name: Security 🔒
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pull-requests: write
+      security-events: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        if: github.event_name == 'pull_request'
+        with:
+          fail-on-severity: moderate
+          license-check: false
+          fail-on-scopes: runtime
+          comment-summary-in-pr: on-failure
+      - uses: ./.github/actions/native
+      - name: Run govulncheck
+        uses: golang/govulncheck-action@032d45514ae346b1db93c04b0c90b841c370344f # v1.1.0
+        with:
+          repo-checkout: false
+          go-version-file: go.mod
+          output-format: sarif
+          output-file: govulncheck.sarif
+      - name: Upload SARIF
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        if: always()
+        with:
+          sarif_file: govulncheck.sarif
+          category: govulncheck
+
+  # Nothing is packaged until every check has passed.
+  sentinel:
+    name: Sentinel 👁️
+    needs: [lint-code, lint-actions, test, security]
+    if: always()
+    runs-on: ubuntu-slim
+    permissions: {}
+    steps:
+      - name: Check results
+        run: |
+          results='${{ toJSON(needs.*.result) }}'
+          echo "Job results: ${results}"
+          if echo "${results}" | jq -e 'any(. == "failure" or . == "cancelled")' > /dev/null 2>&1; then
+            echo "One or more jobs failed or were cancelled"
+            exit 1
+          fi
+          echo "All jobs passed"
+
+  build:
+    name: Build ${{ matrix.os }} ${{ matrix.arch }}
+    needs: [sentinel]
+    if: always() && needs.sentinel.result == 'success'
+    strategy: *native
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: ./.github/actions/native
       - name: Build and check the desktop package
         run: |
           [[ $BUILD_TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
@@ -94,7 +157,7 @@ jobs:
         run: |
           # Avoid downloading weights for unrelated changes. Check the whole push if available.
           if git cat-file -e "$BEFORE^{commit}" 2>/dev/null &&
-             git diff --quiet "$BEFORE" HEAD -- .github/workflows/build-go.yml packaging cmd/jive-studio \
+             git diff --quiet "$BEFORE" HEAD -- .github/workflows/build-go.yml .github/actions packaging cmd/jive-studio \
                internal/transcription internal/review/cache.go internal/studypcm tools/fixtures tools/transcribe; then
             exit 0
           fi
@@ -131,7 +194,6 @@ jobs:
           # Also exercise the default backend. Virtual Metal is much slower than CPU.
           CRISPASR_METAL_PROFILE=1 worker accelerated
       - name: Upload artifact
-        if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: jive-studio-${{ matrix.os }}-${{ matrix.arch }}
@@ -142,8 +204,8 @@ jobs:
 
   verify:
     name: Verify release packages
-    needs: [lint-actions, build]
-    if: github.event_name != 'pull_request'
+    needs: [build]
+    if: always() && needs.build.result == 'success'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -163,20 +225,35 @@ jobs:
           args: release --snapshot --clean
         env:
           GORELEASER_CURRENT_TAG: ${{ env.BUILD_TAG }}
-      - name: Verify all three packages and their checksums
+      - name: Verify every package and its checksum
         working-directory: artifacts
         run: |
           version=${BUILD_TAG#v}
-          for suffix in linux-amd64.deb linux-amd64.tar.gz macos-arm64.zip; do
-            file="jive-studio-$version-$suffix"
+          packages=(
+            "jive-studio_${version}"_{amd64,arm64}.deb
+            "jive-studio-$version-1".{x86_64,aarch64}.rpm
+            "jive-studio-$version-1"-{x86_64,aarch64}.pkg.tar.zst
+            "jive-studio-$version-linux"-{amd64,arm64}.tar.gz
+            "jive-studio-$version-macos-arm64.zip"
+          )
+          for file in "${packages[@]}"; do
             if [[ ! -s $file ]]; then
               echo "::error::Missing or empty package: $file"
               exit 1
             fi
           done
           sums="../dist/jive-studio_${version}_checksums.txt"
-          test "$(wc -l < "$sums")" -eq 3
+          test "$(wc -l < "$sums")" -eq "${#packages[@]}"
           sha256sum --check --strict "$sums"
+      - name: Install the Linux packages
+        run: |
+          check() {
+            docker run --rm -v "$PWD/artifacts:/packages:ro" "$1" sh -ec "$2 && jive-studio --version"
+          }
+          check debian:trixie "apt-get update && apt-get install -y /packages/*_amd64.deb"
+          check fedora:latest "dnf install -y /packages/*.x86_64.rpm"
+          check opensuse/tumbleweed "zypper --non-interactive --no-gpg-checks install /packages/*.x86_64.rpm"
+          check archlinux:latest "pacman -Syu --noconfirm && pacman -U --noconfirm /packages/*-x86_64.pkg.tar.zst"
       - name: Upload checksums
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -187,8 +264,8 @@ jobs:
 
   release:
     name: Release 📦
-    needs: verify
-    if: github.event_name == 'push' && github.ref_type == 'tag' && !github.event.deleted
+    needs: [verify]
+    if: always() && needs.verify.result == 'success' && github.event_name == 'push' && github.ref_type == 'tag' && !github.event.deleted
     runs-on: ubuntu-latest
     permissions:
       contents: write

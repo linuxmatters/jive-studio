@@ -1,6 +1,6 @@
 # Releases
 
-Studio has no published releases yet. Builder produces candidate packages for Linux x86-64 and Apple silicon. Use [Getting started](https://github.com/linuxmatters/jive-studio/wiki/Getting-Started#install-studio) to run from source.
+Studio has no published releases yet. Builder produces candidate packages for Linux on x86-64 and ARM64, and for Apple silicon. Use [Getting started](https://github.com/linuxmatters/jive-studio/wiki/Getting-Started#install-studio) to run from source.
 
 ## What a version means
 
@@ -11,20 +11,21 @@ Studio has no published releases yet. Builder produces candidate packages for Li
 
 ## Check the candidate on GitHub
 
-Open [Builder](https://github.com/linuxmatters/jive-studio/actions/workflows/build-go.yml) for the intended commit on `main`. Both native jobs must pass and **Verify release packages** must succeed. Pull requests run the native checks without uploading packages.
+Open [Builder](https://github.com/linuxmatters/jive-studio/actions/workflows/build-go.yml) for the intended commit on `main`. Builder runs the lint, security and test jobs first. **Sentinel** lets the package builds start only when every check has passed. **Verify release packages** then checks the checksums and installs the x86-64 packages on Debian, Fedora, openSUSE and Arch Linux. Pull requests run the same jobs. Only a version tag starts **Release**.
 
-Download the following workflow artefacts from the same run within three days. Extract the outer GitHub archives into one folder. Keep the Mac app ZIP and Linux tarball intact for the checksum check.
+Download the following workflow artefacts from the same run within three days. Extract the outer GitHub archives into one folder. Keep the Mac app ZIP and the Linux tarballs intact for the checksum check.
 
 | Workflow artefact | Files for 0.1.0 |
 | --- | --- |
-| `jive-studio-linux-amd64` | `jive-studio-0.1.0-linux-amd64.deb` and `jive-studio-0.1.0-linux-amd64.tar.gz` |
+| `jive-studio-linux-amd64` | `jive-studio_0.1.0_amd64.deb`, `jive-studio-0.1.0-1.x86_64.rpm`, `jive-studio-0.1.0-1-x86_64.pkg.tar.zst` and `jive-studio-0.1.0-linux-amd64.tar.gz` |
+| `jive-studio-linux-arm64` | `jive-studio_0.1.0_arm64.deb`, `jive-studio-0.1.0-1.aarch64.rpm`, `jive-studio-0.1.0-1-aarch64.pkg.tar.zst` and `jive-studio-0.1.0-linux-arm64.tar.gz` |
 | `jive-studio-darwin-arm64` | `jive-studio-0.1.0-macos-arm64.zip` |
 | `jive-studio-checksums` | `jive-studio_0.1.0_checksums.txt` |
 
 Run `shasum -a 256 -c jive-studio_0.1.0_checksums.txt` in that folder. Test each package on its target desktop before tagging the checked commit.
 
 On Ubuntu 24.04 or Debian 13, install the package with
-`sudo apt install ./jive-studio-0.1.0-linux-amd64.deb`. APT installs
+`sudo apt install ./jive-studio_0.1.0_amd64.deb`. APT installs
 `mesa-utils` for the graphics check. The Linux Nix package provides
 `glxinfo` through `mesa-demos`. For the tarball, install GTK 3 with its
 settings schemas, ALSA, X11, GL, EGL and your distribution's package for
@@ -72,7 +73,7 @@ Use a controlled, non-empty `PATH`. Verify that the observer detects a missing c
 
 Trace file and directory selection, cancellation, errors, playback, editing, model availability, preparation and export. On Linux, the system graphics probe is expected. The recognition worker is another process of Studio itself. Observe network attempts with verified local weights, then deny network access externally and repeat. Check explicit model downloads separately. Verify the CPU fallback when the GPU is absent or unusable. Compare preparation with the same [synthetic pair](https://github.com/linuxmatters/jive-studio/wiki/Development#synthetic-recordings-and-offline-preparation), including transcript timings, backend, wall time and peak memory use.
 
-Startup probes and direct dependencies alone do not establish desktop parity. A release needs three things: a Builder run with all three packages verified, an install and the interactive checks on each target desktop (playback, file selection, shortcuts and hardware encoding), and the redistribution check under Publish a checked build. Native build and worker checks do not replace the interactive checks.
+Startup probes and direct dependencies alone do not establish desktop parity. A release needs three things: a Builder run with every package verified, an install and the interactive checks on each target desktop (playback, file selection, shortcuts and hardware encoding), and the redistribution check under Publish a checked build. Native build and worker checks do not replace the interactive checks.
 
 Before retiring either standalone media tool, compare the same finished master, episode details and artwork on Linux and macOS. Check filenames, decoded duration, channel separation, tags, cover, thumbnail, long titles, animation and audio-video sync through the outro. Check software video encoding on a machine without a supported GPU.
 
@@ -103,7 +104,7 @@ Before distributing a package, give each recipient the matching Studio source, b
 After native verification and approval to publish:
 
 1. On a clean checkout of the checked commit, run `just release 0.1.0`. This creates the local annotated tag only.
-2. Run `git push origin v0.1.0`. Both runners rebuild from the tag. Builder checks the three packages together before [GoReleaser](https://github.com/linuxmatters/jive-studio/blob/main/.goreleaser.yaml) publishes them and their SHA-256 file.
+2. Run `git push origin v0.1.0`. Every runner rebuilds from the tag. Builder checks all the packages together before [GoReleaser](https://github.com/linuxmatters/jive-studio/blob/main/.goreleaser.yaml) publishes them and their SHA-256 file.
 3. Check the release downloads against the checksum file from the release, not the earlier candidate. Test on each desktop. Download a model, import recordings, save, reopen offline, preview and export.
 
 Only the release job can write to the repository. After publication it records the version in `nix/version` on a separate commit and moves `latest` there. It does not change `main` or the version tag.

@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Jive Studio
+Exec=jive-studio %F
+Icon=jive-studio
+StartupWMClass=jive-studio
+Categories=AudioVideo;Audio;AudioVideoEditing;
