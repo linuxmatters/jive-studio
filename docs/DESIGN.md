@@ -1074,7 +1074,7 @@ speed so far, and limit the effect of one slow part: a quiet part can need 30
 times longer than the others. Show one phrase at a time, because a GPU produces
 words faster than a person can read. Do not show the growing transcript: turns
 need every track. **Cancel** stops the worker and leaves no partial session.
-The producer has not reviewed this card yet.
+Martin accepted this card on 24 December 2026.
 
 Transcribe each microphone locally. Identify the presenter by track.
 Store each word's source times separately from corrections. Keep overlapping
