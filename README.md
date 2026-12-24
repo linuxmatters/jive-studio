@@ -43,8 +43,6 @@ drafts. Studio works locally and leaves the original recordings untouched.
 
 ## Install
 
-To try Studio now, [run from source with Nix and Just](wiki/Getting-Started.md#install-studio).
-
 Choose your platform for installation instructions and updates from
 the [Wimpy's World package repositories](https://wimpys.world/).
 
