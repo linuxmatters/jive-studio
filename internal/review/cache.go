@@ -375,6 +375,7 @@ func loadTrack(dir string, i int, path string, sound Sound) (Track, error) {
 	if d := sound.DurationMS - tr.DurationMS; d < -1 || d > 1 || len(sound.Levels) == 0 {
 		return Track{}, fmt.Errorf("analysis does not match the full recording for %s", path)
 	}
+	fitWords(tr.Words, sound.Levels)
 	return Track{File: path, Words: tr.Words, Preparation: tr.Preparation, Sound: sound}, nil
 }
 

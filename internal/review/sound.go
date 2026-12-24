@@ -51,6 +51,41 @@ func Analyse(ctx context.Context, path string, words []transcription.Word, cueMS
 	return sound, nil
 }
 
+// The recogniser can stretch a word over seconds of silence. A cut would then
+// remove other people's speech. Keep the loudest sound in such a word. A word
+// with no sound at all keeps its time, because its place is only a guess.
+func fitWords(words []transcription.Word, levels []float64) {
+	const quiet, gap = -50, 50 // dBFS, and 500 ms of silence.
+	for i, w := range words {
+		if w.StartMS == nil || w.EndMS == nil {
+			continue
+		}
+		var from, to int64 // The loudest sound, in 10 ms blocks.
+		var best, energy float64
+		first, last := int64(-1), int64(-1) // The current sound.
+		silence := false
+		begin, end := *w.StartMS/10, min((*w.EndMS+9)/10, int64(len(levels)))
+		for t := begin; t < end; t++ {
+			if levels[t] < quiet {
+				silence = silence || t-max(last, begin-1) >= gap
+				continue
+			}
+			if first < 0 || t-last > gap {
+				first, energy = t, 0
+			}
+			last = t
+			energy += math.Pow(10, levels[t]/10)
+			if energy > best {
+				best, from, to = energy, first, t+1
+			}
+		}
+		if silence && best > 0 {
+			start, stop := max(*w.StartMS, from*10), min(*w.EndMS, to*10)
+			words[i].StartMS, words[i].EndMS = &start, &stop
+		}
+	}
+}
+
 const cueBlocks = 20 // 200 ms of sustained sound
 
 func cueOnset(words []transcription.Word, cueMS int64, levels []float64) int64 {

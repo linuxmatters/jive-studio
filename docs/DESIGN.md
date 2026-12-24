@@ -1092,6 +1092,13 @@ Store each word's source times separately from corrections. Keep overlapping
 contributions distinct. Unknown timing is not zero. Do not manufacture a
 word end from the next start. A pair of valid times can still span silence.
 
+The recogniser can also stretch a word over silence. In two episodes, three
+of 11,857 words held 2.7 to 5.8 seconds of silence, and a cut would have
+removed other people's speech. On a fresh import, a word that contains 500 ms
+of silence shrinks to its loudest sound. A word with no sound keeps its time,
+because several nearby sounds can match. There were two of those. Saved
+projects do not change.
+
 A homophone with the correct timing can select the intended sound. A missed
 word cannot. Keep unlabelled sound accessible from the waveform. Agreement
 between recognisers or aligners cannot certify the occurrence or both word
