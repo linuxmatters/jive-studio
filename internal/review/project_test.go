@@ -69,7 +69,7 @@ func TestSoloRecordingNeedsNoSync(t *testing.T) {
 	}
 	closeSession(t, s)
 	got := openProject(t, path)
-	if !got.Synced() || slices.ContainsFunc(got.Markers, func(m Marker) bool { return m.Kind == "Sync" }) {
+	if !got.Synced() || slices.ContainsFunc(got.Markers, func(m Marker) bool { return m.Kind == SyncMarker }) {
 		t.Fatal("a solo recording asked for a sync point")
 	}
 }

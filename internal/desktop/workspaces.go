@@ -1,6 +1,7 @@
 package desktop
 
 import (
+	"fmt"
 	"image"
 	"path/filepath"
 
@@ -17,7 +18,7 @@ func (r *studio) projectFilename() string {
 	if path := r.session.ProjectPath(); path != "" {
 		return filepath.Base(path)
 	}
-	return r.session.Title + " (unsaved)"
+	return fmt.Sprintf("%s (unsaved)", r.session.Title)
 }
 
 func (r *studio) buildToolbar(c *guigui.Context, a *guigui.ChildAdder, mod string) {
@@ -41,10 +42,10 @@ func (r *studio) buildToolbar(c *guigui.Context, a *guigui.ChildAdder, mod strin
 	if r.tight {
 		save = ""
 	}
-	r.save.add(c, a, "save", save, "Save project  "+mod+"S", r.session != nil, r.saveProject)
+	r.save.add(c, a, "save", save, withKeys("Save project", mod+"S"), r.session != nil, r.saveProject)
 	if r.mode == editing || r.mode == arrangingMusic {
-		r.undo.add(c, a, "undo", "", "Undo  "+mod+"Z", r.canRestore(r.editUndo), func() { r.history(false) })
-		r.redo.add(c, a, "redo", "", "Redo  "+mod+"Shift+Z", r.canRestore(r.editRedo), func() { r.history(true) })
+		r.undo.add(c, a, "undo", "", withKeys("Undo", mod+"Z"), r.canRestore(r.editUndo), func() { r.history(false) })
+		r.redo.add(c, a, "redo", "", withKeys("Redo", mod+"Shift+Z"), r.canRestore(r.editRedo), func() { r.history(true) })
 	}
 	switch r.mode {
 	case arrangingMusic:
@@ -54,7 +55,7 @@ func (r *studio) buildToolbar(c *guigui.Context, a *guigui.ChildAdder, mod strin
 			glyph = "pause"
 		}
 		r.restart.add(c, a, "previous", "", "Restart transition", p.previewAvailable(), p.restartPreview)
-		r.transition.add(c, a, glyph, p.previewLabel(), "Hear this transition with speech  Space", p.previewAvailable(), p.togglePreview)
+		r.transition.add(c, a, glyph, p.previewLabel(), withKeys("Hear this transition with speech", "Space"), p.previewAvailable(), p.togglePreview)
 		r.transition.tint(c, theme.accent.fill)
 	case exportingMix:
 		r.buildExportViews(c, a)

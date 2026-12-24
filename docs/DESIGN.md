@@ -1455,10 +1455,13 @@ Alternatives:
   README does not promise a long life.
 - A table of our own would need the plural rules and the check for missing texts.
 
-**Text is not program logic.** About 20 places compare a label on the screen,
-such as `m.title == "Sync"`, and would stop working in another language. About
-130 texts are pieces that the code joins into a sentence, which fails where the
-word order differs. Fix both before any translation, with the English unchanged.
+**Text is not program logic.** Studio decides with fixed values, such as
+`review.SyncMarker` or `media.Rendering`, and never with a label on the screen.
+Each sentence is one whole text with places for the values, because the word
+order differs between languages. Two kinds of text stay separate and may stand
+next to each other: independent facts, joined with " · ", and a tip with its
+shortcut. The values that a project stores, such as the kind of an ignored
+marker, are English words that nobody sees. Do not translate or rename them.
 
 - Give each message a fixed name, its English text and, where the meaning is
   unclear, a note for the translator. "Cut" is a noun in one place and a verb in
@@ -1502,6 +1505,7 @@ declares. Nobody has checked this.
 1. Make the shortcuts follow the letters on the keyboard. Built on 24 December
    2026.
 2. Separate program logic from text, and turn joined pieces into whole sentences.
+   Built on 24 December 2026.
 3. Move the texts into go-i18n messages, with dates, plurals and the lint check.
 4. Add the choice of language with German, which tests the space, and Japanese,
    which tests the fonts and text input.

@@ -213,7 +213,7 @@ func TestRestartCutProtectsReplyAndKeepsFirstAttempt(t *testing.T) {
 	})
 	e := open()
 	rows := e.inlineMarkers(nil)
-	i := slices.IndexFunc(rows, func(m inlineMarker) bool { return m.title == "Restart" && m.second })
+	i := slices.IndexFunc(rows, func(m inlineMarker) bool { return m.kind == review.RestartMarker && m.second })
 	if i < 0 {
 		t.Fatal("missing second restart action")
 	}
@@ -243,7 +243,7 @@ func TestRestartCutProtectsReplyAndKeepsFirstAttempt(t *testing.T) {
 func TestInlineCutTargetsFirstWhilePreviewingSecond(t *testing.T) {
 	open := restartProject(t)
 	e := open()
-	i := slices.IndexFunc(e.markers, func(m marker) bool { return m.title == "Restart" })
+	i := slices.IndexFunc(e.markers, func(m marker) bool { return m.kind == review.RestartMarker })
 	if i < 0 {
 		t.Fatal("missing restart")
 	}
@@ -258,7 +258,7 @@ func TestInlineCutTargetsFirstWhilePreviewingSecond(t *testing.T) {
 func TestRestoreMuteKeepsSharedCutAtSameTime(t *testing.T) {
 	open := restartProject(t)
 	e := open()
-	i := slices.IndexFunc(e.markers, func(m marker) bool { return m.title == "Overlap" })
+	i := slices.IndexFunc(e.markers, func(m marker) bool { return m.kind == review.OverlapMarker })
 	if i < 0 {
 		t.Fatal("missing overlap")
 	}
@@ -352,7 +352,7 @@ func TestReviewRemovedTurnReachesSpeechAcrossSilence(t *testing.T) {
 func TestPlayingMarkerEditAndRestoreReplayThroughProgrammeEnd(t *testing.T) {
 	e := restartProject(t)()
 	e.session.EndFrame = new(review.Frame(5700))
-	i := slices.IndexFunc(e.markers, func(m marker) bool { return m.title == "Overlap" })
+	i := slices.IndexFunc(e.markers, func(m marker) bool { return m.kind == review.OverlapMarker })
 	if i < 0 {
 		t.Fatal("missing overlap")
 	}

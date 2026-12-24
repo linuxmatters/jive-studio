@@ -11,7 +11,7 @@ func checkMarkerTitles(t *testing.T, markers []marker, want ...string) {
 	t.Helper()
 	var got []string
 	for _, m := range markers {
-		got = append(got, m.title)
+		got = append(got, m.kind)
 	}
 	if !slices.Equal(got, want) {
 		t.Fatalf("visible markers %v, want %v", got, want)
@@ -21,7 +21,7 @@ func checkMarkerTitles(t *testing.T, markers []marker, want ...string) {
 func TestProgrammeBoundsHideIncompleteSuggestions(t *testing.T) {
 	open := restartProject(t)
 	r := studio{editor: open()}
-	r.seekMarker(slices.IndexFunc(r.markers, func(m marker) bool { return m.title == "Overlap" }))
+	r.seekMarker(slices.IndexFunc(r.markers, func(m marker) bool { return m.kind == review.OverlapMarker }))
 	r.placeBoundary(true, false, review.Frame(4300))
 	checkMarkerTitles(t, r.markers, "Sync", "Overlap")
 	if r.reviewIndex != 1 || r.adjacentMarker(-1) != 0 {

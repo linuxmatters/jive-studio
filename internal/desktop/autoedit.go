@@ -15,13 +15,13 @@ func (e *editor) autoEdit() {
 	lo, hi := e.programme()
 	cuts := slices.Clone(s.Cuts)
 	for _, m := range e.markers {
-		switch m.title {
-		case "Hesitation", "Repetition", "Pause":
+		switch m.kind {
+		case review.HesitationMarker, review.RepetitionMarker, review.PauseMarker:
 		default:
 			continue // Overlaps and restarts need a choice.
 		}
 		action, risk, a := e.markerAction(m)
-		if action == "" || risk != "" || a.Start < lo || a.End > hi || e.corrected(m) {
+		if action == noAction || risk != "" || a.Start < lo || a.End > hi || e.corrected(m) {
 			continue
 		}
 		c := review.Cut{StartFrame: a.Start - origin, EndFrame: a.End - origin}

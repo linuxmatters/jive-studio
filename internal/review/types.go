@@ -42,6 +42,17 @@ func (e Episode) Language() string {
 	return e.Tracks[0].Preparation.Language
 }
 
+// Kinds of marker. A project stores these values, so the interface has its own
+// names for them.
+const (
+	SyncMarker       = "Sync"
+	PauseMarker      = "Pause"
+	RestartMarker    = "Restart"
+	RepetitionMarker = "Repetition"
+	HesitationMarker = "Hesitation"
+	OverlapMarker    = "Overlap"
+)
+
 // Marker points at a candidate on the shared clock, never an edit decision.
 type Marker struct {
 	Kind           string

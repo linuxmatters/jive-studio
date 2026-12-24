@@ -94,9 +94,12 @@ var timeChoices = func() []string {
 	return choices
 }()
 
+// unnamedZone stands for the zone of this computer when it has no name.
+const unnamedZone = "Local"
+
 func localZone() string {
 	name := time.Local.String()
-	if name == "Local" {
+	if name == unnamedZone {
 		target, _ := os.Readlink("/etc/localtime")
 		if _, zone, ok := strings.Cut(target, "zoneinfo/"); ok {
 			name = zone
@@ -105,7 +108,7 @@ func localZone() string {
 		}
 	}
 	if _, err := time.LoadLocation(name); err != nil || name == "" {
-		return "Local"
+		return unnamedZone
 	}
 	return name
 }
@@ -236,7 +239,7 @@ func (p *releasePicker) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	var items []bw.SelectItem[string]
 	var selected []time.Time
 	if pub.PublishZone == "" && pub.PublishOffset != "" {
-		items = append(items, bw.SelectItem[string]{Text: "Fixed UTC" + pub.PublishOffset})
+		items = append(items, bw.SelectItem[string]{Text: fmt.Sprintf("Fixed UTC%s", pub.PublishOffset)})
 	}
 	for _, loc := range p.locations {
 		name := loc.String()
@@ -248,11 +251,11 @@ func (p *releasePicker) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 			}
 			switch len(times) {
 			case 0:
-				text += " (skipped)"
+				text = fmt.Sprintf("%s (skipped)", text)
 			case 1:
 				text += times[0].Format("   MST   UTC-07:00")
 			default:
-				text += " (repeated)"
+				text = fmt.Sprintf("%s (repeated)", text)
 			}
 		}
 		items = append(items, bw.SelectItem[string]{Value: name, Text: text})
@@ -290,7 +293,7 @@ func (p *releasePicker) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	p.clear.add(c, a, "", "Clear", "Remove the publication date, time and zone", pub.PublishDate != "", func() { p.apply("", "", "", "") })
 	p.set.add(c, a, "", "Apply", "Use this date, time and zone", choice.PublishedAt() != "", func() {
 		zone := p.zoneName
-		if zone == "Local" {
+		if zone == unnamedZone {
 			zone = "" // Do not reinterpret an unnamed host zone on another computer.
 		}
 		p.apply(p.date, clock, offset, zone)

@@ -51,7 +51,10 @@ type artFont struct {
 	source        *text.GoTextFaceSource
 }
 
-var pictureNames = [3]string{"Cover art", "Thumbnail", "Video background"}
+var (
+	pictureNames  = [3]string{"Cover art", "Thumbnail", "Video background"}
+	pictureChoice = [3]string{"Choose Cover art", "Choose Thumbnail", "Choose Video background"}
+)
 
 func pictureData(s *profile.Settings) [3]*[]byte {
 	return [3]*[]byte{&s.Cover, &s.Thumbnail, &s.Background}
@@ -140,7 +143,7 @@ func (art *profileArt) build(p *profilePanel, a *guigui.ChildAdder, s *profile.S
 	for i, data := range pictureData(s) {
 		v := &art.pictures[i]
 		v.choose.act = func() {
-			p.chooser.file("Choose "+pictureNames[i], "", &p.message, func(path string) {
+			p.chooser.file(pictureChoice[i], "", &p.message, func(path string) {
 				if err := p.setPicture(i, path); err != nil {
 					p.message = err.Error()
 				}
@@ -234,7 +237,7 @@ func (art *profileArt) showColours(p *profilePanel, s *profile.Settings, colours
 	art.frameColours = colours
 	img, err := episode.ArtworkPreview()
 	if err != nil {
-		p.message = "Video preview: " + err.Error()
+		p.message = fmt.Sprintf("Video preview: %v", err)
 		return
 	}
 	if art.frame == nil {
@@ -244,7 +247,13 @@ func (art *profileArt) showColours(p *profilePanel, s *profile.Settings, colours
 }
 
 func (art *profileArt) buildFont(p *profilePanel, a *guigui.ChildAdder, i int, data *[]byte) {
-	v, name := &art.fonts[i], []string{"Regular", "Bold"}[i]
+	v := &art.fonts[i]
+	name := []string{"Regular: %s", "Bold: %s"}[i]
+	title := []string{"Choose regular font", "Choose bold font"}[i]
+	wrong := []string{
+		"Regular font: choose a TrueType font up to 16 MiB.",
+		"Bold font: choose a TrueType font up to 16 MiB.",
+	}[i]
 	if v.source == nil || !sameData(v.data, *data) {
 		lettering := *data
 		if lettering == nil {
@@ -254,13 +263,13 @@ func (art *profileArt) buildFont(p *profilePanel, a *guigui.ChildAdder, i int, d
 		v.source, _ = text.NewGoTextFaceSource(bytes.NewReader(lettering))
 	}
 	v.choose.act = func() {
-		p.chooser.file("Choose "+strings.ToLower(name)+" font", "", &p.message, func(path string) {
+		p.chooser.file(title, "", &p.message, func(path string) {
 			font, err := profile.ReadAsset(path)
 			if err == nil {
 				_, err = text.NewGoTextFaceSource(bytes.NewReader(font))
 			}
 			if err != nil {
-				p.message = name + " font: choose a TrueType font up to 16 MiB."
+				p.message = wrong
 				return
 			}
 			*data, p.message = font, ""
@@ -281,7 +290,7 @@ func (art *profileArt) buildFont(p *profilePanel, a *guigui.ChildAdder, i int, d
 		if *data == nil {
 			origin = "Built in"
 		}
-		c.put(c.fit(name+": "+family, 0.92, false, r.Dx()-u/2), r.Min.X+u/4, r.Min.Y+7*u/4, 0.92, theme.subtle, false, text.AlignStart)
+		c.put(c.fit(fmt.Sprintf(name, family), 0.92, false, r.Dx()-u/2), r.Min.X+u/4, r.Min.Y+7*u/4, 0.92, theme.subtle, false, text.AlignStart)
 		c.put(origin, r.Min.X+u/4, r.Min.Y+5*u/2, 0.92, theme.subtle, false, text.AlignStart)
 	}
 	p.ring.add(a, &v.choose)

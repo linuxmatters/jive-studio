@@ -284,7 +284,7 @@ func EncodeMaster(ctx context.Context, path string, samples []int32, rate, chann
 	}
 	frames := len(samples) / channels
 	progress := Progress{
-		Stage: "Encoding", Started: time.Now(), Duration: ProgrammeTime(frames, rate),
+		Stage: Encoding, Started: time.Now(), Duration: ProgrammeTime(frames, rate),
 		InputRate: rate, Rate: rate, Channels: channels, Device: "CPU", Mode: "24-bit",
 	}
 	var id ff.AVCodecID

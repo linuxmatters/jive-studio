@@ -10,7 +10,6 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"strings"
 	"sync/atomic"
 	"time"
 
@@ -117,11 +116,11 @@ func (v *importer) showModels() {
 		v.child.endPreview()
 		tracks := v.child.session.Tracks
 		if prep := tracks[0].Preparation; prep.Model != "" {
-			scope := "This project: "
+			scope := "This project: %s"
 			if slices.ContainsFunc(tracks, func(t review.Track) bool { return t.Preparation != prep }) {
-				scope = "First microphone: "
+				scope = "First microphone: %s"
 			}
-			p.prepared = []string{scope + modelName(prep.Model), languageName(prep.Language), prep.Runtime, prep.Device}
+			p.prepared = []string{fmt.Sprintf(scope, modelName(prep.Model)), languageName(prep.Language), prep.Runtime, prep.Device}
 		}
 	}
 	p.ring = focusRing{}
@@ -142,17 +141,17 @@ func (p *modelPanel) state() modelState {
 	name := modelName(p.current.ID)
 	switch {
 	case p.pending != nil:
-		s := modelState{glyph: "download", colour: theme.accent.fill, text: "Checking " + name, action: "Cancel", act: p.cancel}
+		s := modelState{glyph: "download", colour: theme.accent.fill, text: fmt.Sprintf("Checking %s", name), action: "Cancel", act: p.cancel}
 		if n := p.received.Load(); n > 0 {
-			s.text = fileSize(n) + " of " + fileSize(p.current.Bytes)
+			s.text = fmt.Sprintf("%s of %s", fileSize(n), fileSize(p.current.Bytes))
 			s.done = float64(n) / float64(p.current.Bytes)
 		}
 		return s
 	case p.active != "":
-		return modelState{glyph: "check", colour: theme.accent.fill, text: modelName(p.active) + " is ready"}
+		return modelState{glyph: "check", colour: theme.accent.fill, text: fmt.Sprintf("%s is ready", modelName(p.active))}
 	}
 	m := transcription.DesktopModels[0]
-	s := modelState{glyph: "waveform", colour: theme.subtle, text: "Studio needs a model", action: "Download " + fileSize(m.Bytes), note: p.status}
+	s := modelState{glyph: "waveform", colour: theme.subtle, text: "Studio needs a model", action: fmt.Sprintf("Download %s", fileSize(m.Bytes)), note: p.status}
 	for i := range p.cards {
 		if r := &p.cards[i]; r.installed && r.model.ID != p.damaged {
 			m, s.text, s.action = r.model, modelName(r.model.ID), "Use this model"
@@ -195,7 +194,7 @@ func (p *modelPanel) refresh() {
 			p.active = ""
 		} else if info.Size() != m.Bytes || p.damaged == m.ID {
 			p.active, p.retry, p.damaged = "", m.ID, m.ID
-			p.status = "The file of " + modelName(m.ID) + " is damaged. Try again to replace it."
+			p.status = fmt.Sprintf("The file of %s is damaged. Try again to replace it.", modelName(m.ID))
 		}
 	}
 }
@@ -225,7 +224,7 @@ func (p *modelPanel) choose(m transcription.Model) {
 				done <- "Could not reach the model source. Check your connection and try again."
 				return
 			}
-			done <- "Could not use model: " + err.Error()
+			done <- fmt.Sprintf("Could not use model: %v", err)
 		}
 	}()
 }
@@ -348,7 +347,7 @@ func (p *modelPanel) actions(r *modelCard) {
 func (p *modelPanel) remove(m transcription.Model) {
 	p.confirm, p.status, p.retry = "", "", ""
 	if err := os.Remove(filepath.Join(p.dir, m.File)); err != nil {
-		p.status, p.confirm = "Could not remove the model: "+err.Error(), m.ID
+		p.status, p.confirm = fmt.Sprintf("Could not remove the model: %v", err), m.ID
 		return
 	}
 	p.refresh()
@@ -431,7 +430,7 @@ func (p *modelPanel) drawCard(c liveCanvas, v modelPlan, i int) {
 	in := card.Inset(v.inside)
 	y := in.Min.Y + u/2
 	c.put(r.name, in.Min.X, y, 1.55, theme.ink, true, text.AlignStart)
-	c.put("by "+r.model.Publisher, in.Min.X+c.measure(r.name, 1.55, true)+u/2, y+u/12, 1, theme.subtle, false, text.AlignStart)
+	c.put(fmt.Sprintf("by %s", r.model.Publisher), in.Min.X+c.measure(r.name, 1.55, true)+u/2, y+u/12, 1, theme.subtle, false, text.AlignStart)
 	if active {
 		c.put("In use", in.Max.X, y, 1.05, theme.accent.text, true, text.AlignEnd)
 		c.glyph("check", image.Pt(in.Max.X-5*u/2, y), 3*u/4, theme.accent.fill)
@@ -487,12 +486,12 @@ func (p *modelPanel) drawDownload(c liveCanvas, r image.Rectangle) {
 		c.progress(bar, 0, false, float64(p.ticks)/60)
 		return
 	}
-	c.put(fileSize(n)+" of "+fileSize(total), r.Min.X, r.Min.Y+u/6, 0.98, theme.ink, false, text.AlignStart)
+	c.put(fmt.Sprintf("%s of %s", fileSize(n), fileSize(total)), r.Min.X, r.Min.Y+u/6, 0.98, theme.ink, false, text.AlignStart)
 	c.progress(bar, float64(n)/float64(total), true, 0)
 	// The first seconds say little about the speed.
 	if spent := time.Since(p.started); spent > 3*time.Second {
 		left := time.Duration(float64(spent) * float64(total-n) / float64(n))
-		c.put("About "+hours(left.Milliseconds())+" left", r.Max.X, r.Min.Y+u/6, 0.98, theme.subtle, false, text.AlignEnd)
+		c.put(fmt.Sprintf("About %s left", hours(left.Milliseconds())), r.Max.X, r.Min.Y+u/6, 0.98, theme.subtle, false, text.AlignEnd)
 	}
 }
 
@@ -506,7 +505,7 @@ func (p *modelPanel) drawLanguages(c liveCanvas, r image.Rectangle) {
 	// Say as much about the project as the line has room for.
 	x += c.measure(same, 1, false) + u
 	for n := len(p.prepared); n > 0; n-- {
-		if about := strings.Join(p.prepared[:n], "   ·   "); c.measure(about, 1, false) <= r.Max.X-x {
+		if about := facts(p.prepared[:n]...); c.measure(about, 1, false) <= r.Max.X-x {
 			c.put(about, r.Max.X, r.Min.Y+u/12, 1, theme.subtle, false, text.AlignEnd)
 			break
 		}

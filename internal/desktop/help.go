@@ -147,24 +147,24 @@ func (p *helpPanel) Build(_ *guigui.Context, a *guigui.ChildAdder) error {
 func (p *helpPanel) colourKey() {
 	var styles bw.TextStyles
 	var text string
-	add := func(word string, style func(start, end int)) {
+	add := func(pad, word string, style func(start, end int)) {
 		if text != "" {
 			text += "    "
 		}
 		start := len(text)
-		text += word
+		text += pad + word + pad
 		style(start, len(text))
 	}
-	add(" Cut ", func(a, b int) {
+	add(" ", "Cut", func(a, b int) {
 		styles.SetColorInRange(a, b, theme.struck)
 		styles.SetBackgroundColorInRange(a, b, theme.end.wash)
 	})
-	add(" Muted ", func(a, b int) {
+	add(" ", "Muted", func(a, b int) {
 		styles.SetItalicInRange(a, b, true)
 		styles.SetBackgroundColorInRange(a, b, theme.warning.wash)
 	})
-	add(" Corrected ", func(a, b int) { styles.SetBackgroundColorInRange(a, b, theme.accent.wash) })
-	add("Suggestion", func(a, b int) {
+	add(" ", "Corrected", func(a, b int) { styles.SetBackgroundColorInRange(a, b, theme.accent.wash) })
+	add("", "Suggestion", func(a, b int) {
 		styles.SetUnderlineInRange(a, b, true)
 		styles.SetColorInRange(a, b, theme.candidate.text)
 	})
@@ -246,7 +246,7 @@ func (v *importer) toggleHelp() {
 
 func (v *importer) buildHelp(c *guigui.Context, a *guigui.ChildAdder) {
 	if v.child.session != nil {
-		v.helpButton.add(c, a, "help", "", "Help  F1", true, v.toggleHelp)
+		v.helpButton.add(c, a, "help", "", withKeys("Help", "F1"), true, v.toggleHelp)
 	}
 	if p := &v.help; p.popup.IsOpen() {
 		a.AddWidget(&p.popup)

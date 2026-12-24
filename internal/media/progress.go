@@ -6,10 +6,24 @@ import (
 	"time"
 )
 
+// Stage is the pass that is running. The interface has a text for each one.
+type Stage int
+
+const (
+	NoStage Stage = iota
+	PreparingFile
+	PreparingMaster
+	Mixing
+	Encoding
+	CheckingEncoders
+	Analysing
+	Rendering
+)
+
 // Progress is a snapshot of one pass. Zero totals mean unknown. During
 // rendering Frame counts encoded frames, not pictures submitted to FFmpeg.
 type Progress struct {
-	Stage                     string
+	Stage                     Stage
 	Started                   time.Time
 	Position, Duration        time.Duration
 	Frame, TotalFrames        int

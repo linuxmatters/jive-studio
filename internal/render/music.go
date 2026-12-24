@@ -108,12 +108,12 @@ func Arrange(s *review.Session, parts []Passage, rate int) (Arrangement, error) 
 			continue
 		}
 		if !b.MatchesWord(s) {
-			issues = append(issues, fmt.Errorf("%s: sync changed, choose the incoming word again", m.BreakLabel(i)))
+			issues = append(issues, m.BreakError(i, errors.New("sync changed, choose the incoming word again")))
 			continue
 		}
 		speakers := a.speakersAt(anchor)
 		if anchor < start || anchor >= end || len(speakers) == 0 {
-			issues = append(issues, fmt.Errorf("%s: restore the incoming passage or move the marker", m.BreakLabel(i)))
+			issues = append(issues, m.BreakError(i, errors.New("restore the incoming passage or move the marker")))
 			continue
 		}
 		joined := b.Join
@@ -122,7 +122,7 @@ func Arrange(s *review.Session, parts []Passage, rate int) (Arrangement, error) 
 			joined = next.Anchor == b.Anchor && next.Join && next.EffectiveClip(m) != nil
 		}
 		if joined && b.Track != 0 && !slices.Contains(speakers, b.Track-1) {
-			issues = append(issues, fmt.Errorf("%s: restore the muted word or move the break", m.BreakLabel(i)))
+			issues = append(issues, m.BreakError(i, errors.New("restore the muted word or move the break")))
 			continue
 		}
 		if gates == nil && (!b.Advert || joined) {
@@ -136,7 +136,7 @@ func Arrange(s *review.Session, parts []Passage, rate int) (Arrangement, error) 
 		}
 		quiet, err := quietBefore(s, frame, speakers, splitGates)
 		if err != nil {
-			issues = append(issues, fmt.Errorf("%s: %w", m.BreakLabel(i), err))
+			issues = append(issues, m.BreakError(i, err))
 			continue
 		}
 		switch {

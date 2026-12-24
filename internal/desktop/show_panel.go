@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"errors"
+	"fmt"
 	"image"
 	"os"
 	"path/filepath"
@@ -111,7 +112,7 @@ func (p *showPanel) updateProfile(settings profile.Settings) error {
 	r.remixInPlace(r.player.Position())
 	r.notice = "Profile updated"
 	if len(replaced) != 0 {
-		r.notice += ". Check the transitions in Order"
+		r.notice = "Profile updated. Check the transitions in Order"
 	}
 	return nil
 }
@@ -128,10 +129,10 @@ func (p *showPanel) syncAction(c *guigui.Context, a *guigui.ChildAdder) bool {
 				r.notice = err.Error()
 				return
 			}
-			r.notice = "Added " + settings.Name + " to your profiles"
+			r.notice = fmt.Sprintf("Added %s to your profiles", settings.Name)
 		})
 	case err == nil && installed.Revision != settings.Revision && installed.Updated.After(settings.Updated):
-		p.sync.add(c, a, "", "Update profile", "Use the version on this computer.   "+installed.Version(), true, func() {
+		p.sync.add(c, a, "", "Update profile", fmt.Sprintf("Use the version on this computer.   %s", installed.Version()), true, func() {
 			latest, err := profile.Load(context.Background(), settings.ID)
 			if err == nil {
 				err = p.updateProfile(latest)
@@ -178,7 +179,7 @@ func (p *showPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	case "":
 		p.art.SetImage(nil)
 		if pub.Show != "" {
-			version = "Saved show name: " + pub.Show
+			version = fmt.Sprintf("Saved show name: %s", pub.Show)
 		}
 	default:
 		name = settings.Name
@@ -203,7 +204,7 @@ func (p *showPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		}
 		cover, coverErr := r.exportPanel.cover.coverImage(pub)
 		if coverErr != nil {
-			version += "  ·  Cannot load cover: " + coverErr.Error()
+			version = strings.Join([]string{version, fmt.Sprintf("Cannot load cover: %v", coverErr)}, "  ·  ")
 		}
 		p.art.SetImage(cover)
 	}

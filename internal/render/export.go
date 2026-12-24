@@ -66,7 +66,7 @@ func (m *programmeMaster) encode(ctx context.Context, path string, report func(m
 func master(ctx context.Context, s *review.Session, report func(media.Progress)) (*programmeMaster, error) {
 	channels := s.Music.OutputChannels()
 	if report != nil {
-		report(media.Progress{Stage: "Preparing master", Started: time.Now(), Channels: channels})
+		report(media.Progress{Stage: media.PreparingMaster, Started: time.Now(), Channels: channels})
 	}
 	if len(s.Tracks) == 0 || !s.Synced() {
 		return nil, errors.New("set sync on each microphone before exporting")
@@ -171,7 +171,7 @@ func master(ctx context.Context, s *review.Session, report func(media.Progress))
 	}
 	pcm := make([]int32, mix.Frames*channels)
 	progress := media.Progress{
-		Stage: "Mixing", Started: time.Now(), Duration: media.ProgrammeTime(mix.Frames, rate),
+		Stage: media.Mixing, Started: time.Now(), Duration: media.ProgrammeTime(mix.Frames, rate),
 		InputRate: rate, Rate: rate, Channels: channels,
 	}
 	var last time.Time

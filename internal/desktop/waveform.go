@@ -10,6 +10,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
 	"github.com/linuxmatters/jive-studio/internal/render"
+	"github.com/linuxmatters/jive-studio/internal/review"
 )
 
 type waveform struct {
@@ -50,7 +51,7 @@ func (w *waveform) framePlayhead() {
 		duration := max(0, w.player.SpeechEnd(m.End)-at)
 		centre = at + duration/2
 		width = max(width, duration+6*playbackRate)
-		if m.title == "Sync" && w.previewing == nil && w.now == m.Start {
+		if m.kind == review.SyncMarker && w.previewing == nil && w.now == m.Start {
 			// Show the onset closely when paused, the whole count for playback.
 			centre, width = at, 2*playbackRate
 		}
@@ -226,7 +227,7 @@ func (w *waveform) Draw(c *guigui.Context, b *guigui.WidgetBounds, dst *ebiten.I
 	}
 	for i := range w.markers {
 		m := w.displayedMarker(i)
-		if m.applied || m.title == "Sync" || i != w.reviewIndex {
+		if m.applied || m.kind == review.SyncMarker || i != w.reviewIndex {
 			continue
 		}
 		lo, hi := w.player.OutputTime(m.Start), w.player.SpeechEnd(m.End)
@@ -240,7 +241,7 @@ func (w *waveform) Draw(c *guigui.Context, b *guigui.WidgetBounds, dst *ebiten.I
 			h = lane(m.Speaker+1) - y
 		}
 		clr := theme.warning.fill
-		if m.title != "Overlap" {
+		if m.kind != review.OverlapMarker {
 			clr = theme.candidate.fill
 		}
 		tint := color.NRGBA{clr.R, clr.G, clr.B, 24}

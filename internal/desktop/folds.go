@@ -11,9 +11,18 @@ import (
 	"github.com/linuxmatters/jive-studio/internal/review"
 )
 
+// Why a passage is not in the programme.
+type foldReason int
+
+const (
+	preambleFold foldReason = iota
+	cutFold
+	endingFold
+)
+
 type passageFold struct {
 	rows, samples span
-	reason        string
+	reason        foldReason
 	closed        bool
 }
 
@@ -25,7 +34,7 @@ func (e *editor) excludedPassages() []passageFold {
 	}
 	var folds []passageFold
 	i := 0
-	add := func(start, end int, reason string) {
+	add := func(start, end int, reason foldReason) {
 		if end <= start {
 			return
 		}
@@ -56,13 +65,13 @@ func (e *editor) excludedPassages() []passageFold {
 		flush()
 	}
 	lo, hi := e.programme()
-	add(0, lo, "Preamble")
+	add(0, lo, preambleFold)
 	previous := lo
 	for _, part := range e.player.parts {
-		add(previous, min(part.Start, hi), "Cut")
+		add(previous, min(part.Start, hi), cutFold)
 		previous = max(previous, part.End)
 	}
-	add(hi, e.length, "Ending")
+	add(hi, e.length, endingFold)
 	return folds
 }
 
@@ -83,7 +92,7 @@ func (r *studio) openTranscript() {
 		r.page.view.folds[i].closed = true
 	}
 	for i, m := range r.markers {
-		if m.title == "Sync" {
+		if m.kind == review.SyncMarker {
 			r.seekMarker(i)
 			break
 		}
@@ -210,11 +219,12 @@ func (p *transcript) correctVisible(value string, a, b int) {
 }
 
 func (f passageFold) caption() string {
+	reason := [...]string{preambleFold: "Preamble", cutFold: "Cut", endingFold: "Ending"}[f.reason]
 	seconds := (f.samples.end - f.samples.start + playbackRate/2) / playbackRate
 	if seconds < 60 {
-		return fmt.Sprintf("%s · %.2f s", f.reason, float64(f.samples.end-f.samples.start)/playbackRate)
+		return fmt.Sprintf("%s · %.2f s", reason, float64(f.samples.end-f.samples.start)/playbackRate)
 	}
-	return fmt.Sprintf("%s · %dm %ds", f.reason, seconds/60, seconds%60)
+	return fmt.Sprintf("%s · %dm %ds", reason, seconds/60, seconds%60)
 }
 
 type foldButton struct {
@@ -235,9 +245,9 @@ func (b *foldButton) CursorShape(_ *guigui.Context, bounds *guigui.WidgetBounds)
 }
 
 func (p *transcript) disclosure(a *guigui.ChildAdder, r *row, f *passageFold) {
-	operation := "Fold "
+	tip := "Fold %s"
 	if f.closed {
-		operation = "Expand "
+		tip = "Expand %s"
 		a.AddWidget(&r.caption)
 		clr := theme.subtle
 		if p.from != p.to && p.from < p.rowEnd(f.rows.end-1) && p.to > p.rowStart(f.rows.start) {
@@ -247,7 +257,7 @@ func (p *transcript) disclosure(a *guigui.ChildAdder, r *row, f *passageFold) {
 	}
 	a.AddWidget(&r.disclosure)
 	a.AddWidget(&r.foldTip)
-	r.foldTip.SetText(operation + f.caption())
+	r.foldTip.SetText(fmt.Sprintf(tip, f.caption()))
 	r.disclosure.toggle = func() {
 		p.toggleFold(f)
 		// Leave room below a folded ending so the panel cannot clamp

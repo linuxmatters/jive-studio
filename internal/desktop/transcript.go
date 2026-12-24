@@ -11,6 +11,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
 	"github.com/linuxmatters/jive-studio/internal/language"
+	"github.com/linuxmatters/jive-studio/internal/review"
 )
 
 type row struct {
@@ -223,7 +224,7 @@ func (p *transcript) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	p.originals.SetLen(len(p.corrected))
 	for i, tip := range p.originals.All() {
 		a.AddWidget(tip)
-		tip.SetText("Originally \"" + p.corrected[i].original + "\"")
+		tip.SetText(fmt.Sprintf("Originally \"%s\"", p.corrected[i].original))
 	}
 	return nil
 }
@@ -271,7 +272,7 @@ func (p *transcript) segmentLabels(a *guigui.ChildAdder) {
 		a.AddWidget(&d.Text)
 		title := m.BreakLabel(i)
 		d.colour = theme.music
-		if !matches || strings.HasPrefix(p.musicIssue, title+":") {
+		if !matches || p.musicIssue != "" && p.issueBreak == i {
 			d.colour = theme.warning
 		}
 		label(&d.Text, title, d.colour.text, 0.86, true)
@@ -363,16 +364,16 @@ func (p *transcript) styleWords(styles *bw.TextStyles, i int, selection edit) bo
 		}
 		overlapWord := false
 		for _, m := range p.inline {
-			if m.End <= w.Start || m.Start >= w.End || m.title == "Pause" || m.applied {
+			if m.End <= w.Start || m.Start >= w.End || m.kind == review.PauseMarker || m.applied {
 				continue
 			}
-			if m.Speaker >= 0 && m.Speaker != turn.Speaker && m.title != "Overlap" {
+			if m.Speaker >= 0 && m.Speaker != turn.Speaker && m.kind != review.OverlapMarker {
 				if p.activeMarker(m) && p.session.Synced() {
 					atRisk = p.audible(i, max(m.Start, w.Start), min(m.End, w.End))
 				}
 				continue
 			}
-			overlapWord = overlapWord || m.title == "Overlap"
+			overlapWord = overlapWord || m.kind == review.OverlapMarker
 			overlap = overlap || overlapWord
 			styles.SetUnderlineInRange(s.start, s.end, true)
 			mark := theme.warning
@@ -544,7 +545,7 @@ func (p *transcript) boundaryLabels(a *guigui.ChildAdder) {
 	// Use the original shared marker, even if a cut hides its preview.
 	sync := -1
 	for _, m := range p.suggestions {
-		if m.title == "Sync" {
+		if m.kind == review.SyncMarker {
 			sync = m.row
 			if p.turns[sync].end() <= p.cueSample(0) {
 				sync++ // A clap in the gap after this turn.
@@ -642,43 +643,28 @@ func (p *transcript) atCaret(m inlineMarker) bool {
 func (p *transcript) markerTools(c *guigui.Context, a *guigui.ChildAdder, r *row) {
 	r.current = min(r.current, len(r.indices)-1)
 	m := p.inline[r.indices[r.current]]
-	title, tint := m.title, theme.candidate.fill
-	action, risk, _ := p.markerAction(m.marker)
-	switch m.title {
-	case "Restart":
-		title = "Restart · 1"
-		if m.second {
-			title = "Restart · 2"
-		}
-		if action != "" {
-			action = "Cut first"
-			if m.second {
-				action = "Cut second"
-			}
-		}
-	case "Pause":
-		title = "Preview"
-	case "Overlap":
+	title, tint := m.name(), theme.candidate.fill
+	act, risk, _ := p.markerAction(m.marker)
+	switch m.kind {
+	case review.OverlapMarker, muteMarker:
 		tint = theme.warning.fill
-	case "Mute":
-		title, tint = "Review", theme.warning.fill
-	case "Cut":
-		title, tint = "Review", theme.end.fill
-	case "Sync":
+	case cutMarker:
+		tint = theme.end.fill
+	case review.SyncMarker:
 		tint = theme.sync.fill
 	}
 	glyph, tip := p.previewIcon(m.index, m.second)
 	if p.activeMarker(m) {
 		if m.second {
-			tip += "  Shift+Enter"
+			tip = withKeys(tip, "Shift+Enter")
 		} else {
-			tip += "  Enter"
+			tip = withKeys(tip, "Enter")
 		}
 	}
 	// The action names most markers, so an icon is enough beside it.
-	if action != "" {
-		if !m.applied && m.title != "Pause" {
-			tip = title + ". " + tip
+	if act != noAction {
+		if !m.applied && m.kind != review.PauseMarker {
+			tip = fmt.Sprintf("%s. %s", title, tip)
 		}
 		title = ""
 	}
@@ -699,32 +685,33 @@ func (p *transcript) markerTools(c *guigui.Context, a *guigui.ChildAdder, r *row
 			p.seekInline(p.inline[r.indices[(r.current+1)%n]])
 		})
 	}
-	r.hasAction = action != ""
+	r.hasAction = act != noAction
 	if !r.hasAction {
 		return
 	}
-	description := action + " across all microphones"
+	action, description, warning := m.cutTexts(risk)
 	glyph = "cut"
 	var colour color.Color
 	confirm := risk != "" && p.activeMarker(m)
 	switch {
 	case m.applied:
-		glyph, description = "restore", p.restoreTip(m.marker)
-	case m.title == "Overlap":
-		glyph, description = "mute", action+" without removing time"
+		glyph, action, description = "restore", "Restore", p.restoreTip(m.marker)
+	case act == muteAction:
+		name := p.presenters[m.Speaker]
+		glyph, action, description = "mute", fmt.Sprintf("Mute %s", name), fmt.Sprintf("Mute %s without removing time", name)
 		if len([]rune(action)) > 12 {
 			action = "Mute voice"
 		}
 	case risk != "":
-		description = action + " also removes speech from " + risk
+		description = warning
 		colour = theme.warning.fill
 		if confirm {
 			glyph, action = "", "Cut all voices"
 		}
-	case m.title == "Pause":
+	case act == shortenAction:
 		description = "Remove the middle of the pause"
 		if _, faint, _ := p.pauseCut(m.marker); faint {
-			description += ". Listen first: it contains faint sound"
+			description = "Remove the middle of the pause. Listen first: it contains faint sound"
 		}
 	}
 	r.action.add(c, a, glyph, action, description, true, func() {

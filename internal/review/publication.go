@@ -2,6 +2,7 @@ package review
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"regexp"
 	"slices"
@@ -130,7 +131,7 @@ func (p Publication) SummaryAdvice() (int, string) {
 	if len(issues) == 0 {
 		return n, ""
 	}
-	return n, "Check: " + strings.Join(issues, ", ")
+	return n, fmt.Sprintf("Check: %s", strings.Join(issues, ", "))
 }
 
 func (p Publication) Validate() error {

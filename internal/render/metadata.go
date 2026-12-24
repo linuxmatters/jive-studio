@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/binary"
 	"errors"
+	"fmt"
 	"math"
 	"os"
 	"path/filepath"
@@ -28,7 +29,7 @@ func (m *programmeMaster) mediaOptions(s *review.Session, path string, captions 
 	list, err := Chapters(s, m.arrangement, m.rate)
 	switch {
 	case err != nil:
-		warnings = append(warnings, "Chapters omitted: "+err.Error())
+		warnings = append(warnings, fmt.Sprintf("Chapters omitted: %v", err))
 	case len(list) == 0:
 	case (ext == ".mp4" || ext == ".m4a") && list[0].Start != 0:
 		// QuickTime moves the first chapter to zero. Add only Nero after encoding.
@@ -142,7 +143,7 @@ func (m *programmeMaster) tagFLAC(ctx context.Context, s *review.Session, path s
 	}
 	tagged := path + ".tagged.flac"
 	if err := timeline.CopyFLAC(ctx, path, tagged); err != nil {
-		return "FLAC chapters omitted: " + err.Error(), ctx.Err()
+		return fmt.Sprintf("FLAC chapters omitted: %v", err), ctx.Err()
 	}
 	if err := ctx.Err(); err != nil {
 		return "", err

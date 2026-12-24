@@ -3,6 +3,7 @@ package desktop
 import (
 	"context"
 	_ "embed"
+	"fmt"
 	"image"
 	"time"
 
@@ -66,6 +67,8 @@ func (p *videoPanel) Tick(_ *guigui.Context, _ *guigui.WidgetBounds) error {
 	return nil
 }
 
+type copyTexts struct{ heading, action, tip, done, failed string }
+
 func (p *videoPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	draft := &p.root.exportPanel
 	if p.ref != draft.details.Profile.Ref {
@@ -92,10 +95,7 @@ func (p *videoPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		}
 	}
 	if notice := p.root.notice; notice != "" {
-		if warning != "" {
-			warning += "   ·   "
-		}
-		warning += notice
+		warning = facts(warning, notice)
 	}
 	if warning != "" {
 		a.AddWidget(&p.warning)
@@ -103,18 +103,18 @@ func (p *videoPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	label(&p.warning, warning, theme.warning.text, 1, false)
 	p.warning.SetMultiline(true)
 	p.warning.SetWrapMode(bw.WrapModeNormal)
-	field := func(f *episodeField, button *tool, heading, name, value string, scale float64) {
+	field := func(f *episodeField, button *tool, t copyTexts, value string, scale float64) {
 		a.AddWidget(&f.name)
 		a.AddWidget(&f.input)
-		label(&f.name, heading, theme.ink, scale, true)
+		label(&f.name, t.heading, theme.ink, scale, true)
 		f.input.SetEditable(false)
 		f.input.SetValue(value)
 		monospace(&f.input, p.root.page.size)
-		button.add(c, a, "copy", "Copy "+name, "Copy the video "+name, value != "", func() {
+		button.add(c, a, "copy", t.action, t.tip, value != "", func() {
 			if copyText(value) {
-				p.root.notice = "Video " + name + " copied"
+				p.root.notice = t.done
 			} else {
-				p.root.notice = "Cannot copy " + name + " to the clipboard"
+				p.root.notice = t.failed
 			}
 		})
 	}
@@ -125,11 +125,15 @@ func (p *videoPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	a.AddWidget(&p.schedule)
 	label(&p.schedule, when, colour, 1, false)
 	p.schedule.SetSelectable(true)
-	field(&p.title, &p.copyTitle, "Video title", "title", title, 1.3)
+	field(&p.title, &p.copyTitle, copyTexts{
+		"Video title", "Copy title", "Copy the video title", "Video title copied", "Cannot copy title to the clipboard",
+	}, title, 1.3)
 	p.title.input.SetVerticalAlign(bw.VerticalAlignMiddle)
 	p.description.input.SetMultiline(true)
 	p.description.input.SetWrapMode(bw.WrapModeNormal)
-	field(&p.description, &p.copyDescription, "Video Description", "description", description, 1.1)
+	field(&p.description, &p.copyDescription, copyTexts{
+		"Video Description", "Copy description", "Copy the video description", "Video description copied", "Cannot copy description to the clipboard",
+	}, description, 1.1)
 	return nil
 }
 
@@ -140,20 +144,20 @@ func publicationSchedule(pub *review.Publication) string {
 	if err != nil {
 		return ""
 	}
-	when := local.Format("Publish Mon 2 January 2006 · 15:04 ")
+	day := fmt.Sprintf("Publish %s", local.Format("Mon 2 January 2006"))
 	if pub.PublishZone == "UTC" {
-		return when + "UTC"
+		return listed(day, local.Format("15:04 UTC"))
 	}
+	clock := local.Format("15:04 UTC-07:00")
 	if zone, err := time.LoadLocation(pub.PublishZone); err == nil && pub.PublishZone != "" {
-		when += place(pub.PublishZone) + local.In(zone).Format(" (MST)")
-	} else {
-		when += local.Format("UTC-07:00")
+		clock = local.Format("15:04 ") + place(pub.PublishZone) + local.In(zone).Format(" (MST)")
 	}
-	utc, layout := local.UTC(), "15:04 UTC"
+	utc := local.UTC()
+	other := utc.Format("15:04 UTC")
 	if utc.Day() != local.Day() {
-		layout = "Mon 2 January 15:04 UTC"
+		other = utc.Format("Mon 2 January") + " " + other
 	}
-	return when + " · " + utc.Format(layout)
+	return listed(day, clock, other)
 }
 
 func (p *videoPanel) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.ChildLayouter) {

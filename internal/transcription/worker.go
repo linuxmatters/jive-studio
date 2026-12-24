@@ -50,7 +50,7 @@ func Prepare(ctx context.Context, model Model, code, dir string, paths []string)
 		return err
 	}
 	out := json.NewEncoder(os.Stdout)
-	engine, err := Open(model, threads, func(stage string) { _ = out.Encode(Progress{Stage: stage}) })
+	engine, err := Open(model, threads, func(stage Stage) { _ = out.Encode(Progress{Stage: stage}) })
 	if err != nil {
 		return err
 	}
@@ -98,7 +98,7 @@ func Prepare(ctx context.Context, model Model, code, dir string, paths []string)
 		fmt.Fprintf(log, "%s words=%d inference=%s\n", t.Track, len(t.Words), elapsed)
 	}
 	fmt.Fprintf(log, "input=%s inference=%s total=%s\n", input, inference, time.Since(start))
-	fmt.Fprintf(log, "Transcription: %s, inference %s, total %s\n", device,
+	fmt.Fprintf(log, Summary+"%s, inference %s, total %s\n", device,
 		inference.Round(time.Millisecond), time.Since(start).Round(time.Millisecond))
 	return nil
 }

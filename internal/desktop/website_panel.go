@@ -45,7 +45,7 @@ func (p *exportPanel) setMP3(measurement review.MP3Measurement) {
 	next.Publication = &pub
 	if err := next.Save(); err != nil {
 		p.dirty = true
-		r.notice = "MP3 details not saved: " + err.Error()
+		r.notice = fmt.Sprintf("MP3 details not saved: %v", err)
 	} else {
 		r.session = &next
 	}
@@ -111,10 +111,10 @@ func (p *websitePanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		for i := len(size) - 3; i > 0; i -= 3 {
 			size = size[:i] + "," + size[i:]
 		}
-		message += fmt.Sprintf("   %s   ·   %s bytes", pub.MP3.Clock(), size)
+		message += "   " + facts(pub.MP3.Clock(), fmt.Sprintf("%s bytes", size))
 		colour = theme.ink
 	}
-	label(&p.status, message+"   ·   "+p.source.Status, colour, 1, false)
+	label(&p.status, facts(message, p.source.Status), colour, 1, false)
 	p.status.SetMultiline(true)
 	p.status.SetWrapMode(bw.WrapModeNormal)
 	if !p.source.Verified {
@@ -124,7 +124,7 @@ func (p *websitePanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 				defer cancel()
 				m, err := render.MeasureMP3(ctx, &s, path)
 				if err != nil {
-					p.root.notice = "Cannot measure MP3: " + err.Error()
+					p.root.notice = fmt.Sprintf("Cannot measure MP3: %v", err)
 				} else {
 					draft.details.MP3 = m
 					draft.change()
@@ -152,7 +152,7 @@ func (p *websitePanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	if len(warnings) > 0 {
 		a.AddWidget(&p.warning)
 	}
-	label(&p.warning, strings.Join(warnings, "   ·   "), theme.warning.text, 1, false)
+	label(&p.warning, facts(warnings...), theme.warning.text, 1, false)
 	p.warning.SetMultiline(true)
 	p.warning.SetWrapMode(bw.WrapModeNormal)
 	p.editor.SetMultiline(true)
@@ -197,9 +197,9 @@ func (p *websitePanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		}
 		p.root.chooser.file("Save Show Notes", name+".md", &p.root.notice, func(path string) {
 			if err := writeNewFile(path, []byte(p.editor.Value())); err != nil {
-				p.root.notice = "Cannot save draft: " + err.Error()
+				p.root.notice = fmt.Sprintf("Cannot save draft: %v", err)
 			} else {
-				p.root.notice = "Saved " + filepath.Base(path)
+				p.root.notice = fmt.Sprintf("Saved %s", filepath.Base(path))
 			}
 		})
 	})

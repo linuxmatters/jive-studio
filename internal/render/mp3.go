@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/linuxmatters/jive-studio/internal/media"
 	"github.com/linuxmatters/jive-studio/internal/review"
@@ -123,7 +124,7 @@ func ResolveMP3(s *review.Session, dir string) NotesMP3 {
 	case m.Bytes > 0 && m.Duration > 0:
 		out.Status, out.Measurement = "Saved with project", m
 		if f.exists {
-			out.Status += " · local file not verified"
+			out.Status = strings.Join([]string{out.Status, "local file not verified"}, " · ")
 		}
 	case f.exists:
 		out.Status = "File not verified · locate it to measure"

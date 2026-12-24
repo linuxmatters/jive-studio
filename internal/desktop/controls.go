@@ -12,6 +12,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/hajimehoshi/ebiten/v2/vector"
+	"github.com/linuxmatters/jive-studio/internal/review"
 )
 
 // A navigator is one row of the arrow group: a chevron at each end, and an icon
@@ -51,14 +52,17 @@ func (n *navigator) place(l *guigui.ChildLayouter, row image.Rectangle, u int) {
 	l.LayoutWidget(&n.count, row)
 }
 
-func (n *navigator) setCount(name string, current, total int) {
-	count, tip := fmt.Sprint(total), fmt.Sprintf("%d %s", total, strings.ToLower(name))
-	if total != 1 {
-		tip += "s"
+// The tooltips give the total, or the position when there is one.
+type countTips struct{ one, total, position string }
+
+func (n *navigator) setCount(tips countTips, current, total int) {
+	count, tip := fmt.Sprint(total), fmt.Sprintf(tips.total, total)
+	if total == 1 {
+		tip = tips.one
 	}
 	if current >= 0 && current < total {
 		count = fmt.Sprintf("%d/%d", current+1, total)
-		tip = fmt.Sprintf("%s %d of %d", name, current+1, total)
+		tip = fmt.Sprintf(tips.position, current+1, total)
 	}
 	scale := 0.92
 	if len(count) > 7 { // 1000 markers or more.
@@ -149,7 +153,7 @@ func (r *studio) segmentTools(a *guigui.ChildAdder) {
 	r.segmentNav.add(a, current-1, current+1, len(segments), [2]string{"Previous segment", "Next segment"}, func(index int) {
 		r.jumpMusic(segments[index])
 	})
-	r.segmentNav.setCount("Segment", current, len(segments))
+	r.segmentNav.setCount(countTips{"1 segment", "%d segments", "Segment %d of %d"}, current, len(segments))
 }
 
 func exactClock(ms int64) string {
@@ -160,14 +164,14 @@ func (r *studio) sessionTools(a *guigui.ChildAdder) {
 	s := r.session
 	begin, finish := r.mixBounds()
 	inProgramme := s.Synced() && r.out >= begin && r.out <= finish
-	elapsed := "Source " + clock(r.now)
-	detail := "Source " + exactClock(sampleMS(r.now))
+	elapsed := fmt.Sprintf("Source %s", clock(r.now))
+	detail := fmt.Sprintf("Source %s", exactClock(sampleMS(r.now)))
 	var styles bw.TextStyles
 	if inProgramme {
 		current := clock(r.out - begin)
 		elapsed = current + "  /  " + clock(finish-begin)
 		styles.SetColorInRange(len(current), len(elapsed), theme.subtle)
-		detail += "\nMix " + exactClock(sampleMS(r.out-begin)) + "  /  " + exactClock(sampleMS(finish-begin))
+		detail += "\n" + fmt.Sprintf("Mix %s  /  %s", exactClock(sampleMS(r.out-begin)), exactClock(sampleMS(finish-begin)))
 	}
 	label(&r.elapsed, elapsed, theme.ink, 1, true)
 	r.elapsed.SetOverrideStyles(&styles, false)
@@ -179,7 +183,7 @@ func (r *studio) sessionTools(a *guigui.ChildAdder) {
 	switch {
 	case r.cueDrag:
 		at := r.now - s.Tracks[r.selectedTrack].PaddingFrames
-		hint = "Release to move sync on " + r.presenters[r.selectedTrack] + " to " + exactClock(sampleMS(at))
+		hint = fmt.Sprintf("Release to move sync on %s to %s", r.presenters[r.selectedTrack], exactClock(sampleMS(at)))
 	case !s.Synced():
 		var missing []string
 		untimed := false
@@ -189,37 +193,34 @@ func (r *studio) sessionTools(a *guigui.ChildAdder) {
 			}
 			name := r.presenters[i]
 			if !slices.ContainsFunc(r.turns, func(t turn) bool { return t.Speaker == i }) {
-				name += " (no timed words)"
+				name = fmt.Sprintf("%s (no timed words)", name)
 				untimed = true
 			}
 			missing = append(missing, name)
 		}
-		hint, colour = "Sync needed: "+strings.Join(missing, ", "), theme.warning.text
+		hint, colour = fmt.Sprintf("Sync needed: %s", strings.Join(missing, ", ")), theme.warning.text
 		if untimed || blockedTimecode {
-			hint += "   ·   Timecode commands need sync"
+			hint = facts(hint, "Timecode commands need sync")
 		} else {
-			hint += "   ·   Right-click the same spoken cue on each microphone"
+			hint = facts(hint, "Right-click the same spoken cue on each microphone")
 		}
 	case r.from != r.to || r.window.start < r.window.end:
 		if selection, _, canCut, _ := r.selectedAudio(); canCut {
 			hint = fmt.Sprintf("%.2f s selected", float64(r.duration(selection))/playbackRate)
 			if risk := r.atRisk(selection); risk != "" {
-				hint += "   ·   Cut also removes speech from " + risk
+				hint = facts(hint, fmt.Sprintf("Cut also removes speech from %s", risk))
 				colour = theme.warning.text
 			}
 		} else {
-			hint = "Already cut   ·   Use Restore beside the cut"
+			hint = facts("Already cut", "Use Restore beside the cut")
 		}
 	case r.syncUnlocked && r.syncLockable():
-		hint, colour = "Sync unlocked   ·   Moving it moves every edit to other words", theme.warning.text
+		hint, colour = facts("Sync unlocked", "Moving it moves every edit to other words"), theme.warning.text
 	case !inProgramme:
 		hint = "Outside programme"
 	}
 	if r.unplaced > 0 {
-		if hint != "" {
-			hint += "   ·   "
-		}
-		hint += fmt.Sprintf("Untimed words: %d", r.unplaced)
+		hint = facts(hint, fmt.Sprintf("Untimed words: %d", r.unplaced))
 	}
 	switch {
 	case r.notice != "" && !blockedTimecode:
@@ -247,7 +248,7 @@ func (e *editor) jumpToCue(track int) {
 	}
 	e.selectTime(at, at, track)
 	for i, m := range e.markers {
-		if m.title == "Sync" {
+		if m.kind == review.SyncMarker {
 			e.reviewIndex = i
 			break
 		}

@@ -45,21 +45,21 @@ func (e *editor) reviewMarkers(edits []edit) (markers, ignored []marker) {
 		}) {
 			continue
 		}
-		title := "Cut"
+		kind := cutMarker
 		if a.Speaker >= 0 {
-			title = "Mute"
+			kind = muteMarker
 		}
-		markers = append(markers, marker{a, e.cutRow(a), title, true})
+		markers = append(markers, marker{a, e.cutRow(a), kind, true})
 	}
 	retained := func(a edit) bool {
 		return a.Start >= lo && a.End <= hi && e.duration(a) == a.End-a.Start &&
 			(a.Speaker < 0 || e.canMute(a))
 	}
 	for _, m := range e.suggestions {
-		if m.title != "Sync" && !retained(m.edit) {
+		if m.kind != review.SyncMarker && !retained(m.edit) {
 			continue
 		}
-		if m.title == "Restart" || m.title == "Repetition" {
+		if m.kind == review.RestartMarker || m.kind == review.RepetitionMarker {
 			if repeat, ok := e.secondOccurrence(m); !ok || !retained(repeat.edit) {
 				continue // Cutting the first as well would lose the words.
 			}
@@ -77,7 +77,7 @@ func (e *editor) reviewMarkers(edits []edit) (markers, ignored []marker) {
 // Compare the middle, because a small sync adjustment can move the marker.
 func (m marker) matches(v review.Ignored, origin int) bool {
 	middle := origin + (v.StartFrame+v.EndFrame)/2
-	return v.Kind == m.title && v.Track == m.Speaker+1 && middle >= m.Start && middle < m.End
+	return v.Kind == m.kind && v.Track == m.Speaker+1 && middle >= m.Start && middle < m.End
 }
 
 func (e *editor) ignoreMarker(m marker, ignore bool) {
@@ -86,7 +86,7 @@ func (e *editor) ignoreMarker(m marker, ignore bool) {
 	next := prior
 	if ignore {
 		next.ignored = append(slices.Clone(prior.ignored),
-			review.Ignored{Kind: m.title, StartFrame: m.Start - origin, EndFrame: m.End - origin, Track: m.Speaker + 1})
+			review.Ignored{Kind: m.kind, StartFrame: m.Start - origin, EndFrame: m.End - origin, Track: m.Speaker + 1})
 	} else {
 		next.ignored = slices.DeleteFunc(slices.Clone(prior.ignored), func(v review.Ignored) bool { return m.matches(v, origin) })
 	}
@@ -125,18 +125,18 @@ func (e *editor) refreshMarkers() {
 // at the same time. A manual edit may not match any suggestion.
 func (e *editor) cutRow(a edit) int {
 	if a.Speaker >= 0 {
-		if i := markerRow(e.turns, "Mute", a); i >= 0 {
+		if i := markerRow(e.turns, muteMarker, a); i >= 0 {
 			return i
 		}
 		return e.rowAt(a.Start)
 	}
 	for _, m := range e.suggestions {
-		switch m.title {
-		case "Pause":
+		switch m.kind {
+		case review.PauseMarker:
 			if a.Start >= m.Start && a.End <= m.End {
 				return m.row
 			}
-		case "Restart", "Hesitation", "Repetition":
+		case review.RestartMarker, review.HesitationMarker, review.RepetitionMarker:
 			if a.Start == m.Start && a.End == m.End {
 				return m.row
 			}
@@ -154,28 +154,39 @@ func (e *editor) cutRow(a edit) int {
 	return e.rowAt(a.Start)
 }
 
+// What the button of a marker does.
+type markerAction int
+
+const (
+	noAction markerAction = iota
+	restoreAction
+	shortenAction
+	muteAction
+	cutAction
+)
+
 // The action belongs to the displayed words, not the latest preview.
-func (e *editor) markerAction(m marker) (action, risk string, target edit) {
+func (e *editor) markerAction(m marker) (action markerAction, risk string, target edit) {
 	if e.session == nil || !e.session.Synced() {
 		return
 	}
 	if m.applied {
-		return "Restore", "", m.edit
+		return restoreAction, "", m.edit
 	}
-	if m.title == "Pause" {
+	if m.kind == review.PauseMarker {
 		if a, _, ok := e.pauseCut(m); ok {
-			return "Shorten", e.cutRisk(a, true), a
+			return shortenAction, e.cutRisk(a, true), a
 		}
 		return
 	}
 	if m.Speaker < 0 {
 		return
 	}
-	switch m.title {
-	case "Overlap":
-		return "Mute " + e.presenters[m.Speaker], "", m.edit
-	case "Restart", "Hesitation", "Repetition":
-		return "Cut", e.cutRisk(m.edit, true), edit{m.Start, m.End, -1}
+	switch m.kind {
+	case review.OverlapMarker:
+		return muteAction, "", m.edit
+	case review.RestartMarker, review.HesitationMarker, review.RepetitionMarker:
+		return cutAction, e.cutRisk(m.edit, true), edit{m.Start, m.End, -1}
 	}
 	return
 }
@@ -255,7 +266,7 @@ func (e *editor) wordsIn(a edit) string {
 
 func (e *editor) actOnMarker(m marker, confirmed bool) {
 	action, risk, target := e.markerAction(m)
-	if action == "" {
+	if action == noAction {
 		return
 	}
 	if risk != "" && !confirmed {
@@ -476,7 +487,7 @@ func (e *editor) changePassage(a edit, restore bool) bool {
 			if m.applied || m.Start > a.Start || m.End < a.End {
 				continue
 			}
-			if action, _, target := e.markerAction(m.marker); action != "" && target == a {
+			if action, _, target := e.markerAction(m.marker); action != noAction && target == a {
 				e.seekInline(m)
 				break
 			}

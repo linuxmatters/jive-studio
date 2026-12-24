@@ -58,7 +58,7 @@ func (p *episodePanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	a.AddWidget(&p.publish)
 	publication := "Publication"
 	if pub.PublishZone != "" {
-		publication += " (" + place(pub.PublishZone) + ")"
+		publication = fmt.Sprintf("Publication (%s)", place(pub.PublishZone))
 	}
 	label(&p.publish, publication, theme.ink, 1, true)
 	p.publish.SetEllipsisString("…")

@@ -2,6 +2,7 @@ package desktop
 
 import (
 	"context"
+	"fmt"
 	"image"
 	"io"
 	"sync"
@@ -197,7 +198,7 @@ func (v *exportPreview) tick() {
 	case r := <-v.loading:
 		v.closeStream()
 		if r.err != nil {
-			v.issue = "Could not prepare the preview: " + r.err.Error()
+			v.issue = fmt.Sprintf("Could not prepare the preview: %v", r.err)
 			return
 		}
 		v.clip, v.lastFrame = r.clip, -1
@@ -208,7 +209,7 @@ func (v *exportPreview) tick() {
 		v.player.Play()
 	case err := <-v.failed:
 		v.closeStream()
-		v.issue = "Cannot decode MP4: " + err.Error()
+		v.issue = fmt.Sprintf("Cannot decode MP4: %v", err)
 		guigui.RequestRebuild()
 		return
 	default:

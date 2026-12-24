@@ -130,10 +130,10 @@ func transcript(s *review.Session, mix Arrangement, rate int, timed bool) ([]cap
 		warnings = append(warnings, fmt.Sprintf("Untimed words omitted: %d", untimed))
 	}
 	if len(partial) > 0 {
-		warnings = append(warnings, "Split words or phrases omitted: "+strings.Join(partial, ", "))
+		warnings = append(warnings, fmt.Sprintf("Split words or phrases omitted: %s", strings.Join(partial, ", ")))
 	}
 	if len(adverts) > 0 {
-		warnings = append(warnings, "Adverts without captions: "+strings.Join(adverts, ", "))
+		warnings = append(warnings, fmt.Sprintf("Adverts without captions: %s", strings.Join(adverts, ", ")))
 	}
 	return cues, strings.Join(warnings, ". ")
 }
@@ -212,7 +212,7 @@ func Chapters(s *review.Session, mix Arrangement, rate int) ([]Chapter, error) {
 		at := media.Frames(s.OriginFrame+b.Anchor, review.PlaybackRate, rate)
 		speakers := mix.speakersAt(at)
 		if !b.MatchesWord(s) || len(speakers) == 0 || b.Track > 0 && !slices.Contains(speakers, b.Track-1) {
-			issues = append(issues, fmt.Errorf("%s: move the marker or restore its incoming passage", m.BreakLabel(i)))
+			issues = append(issues, m.BreakError(i, errors.New("move the marker or restore its incoming passage")))
 			continue
 		}
 		start := mix.output(at)
@@ -228,7 +228,7 @@ func Chapters(s *review.Session, mix Arrangement, rate int) ([]Chapter, error) {
 		}
 		seconds := float64(start) / float64(rate)
 		if len(list) > 0 && seconds <= list[len(list)-1].Start {
-			issues = append(issues, fmt.Errorf("%s: move the chapter after the previous start", m.BreakLabel(i)))
+			issues = append(issues, m.BreakError(i, errors.New("move the chapter after the previous start")))
 			continue
 		}
 		list = append(list, Chapter{seconds, title, i, shared})

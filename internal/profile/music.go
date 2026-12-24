@@ -3,6 +3,7 @@ package profile
 import (
 	"cmp"
 	"context"
+	"fmt"
 	"slices"
 	"strconv"
 	"strings"
@@ -65,7 +66,12 @@ func (s Settings) ClipName(role string) string {
 	if name := s.Music[role].Name; name != "" {
 		return name
 	}
-	return "Bumper " + strings.TrimPrefix(role, "bumper-")
+	return UsualName(role)
+}
+
+// UsualName is the name of a bumper that the producer did not rename.
+func UsualName(role string) string {
+	return fmt.Sprintf("Bumper %s", strings.TrimPrefix(role, "bumper-"))
 }
 
 // VoiceEntry is where the next presenter starts by default, in native frames.

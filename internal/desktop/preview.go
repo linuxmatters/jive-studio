@@ -1,6 +1,10 @@
 package desktop
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/linuxmatters/jive-studio/internal/review"
+)
 
 func (e *editor) hasSecondAttempt() bool {
 	if e.reviewIndex < 0 {
@@ -168,7 +172,7 @@ func (e *editor) reviewRange(m marker) (int, int) {
 func (e *editor) previewRange(m marker) (int, int) {
 	// Hear the lead into the shared count, even if the transcript
 	// places a sentence boundary immediately before it.
-	if m.title == "Sync" {
+	if m.kind == review.SyncMarker {
 		return max(0, m.Start-4*playbackRate), min(e.length, m.End+playbackRate)
 	}
 	// Measure context on the edited clock so a cut costs no listening time.

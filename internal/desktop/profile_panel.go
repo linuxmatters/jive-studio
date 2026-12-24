@@ -100,7 +100,7 @@ func (p *profilePanel) useProfile(id string) {
 	}
 	p.popup.SetOpen(false)
 	if err := profile.Remember(id); err != nil {
-		p.show.root.notice = "New projects will not start with this profile: " + err.Error()
+		p.show.root.notice = fmt.Sprintf("New projects will not start with this profile: %v", err)
 	}
 }
 
@@ -145,7 +145,7 @@ func (p *profilePanel) exportProfile(choice profile.Settings) {
 		if err := writeNewFile(path, data); err != nil {
 			p.message = err.Error()
 		} else {
-			p.message, p.success = "", "Exported "+filepath.Base(path)
+			p.message, p.success = "", fmt.Sprintf("Exported %s", filepath.Base(path))
 		}
 	})
 }
@@ -437,9 +437,9 @@ func (p *profilePanel) Draw(ctx *guigui.Context, b *guigui.WidgetBounds, dst *eb
 	status, colour := p.success, theme.accent.text
 	switch {
 	case p.deleting.ID != "":
-		status, colour = "Delete "+s.Name+" from this computer? Saved projects keep their own copy.", theme.warning.text
+		status, colour = fmt.Sprintf("Delete %s from this computer? Saved projects keep their own copy.", s.Name), theme.warning.text
 	case p.incoming.ID != "":
-		status, colour = "This file is not newer. Replace your profile with it? File: "+p.incoming.Version()+".", theme.warning.text
+		status, colour = fmt.Sprintf("This file is not newer. Replace your profile with it? File: %s.", p.incoming.Version()), theme.warning.text
 	case p.message != "":
 		status, colour = p.message, theme.warning.text
 	}
@@ -456,7 +456,7 @@ func (p *profilePanel) about(s profile.Settings) string {
 		}
 		return "This episode uses this profile"
 	case p.show != nil && s.ID == p.current.ID:
-		return "This episode uses another version. " + p.current.Version()
+		return fmt.Sprintf("This episode uses another version. %s", p.current.Version())
 	case s.ID != "" && s.ID == p.last:
 		return "New projects start with this profile"
 	}

@@ -1,6 +1,7 @@
 package desktop
 
 import (
+	"fmt"
 	"image"
 	"path/filepath"
 	"strings"
@@ -69,12 +70,12 @@ func (v *exportPreview) bind(s review.Session, video bool) {
 		v.mix = v.root.player.mix
 		v.mix.parts, v.mix.placements = v.arrangement.Parts, v.arrangement.Clips
 		v.mix.channels = s.Music.OutputChannels()
-		v.origin = "Current mix · " + []string{"", "Mono", "Stereo"}[v.mix.channels]
+		v.origin = fmt.Sprintf("Current mix · %s", []string{"", "Mono", "Stereo"}[v.mix.channels])
 		return
 	}
 	f, current := render.PreviewMovie(&s, p.destination, p.embed)
 	if current {
-		v.movie, v.origin = f, "Current MP4 · "+filepath.Base(f.Path)
+		v.movie, v.origin = f, fmt.Sprintf("Current MP4 · %s", filepath.Base(f.Path))
 		v.openMovie(0, false)
 		return
 	}
@@ -130,8 +131,7 @@ func (v *exportPreview) configure(c *guigui.Context, a *guigui.ChildAdder, s rev
 		v.image.SetImage(cover)
 		show := pub.Show
 		if pub.Number != "" {
-			show = strings.TrimSpace(show + " · Episode " + pub.Number)
-			show = strings.TrimPrefix(show, "· ")
+			show = strings.TrimPrefix(listed(show, fmt.Sprintf("Episode %s", pub.Number)), " · ")
 		}
 		a.AddWidget(&v.show)
 		a.AddWidget(&v.title)
@@ -155,7 +155,7 @@ func (v *exportPreview) configure(c *guigui.Context, a *guigui.ChildAdder, s rev
 	if canPlay || v.playing {
 		v.press = func() { v.toggle(s) }
 	}
-	v.play.add(c, a, glyph, action, action+"  Space", v.press != nil, func() { v.press() })
+	v.play.add(c, a, glyph, action, withKeys(action, "Space"), v.press != nil, func() { v.press() })
 	v.play.tint(c, theme.accent.fill)
 	v.restart.add(c, a, "beginning", "", "Restart", v.duration > 0, func() { v.seek(0) })
 	v.next.add(c, a, "next", "Next chapter", "Next chapter", i+1 < len(v.timeline.chapters), func() {

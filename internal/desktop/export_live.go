@@ -19,6 +19,7 @@ import (
 
 type liveExport struct {
 	guigui.DefaultWidget
+	name             string // Of the file.
 	progress         media.Progress
 	last             time.Time
 	elapsed          time.Duration
@@ -45,7 +46,7 @@ func (l *liveExport) update(p media.Progress) {
 		l.speed = float64(p.Position) / float64(l.elapsed)
 	}
 	l.progress = p
-	if p.Stage == "Rendering" {
+	if p.Stage == media.Rendering {
 		// Visualiser's critically damped return follows the newest measured
 		// spectrum independently of both picture and encoder updates.
 		const frequency = 15
@@ -149,47 +150,60 @@ func (l *liveExport) Draw(ctx *guigui.Context, b *guigui.WidgetBounds, dst *ebit
 		estimate := time.Duration(float64(l.elapsed) / fraction).Round(precision)
 		total, left = passClock(estimate), passClock(estimate-elapsed)
 	}
-	stage, step, frames := p.Stage, "", ""
+	var stage, step, frames string
 	size := "--"
 	switch p.Stage {
-	case "Analysing":
-		stage, step, frames = "Analysing audio", "Pass 1 of 2", "Frames analysed"
-	case "Rendering":
-		stage, step, frames = "Rendering and encoding", p.Mode+"   ·   Pass 2 of 2", "Frames encoded"
-		if p.Fallback {
-			step = "   ·   " + step
+	case media.PreparingFile:
+		stage = fmt.Sprintf("Preparing %s", l.name)
+	case media.PreparingMaster:
+		stage = "Preparing master"
+	case media.Mixing:
+		stage = "Mixing"
+	case media.CheckingEncoders:
+		stage = "Checking video encoders"
+	case media.Analysing:
+		stage, step = "Analysing audio", "Pass 1 of 2"
+		frames = fmt.Sprintf("Frames analysed   %d", p.Frame)
+		if p.TotalFrames > 0 {
+			frames = fmt.Sprintf("Frames analysed   %d / %d", p.Frame, p.TotalFrames)
+		}
+	case media.Rendering:
+		stage, step = "Rendering and encoding", facts(p.Mode, "Pass 2 of 2")
+		frames = fmt.Sprintf("Frames encoded   %d", p.Frame)
+		if p.TotalFrames > 0 {
+			frames = fmt.Sprintf("Frames encoded   %d / %d", p.Frame, p.TotalFrames)
 		}
 		size = passSize(p.Bytes)
-	case "Encoding":
-		stage += " " + p.AudioCodec
+	case media.Encoding:
+		stage = fmt.Sprintf("Encoding %s", p.AudioCodec)
 		size = passSize(p.Bytes)
 	}
+	const between = "   ·   "
 	x, y := r.Min.X, r.Min.Y
 	c.write(stage, x, y+u/2, 1.3, theme.ink, text.AlignStart)
 	if step != "" {
+		if p.Fallback {
+			step = between + step
+		}
 		width := c.write(step, r.Max.X, y+u/2, 1.05, theme.subtle, text.AlignEnd)
 		if p.Fallback {
 			c.write("Encoder fallback", r.Max.X-width, y+u/2, 1.05, theme.warning.text, text.AlignEnd)
 		}
 	}
 	l.bar(c, r, y+3*u/2)
-	c.gauges(r, [4]string{passClock(elapsed) + " / " + total, speed, size, left})
+	c.gauges(r, [4]string{fmt.Sprintf("%s / %s", passClock(elapsed), total), speed, size, left})
 
 	y += 5 * u
-	if frames == "" {
+	if frames == "" { // Audio has no frames.
 		if p.Duration > 0 {
 			l.audio(c, x, y)
 		}
 		return
 	}
 	if p.Frame > 0 || p.TotalFrames > 0 {
-		count := fmt.Sprintf("%s   %d", frames, p.Frame)
-		if p.TotalFrames > 0 {
-			count += fmt.Sprintf(" / %d", p.TotalFrames)
-		}
-		c.write(count, x, y, 1.02, theme.ink, text.AlignStart)
+		c.write(frames, x, y, 1.02, theme.ink, text.AlignStart)
 	}
-	if p.Stage == "Rendering" {
+	if p.Stage == media.Rendering {
 		codecs := fmt.Sprintf("%s  ·  %s (%s)  ·  %s %g kHz",
 			p.VideoCodec, p.Encoder, p.Device, p.AudioCodec, float64(p.Rate)/1000)
 		c.write(codecs, r.Max.X, y, 1.02, theme.ink, text.AlignEnd)
@@ -337,7 +351,7 @@ func (l *liveExport) audio(c liveCanvas, x, y int) {
 		channels = "Stereo"
 	}
 	format := func(codec string, rate int) string {
-		return fmt.Sprintf("%s   ·   %g kHz   ·   %s", codec, float64(rate)/1000, channels)
+		return facts(codec, fmt.Sprintf("%g kHz", float64(rate)/1000), channels)
 	}
 	if p.AudioCodec == "" {
 		row("Master", format("24-bit PCM", p.Rate))
@@ -348,6 +362,6 @@ func (l *liveExport) audio(c liveCanvas, x, y int) {
 		input = "24-bit PCM mix"
 	}
 	row("Input", format(input, p.InputRate))
-	row("Output", format(p.AudioCodec, p.Rate)+"   ·   "+p.Mode+"  "+p.Bitrate)
-	row("Encoder", p.Encoder+"   ·   "+p.Device)
+	row("Output", facts(format(p.AudioCodec, p.Rate), p.Mode+"  "+p.Bitrate))
+	row("Encoder", facts(p.Encoder, p.Device))
 }

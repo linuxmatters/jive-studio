@@ -56,7 +56,7 @@ func sharedMarkers(tracks []Track) []Marker {
 		}
 		if t-from >= 20 && slices.Contains(speech[max(0, from-40):from], true) &&
 			slices.Contains(speech[t:min(n, t+40)], true) {
-			gaps = append(gaps, Marker{Kind: "Pause", Speaker: -1, StartMS: start + int64(from)*10, EndMS: start + int64(t)*10})
+			gaps = append(gaps, Marker{Kind: PauseMarker, Speaker: -1, StartMS: start + int64(from)*10, EndMS: start + int64(t)*10})
 			lengths = append(lengths, int64(t-from)*10)
 		}
 		from = t + 1
@@ -101,7 +101,7 @@ func overlaps(words [][]int, i, j int, start int64) []Marker {
 		}
 		if both >= 30 && last-first+1 >= 40 && a[first] != a[last] && b[first] != b[last] {
 			markers = append(markers, Marker{
-				Kind: "Overlap", Speaker: speaker,
+				Kind: OverlapMarker, Speaker: speaker,
 				StartMS: start + int64(first)*10, EndMS: start + int64(last+1)*10,
 			})
 		}

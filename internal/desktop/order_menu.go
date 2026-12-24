@@ -2,6 +2,7 @@ package desktop
 
 import (
 	"context"
+	"fmt"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -41,7 +42,7 @@ func (p *musicPanel) buildMenu(c *guigui.Context, a *guigui.ChildAdder) {
 		moved := b.Anchor != at-r.session.OriginFrame || !b.MatchesWord(r.session)
 		lo, hi := r.programme()
 		if r.session.Synced() && moved && at >= lo && at < hi {
-			add("Move to "+exactClock(sampleMS(at))+" in source", false, func() {
+			add(fmt.Sprintf("Move to %s in source", exactClock(sampleMS(at))), false, func() {
 				p.placeBreak(r, r.markerTarget(), index)
 			})
 		} else {
@@ -59,7 +60,7 @@ func (p *musicPanel) buildMenu(c *guigui.Context, a *guigui.ChildAdder) {
 		// treatment too, because it exists only in saved projects.
 		choices := []review.Break{{Join: true, Close: true}, {Join: true}, {Shorten: true}, {}}
 		for _, choice := range choices {
-			name, selected := gapName(choice), gapName(choice) == gapName(b)
+			name, selected := gapName(choice), gapOf(choice) == gapOf(b)
 			if choice.Shorten && !b.Shorten {
 				continue
 			}

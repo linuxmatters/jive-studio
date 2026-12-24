@@ -16,12 +16,22 @@ const (
 	radeonICD  = "/run/opengl-driver/share/vulkan/icd.d/radeon_icd.x86_64.json"
 )
 
-// Transcribing is the stage in which recordings make progress.
-const Transcribing = "Transcribing"
+// Stage is a step of the preparation. The interface has a text for each one.
+type Stage string
+
+const (
+	CheckingModel Stage = "model-check"
+	LoadingModel  Stage = "model-load"
+	Transcribing  Stage = "transcribe" // Recordings make progress.
+)
+
+// Summary starts the line of the worker's log that a developer sees in the
+// terminal.
+const Summary = "Transcription: "
 
 // Progress is one line on the worker's standard output.
 type Progress struct {
-	Stage string `json:",omitempty"` // Set when a stage starts, and then alone.
+	Stage Stage `json:",omitempty"` // Set when a stage starts, and then alone.
 	Track int
 	Done  float64 // The share of the recording that is ready, from 0 to 1.
 	Heard string  `json:",omitempty"` // The words in the newest part.

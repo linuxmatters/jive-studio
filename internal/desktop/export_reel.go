@@ -243,21 +243,21 @@ func (t *previewReel) about() string {
 		return t.preview.origin
 	}
 	what := "The whole of this edit"
-	words := []string{2: "two", "three", "four", "five", "six", "seven", "eight", "nine"}
+	words := []string{
+		2: "The two joins of this edit", "The three joins of this edit", "The four joins of this edit",
+		"The five joins of this edit", "The six joins of this edit", "The seven joins of this edit",
+		"The eight joins of this edit", "The nine joins of this edit",
+	}
 	switch {
-	case n == 2 && t.joins[0].Name == "Start" && t.joins[1].Name == "End":
+	case n == 2 && t.joins[0].Edge && t.joins[1].Edge:
 		what = "The start and the end of this edit"
 	case n > 1 && n < len(words):
-		what = "The " + words[n] + " joins of this edit"
+		what = words[n]
 	case n > 1:
 		what = fmt.Sprintf("The %d joins of this edit", n)
 	}
 	seconds := int(t.start(n).Round(time.Second) / time.Second)
-	what += fmt.Sprintf("   ·   %d:%02d", seconds/60, seconds%60)
-	if t.preview.origin != "" {
-		what = t.preview.origin + "   ·   " + what
-	}
-	return what
+	return facts(t.preview.origin, what, fmt.Sprintf("%d:%02d", seconds/60, seconds%60))
 }
 
 func (t *previewReel) paint(c liveCanvas, r image.Rectangle, i int, over bool) {

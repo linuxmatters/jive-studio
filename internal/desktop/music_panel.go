@@ -172,7 +172,7 @@ func (p *musicPanel) drop(r *studio, path string) {
 	}
 	p.assign(clip)
 	if clip.Clipped && r.notice == "" {
-		r.notice = "Peaks above full scale in " + clip.Title + " are now clipped"
+		r.notice = fmt.Sprintf("Peaks above full scale in %s are now clipped", clip.Title)
 	}
 }
 
@@ -216,7 +216,7 @@ func (p *musicPanel) placeBreak(r *studio, b review.Break, moving int) {
 	}
 	for i, other := range m.Breaks {
 		if i != moving && other.Anchor == b.Anchor && other.Advert == b.Advert {
-			r.notice = m.BreakLabel(i) + " is already here"
+			r.notice = fmt.Sprintf("%s is already here", m.BreakLabel(i))
 			return
 		}
 	}
@@ -326,17 +326,34 @@ func (p *musicPanel) hasGap() bool {
 	return p.row >= firstBreakRow && p.hasCue()
 }
 
-func gapName(b review.Break) string {
+// What happens to the pause before a bumper.
+type gapKind int
+
+const (
+	originalGap gapKind = iota
+	shortenedGap
+	joinedGap
+	closedGap
+)
+
+func gapOf(b review.Break) gapKind {
 	switch {
 	case b.Close:
-		return "Closed gap"
+		return closedGap
 	case b.Join:
-		return "Gap with sounds"
+		return joinedGap
 	case b.Shorten:
-		return "Shortened gap"
+		return shortenedGap
 	default:
-		return "Original gap"
+		return originalGap
 	}
+}
+
+func gapName(b review.Break) string {
+	return [...]string{
+		originalGap: "Original gap", shortenedGap: "Shortened gap",
+		joinedGap: "Gap with sounds", closedGap: "Closed gap",
+	}[gapOf(b)]
 }
 
 func (p *musicPanel) beforeClip(c *guigui.Context, a *guigui.ChildAdder) {
@@ -347,11 +364,11 @@ func (p *musicPanel) beforeClip(c *guigui.Context, a *guigui.ChildAdder) {
 		b := m.Breaks[p.previewIndex]
 		p.dropdown(c, a, &p.gap, gapName(b), "Choose when the bumper starts")
 		title = "Before the bumper"
-		boundary := "clip"
+		check := "Check the %.2f s of sound kept before the clip."
 		for _, other := range m.Breaks {
 			if other.Anchor == b.Anchor && other.Advert && other.Clip != nil {
-				title += "  ·  The advert plays in full"
-				boundary = "advert"
+				title = strings.Join([]string{"Before the bumper", "The advert plays in full"}, "  ·  ")
+				check = "Check the %.2f s of sound kept before the advert."
 			}
 		}
 		for _, place := range r.player.placements {
@@ -364,13 +381,13 @@ func (p *musicPanel) beforeClip(c *guigui.Context, a *guigui.ChildAdder) {
 				for _, i := range place.Lost {
 					names = append(names, r.presenters[i])
 				}
-				message = fmt.Sprintf("Removed sound from %s at %s. Gap with sounds restores it.", strings.Join(names, " and "), clock(place.LostAt))
+				message = fmt.Sprintf("Removed sound from %s at %s. Gap with sounds restores it.", named(names), clock(place.LostAt))
 				colour = theme.warning.text
 			case b.Close:
 				message = fmt.Sprintf("Removed %.2f s and kept %.2f s after the last word.",
 					float64(place.Quiet)/playbackRate, float64(place.Retained)/playbackRate)
 			case place.Review:
-				message = fmt.Sprintf("Check the %.2f s of sound kept before the %s.", float64(place.Retained)/playbackRate, boundary)
+				message = fmt.Sprintf(check, float64(place.Retained)/playbackRate)
 				colour = theme.warning.text
 			case b.Join || b.Shorten:
 				message = fmt.Sprintf("%.2f s of quiet removed.", float64(place.Quiet)/playbackRate)
@@ -400,31 +417,31 @@ func (p *musicPanel) beforeClip(c *guigui.Context, a *guigui.ChildAdder) {
 }
 
 func (p *musicPanel) lanes(c *guigui.Context, a *guigui.ChildAdder) {
-	kind := "bumper"
+	name, tip := "Choose bumper", "Choose a clip or drop a FLAC or WAV"
+	into := "%.3f s into the bumper"
 	switch {
 	case p.row == introRow:
-		kind = "intro"
+		name, into = "Choose intro", "%.3f s into the intro"
 	case p.row == outroRow:
-		kind = "outro"
+		name = "Choose outro"
 	case p.advert:
-		kind = "advert"
+		name = "Choose advert"
 	}
-	name, tip := "Choose "+kind, "Choose a clip or drop a FLAC or WAV"
 	if p.clip != nil {
 		name = p.clip.Title
 		tip = name
-		switch kind {
-		case "intro":
+		switch {
+		case p.row == introRow:
 			name = "Intro"
-		case "outro":
+		case p.row == outroRow:
 			name = "Outro"
-		case "advert":
+		case p.advert:
 			name = "Advert"
 		}
 		if p.row >= firstBreakRow && !p.advert && p.root.session.Music.Breaks[p.previewIndex].Clip == nil {
-			tip += " (default)"
+			tip = fmt.Sprintf("%s (default)", tip)
 		}
-		tip += "   ·   Replace or detach this clip"
+		tip = facts(tip, "Replace or detach this clip")
 	}
 	p.dropdown(c, a, &p.lane, name, tip)
 	p.lane.tint(c, theme.music.fill)
@@ -461,7 +478,7 @@ func (p *musicPanel) lanes(c *guigui.Context, a *guigui.ChildAdder) {
 	label(&p.voice, "Voice entry point", theme.sync.text, 1, true)
 	clip := p.clip
 	at := p.voiceEntry()
-	when := fmt.Sprintf("%.3f s into the %s", float64(at)/float64(clip.Rate), kind)
+	when := fmt.Sprintf(into, float64(at)/float64(clip.Rate))
 	state := fmt.Sprintf("%.3f s overlap", float64(clip.Frames-at)/float64(clip.Rate))
 	glyph, action := "undo", "Start voice at clip end"
 	if at == clip.Frames {

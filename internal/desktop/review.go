@@ -81,7 +81,7 @@ func projectReview(ctx context.Context, ep review.Episode, previous *editor) (ed
 	for _, m := range ep.Markers {
 		from, to := int64(0), endMS
 		// Overlap names a speaker but its edges come from the shared clock.
-		onTrack := m.Speaker >= 0 && m.Speaker < len(tracks) && m.Kind != "Overlap"
+		onTrack := m.Speaker >= 0 && m.Speaker < len(tracks) && m.Kind != review.OverlapMarker
 		if onTrack {
 			t := ep.Tracks[m.Speaker]
 			from, to = t.OffsetMS, t.OffsetMS+t.Sound.DurationMS+1
@@ -90,7 +90,7 @@ func projectReview(ctx context.Context, ep review.Episode, previous *editor) (ed
 			return e, fmt.Errorf("invalid %s marker at %d ms", m.Kind, m.StartMS)
 		}
 		a := edit{reviewSample(m.StartMS), min(e.length, reviewSample(m.EndMS)), m.Speaker}
-		if m.Kind == "Sync" && ep.OriginFrame > 0 {
+		if m.Kind == review.SyncMarker && ep.OriginFrame > 0 {
 			// The last real frame can round to the duration in milliseconds.
 			a.Start = ep.OriginFrame
 			a.End = min(e.length, max(a.Start+1, a.End))
@@ -103,20 +103,20 @@ func projectReview(ctx context.Context, ep review.Episode, previous *editor) (ed
 		if a.Start >= a.End {
 			return e, fmt.Errorf("empty %s marker at %d ms", m.Kind, m.StartMS)
 		}
-		if m.Kind == "Pause" {
+		if m.Kind == review.PauseMarker {
 			e.turns = append(e.turns, turn{-1, []word{{Start: a.Start, End: a.End}}})
 		}
-		e.markers = append(e.markers, marker{edit: a, title: m.Kind})
+		e.markers = append(e.markers, marker{edit: a, kind: m.Kind})
 	}
 	slices.SortStableFunc(e.turns, func(a, b turn) int { return cmp.Compare(a.start(), b.start()) })
 	for i, m := range e.markers {
-		row := markerRow(e.turns, m.title, m.edit)
-		if row < 0 && m.title == "Sync" {
+		row := markerRow(e.turns, m.kind, m.edit)
+		if row < 0 && m.kind == review.SyncMarker {
 			// A clap before the first word still has a waveform location.
 			row = e.rowAt(m.Start)
 		}
 		if row < 0 {
-			return e, fmt.Errorf("no turn for %s at %d ms", m.title, ep.Markers[i].StartMS)
+			return e, fmt.Errorf("no turn for %s at %d ms", m.kind, ep.Markers[i].StartMS)
 		}
 		e.markers[i].row = row
 	}
@@ -177,7 +177,7 @@ func reviewAudio(ctx context.Context, t review.Track, dst []int16) (int, error) 
 // ran past either would show it out of order.
 func interrupted(ep review.Episode, speaker int, from, to int64) bool {
 	for _, m := range ep.Markers {
-		if m.Kind == "Pause" && m.StartMS < to && m.EndMS > from {
+		if m.Kind == review.PauseMarker && m.StartMS < to && m.EndMS > from {
 			return true
 		}
 	}
@@ -242,7 +242,7 @@ func (e *editor) reviewTurns(speaker int, ep review.Episode) ([]turn, error) {
 func markerRow(rows []turn, kind string, a edit) int {
 	best, extent := -1, 0
 	for i, t := range rows {
-		if (t.Speaker < 0) != (kind == "Pause") || a.Speaker >= 0 && t.Speaker != a.Speaker {
+		if (t.Speaker < 0) != (kind == review.PauseMarker) || a.Speaker >= 0 && t.Speaker != a.Speaker {
 			continue
 		}
 		overlap := min(t.end(), a.End) - max(t.start(), a.Start)

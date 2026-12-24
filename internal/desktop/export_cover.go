@@ -197,13 +197,13 @@ func (v *coverPage) buildFormats(a *guigui.ChildAdder, pub review.Publication, c
 		var detail string
 		switch ext {
 		case ".flac":
-			detail = "No cover or episode tags · " + chapters
+			detail = listed("No cover or episode tags", chapters)
 		case ".wav":
 			detail = "No cover, episode tags or chapters"
 		case ".mp3", ".m4a":
-			detail = cover + " · " + tags + " · " + embedded
+			detail = listed(cover, tags, embedded)
 		case ".opus":
-			detail = "No cover · " + tags + " · " + chapters
+			detail = listed("No cover", tags, chapters)
 		case ".mp4":
 			title := "Title"
 			switch {
@@ -212,7 +212,7 @@ func (v *coverPage) buildFormats(a *guigui.ChildAdder, pub review.Publication, c
 			case pub.Number != "":
 				title = "Title without episode number"
 			}
-			detail = title + " · separate PNG thumbnail · " + embedded
+			detail = listed(title, "separate PNG thumbnail", embedded)
 		default:
 			continue
 		}
@@ -236,6 +236,8 @@ func (v *coverPage) buildFormats(a *guigui.ChildAdder, pub review.Publication, c
 		label(&v.media, "In the selected media", theme.ink, 1, true)
 	}
 }
+
+func listed(parts ...string) string { return strings.Join(parts, " · ") }
 
 func (v *coverPage) Measure(c *guigui.Context, constraints guigui.Constraints) image.Point {
 	width, _ := constraints.FixedWidth()
@@ -360,7 +362,7 @@ func (r *chapterLink) Build(_ *guigui.Context, a *guigui.ChildAdder) error {
 	r.title.SetWrapMode(bw.WrapModeNormal)
 	label(&r.next, "›", theme.sync.text, 1.35, false)
 	r.next.SetHorizontalAlign(bw.HorizontalAlignCenter)
-	r.tip.SetText("Open in " + r.target.action)
+	r.tip.SetText(fmt.Sprintf("Open in %s", r.target.action))
 	return nil
 }
 

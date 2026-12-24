@@ -334,7 +334,7 @@ func (p *newProject) missing() string {
 	reading := false
 	for _, r := range p.recordings {
 		if r.ready && r.err != nil {
-			return "Remove " + r.name + ", which Studio cannot read"
+			return fmt.Sprintf("Remove %s, which Studio cannot read", r.name)
 		}
 		reading = reading || !r.ready
 	}
@@ -428,13 +428,13 @@ func (p *newProject) buildTiles(a *guigui.ChildAdder) {
 		tile := p.tiles.At(i)
 		name, glyph := "", ""
 		var cover *ebiten.Image
-		chosen := false
+		chosen, creates := false, false
 		switch i - len(p.installed) {
 		case 0:
 			name, glyph, chosen = "No profile", "microphone", p.profile == ""
 			tile.act = func() { p.profile = "" }
 		case 1:
-			name = "New…"
+			name, creates = "New…", true
 			tile.act = func() { p.root.profiles.open(nil); p.root.profiles.begin(""); p.returning = true }
 		default:
 			s := p.installed[i]
@@ -454,7 +454,7 @@ func (p *newProject) buildTiles(a *guigui.ChildAdder) {
 				edge, ink, width = theme.accent.fill, theme.ink, 3
 			}
 			switch {
-			case name == "New…":
+			case creates:
 				c.dashes(square, edge)
 				c.put("+", middle.X, middle.Y, 2.6, ink, false, text.AlignCenter)
 			case cover != nil:
@@ -643,7 +643,7 @@ func (p *newProject) drawRecordings(c liveCanvas, v newProjectPlan) {
 			}
 		}
 		if length > 0 {
-			people += "   ·   " + hours(length)
+			people = facts(people, hours(length))
 		}
 		c.put(people, v.split, v.top+u/2, 1, theme.subtle, false, text.AlignEnd)
 	}

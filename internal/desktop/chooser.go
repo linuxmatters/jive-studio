@@ -47,7 +47,7 @@ func (ch *fileChooser) ask(message *string, choose func() (func(), error)) {
 			switch {
 			case errors.Is(err, dialog.ErrCancelled):
 			case err != nil:
-				*message = "Cannot open file chooser: " + err.Error()
+				*message = fmt.Sprintf("Cannot open file chooser: %v", err)
 			default:
 				apply()
 			}

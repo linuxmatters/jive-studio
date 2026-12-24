@@ -4,7 +4,7 @@ import "github.com/linuxmatters/jive-studio/internal/review"
 
 func (e *editor) pauseCut(m marker) (cut edit, faint, ok bool) {
 	s := e.session
-	if m.title != "Pause" || m.applied || s == nil || !s.Synced() || e.musicIssue != "" {
+	if m.kind != review.PauseMarker || m.applied || s == nil || !s.Synced() || e.musicIssue != "" {
 		return edit{}, false, false
 	}
 	lo, hi := e.programme()

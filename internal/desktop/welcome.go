@@ -1,6 +1,7 @@
 package desktop
 
 import (
+	"fmt"
 	"image"
 	"math"
 
@@ -124,7 +125,7 @@ func (w *welcome) Draw(ctx *guigui.Context, b *guigui.WidgetBounds, dst *ebiten.
 	x, y, cards := w.arrange(r, u)
 	drawStudioIcon(dst, image.Pt(x, y+2*u), 4*u)
 	c.put("Jive Studio", x, y+5*u, 2.6, theme.ink, true, text.AlignCenter)
-	version := "Version " + w.root.version
+	version := fmt.Sprintf("Version %s", w.root.version)
 	if w.root.version == "dev" {
 		version = "Development version"
 	}

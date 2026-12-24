@@ -3,6 +3,7 @@ package desktop
 import (
 	"context"
 	"errors"
+	"fmt"
 	"image"
 	"io/fs"
 	"math"
@@ -86,7 +87,7 @@ func (v *importer) takeDrop() {
 	v.catalogue.popup.SetOpen(false)
 	v.profiles.popup.SetOpen(false)
 	if paths, err := droppedPaths(files); err != nil {
-		*v.notice() = "Could not take these files: " + err.Error()
+		*v.notice() = fmt.Sprintf("Could not take these files: %v", err)
 	} else {
 		v.receive(paths)
 	}
@@ -239,7 +240,7 @@ func (v *importer) Tick(c *guigui.Context, _ *guigui.WidgetBounds) error {
 		v.child.initPublication()
 		v.child.openTranscript()
 		if names := r.editor.session.Clipped; len(names) != 0 {
-			v.child.notice = "Peaks above full scale are now clipped in " + strings.Join(names, " and ")
+			v.child.notice = fmt.Sprintf("Peaks above full scale are now clipped in %s", named(names))
 		}
 		if s := r.editor.session; v.project.open && s.Resumed && s.Publication.Profile.ID != v.chosen {
 			v.child.notice = "This is your earlier work on these recordings, with its own profile. Change the profile in Show"
@@ -247,7 +248,7 @@ func (v *importer) Tick(c *guigui.Context, _ *guigui.WidgetBounds) error {
 		v.project.leave()
 	default:
 		if p := v.progress.Load(); p != nil {
-			v.message = p.Stage
+			v.message = stageText(p.Stage)
 			v.opening.live.update(*p)
 		}
 		v.ticks++
@@ -269,12 +270,12 @@ func (v *importer) failure(err error) string {
 		return "Studio could not use the transcription model."
 	}
 	if e, ok := errors.AsType[*fs.PathError](err); ok {
-		return "Could not open " + filepath.Base(e.Path) + ": " + e.Err.Error()
+		return fmt.Sprintf("Could not open %s: %v", filepath.Base(e.Path), e.Err)
 	}
 	if v.project.open {
-		return "Could not create the project: " + err.Error()
+		return fmt.Sprintf("Could not create the project: %v", err)
 	}
-	return "Could not open the project: " + err.Error()
+	return fmt.Sprintf("Could not open the project: %v", err)
 }
 
 // hidden reports that something covers the screen, so its keys must wait.

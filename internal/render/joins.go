@@ -12,6 +12,7 @@ import (
 // ends, with the pictures of the video around it.
 type Join struct {
 	Name, Title string
+	Edge        bool // The start or the end of the programme, without a clip.
 	video.Span
 }
 
@@ -34,7 +35,7 @@ func Joins(s *review.Session, mix Arrangement, rate int) []Join {
 		to := max(max(0, from)+usual*video.FPS, media.Frames(voice, rate, video.FPS)+after*video.FPS)
 		to = min(total, to)
 		from = max(0, min(from, to-usual*video.FPS))
-		list = append(list, Join{name, strings.Join(strings.Fields(title), " "), video.Span{From: from, To: to}})
+		list = append(list, Join{name, strings.Join(strings.Fields(title), " "), false, video.Span{From: from, To: to}})
 	}
 	clips := make(map[int]Placement)
 	for _, p := range mix.Clips {
@@ -45,6 +46,7 @@ func Joins(s *review.Session, mix Arrangement, rate int) []Join {
 		add("Intro", m.OpeningTitle, 0, mix.output(p.Anchor))
 	} else {
 		add("Start", m.OpeningTitle, 0, 0)
+		list[0].Edge = true
 	}
 	for _, i := range m.BreakOrder() {
 		at := media.Frames(s.OriginFrame+m.Breaks[i].Anchor, review.PlaybackRate, rate)
@@ -63,6 +65,7 @@ func Joins(s *review.Session, mix Arrangement, rate int) []Join {
 		add("Outro", last, p.Output, p.Output)
 	} else if total > usual*video.FPS {
 		add("End", last, mix.Frames, mix.Frames)
+		list[len(list)-1].Edge = true
 	}
 	return list
 }

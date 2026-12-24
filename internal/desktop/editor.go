@@ -1,6 +1,7 @@
 package desktop
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 
@@ -11,7 +12,7 @@ import (
 type marker struct {
 	edit
 	row     int
-	title   string
+	kind    string
 	applied bool
 }
 
@@ -34,6 +35,7 @@ type editor struct {
 	wordEnd            int  // End of the word clicked in the text, never a waveform position.
 	notice             string
 	musicIssue         string
+	issueBreak         int // The marker that musicIssue names, or -1.
 	mixEnd             int // Output frame, including music-only intervals.
 	unplaced           int // Words retained in the transcript without a timed selection.
 	reviewIndex        int // Current candidate, or -1 after a manual seek.
@@ -88,10 +90,13 @@ func (e *editor) savedEdits() []edit {
 
 func (e *editor) remix(position int) {
 	edits := e.savedEdits()
-	e.musicIssue = ""
+	e.musicIssue, e.issueBreak = "", -1
 	if s := e.session; s != nil && s.Synced() {
 		if err := e.player.ApplySession(edits, s); err != nil {
 			e.musicIssue = err.Error()
+			if problem, ok := errors.AsType[*review.BreakError](err); ok {
+				e.issueBreak = problem.Break
+			}
 		}
 	} else {
 		e.player.Apply(nil)

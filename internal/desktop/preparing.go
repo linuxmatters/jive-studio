@@ -101,6 +101,30 @@ func shorten(s string, limit int) string {
 	return strings.TrimSpace(string(r[:limit-1])) + "…"
 }
 
+const preparingEditor transcription.Stage = "editor"
+
+func stageText(s transcription.Stage) string {
+	switch s {
+	case review.CheckingRecordings:
+		return "Checking recordings"
+	case review.LoadingReview:
+		return "Loading saved review"
+	case review.PreparingWaveforms:
+		return "Preparing waveforms"
+	case review.StoringAudio:
+		return "Storing the audio"
+	case transcription.CheckingModel:
+		return "Checking the model"
+	case transcription.LoadingModel:
+		return "Loading the model"
+	case transcription.Transcribing:
+		return "Transcribing"
+	case preparingEditor:
+		return "Preparing the editor"
+	}
+	return ""
+}
+
 func (v *preparing) rowHeight(u int) int { return min(9*u/4, 8*u/max(1, len(v.now.Tracks))) }
 
 func (v *preparing) height(u int) int { return len(v.now.Tracks)*v.rowHeight(u) + 7*u/2 }
@@ -109,9 +133,10 @@ func (v *preparing) draw(c liveCanvas, r image.Rectangle, ticks int) {
 	u := c.u
 	y := r.Min.Y + u/2
 	transcribing := v.now.Stage == transcription.Transcribing
-	x := r.Min.X + c.write(v.now.Stage, r.Min.X, y, 1, theme.ink, text.AlignStart)
+	x := r.Min.X + c.write(stageText(v.now.Stage), r.Min.X, y, 1, theme.ink, text.AlignStart)
 	if v.now.Fallback {
-		c.write("   ·   Acceleration failed, using the processor", x, y, 1, theme.warning.text, text.AlignStart)
+		x += c.write("   ·   ", x, y, 1, theme.warning.text, text.AlignStart)
+		c.write("Acceleration failed, using the processor", x, y, 1, theme.warning.text, text.AlignStart)
 	}
 	if transcribing && !v.finish.IsZero() {
 		left := int(max(0, time.Until(v.finish)).Round(time.Second) / time.Second)

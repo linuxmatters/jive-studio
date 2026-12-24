@@ -87,7 +87,7 @@ func (e Episode) Preview(ctx context.Context, master string, spans []Span) (*Pre
 // Encode uses the first working H.264 encoder. Only analyse mixes channels.
 // The caller provides a fresh staging path and publishes it on success.
 func (e Episode) Encode(ctx context.Context, master, output string, channels int, timeline media.Timeline, report func(media.Progress)) error {
-	progress := media.Progress{Stage: "Analysing", Started: time.Now(), Channels: channels}
+	progress := media.Progress{Stage: media.Analysing, Started: time.Now(), Channels: channels}
 	if report != nil {
 		report(progress)
 	}
@@ -127,7 +127,7 @@ func (e Episode) Encode(ctx context.Context, master, output string, channels int
 			return err
 		}
 	}
-	progress.Stage = "Rendering"
+	progress.Stage = media.Rendering
 	progress.Frame, progress.Position = 0, 0
 	progress.VideoCodec, progress.AudioCodec, progress.Bitrate = "H.264", "AAC", "192 kb/s"
 	var hardware []string
@@ -149,7 +149,7 @@ func (e Episode) Encode(ctx context.Context, master, output string, channels int
 		return err
 	}
 	if report != nil {
-		report(media.Progress{Stage: "Checking video encoders", Started: time.Now()})
+		report(media.Progress{Stage: media.CheckingEncoders, Started: time.Now()})
 	}
 	for _, name := range append(hardware, "libx264") {
 		if err := ctx.Err(); err != nil {

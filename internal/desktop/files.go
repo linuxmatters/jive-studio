@@ -40,7 +40,7 @@ func (r *studio) saveProject() {
 	if p.dirty {
 		draft := p.snapshot()
 		if err := draft.Publication.Validate(); err != nil {
-			r.notice = "Check Export: " + err.Error()
+			r.notice = fmt.Sprintf("Check Export: %v", err)
 			return
 		}
 		s = &draft
@@ -55,12 +55,12 @@ func (r *studio) saveProject() {
 		}
 	}
 	if err := s.SaveProject(context.Background(), path); err != nil {
-		r.notice = "Save failed: " + err.Error()
+		r.notice = fmt.Sprintf("Save failed: %v", err)
 		return
 	}
 	if p.dirty {
 		p.saved(s)
 	}
 	r.saveCountdown = 0
-	r.notice = "Saved " + filepath.Base(path)
+	r.notice = fmt.Sprintf("Saved %s", filepath.Base(path))
 }

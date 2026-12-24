@@ -214,7 +214,7 @@ func (s *Session) rebuild() error {
 		}
 		// A manual cue may fall anywhere, including after a useful passage.
 		for _, m := range sharedMarkers(s.Tracks) {
-			if m.StartMS < cue.EndMS && m.EndMS > syncMS && m.Kind == "Overlap" {
+			if m.StartMS < cue.EndMS && m.EndMS > syncMS && m.Kind == OverlapMarker {
 				continue // Do not flag the shared count as an interruption.
 			}
 			s.Markers = append(s.Markers, m)
@@ -253,7 +253,7 @@ func (s *Session) syncMarker(at int64) Marker {
 			end = max(end, min(t.Sound.DurationMS, (j+1)*10)+t.OffsetMS)
 		}
 	}
-	return Marker{Kind: "Sync", Speaker: -1, StartMS: at, EndMS: end}
+	return Marker{Kind: SyncMarker, Speaker: -1, StartMS: at, EndMS: end}
 }
 
 func (s *Session) DurationMS() int64 {

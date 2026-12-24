@@ -20,7 +20,7 @@ func TestReopenFoldsSyncWithoutRevealingIt(t *testing.T) {
 		r.openTranscript()
 		r.page.editor = &r.editor
 		r.page.projectText()
-		if r.reviewIndex < 0 || r.markers[r.reviewIndex].title != "Sync" || r.reveal || !r.page.folded(r.currentRow) {
+		if r.reviewIndex < 0 || r.markers[r.reviewIndex].kind != review.SyncMarker || r.reveal || !r.page.folded(r.currentRow) {
 			t.Fatal("opening should position at Sync without revealing the preamble")
 		}
 		r.page.toggleFold(r.page.foldAt(r.currentRow))

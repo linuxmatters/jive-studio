@@ -123,6 +123,20 @@ func (m Music) BreakLabel(i int) string {
 	return fmt.Sprintf("Segment %d", n+1)
 }
 
+// BreakError is a problem with one marker in the running order.
+type BreakError struct {
+	Break int // The project index.
+	Label string
+	Err   error
+}
+
+func (e *BreakError) Error() string { return fmt.Sprintf("%s: %v", e.Label, e.Err) }
+func (e *BreakError) Unwrap() error { return e.Err }
+
+func (m Music) BreakError(i int, err error) error {
+	return &BreakError{i, m.BreakLabel(i), err}
+}
+
 func isWAV(path string) bool { return strings.EqualFold(filepath.Ext(path), ".wav") }
 
 func toFLAC(ctx context.Context, src media.Source) ([]byte, bool, error) {
@@ -259,12 +273,12 @@ func (m Music) CheckedBreakOrder() ([]int, error) {
 	for j, i := range order {
 		b := m.Breaks[i]
 		if b.Silent && (b.Advert || b.Clip != nil) {
-			return nil, fmt.Errorf("%s: invalid silent segment", m.BreakLabel(i))
+			return nil, m.BreakError(i, errors.New("invalid silent segment"))
 		}
 		if j > 0 {
 			prev := m.Breaks[order[j-1]]
 			if prev.Advert == b.Advert && prev.Anchor == b.Anchor {
-				return nil, fmt.Errorf("%s: duplicate marker", m.BreakLabel(i))
+				return nil, m.BreakError(i, errors.New("duplicate marker"))
 			}
 		}
 	}

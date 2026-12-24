@@ -88,7 +88,7 @@ func (w *clipEditor) tick(c *guigui.Context) {
 		if _, replaced := w.views[f.role]; !replaced && w.settings.Music[f.role].Audio != nil {
 			w.views[f.role] = f.view
 			if f.view.err != nil {
-				*w.message = w.settings.ClipName(f.role) + ": Studio cannot read this clip."
+				*w.message = fmt.Sprintf("%s: Studio cannot read this clip.", w.settings.ClipName(f.role))
 			}
 		}
 		guigui.RequestRebuild()
@@ -134,7 +134,7 @@ func (w *clipEditor) play(role string) {
 
 func (w *clipEditor) choose(role string) {
 	w.stop()
-	w.chooser.file("Choose "+w.settings.ClipName(role), "", w.message, func(path string) {
+	w.chooser.file(fmt.Sprintf("Choose %s", w.settings.ClipName(role)), "", w.message, func(path string) {
 		data, err := profile.ReadAsset(path)
 		if err != nil {
 			*w.message = err.Error()
@@ -146,7 +146,7 @@ func (w *clipEditor) choose(role string) {
 		}
 		view := viewClip(context.Background(), "", track)
 		if view.err != nil {
-			*w.message = w.settings.ClipName(role) + ": choose a readable FLAC or PCM WAV file up to 16 MiB."
+			*w.message = fmt.Sprintf("%s: choose a readable FLAC or PCM WAV file up to 16 MiB.", w.settings.ClipName(role))
 			return
 		}
 		if _, known := w.settings.Music[role]; !known {
@@ -211,7 +211,7 @@ func (w *clipEditor) commit() bool {
 	track, value := w.settings.Music[role], strings.TrimSpace(w.written)
 	if w.kind == typeName {
 		track.Name = value
-		if value == "Bumper "+strings.TrimPrefix(role, "bumper-") {
+		if value == profile.UsualName(role) {
 			track.Name = "" // The usual name follows the place of the bumper.
 		}
 	} else {

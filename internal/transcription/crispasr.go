@@ -36,16 +36,16 @@ func RuntimeVersion() string { return "CrispASR " + C.GoString(C.whisper_version
 
 // Open verifies cached weights before passing them to the native runtime. It
 // names each slow step.
-func Open(model Model, threads int, stage func(string)) (*Engine, error) {
+func Open(model Model, threads int, stage func(Stage)) (*Engine, error) {
 	dir, err := ModelDir()
 	if err != nil {
 		return nil, err
 	}
-	stage("Checking the model")
+	stage(CheckingModel)
 	if err := model.Verify(dir); err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrModelRequired, err)
 	}
-	stage("Loading the model")
+	stage(LoadingModel)
 	path := C.CString(filepath.Join(dir, model.File))
 	defer C.free(unsafe.Pointer(path))
 	start := time.Now()

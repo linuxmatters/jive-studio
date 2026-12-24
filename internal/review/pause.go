@@ -96,7 +96,7 @@ func (s *Session) PauseCuts() []PauseCut {
 	var cuts []PauseCut
 	for _, m := range s.Markers {
 		from, to := Frame(m.StartMS), Frame(m.EndMS)
-		if m.Kind != "Pause" || from < lo || to > hi {
+		if m.Kind != PauseMarker || from < lo || to > hi {
 			continue
 		}
 		next := slices.IndexFunc(words, func(w span) bool { return w.start >= (from+to)/2 })

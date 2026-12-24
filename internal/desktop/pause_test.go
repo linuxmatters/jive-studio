@@ -29,12 +29,12 @@ func TestShortenProtectsQuietReplyAndSpeechEdges(t *testing.T) {
 		tracks[1].Words = []transcription.Word{{Text: "No", StartMS: new(int64(4700)), EndMS: new(int64(4900))}}
 	})
 	e := open()
-	first := slices.IndexFunc(e.markers, func(m marker) bool { return m.title == "Pause" })
-	last := slices.IndexFunc(e.markers, func(m marker) bool { return m.title == "Pause" && m.Start > review.Frame(4000) })
+	first := slices.IndexFunc(e.markers, func(m marker) bool { return m.kind == review.PauseMarker })
+	last := slices.IndexFunc(e.markers, func(m marker) bool { return m.kind == review.PauseMarker && m.Start > review.Frame(4000) })
 	if first < 0 || last <= first {
 		t.Fatal("expected two measured pauses")
 	}
-	if action, _, _ := e.markerAction(e.markers[last]); action != "" {
+	if action, _, _ := e.markerAction(e.markers[last]); action != noAction {
 		t.Fatal("offered an action over a quiet reply")
 	}
 	pause := e.markers[first]

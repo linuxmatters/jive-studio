@@ -6,7 +6,6 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"strings"
 	"time"
 
 	"github.com/guigui-gui/guigui"
@@ -106,9 +105,9 @@ func (p *exportPanel) deleteFile() {
 	s := p.snapshot()
 	if err := render.DeleteExport(&s, f); err != nil {
 		b.open = false
-		p.root.notice = "Cannot delete " + filepath.Base(f.Path) + ": " + err.Error()
+		p.root.notice = fmt.Sprintf("Cannot delete %s: %v", filepath.Base(f.Path), err)
 	} else {
-		p.root.notice = "Deleted " + filepath.Base(f.Path)
+		p.root.notice = fmt.Sprintf("Deleted %s", filepath.Base(f.Path))
 		if f.Suffix == ".mp3" {
 			p.forgetMP3(f)
 		}
@@ -154,7 +153,7 @@ func (j *exportJob) summary(err error) string {
 		if failed == 1 {
 			for ext, r := range j.files {
 				if r.Err != nil {
-					j.failure = outputNames[ext] + ": " + r.Err.Error()
+					j.failure = fmt.Sprintf("%s: %v", outputNames[ext], r.Err)
 				}
 			}
 		}
@@ -163,7 +162,7 @@ func (j *exportJob) summary(err error) string {
 	var parts []string
 	for i, count := range []int{saved, replaced, skipped, failed, warnings} {
 		if count > 0 {
-			parts = append(parts, fmt.Sprintf("%d %s", count, [...]string{"saved", "replaced", "skipped", "failed", "to review"}[i]))
+			parts = append(parts, fmt.Sprintf([...]string{"%d saved", "%d replaced", "%d skipped", "%d failed", "%d to review"}[i], count))
 		}
 	}
 	video := j.files[".mp4"]
@@ -179,7 +178,7 @@ func (j *exportJob) summary(err error) string {
 			parts = append(parts, "Thumbnail saved")
 		}
 	}
-	return strings.Join(parts, "   ·   ")
+	return facts(parts...)
 }
 
 func (p *exportPanel) buildBrowser(c *guigui.Context, a *guigui.ChildAdder) {
@@ -201,11 +200,11 @@ func (p *exportPanel) buildBrowser(c *guigui.Context, a *guigui.ChildAdder) {
 		b.confirm.add(c, a, "", "Replace", "Replace only the listed exports", canReplace, func() { p.run(plan, render.Replace) })
 	case b.deleting != nil:
 		title, back, files = "Delete file?", "Cancel", []render.ExportedFile{*b.deleting}
-		detail = "Permanently delete " + filepath.Base(b.deleting.Path) + "?"
+		detail = fmt.Sprintf("Permanently delete %s?", filepath.Base(b.deleting.Path))
 		b.confirm.add(c, a, "remove", "Delete", detail, true, p.deleteFile)
 	}
 	b.confirm.tint(c, theme.warning.fill)
-	b.back.add(c, a, "", back, back+"  Esc", true, func() { p.back() })
+	b.back.add(c, a, "", back, withKeys(back, "Esc"), true, func() { p.back() })
 	a.AddWidget(&b.heading)
 	a.AddWidget(&b.folder)
 	a.AddWidget(&b.path)
@@ -235,15 +234,15 @@ func (p *exportPanel) buildBrowser(c *guigui.Context, a *guigui.ChildAdder) {
 			glyph = "document"
 		case ".mp3":
 			if browsing {
-				detail = fmt.Sprintf("MP3   ·   %d bytes", f.Bytes)
+				detail = facts("MP3", fmt.Sprintf("%d bytes", f.Bytes))
 				if f.Duration > 0 {
-					detail += "   ·   " + exactClock(f.Duration.Milliseconds())
+					detail = facts(detail, exactClock(f.Duration.Milliseconds()))
 				}
 			}
 		}
 		switch {
 		case f.Protected != "":
-			state, tint = "Protected: "+f.Protected, theme.warning.text
+			state, tint = fmt.Sprintf("Protected: %s", f.Protected), theme.warning.text
 		case plan != nil:
 			state = "Can replace"
 		case b.deleting != nil:
@@ -252,7 +251,7 @@ func (p *exportPanel) buildBrowser(c *guigui.Context, a *guigui.ChildAdder) {
 			if r, ok := last[f.Suffix]; ok {
 				state, tint = fileStatus(r, true, false)
 				if issue := resultIssue(r); issue != "" {
-					state += ": " + issue
+					state = fmt.Sprintf("%s: %s", state, issue)
 				}
 			}
 		}
@@ -275,7 +274,7 @@ func (p *exportPanel) buildBrowser(c *guigui.Context, a *guigui.ChildAdder) {
 		a.AddWidget(&row.tip.area)
 		row.tip.set(c, f.Path+"\n"+state)
 		if browsing {
-			row.remove.add(c, a, "remove", "Delete…", "Delete "+name, true, func() { b.deleting = &f })
+			row.remove.add(c, a, "remove", "Delete…", fmt.Sprintf("Delete %s", name), true, func() { b.deleting = &f })
 		}
 	}
 	a.AddWidget(&b.detail)

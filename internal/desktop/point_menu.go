@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"image"
 	"slices"
-	"strings"
 
 	"github.com/guigui-gui/guigui"
 	bw "github.com/guigui-gui/guigui/basicwidget"
@@ -73,20 +72,20 @@ func (m *pointMenu) build(_ *guigui.Context, a *guigui.ChildAdder, r *studio) {
 		}
 		synced := r.session.Synced()
 		if t.canCut {
-			text := "Cut all voices, including speech from " + t.risk
+			text := fmt.Sprintf("Cut all voices, including speech from %s", t.risk)
 			if t.risk == "" {
 				text = fmt.Sprintf("Cut \"%s\"", r.wordsIn(t.audio.edit))
 			}
 			add("cut", text, synced, func() { r.applyMarker(t.audio, edit{t.audio.Start, t.audio.End, -1}) })
 		}
 		if t.canMute {
-			add("mute", "Mute "+r.presenters[t.audio.Speaker], synced, func() { r.applyMarker(t.audio, t.audio.edit) })
+			add("mute", fmt.Sprintf("Mute %s", r.presenters[t.audio.Speaker]), synced, func() { r.applyMarker(t.audio, t.audio.edit) })
 		}
 		for _, m := range t.reviews {
-			add("ignore", "Ignore this "+strings.ToLower(m.title), synced, func() { r.ignoreMarker(m, true) })
+			add("ignore", m.ignoreText(), synced, func() { r.ignoreMarker(m, true) })
 		}
 		for _, m := range t.ignored {
-			add("show", "Show this "+strings.ToLower(m.title)+" again", synced, func() { r.ignoreMarker(m, false) })
+			add("show", m.showText(), synced, func() { r.ignoreMarker(m, false) })
 		}
 		if t.selected {
 			var valid bool
@@ -94,7 +93,7 @@ func (m *pointMenu) build(_ *guigui.Context, a *guigui.ChildAdder, r *studio) {
 			add("edit", "Correct text", valid, func() { m.pending = valid })
 		}
 		if t.kind == transcriptWord && !r.session.Solo() && !r.syncLocked() {
-			add("sync", "Set sync for "+r.presenters[t.track], true, func() { r.setCueAtWord(t.track, t.start) })
+			add("sync", fmt.Sprintf("Set sync for %s", r.presenters[t.track]), true, func() { r.setCueAtWord(t.track, t.start) })
 		}
 		m.rows.show(&m.popup, size, glyphs, items...)
 		m.popup.OnItemSelected(func(_ *guigui.Context, i int) { actions[i]() })
@@ -124,7 +123,7 @@ func (m *pointMenu) build(_ *guigui.Context, a *guigui.ChildAdder, r *studio) {
 			m.popup.OnItemSelected(func(_ *guigui.Context, _ int) { r.lockSync(false) })
 			break
 		}
-		items := []bw.PopupMenuItem[int]{{Text: "Clear sync for " + r.presenters[t.track]}}
+		items := []bw.PopupMenuItem[int]{{Text: fmt.Sprintf("Clear sync for %s", r.presenters[t.track])}}
 		glyphs := []string{"remove"}
 		if r.syncLockable() {
 			items = slices.Insert(items, 0, bw.PopupMenuItem[int]{Text: "Lock sync"})
@@ -234,8 +233,8 @@ func (e *editor) markersOn(markers []marker, speaker int, w word) []marker {
 	var found []marker
 	on := func(a edit) bool { return a.Start < w.End && a.End > w.Start }
 	for _, m := range markers {
-		if m.applied || m.title == "Sync" || m.title == "Pause" ||
-			m.Speaker >= 0 && m.Speaker != speaker && m.title != "Overlap" {
+		if m.applied || m.kind == review.SyncMarker || m.kind == review.PauseMarker ||
+			m.Speaker >= 0 && m.Speaker != speaker && m.kind != review.OverlapMarker {
 			continue
 		}
 		if repeat, ok := e.repeatMarker(m); on(m.edit) || ok && on(repeat.edit) {
@@ -249,12 +248,12 @@ func (e *editor) markersOn(markers []marker, speaker int, w word) []marker {
 func (r *studio) markerPoint(i int, row *row) pointTarget {
 	t := pointTarget{kind: markerButtons}
 	if len(row.indices) > 0 {
-		if m := r.markers[r.page.inline[row.indices[row.current]].index]; !m.applied && m.title != "Sync" {
+		if m := r.markers[r.page.inline[row.indices[row.current]].index]; !m.applied && m.kind != review.SyncMarker {
 			t.reviews = []marker{m}
 		}
 	}
 	for _, m := range r.ignored {
-		if m.title == "Pause" && m.row == i {
+		if m.kind == review.PauseMarker && m.row == i {
 			t.ignored = append(t.ignored, m)
 		}
 	}

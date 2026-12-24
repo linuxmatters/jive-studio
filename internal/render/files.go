@@ -407,7 +407,7 @@ func (f ExportedFile) commit(ctx context.Context, s *review.Session, source stri
 		h.MP3 = f.Path
 	}
 	if err := h.save(); err != nil {
-		r.Warning = strings.TrimSpace(r.Warning + " Could not record this export: " + err.Error())
+		r.Warning = strings.TrimSpace(r.Warning + " " + fmt.Sprintf("Could not record this export: %v", err))
 	}
 	return nil
 }

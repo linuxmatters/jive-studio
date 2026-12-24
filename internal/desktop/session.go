@@ -3,6 +3,7 @@ package desktop
 import (
 	"context"
 	"errors"
+	"fmt"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -47,7 +48,7 @@ func createProject(ctx context.Context, in review.Import, profileID string, prog
 	if err != nil {
 		return editor{}, err
 	}
-	last.Stage = "Preparing the editor"
+	last.Stage = preparingEditor
 	progress(last)
 	return finish(ctx, s)
 }
@@ -79,7 +80,7 @@ func prepareSession(ctx context.Context, s *review.Session) (editor, error) {
 // Resolve on the original recording. Even after a cut, the second
 // occurrence identifies the row that should offer Restore.
 func (e *editor) repeatMarker(first marker) (marker, bool) {
-	if first.title != "Restart" {
+	if first.kind != review.RestartMarker {
 		return marker{}, false // A close repetition has no second marker.
 	}
 	return e.secondOccurrence(first)
@@ -98,7 +99,7 @@ func (e *editor) secondOccurrence(first marker) (marker, bool) {
 			t := e.session.Tracks[s.Speaker]
 			m.Start = markerFrame(s.RepeatStartMS, t)
 			m.End = min(t.PaddingFrames+e.sourceLengths[s.Speaker], markerFrame(s.RepeatEndMS, t))
-			m.row = markerRow(e.turns, m.title, m.edit)
+			m.row = markerRow(e.turns, m.kind, m.edit)
 			return m, m.row >= 0
 		}
 	}
@@ -212,7 +213,7 @@ func (r *studio) placeBoundary(start, clear bool, frame int) {
 	if start {
 		for i, b := range s.Music.Breaks {
 			if !clear && r.opensProgramme(b, frame) {
-				r.notice = "Move or remove " + s.Music.BreakLabel(i) + " before setting Start here"
+				r.notice = fmt.Sprintf("Move or remove %s before setting Start here", s.Music.BreakLabel(i))
 				return
 			}
 		}

@@ -53,10 +53,10 @@ func SpeakerMarkers(tracks []Track) []Marker {
 			var length, repeat int
 			switch n, apart := speech.Filler(keys[i:]); {
 			case n > 0 && (!apart || setApart(words, i, i+n-1)):
-				kind, length = "Hesitation", n
+				kind, length = HesitationMarker, n
 			// Punctuation separates the filler from "do you know the way".
 			case w.key == "you" && i+1 < len(words) && words[i+1].key == "know" && words[i+1].tail:
-				kind, length = "Hesitation", 2
+				kind, length = HesitationMarker, 2
 			default:
 				kind, length, repeat = repeatedPhrase(words[i:], speech.ShortestRepeat)
 			}
@@ -74,7 +74,7 @@ func SpeakerMarkers(tracks []Track) []Marker {
 			}
 			markers = append(markers, marker)
 			i += length - 1
-			if kind == "Repetition" {
+			if kind == RepetitionMarker {
 				i += length
 			}
 		}
@@ -111,11 +111,11 @@ func repeatedPhrase(words []heardWord, shortest int) (kind string, length, repea
 			n++
 		}
 		if n >= 6 && gap >= 1000 {
-			return "Restart", n, j
+			return RestartMarker, n, j
 		}
 		phrase := shortest == 1 || shortest > 1 && n >= shortest && words[1].key != words[0].key
 		if phrase && n == j && n <= 3 && gap >= 0 && gap <= 1000 {
-			return "Repetition", n, j
+			return RepetitionMarker, n, j
 		}
 	}
 	return "", 0, 0

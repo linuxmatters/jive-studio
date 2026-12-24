@@ -2,7 +2,6 @@ package desktop
 
 import (
 	"image"
-	"runtime"
 
 	"github.com/guigui-gui/guigui"
 	bw "github.com/guigui-gui/guigui/basicwidget"
@@ -126,12 +125,9 @@ func (p *quitPanel) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.
 // The button stays in the toolbar of every workspace. The opening screen has
 // its own.
 func (v *importer) buildQuit(c *guigui.Context, a *guigui.ChildAdder) {
-	tip := "Quit  Ctrl+Q"
-	if runtime.GOOS == "darwin" {
-		tip = "Quit  Command+Q"
-	}
+	mod, _ := shortcutKeys()
 	if v.child.session != nil {
-		v.quit.add(c, a, "quit", "", tip, true, v.leaving.request)
+		v.quit.add(c, a, "quit", "", withKeys("Quit", mod+"Q"), true, v.leaving.request)
 		v.quit.tint(c, theme.end.fill)
 	}
 	if p := &v.leaving; p.popup.IsOpen() {

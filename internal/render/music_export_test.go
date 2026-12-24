@@ -83,10 +83,10 @@ func TestPreviewFollowsAdvertsAndMovedMarkers(t *testing.T) {
 	}
 	// The advert moves the first join from 20 to 30 seconds, and all the later ones.
 	want := []render.Join{
-		{Name: "Start", Span: video.Span{To: 8 * video.FPS}},
+		{Name: "Start", Edge: true, Span: video.Span{To: 8 * video.FPS}},
 		{Name: "Segment 2", Title: "One", Span: video.Span{From: 55 * video.FPS / 2, To: 71 * video.FPS / 2}},
 		{Name: "Segment 3", Title: "Two", Span: video.Span{From: 95 * video.FPS / 2, To: 111 * video.FPS / 2}},
-		{Name: "End", Title: "The last words", Span: video.Span{From: 62 * video.FPS, To: 70 * video.FPS}},
+		{Name: "End", Title: "The last words", Edge: true, Span: video.Span{From: 62 * video.FPS, To: 70 * video.FPS}},
 	}
 	if got := render.Joins(&s, mix, rate); !slices.Equal(got, want) {
 		t.Errorf("got %+v, want %+v", got, want)

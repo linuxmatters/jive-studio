@@ -22,9 +22,17 @@ import (
 
 const preparedName = "session.db"
 
+// The steps around the transcription.
+const (
+	CheckingRecordings transcription.Stage = "recordings"
+	LoadingReview      transcription.Stage = "saved-review"
+	PreparingWaveforms transcription.Stage = "waveforms"
+	StoringAudio       transcription.Stage = "audio"
+)
+
 // Progress describes the preparation of new recordings for the screen.
 type Progress struct {
-	Stage    string
+	Stage    transcription.Stage
 	Language string          // Of the transcripts.
 	Tracks   []TrackProgress // Empty until Studio knows that it must prepare them.
 	Started  time.Time       // When the stage started.
@@ -65,7 +73,7 @@ func (r *reporter) update(change func(*Progress)) {
 	r.send(p)
 }
 
-func (r *reporter) stage(name string) {
+func (r *reporter) stage(name transcription.Stage) {
 	r.update(func(p *Progress) { p.Stage, p.Started = name, time.Now() })
 }
 
@@ -175,7 +183,7 @@ func OpenSession(ctx context.Context, root string, in Import, progress func(Prog
 		paths[i] = r.Path
 	}
 	report.now.Language = language
-	report.stage("Checking recordings")
+	report.stage(CheckingRecordings)
 	key, hashes, err := recordingKey(ctx, paths, language)
 	if err != nil {
 		return nil, err
@@ -194,7 +202,7 @@ func OpenSession(ctx context.Context, root string, in Import, progress func(Prog
 			defer func() { _ = old.close() }()
 		}
 	} else if _, err := os.Stat(prepared); err == nil {
-		report.stage("Loading saved review")
+		report.stage(LoadingReview)
 		s, err := openPrepared(ctx, dir, nil)
 		if err == nil {
 			s.Resumed = true
@@ -205,7 +213,7 @@ func OpenSession(ctx context.Context, root string, in Import, progress func(Prog
 	}
 	names, title := RecordingNames(paths)
 	report.update(func(p *Progress) {
-		p.Stage = "Preparing waveforms"
+		p.Stage = PreparingWaveforms
 		for _, name := range names {
 			p.Tracks = append(p.Tracks, TrackProgress{Name: name})
 		}
@@ -241,7 +249,7 @@ func OpenSession(ctx context.Context, root string, in Import, progress func(Prog
 		t.Name = names[i]
 		s.Tracks = append(s.Tracks, t)
 	}
-	report.stage("Storing the audio")
+	report.stage(StoringAudio)
 	// Inference can take minutes. Never publish timings under a stale key.
 	after, _, err := recordingKey(ctx, paths, language)
 	if err != nil {
@@ -386,7 +394,7 @@ func transcribe(ctx context.Context, root, dir string, paths []string, language 
 		return err
 	}
 	model := transcription.Selected(filepath.Join(root, "models"))
-	report.stage("Checking the model")
+	report.stage(transcription.CheckingModel)
 	if name := transcription.GPU(ctx); name != "" {
 		err := recognise(ctx, root, dir, paths, model.ID, language, name, report)
 		if err == nil || errors.Is(err, transcription.ErrModelRequired) || ctx.Err() != nil {
@@ -459,7 +467,7 @@ func recognise(ctx context.Context, root, dir string, paths []string, model, lan
 		}
 		return fmt.Errorf("transcription: %w: %s", err, msg)
 	}
-	if strings.HasPrefix(msg, "Transcription: ") {
+	if strings.HasPrefix(msg, transcription.Summary) {
 		fmt.Fprintln(os.Stderr, msg)
 	}
 	return lines.Err()

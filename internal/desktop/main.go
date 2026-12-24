@@ -3,6 +3,7 @@ package desktop
 import (
 	"context"
 	"errors"
+	"fmt"
 	"image"
 	"image/color"
 	"path/filepath"
@@ -174,11 +175,11 @@ func (r *studio) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	if r.playing {
 		glyph, action = "pause", "Pause"
 	}
-	r.play.add(c, a, glyph, "", action+"  Space", true, r.toggle)
+	r.play.add(c, a, glyph, "", withKeys(action, "Space"), true, r.toggle)
 	r.play.tint(c, theme.accent.fill)
-	r.beginning.add(c, a, "beginning", "", "Beginning  "+jumpKey+"Home", true, func() { r.navigate(0) })
-	r.previous.add(c, a, "previous", "", "Previous turn  "+jumpKey+"Left", true, func() { r.navigate(-1) })
-	r.next.add(c, a, "next", "", "Next turn  "+jumpKey+"Right", true, func() { r.navigate(1) })
+	r.beginning.add(c, a, "beginning", "", withKeys("Beginning", jumpKey+"Home"), true, func() { r.navigate(0) })
+	r.previous.add(c, a, "previous", "", withKeys("Previous turn", jumpKey+"Left"), true, func() { r.navigate(-1) })
+	r.next.add(c, a, "next", "", withKeys("Next turn", jumpKey+"Right"), true, func() { r.navigate(1) })
 
 	if r.player == nil {
 		label(&r.elapsed, "Source 00:00.0", theme.subtle, 1, true)
@@ -226,12 +227,12 @@ func (r *studio) manualTools(c *guigui.Context, a *guigui.ChildAdder, mod string
 	if r.session != nil && !r.session.Synced() {
 		canCut, canMute = false, false
 	}
-	cut, tip := "Cut audio", "Remove time from all tracks  "+mod+"K"
+	cut, tip := "Cut audio", withKeys("Remove time from all tracks", mod+"K")
 	var tint color.Color
 	if canCut {
 		tint = theme.end.fill
 		if risk := r.atRisk(s); risk != "" {
-			cut, tip = "Cut all voices", "Confirm removing speech from "+risk
+			cut, tip = "Cut all voices", fmt.Sprintf("Confirm removing speech from %s", risk)
 		}
 	}
 	r.cut.add(c, a, "cut", cut, tip, canCut, func() { r.cutAudio(true) })
@@ -240,13 +241,13 @@ func (r *studio) manualTools(c *guigui.Context, a *guigui.ChildAdder, mod string
 	name, tip := "Mute", "Silence one presenter without removing time"
 	tint = nil
 	if canMute {
-		tip = "Mute " + r.presenters[s.Speaker] + " without removing time"
+		tip = fmt.Sprintf("Mute %s without removing time", r.presenters[s.Speaker])
 		if len([]rune(r.presenters[s.Speaker])) <= 7 {
-			name += " " + r.presenters[s.Speaker]
+			name = fmt.Sprintf("Mute %s", r.presenters[s.Speaker])
 		}
 		tint = theme.warning.fill
 	}
-	r.mute.add(c, a, "mute", name, tip+"  "+mod+"L", canMute, r.muteAudio)
+	r.mute.add(c, a, "mute", name, withKeys(tip, mod+"L"), canMute, r.muteAudio)
 	r.mute.tint(c, tint)
 	if r.compact {
 		r.cut.button.SetIcon(nil)
@@ -264,9 +265,9 @@ func (r *studio) reviewTools(a *guigui.ChildAdder, key string) {
 	if r.player != nil {
 		prev, next = r.adjacentMarker(-1), r.adjacentMarker(1)
 	}
-	hints := [2]string{"Previous marker  " + key + "Up", "Next marker  " + key + "Down"}
+	hints := [2]string{withKeys("Previous marker", key+"Up"), withKeys("Next marker", key+"Down")}
 	r.markerNav.add(a, prev, next, len(r.markers), hints, r.seekMarker)
-	r.markerNav.setCount("Marker", r.reviewIndex, len(r.markers))
+	r.markerNav.setCount(countTips{"1 marker", "%d markers", "Marker %d of %d"}, r.reviewIndex, len(r.markers))
 	r.segmentTools(a)
 }
 
@@ -559,7 +560,7 @@ func (r *studio) Tick(c *guigui.Context, bounds *guigui.WidgetBounds) error {
 		r.saveCountdown--
 	} else if r.saveCountdown == 1 {
 		if err := r.flushCorrections(); err != nil {
-			r.notice = "Correction not saved: " + err.Error()
+			r.notice = fmt.Sprintf("Correction not saved: %v", err)
 		}
 	}
 	// Models keeps the editor visible. Its raw keyboard and mouse reads

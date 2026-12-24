@@ -3,6 +3,7 @@
 package profile
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"time"
@@ -39,5 +40,5 @@ func (s Settings) Version() string {
 	if s.Updated.IsZero() {
 		return "Last change unknown"
 	}
-	return "Updated " + s.Updated.Local().Format("2 Jan 2006, 15:04")
+	return fmt.Sprintf("Updated %s", s.Updated.Local().Format("2 Jan 2006, 15:04"))
 }

@@ -169,7 +169,7 @@ func Encode(ctx context.Context, master, path string, channels, rate, frames int
 	}
 
 	progress := media.Progress{
-		Stage: "Encoding", Started: time.Now(), Duration: media.ProgrammeTime(frames, rate),
+		Stage: media.Encoding, Started: time.Now(), Duration: media.ProgrammeTime(frames, rate),
 		InputRate: rate, Rate: preset.rate, Channels: channels, AudioCodec: preset.name,
 		Encoder: preset.codec, Device: "CPU", Bitrate: fmt.Sprintf("%d kb/s", bitrate/1000), Mode: preset.mode,
 	}

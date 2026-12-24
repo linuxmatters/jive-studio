@@ -257,10 +257,8 @@ func (e *editor) cutRisk(a edit, marker bool) string {
 	switch n := len(affected); {
 	case n == 0:
 		return ""
-	case n == 1:
-		return affected[0]
-	case n == 2:
-		return affected[0] + " and " + affected[1]
+	case n <= 2:
+		return named(affected)
 	case n == len(e.presenters):
 		return "all voices"
 	default:
