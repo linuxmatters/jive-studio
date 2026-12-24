@@ -93,7 +93,7 @@ func infer(dir *os.Root, id string, clips []recording) error {
 	}
 	const threads = 8
 	start := time.Now()
-	engine, err := transcription.Open(models[i], threads, func(string) {})
+	engine, err := transcription.Open(models[i], threads, func(transcription.Stage) {})
 	if err != nil {
 		return err
 	}
