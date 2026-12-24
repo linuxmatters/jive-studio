@@ -10,6 +10,7 @@ on:
       - nix/crispasr.nix
       - nix/package.nix
       - packaging/crispasr.sh
+      - packaging/crispasr-loops.patch
       - packaging/crispasr.sources
       - internal/transcription/runtime.go
 

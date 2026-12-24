@@ -27,6 +27,7 @@ pkgs.stdenv.mkDerivation {
     fileset = lib.fileset.unions [
       ../packaging/crispasr.sources
       ../packaging/crispasr.sh
+      ../packaging/crispasr-loops.patch
       ../packaging/ggml-vulkan.patch
     ];
   };

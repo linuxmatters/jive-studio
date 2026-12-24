@@ -15,6 +15,8 @@ while read -r name rev hash dest; do
     echo "$hash  $archive" | shasum -a 256 -c -
     tar -xzf "$archive" --strip-components=1 -C "$work/src/$dest"
 done < packaging/crispasr.sources
+# Do not spend seconds on one quiet passage when the decoder repeats itself.
+patch -d "$work/src" -p1 < packaging/crispasr-loops.patch
 
 case "$(uname -s)/$(uname -m)" in
     Linux/x86_64)

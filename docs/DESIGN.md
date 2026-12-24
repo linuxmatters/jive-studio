@@ -1001,6 +1001,17 @@ the CPU guard, not desktop or recognition parity. Physical Apple silicon
 import, playback, Finder, AppKit, shortcuts, hardware recognition and
 VideoToolbox encoding remain separate checks.
 
+Every build applies [crispasr-loops.patch](../packaging/crispasr-loops.patch).
+On near silence, the decoder can repeat one word until its output is full.
+CrispASR then retried the whole part with a slower search, which can repeat
+as well. One 30-second part took 14 seconds on a GPU and 33 on a CPU. The
+patch stops at the first sign of a loop and decodes the part in shorter
+pieces. It keeps the slower search for a piece that still loops. On six
+recordings, 460 parts gave the same words and times, and the slow part took
+about one second. Only one of them looped, so the change can still alter the
+words in another recording. Offer the patch to CrispASR after more episodes
+confirm it. Remove it when a pinned release contains the fix.
+
 Do not embed shared libraries for extraction at startup. The loader needs
 them before Go starts, and extraction reintroduces a launcher and writable
 library paths. Keep model weights downloadable. Retain application assets,

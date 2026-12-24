@@ -1,0 +1,90 @@
+--- a/src/cohere_v2.cpp
++++ b/src/cohere_v2.cpp
+@@ -1795,6 +1795,8 @@
+     return (int)(std::max_element(scratch.begin(), scratch.end()) - scratch.begin());
+ }
+ 
++bool excessive_repetition(const std::vector<int32_t>& ids);
++
+ bool greedy(cohere_v2_context* c, const float* enc, int T_enc, const std::vector<int32_t>& prompt, int max_new,
+             std::vector<int32_t>& out, std::vector<float>* logprobs, std::vector<float>* all_logits) {
+     decode_scratch scratch_guard{c};
+@@ -1919,6 +1921,9 @@
+             logprobs->push_back(log_softmax_at(logits, t));
+         if (step + 1 == limit)
+             break;
++        // More tokens cannot clear a loop, and the caller discards these: stop now.
++        if (!all_logits && out.size() % 16 == 0 && excessive_repetition(out))
++            break;
+         // the block's next row is valid only if it was computed from this token
+         if (pi > 0 && pi < pending.size() && dev[pi - 1] == t) {
+             logits.swap(pending[pi++]);
+@@ -2571,11 +2576,11 @@
+     bool looping = false;
+ };
+ 
+-// For a chunk that loops with beam 5 as well (#674): the decoder loses count in a long run of a repeated word and
++// For a chunk that loops (#674): the decoder loses count in a long run of a repeated word and
+ // never reaches the speech after it. Cut the chunk at the quietest 100 ms of its middle half and decode both parts
+ // on their own, cutting again while a part loops and is at least 2 s long. Parts come out in time order and their
+ // spectrogram frames add up to the chunk's, so word times stay exact.
+-// `decode` runs the encoder, the decoder and the beam-5 retry on [a, b); false = it failed.
++// `decode` runs the encoder and the decoder on [a, b); false = it failed.
+ bool decode_in_parts(const float* s, int a, int b, int sr, int hop, const std::function<bool(chunk_state&)>& decode,
+                      std::vector<chunk_state>& out) {
+     const int n = b - a, win = sr / 10, step = win / 4;
+@@ -3071,7 +3076,6 @@
+         const auto t0 = clk::now();
+         if (!greedy(c, st.enc.data(), st.T_enc, prompt, c->params.max_new_tokens, st.ids, &st.lp, nullptr))
+             return false;
+-        retry_repetitive_decode(c, st.enc.data(), st.T_enc, prompt, st.ids, st.lp);
+         st.dec_ms = ms(t0, clk::now());
+         return true;
+     };
+@@ -3118,31 +3122,31 @@
+         }
+         std::vector<chunk_state> done;
+         for (auto& st : cs) {
+-            // Retry only pathological chunks: first with beam 5 on the encoder
+-            // output we already have (this also covers batched greedy output),
+-            // then in parts. Never truncate repetitions and call that recovery.
++            // Retry only pathological chunks: first in parts, then with beam 5 on
++            // each part that still loops. Beam 5 on a whole chunk can loop as well,
++            // and then takes 20 times as long as an ordinary chunk. Never truncate
++            // repetitions and call that recovery.
+             if (!excessive_repetition(st.ids)) {
+                 done.push_back(std::move(st));
+                 continue;
+             }
+             const double t0 = st.a / (double)hp.sample_rate, t1 = st.b / (double)hp.sample_rate;
+-            const auto retry_start = clk::now();
+-            const bool recovered = retry_repetitive_decode(c, st.enc.data(), st.T_enc, prompt, st.ids, st.lp);
+-            st.dec_ms += ms(retry_start, clk::now());
+             std::vector<chunk_state> parts;
+-            if (recovered || !decode_in_parts(samples, st.a, st.b, hp.sample_rate, hp.hop, decode_part, parts)) {
+-                st.looping = !recovered;
++            if (!decode_in_parts(samples, st.a, st.b, hp.sample_rate, hp.hop, decode_part, parts)) {
++                st.looping = true;
+                 parts.clear();
+                 parts.push_back(std::move(st));
+             }
+-            if (c->params.verbosity > 0) {
+-                if (recovered)
+-                    fprintf(stderr, "%s: repetitive decode at %.2f-%.2f s; replaced by one beam-5 retry\n", kTag, t0,
+-                            t1);
+-                else if (parts.size() > 1)
+-                    fprintf(stderr, "%s: repetitive decode at %.2f-%.2f s; decoded again in %zu parts\n", kTag, t0, t1,
+-                            parts.size());
++            for (auto& p : parts) {
++                if (!p.looping)
++                    continue;
++                const auto retry_start = clk::now();
++                p.looping = !retry_repetitive_decode(c, p.enc.data(), p.T_enc, prompt, p.ids, p.lp);
++                p.dec_ms += ms(retry_start, clk::now());
+             }
++            if (c->params.verbosity > 0)
++                fprintf(stderr, "%s: repetitive decode at %.2f-%.2f s; decoded again in %zu parts\n", kTag, t0, t1,
++                        parts.size());
+             for (auto& p : parts) {
+                 if (p.looping) // the text is wrong here: say so at every verbosity
+                     fprintf(stderr, "%s: warning: repetitive decode at %.2f-%.2f s not recovered; review this part\n",
