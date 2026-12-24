@@ -5,6 +5,7 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/linuxmatters/jive-studio/internal/language"
 	"github.com/linuxmatters/jive-studio/internal/review"
 )
 
@@ -15,7 +16,7 @@ type document struct {
 	spans [][]span // UTF-8 byte ranges indexed by original turn and word.
 }
 
-func newDocument(turns []turn, corrections ...review.Correction) document {
+func newDocument(code string, turns []turn, corrections ...review.Correction) document {
 	replacements := review.CorrectionIndex(corrections)
 	var text strings.Builder
 	spans := make([][]span, len(turns))
@@ -24,6 +25,7 @@ func newDocument(turns []turn, corrections ...review.Correction) document {
 			text.WriteByte('\n')
 		}
 		spans[i] = make([]span, len(t.Words))
+		var prev string
 		for j, w := range t.Words {
 			replacement, ok := replacements[[2]int{t.Speaker, w.Source}]
 			if ok && j > 0 && w.Source != replacement.Word {
@@ -31,15 +33,16 @@ func newDocument(turns []turn, corrections ...review.Correction) document {
 				spans[i][j] = spans[i][j-1]
 				continue
 			}
+			next := w.Text
+			if ok {
+				next = replacement.Text
+			}
 			if j > 0 {
-				text.WriteByte(' ')
+				text.WriteString(language.Gap(code, prev, next))
 			}
 			start := text.Len()
-			if ok {
-				text.WriteString(replacement.Text)
-			} else {
-				text.WriteString(w.Text)
-			}
+			text.WriteString(next)
+			prev = next
 			spans[i][j] = span{start, text.Len()}
 		}
 	}
@@ -78,7 +81,7 @@ func (e *editor) correctWord(value string, caret int) bool {
 		}
 		corrections := e.replacements([]phrase{{row: row, first: j, last: last}}, strings.Clone(text))
 		e.session.Corrections = corrections
-		e.document = newDocument(e.turns, corrections...)
+		e.document = newDocument(e.session.Language(), e.turns, corrections...)
 		e.player.Pause()
 		e.endPreview()
 		e.reviewIndex = -1
@@ -112,13 +115,11 @@ type phrase struct {
 	suffix           string
 }
 
-const sentencePunctuation = ".,;:!?…"
-
 func (d document) phrase(i, first, last int) phrase {
 	s := d.spans[i][last]
 	word := d.text[s.start:s.end]
 	p := phrase{row: i, first: first, last: last}
-	if core := strings.TrimRight(word, sentencePunctuation); core != "" {
+	if core := strings.TrimRight(word, language.Punctuation); core != "" {
 		p.suffix = word[len(core):]
 	}
 	return p
@@ -190,21 +191,18 @@ func (e *editor) replacements(matches []phrase, text string) []review.Correction
 		t := e.turns[p.row]
 		words := t.Words[p.first : p.last+1]
 		c := review.Correction{Track: t.Speaker, Word: words[0].Source, Text: text}
-		if strings.TrimRight(text, sentencePunctuation) == text {
+		if strings.TrimRight(text, language.Punctuation) == text {
 			c.Text += p.suffix
 		}
 		if len(words) > 1 {
 			c.EndWord = words[len(words)-1].Source + 1
 		}
-		var original strings.Builder
+		original := make([]string, len(words))
 		for j, w := range words {
 			replaced[[2]int{t.Speaker, w.Source}] = true
-			if j > 0 {
-				original.WriteByte(' ')
-			}
-			original.WriteString(w.Text)
+			original[j] = w.Text
 		}
-		if c.Text != original.String() {
+		if c.Text != language.Join(e.session.Language(), original) {
 			next = append(next, c)
 		}
 	}

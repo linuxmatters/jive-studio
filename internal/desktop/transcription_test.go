@@ -49,7 +49,7 @@ func TestCountIn(t *testing.T) {
 				t.Fatal("no timed words")
 			}
 			e := editor{turns: []turn{row}}
-			e.document = newDocument(e.turns)
+			e.document = newDocument("en", e.turns)
 			e.contributions(nil)
 			at := e.caretAt(64950*playbackRate/1000, 0)
 			if !strings.HasPrefix(strings.ToLower(e.text[at:]), "four") {

@@ -10,6 +10,7 @@ import (
 	bw "github.com/guigui-gui/guigui/basicwidget"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
+	"github.com/linuxmatters/jive-studio/internal/language"
 )
 
 type row struct {
@@ -286,12 +287,29 @@ func (p *transcript) correctionSpan(i, j int) span {
 	for last+1 < len(row) && row[last+1] == s {
 		last++
 	}
-	for j <= last && strings.HasPrefix(p.text[s.start:s.end], words[j].Text+" ") {
-		s.start += len(words[j].Text) + 1
+	code := p.session.Language()
+	for j <= last {
+		text, word := p.text[s.start:s.end], words[j].Text
+		rest, ok := strings.CutPrefix(text, word)
+		if ok && rest != "" {
+			rest, ok = strings.CutPrefix(rest, language.Gap(code, word, rest))
+		}
+		if !ok || rest == "" {
+			break
+		}
+		s.start = s.end - len(rest)
 		j++
 	}
-	for j <= last && strings.HasSuffix(p.text[s.start:s.end], " "+words[last].Text) {
-		s.end -= len(words[last].Text) + 1
+	for j <= last {
+		text, word := p.text[s.start:s.end], words[last].Text
+		rest, ok := strings.CutSuffix(text, word)
+		if ok && rest != "" {
+			rest, ok = strings.CutSuffix(rest, language.Gap(code, rest, word))
+		}
+		if !ok || rest == "" {
+			break
+		}
+		s.end = s.start + len(rest)
 		last--
 	}
 	if j == last && p.text[s.start:s.end] == words[j].Text {
@@ -303,11 +321,11 @@ func (p *transcript) correctionSpan(i, j int) span {
 // Give the whole original phrase, because an inserted word has none.
 func (p *transcript) original(i, j int) string {
 	row, words := p.spans[i], p.turns[i].Words
-	text := words[j].Text
+	text := []string{words[j].Text}
 	for k := j + 1; k < len(row) && row[k] == row[j]; k++ {
-		text += " " + words[k].Text
+		text = append(text, words[k].Text)
 	}
-	return text
+	return language.Join(p.session.Language(), text)
 }
 
 func (p *transcript) styleWords(styles *bw.TextStyles, i int, selection edit) bool {

@@ -13,6 +13,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/linuxmatters/jive-studio/internal/language"
 )
 
 // RunWorker handles only the private desktop protocol.
@@ -38,9 +40,9 @@ func RunWorker(args []string) error {
 }
 
 // Prepare writes indexed transcripts for Studio's preparation protocol.
-func Prepare(ctx context.Context, model Model, language, dir string, paths []string) error {
-	if !slices.Contains(model.Languages, language) {
-		return fmt.Errorf("%s does not support the language %q", model.ID, language)
+func Prepare(ctx context.Context, model Model, code, dir string, paths []string) error {
+	if !slices.Contains(model.Languages, code) {
+		return fmt.Errorf("%s does not support the language %q", model.ID, code)
 	}
 	const threads = 8
 	start := time.Now()
@@ -59,12 +61,12 @@ func Prepare(ctx context.Context, model Model, language, dir string, paths []str
 	var input, inference time.Duration
 	var device string
 	for i, path := range paths {
-		t, elapsed, err := engine.Transcribe(ctx, path, language, 0, func(done float64, words []Word) {
+		t, elapsed, err := engine.Transcribe(ctx, path, code, 0, func(done float64, words []Word) {
 			heard := make([]string, len(words))
 			for j, w := range words {
 				heard[j] = strings.TrimSpace(w.Text)
 			}
-			_ = out.Encode(Progress{Track: i, Done: done, Heard: strings.Join(heard, " ")})
+			_ = out.Encode(Progress{Track: i, Done: done, Heard: language.Join(code, heard)})
 		})
 		if err != nil {
 			return err
@@ -80,7 +82,7 @@ func Prepare(ctx context.Context, model Model, language, dir string, paths []str
 			}
 		}
 		t.Preparation = Preparation{
-			Model: model.ID, Revision: model.Revision, Language: language,
+			Model: model.ID, Revision: model.Revision, Language: code,
 			Runtime: RuntimeVersion(), Device: device,
 		}
 		data, err := json.Marshal(t)

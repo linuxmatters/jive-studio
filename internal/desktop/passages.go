@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/linuxmatters/jive-studio/internal/language"
 	"github.com/linuxmatters/jive-studio/internal/review"
 )
 
@@ -16,7 +17,7 @@ func (e *editor) attachSession(s *review.Session) {
 	e.session = s
 	e.suggestions = e.markers
 	if len(s.Corrections) > 0 {
-		e.document = newDocument(e.turns, s.Corrections...)
+		e.document = newDocument(s.Language(), e.turns, s.Corrections...)
 	}
 	if len(s.Cuts) > 0 || len(s.Ignored) > 0 || !s.Music.IsZero() || s.StartFrame != nil || s.EndFrame != nil {
 		e.applyPassages(0)
@@ -240,7 +241,7 @@ func (e *editor) wordsIn(a edit) string {
 				continue
 			}
 			if text != "" {
-				text += " "
+				text += language.Gap(e.session.Language(), text, e.text[s.start:s.end])
 			}
 			text += e.text[s.start:s.end]
 			last = s
@@ -356,7 +357,7 @@ func (e *editor) saveDecisions(d decisions, pos int) bool {
 		e.remixInPlace(pos)
 	case correctionsChanged:
 		p, selected := e.selectedPhrase()
-		e.document = newDocument(e.turns, d.corrections...)
+		e.document = newDocument(e.session.Language(), e.turns, d.corrections...)
 		if selected {
 			e.from, e.to = e.spans[p.row][p.first].start, e.spans[p.row][p.last].end
 			e.resetText = true

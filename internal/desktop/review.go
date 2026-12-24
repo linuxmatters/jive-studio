@@ -9,6 +9,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/linuxmatters/jive-studio/internal/language"
 	"github.com/linuxmatters/jive-studio/internal/media"
 	"github.com/linuxmatters/jive-studio/internal/review"
 )
@@ -120,7 +121,7 @@ func projectReview(ctx context.Context, ep review.Episode, previous *editor) (ed
 		e.markers[i].row = row
 	}
 	e.reviewIndex = -1
-	e.document = newDocument(e.turns)
+	e.document = newDocument(ep.Language(), e.turns)
 	e.contributions(nil)
 	if reuseMix {
 		e.player = previous.player
@@ -200,6 +201,12 @@ func (e *editor) reviewTurns(speaker int, ep review.Episode) ([]turn, error) {
 	var rows []turn
 	var words []word
 	padding := t.PaddingFrames
+	code := ep.Language()
+	// Two characters of Chinese or Japanese take the room of a word.
+	size := 1
+	if !language.Spaced(code) {
+		size = 2
+	}
 	for index, w := range t.Words {
 		if w.StartMS == nil && w.EndMS == nil {
 			e.unplaced++
@@ -216,10 +223,10 @@ func (e *editor) reviewTurns(speaker int, ep review.Episode) ([]turn, error) {
 		}
 		if n := len(words); n > 0 {
 			prev := words[n-1]
-			sentence := strings.ContainsAny(prev.Text, ".?!")
+			sentence := strings.ContainsAny(prev.Text, language.Stops(code))
 			gap := a - prev.End
 			if gap > playbackRate*3/4 && (sentence || gap > playbackRate*3/2 || interrupted(ep, speaker, t.OffsetMS+*t.Words[prev.Source].EndMS, t.OffsetMS+*w.StartMS)) ||
-				n >= 50 || n >= 7 && sentence || n >= 35 && strings.ContainsAny(prev.Text, ",;:") {
+				n >= 50*size || n >= 7*size && sentence || n >= 35*size && strings.ContainsAny(prev.Text, language.Clauses) {
 				rows = append(rows, turn{speaker, words})
 				words = nil
 			}

@@ -9,8 +9,8 @@ import (
 	"math"
 	"slices"
 	"strings"
-	"unicode/utf8"
 
+	"github.com/linuxmatters/jive-studio/internal/language"
 	"github.com/linuxmatters/jive-studio/internal/media"
 	"github.com/linuxmatters/jive-studio/internal/review"
 )
@@ -51,7 +51,7 @@ type caption struct {
 }
 
 func transcript(s *review.Session, mix Arrangement, rate int, timed bool) ([]caption, string) {
-	corrections := review.CorrectionIndex(s.Corrections)
+	corrections, code := review.CorrectionIndex(s.Corrections), s.Language()
 	var cues []caption
 	var untimed int
 	var partial, adverts []string
@@ -92,21 +92,22 @@ func transcript(s *review.Session, mix Arrangement, rate int, timed bool) ([]cap
 			text = strings.Join(strings.Fields(text), " ")
 			// Spelling, punctuation and insertions must not move the next
 			// caption. Group by the original words, then display the edit.
-			size, ending := utf8.RuneCountInString(text), text
+			size, ending := language.Width(text), text
 			if timed {
-				size = lastWord - i // spaces between the original words
+				words := make([]string, 0, lastWord+1-i)
 				for _, source := range t.Words[i : lastWord+1] {
-					size += utf8.RuneCountInString(source.Text)
+					words = append(words, source.Text)
 				}
-				ending = t.Words[lastWord].Text
+				size, ending = language.Width(language.Join(code, words)), t.Words[lastWord].Text
 			}
-			stop := strings.HasSuffix(ending, ".") || strings.HasSuffix(ending, "?") || strings.HasSuffix(ending, "!")
+			stop := language.Ends(code, ending)
 			until := out + end - start
 			if prev != nil && !sentenceEnd && out-start == shift && out >= prev.start && out-prev.end < 3*rate/4 {
 				if !timed || until-prev.start <= 6*rate && width+size < 80 {
-					prev.text += " " + text
+					gap := language.Gap(code, prev.text, text)
+					prev.text += gap + text
 					prev.end = max(prev.end, until)
-					width, sentenceEnd = width+1+size, stop
+					width, sentenceEnd = width+len(gap)+size, stop
 					continue
 				}
 			}

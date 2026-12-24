@@ -183,6 +183,29 @@ func TestBatchCorrectionKeepsOriginalRanges(t *testing.T) {
 	}
 }
 
+// Nothing separates two Japanese words, so a word starts where the last ends.
+func TestCorrectionWithoutSpacesKeepsWordTimes(t *testing.T) {
+	e := restartProject(t, func(tracks []review.Track) {
+		tracks[0].Preparation.Language = "ja"
+		for i, text := range []string{"東", "京", "に", "行", "く", "。"} {
+			tracks[0].Words[i].Text = text
+		}
+	})()
+	at := strings.Index(e.text, "京に")
+	if at < 0 {
+		t.Fatalf("spaces between Japanese words: %q", e.text)
+	}
+	e.from, e.to = at, at+len("京")
+	e.correct(e.text[:at]+"北沢"+e.text[at+len("京"):], at+len("北沢"), at+len("北沢"))
+	e.from = strings.Index(e.text, "に")
+	e.to = e.from + len("に行")
+	audio, _, _, ok := e.selectedAudio()
+	want := []review.Correction{{Word: 1, Text: "北沢"}}
+	if !ok || !slices.Equal(e.session.Corrections, want) || audio.Start != review.Frame(1400) || audio.End != review.Frame(1800) {
+		t.Fatalf("the correction moved the next words: %v %v %q", audio, e.session.Corrections, e.text)
+	}
+}
+
 func TestRestartCutProtectsReplyAndKeepsFirstAttempt(t *testing.T) {
 	open := restartProject(t, func(tracks []review.Track) {
 		// Both turns start together. A time-only lookup puts Restore on Moss's row.

@@ -11,6 +11,7 @@ import (
 
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
+	"github.com/linuxmatters/jive-studio/internal/language"
 	"github.com/linuxmatters/jive-studio/internal/review"
 	"github.com/linuxmatters/jive-studio/internal/transcription"
 )
@@ -65,30 +66,28 @@ func (v *preparing) update(p review.Progress) {
 			row.grown += (1 - row.grown) * ease
 		}
 		if t.Done > 0 && t.Done < 1 && t.Heard != "" && now.Sub(v.since) > heardFor {
-			v.speaker, v.heard, v.since = i, longestSentence(t.Heard), now
+			v.speaker, v.heard, v.since = i, longestSentence(p.Language, t.Heard), now
 		}
 	}
 }
 
 // longestSentence picks the longest sentence that fits on one line.
-func longestSentence(heard string) string {
+func longestSentence(code, heard string) string {
 	const limit = 64
-	var best, sentence string
-	for word := range strings.FieldsSeq(heard) {
-		sentence = strings.TrimSpace(sentence + " " + word)
-		if !strings.ContainsAny(word[len(word)-1:], ".?!") {
-			continue
-		}
-		if n := utf8.RuneCountInString(sentence); n <= limit && n > utf8.RuneCountInString(best) {
+	var best string
+	for _, sentence := range language.Sentences(code, heard) {
+		if n := language.Width(sentence); n <= limit && n > language.Width(best) {
 			best = sentence
 		}
-		sentence = ""
 	}
 	if best == "" {
 		best = heard
-		if utf8.RuneCountInString(heard) > limit {
-			start := shorten(heard, limit)
-			best = start[:max(0, strings.LastIndexByte(start, ' '))] + "…"
+		if language.Width(heard) > limit {
+			// A line holds half as many Chinese, Japanese or Korean characters.
+			best = shorten(heard, limit*utf8.RuneCountInString(heard)/language.Width(heard))
+			if language.Spaced(code) {
+				best = best[:max(0, strings.LastIndexByte(best, ' '))] + "…"
+			}
 		}
 	}
 	return best

@@ -3,6 +3,8 @@ package review
 import (
 	"strings"
 	"unicode"
+
+	"github.com/linuxmatters/jive-studio/internal/language"
 )
 
 type heardWord struct {
@@ -14,6 +16,7 @@ type heardWord struct {
 // SpeakerMarkers finds review candidates on each microphone independently.
 func SpeakerMarkers(tracks []Track) []Marker {
 	var markers []Marker
+	stops := language.Stops(Episode{Tracks: tracks}.Language())
 	for speaker, track := range tracks {
 		// Keep unsupported words in place so a missing time cannot join two runs.
 		words := make([]heardWord, len(track.Words))
@@ -34,8 +37,8 @@ func SpeakerMarkers(tracks []Track) []Marker {
 			if loud >= 50 && loud*3 >= end-start {
 				words[i] = heardWord{
 					key:   strings.ToLower(strings.TrimFunc(w.Text, unicode.IsPunct)),
-					start: start, end: end, stop: strings.ContainsAny(w.Text, ".?!"),
-					tail: strings.ContainsAny(w.Text, ",.?!"),
+					start: start, end: end, stop: strings.ContainsAny(w.Text, stops),
+					tail: strings.ContainsAny(w.Text, language.Commas+stops),
 				}
 			}
 		}

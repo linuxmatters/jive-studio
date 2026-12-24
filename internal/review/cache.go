@@ -25,6 +25,7 @@ const preparedName = "session.db"
 // Progress describes the preparation of new recordings for the screen.
 type Progress struct {
 	Stage    string
+	Language string          // Of the transcripts.
 	Tracks   []TrackProgress // Empty until Studio knows that it must prepare them.
 	Started  time.Time       // When the stage started.
 	Fallback bool            // Acceleration failed and the processor took over.
@@ -77,6 +78,7 @@ func OpenSession(ctx context.Context, root string, paths []string, language stri
 		progress = func(Progress) {}
 	}
 	report := &reporter{send: progress}
+	report.now.Language = language
 	paths = slices.Clone(paths)
 	slices.Sort(paths)
 	report.stage("Checking recordings")

@@ -80,6 +80,32 @@ func TestInsertedWordingKeepsCaptionTimes(t *testing.T) {
 	}
 }
 
+func TestJapaneseCaptionsGainNoSpaces(t *testing.T) {
+	const rate = review.PlaybackRate
+	var words []transcription.Word
+	for i, text := range []string{"私", "は", "、", "Linux", "Matters", "が", "好き", "です。", "次", "へ"} {
+		start := int64(i) * 300
+		words = append(words, transcription.Word{Text: text, StartMS: &start, EndMS: new(start + 300)})
+	}
+	s := review.Session{Tracks: []review.Track{{Name: "Aki", Words: words}}}
+	s.Tracks[0].Preparation.Language = "ja"
+	parts, _ := render.Plan(4*rate, 1, rate, nil)
+	mix, err := render.Arrange(&s, parts, rate)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, suffix := range []string{".md", ".vtt"} {
+		data, _, err := render.Document(&s, mix, rate, suffix)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := string(data)
+		if !strings.Contains(got, " 私は、Linux Mattersが好きです。\n\n") || !strings.Contains(got, " 次へ\n") {
+			t.Fatalf("%s: extra spaces, or no break after the sentence: %q", suffix, got)
+		}
+	}
+}
+
 func TestBumperStartsChapterBeforeSpeechAfterAdvert(t *testing.T) {
 	const rate = review.PlaybackRate
 	s := recordings(t, t.TempDir(), rate, rate, make([]int32, 39*rate), make([]int32, 40*rate))
