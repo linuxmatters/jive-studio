@@ -36,6 +36,12 @@ When testing the editor, use a copy of a `.jive` project. Export to a separate f
 
 Use the same prepared material and starting state in the horizontal layout. Exercise the interaction, not just its appearance. Record engineering checks separately from producer acceptance.
 
+Change one interaction at a time. Record what the producer can find, predict and undo. A screenshot does not prove that an interaction behaves correctly. Match the playhead, selection, sync and applied edits before and after.
+
+To check folds, open a disposable prepared project with a preamble containing sync, a multi-turn cut and an excluded ending. Check that all three start collapsed. Expand them, switch workspaces and return, then reopen the project. Only reopening should collapse them again. Review and restore the cut. Check that the transcript stays in place and the other recordings stay aligned.
+
+To check the running order, place three segments out of order without audio, then attach the show music. Add an advert between turns and test the shared boundary separately. Cut earlier speech, move a marker, undo, redo, save and reopen. Verify the assignments, voice entries, clip order and programme duration against mono and stereo FLAC and WAV exports. Compare a speech-only export before and after folding and placing unassigned markers. The samples must match.
+
 Keep recordings, transcripts, models, listening answers, rendered episodes and episode screenshots out of Git and issue reports. Use synthetic material for public examples.
 
 ## Change a text of the interface
@@ -113,26 +119,14 @@ go test -c -tags joinstudy -o "$work/joins" ./internal/desktop
 (cd "$work/pair" && "$work/joins" -test.run '^TestScriptedRestart$' -test.v)
 ```
 
-### Optional historical checks
+### Tests that need private recordings
 
-These checks require specific external inputs. Neither the original episode recordings nor the complete prepared dialogue corpus is included in a clean checkout. The historical join cue table and full-dialogue extractor are in the private study history.
-
-- `TestJoinStudy` uses the `joinstudy` binary above. Supply one row per episode on standard input: episode number, three cue positions in milliseconds (in the order of the recordings in the test), then a status label. Its working directory must contain the corresponding processed FLAC recordings. It checks the retained audio around each join without a window, playback device or recogniser.
-- `TestCountIn` uses the `crispasr` build tag with `JIVE_STUDIO_RECORDINGS` set to the directory of the original processed recordings. It checks source-time selection for each locally installed catalogue model.
-- `TestCutSafety` uses the `cutsafety` build tag and `JIVE_STUDIO_CORPUS` for the external prepared corpus. `CUT_STUDY=reserved` covers Map Task dialogues q3 to q8. `CUT_STUDY=dev` covers q1 and q2, and also requires `JIVE_STUDIO_RECORDINGS` and `EP98_SESSION` for the original private development recordings and saved session identifier. Store its three transcript JSON files (`0.json`, `1.json` and `2.json`) under `sessions/$EP98_SESSION/` inside the corpus directory.
-
-The cut safety input contains the v2.2 annotation archive at `worddata/map.zip`, the full microphone WAVs at `events/<dialogue>.<g|f>.wav`, and the matching saved Cohere transcript JSON at each WAV path plus `.cohere.json`. The public word timing benchmark above supplies the annotation archive and checksummed short samples, not the full dialogues or their recognition results. Use the original full-dialogue extraction and saved results to reproduce the study. Once those inputs are available, run:
-
-```sh
-go test -tags cutsafety ./internal/desktop -run '^TestCutSafety$' -v
-```
-
-Set `CUT_STUDY` and `JIVE_STUDIO_CORPUS` as described above before invoking the test. The development comparison needs its additional inputs. An unavailable input or model can cause a check to skip, rather than pass.
+`TestJoinStudy` (build tag `joinstudy`), `TestCountIn` (tag `crispasr`) and `TestCutSafety` (tag `cutsafety`) need private recordings or a prepared corpus that a clean checkout does not hold. Each skips without its inputs, so a skip is not a pass. Read the test source for the environment variables that it needs.
 
 When verification finishes, remove only the temporary directory you created for the checks.
 
 ## Find the engineering records
 
-The [engineering index](https://github.com/linuxmatters/jive-studio/blob/main/docs/README.md) links to the brief, technical design, decisions and recognition benchmark. Use the [manual](https://github.com/linuxmatters/jive-studio/wiki) for the current controls.
+The [engineering index](https://github.com/linuxmatters/jive-studio/blob/main/docs/README.md) links to the brief, technical design and recognition benchmark. Use the [manual](https://github.com/linuxmatters/jive-studio/wiki) for the current controls.
 
-Edit the manual in `wiki/` in the source repository. Update [Home](https://github.com/linuxmatters/jive-studio/wiki) and the [sidebar](https://github.com/linuxmatters/jive-studio/wiki/_Sidebar) when you add or rename a page. Use relative links so a checkout remains usable offline. See [Releases](https://github.com/linuxmatters/jive-studio/wiki/Releases) for publication checks.
+Edit the manual in `wiki/` in the source repository. Update [Home](https://github.com/linuxmatters/jive-studio/wiki) and the [sidebar](https://github.com/linuxmatters/jive-studio/wiki/_Sidebar) when you add or rename a page. Use absolute links to wiki pages and to files in the repository, because the GitHub wiki cannot follow a relative path. See [Releases](https://github.com/linuxmatters/jive-studio/wiki/Releases) for publication checks.

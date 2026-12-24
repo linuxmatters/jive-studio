@@ -7,8 +7,7 @@ import (
 
 // Speech holds the spoken words that Studio looks for in one language, in lower
 // case. Magic Edit cuts what these lists mark, so a missing word is better than
-// a wrong one. docs/DESIGN.md records the source of each list, and whether a
-// speaker of the language has checked it.
+// a wrong one. docs/DESIGN.md records the source of each list.
 type Speech struct {
 	fillers []string // Sounds that are never words.
 	apart   []string // Sounds that also have a meaning, unless commas set them apart.

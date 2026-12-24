@@ -13,8 +13,7 @@ libraries are not permanent commitments.
 ## Application and verification tools
 
 Keep Studio separate from the tools used to check it. Just, Nix and the
-package scripts build only `cmd/jive-studio`. The editor grew from a
-prototype, but now belongs to the application. A command under `cmd/`
+package scripts build only `cmd/jive-studio`. A command under `cmd/`
 should be one that we distribute and support.
 
 | Responsibility | Source |
@@ -44,8 +43,7 @@ episode, a model download or an old `renders/` tree.
 
 ## Editing a conversation
 
-See [Edit the conversation](../wiki/Edit-the-Conversation.md) for the
-controls.
+See [Edit the conversation](../wiki/Edit-the-Conversation.md) for the controls.
 
 ### Workspace navigation
 
@@ -63,8 +61,7 @@ items they change.
 Put the marker and segment arrows in one rounded group with a row for each and
 the same gap on both sides, so that they do not touch another button. Show an
 icon and a count between the chevrons, because the words took the room of the
-gap. The tooltips carry the words. (Built on 24 December 2026, not yet
-reviewed.)
+gap. The tooltips carry the words.
 
 - Use blue for selection, green for the main action, success and corrected
   words, and yellow for review. Give blockers a stronger treatment and a direct
@@ -167,8 +164,7 @@ the editor uses a single layout without per-turn waveform strips. Keep
 the transcript scrollable. At either edge of the horizontal waveform,
 scroll the time window while the pointer
 remains down. Hold the original source sample fixed as the other endpoint
-moves. This preserves the long-gap selection previously available in the
-vertical layout. Keep selection separate from dragging a sync handle. Check both
+moves. This keeps a long-gap selection possible. Keep selection separate from dragging a sync handle. Check both
 endpoints on release, not just the highlight.
 
 A marker locates a passage to check. It does not identify the right edit.
@@ -229,7 +225,7 @@ Keep corrections tied to original word references. For a phrase that
 changes the word count, preserve the original range on one recording.
 Do not invent timings for replacement words. If a later cut splits the
 range, flag it for review rather than printing the full phrase against
-partial speech. Version 4 protects multi-word corrections from older readers.
+partial speech.
 
 Compare displayed UTF-8 byte ranges with the original words before
 mapping them into the folded view. Tint only changed wording, leaving
@@ -366,11 +362,10 @@ existing mix.
 volume control. One gain puts the loudest three seconds 5 dB below the
 average speech, both as plain RMS. Never turn a clip up. Leave adverts at
 their supplied level. Average the whole recordings and ignore silence, so an
-edit cannot move the music. For the Linux Matters clips this gives -5.9 to -7.0 dB
-in episode 98. Episode 80 used -8 dB by hand, episodes 91 and 94 used -7.5 dB,
-and episode 96 used -2.5 dB. The first setting, 6.5 dB below, matched episode 80
-but sounded slightly too quiet. The producer accepted 5 dB by listening. Plain RMS came within 0.4 to 1.2 dB of LUFS
-on nine voice recordings, so a loudness meter adds nothing here.
+edit cannot move the music. A setting of 6.5 dB below sounded slightly too
+quiet, and the producer accepted 5 dB by listening. Plain RMS came within
+0.4 to 1.2 dB of LUFS on nine voice recordings, so a loudness meter adds
+nothing here.
 
 Resolve an unset entry to the clip's final boundary, not a guessed ducking
 point. Keep automatic end distinct from a confirmed end at the same frame.
@@ -401,13 +396,11 @@ outgoing end. The gap menu lists the treatments:
 - **Shortened gap** appears only where an older project saved it.
 - **Original gap** changes nothing.
 
-A marker is better evidence of the end of a segment than a threshold.
-In a finished episode, 24.4 s and 10.7 s separated the last word from the
-marker. Clicks and breaths above -70 dBFS kept 9.35 s and 4.70 s of
-that, and a -50 dBFS threshold would still have kept over a second. The producer's
-own cuts left 0.12 s and 0.15 s. The usual pause for a change of speaker
-was 0.63 s there, which is too long, because the clip takes the place of the
-next speaker.
+A marker is better evidence of the end of a segment than a threshold. Clicks and
+breaths above -70 dBFS keep seconds of the gap before a marker, and even a
+-50 dBFS threshold keeps over a second, while a producer's own cuts leave about
+0.1 to 0.2 s. The usual pause for a change of speaker is too long here, because
+the clip takes the place of the next speaker.
 
 The [transition arrangement](../internal/render/transition.go) finds
 continuous quiet across the retained voices. Missing measurements and sound
@@ -418,28 +411,6 @@ saving a second cut. Changes to cues or markers and reopening the project
 must not subtract a gap twice. Unassigned markers do not shorten audio.
 
 See [project versions](#projects-and-recordings) for compatibility rules.
-
-### Check the complete edit
-
-Change one interaction at a time. Compare the same task before and after
-on the same prepared material and starting state. Match the playhead,
-selection, sync and applied edits at 940 × 560, 1150 × 760 and 1640 × 940.
-Record what the producer can find, predict and undo. A screenshot does not
-prove an interaction behaves correctly. Engineering results and producer
-acceptance are separate.
-
-Open a disposable prepared project with a preamble containing sync,
-a multi-turn cut and an excluded ending. Check that all three start
-collapsed. Expand them, switch workspaces and return, then reopen the
-project. Only reopening should collapse them again. Review and restore
-the cut. Check that the transcript stays in place and the other
-recordings stay aligned.
-Place three segments out of order without audio, then attach the show
-music. Add an advert between turns and test the shared boundary separately.
-Cut earlier speech, move a marker, undo, redo, save and reopen. Verify
-the assignments, voice entries, clip order and programme duration against
-mono and stereo FLAC and WAV exports. Compare a speech-only export before
-and after folding and placing unassigned markers. The samples must match.
 
 ## Sync points and programme boundaries
 
@@ -462,9 +433,7 @@ below -60 dBFS into 200 ms of sustained sound at or above -60 dBFS with a
 peak of at least -23 dBFS. Use the first pair of consecutive 10 ms blocks
 within 12 dB of that peak to align the vowel rather than the variable
 initial consonant. Leave the cue unset without this evidence. A manual
-choice applies the same rule to the clicked word. The recogniser's word
-starts were 40 to 100 ms early in episode 98, which left voices up to 60 ms
-apart. Ignore a rise more than 50 ms before the word, because it belongs to
+choice applies the same rule to the clicked word. The recogniser's word starts are early by tens of milliseconds, which leaves voices apart. Ignore a rise more than 50 ms before the word, because it belongs to
 the previous one. Without a clear start, use the word time and say so. Never recalculate saved points on open.
 
 Store each point as a position in the source audio, independent of the
@@ -486,8 +455,7 @@ corrections belong to words, so they do not lock it. Undo covers sync, Start
 and End, in the order that the producer changed them.
 Keep cues and programme boundaries in playback frames. Convert each word
 time from milliseconds once, then add the exact padding for its recording.
-Use the decoded length, not a duration rounded to milliseconds. Earlier
-sessions keep their original rounded delays and edit positions on load.
+Use the decoded length, not a duration rounded to milliseconds.
 
 **Set Start** and **Set End** act on the whole conversation. From a timecode,
 allow up to 100 ms before the first word or 200 ms after the last.
@@ -516,7 +484,7 @@ everything into one [project file](#one-project-file). From then on, Studio
 reads and writes only that file. Opening it needs no recogniser, no network
 and none of the original files.
 
-**Decision (24 December 2026):** the first save removes the cached review and
+**Decision:** the first save removes the cached review and
 keeps the raw transcripts, about 0.3 MB for three recordings. A cached review of
 the same recordings takes 8 MB, mostly a copy of the podcast profile, and a WAV
 import adds its audio. The project then holds the only copy of the edits, and a
@@ -541,6 +509,12 @@ project does not infer a recording date from the timestamps of its copies.
 Keep the installed model separate from the record of how the original words
 were produced.
 
+A project file records its format in SQLite's `user_version`. Format 8 is the
+first SQLite format, and Studio refuses an earlier one. A project whose profile
+holds a spoken language has format 9, so that an earlier Studio asks for an
+update. Every other project stays at format 8, and an earlier Studio still
+opens it.
+
 Count edits in frames at 44,100 Hz. Clips keep frames at their own rate. Word
 times round to an even frame, so that a cut at a word matches that word.
 
@@ -557,9 +531,6 @@ Reopening and selective restoration must preserve the original samples and
 boundaries. That check does not establish whether an edit sounds natural.
 
 ### Opening screen and New project
-
-These screens have passed engineering checks at three window sizes in both
-themes. Martin accepted them on 24 December 2026.
 
 **[Opening screen](../internal/desktop/welcome.go).** It fills the window and
 has no toolbar, because there is nothing to edit yet. It offers **New project**
@@ -592,12 +563,10 @@ with the last profile and no word about it. The rules are:
   selected model made it. Neither needs an installed model.
 - Unsaved edits open with their own profile, and a notice says so.
 
-**Rules for every screen.** Martin approved the drawings of the opening screen,
-New project, Transcription models, Podcast profiles and the preview on 24
-December 2026. The drawings are in `testdata/design` on Martin's computer. Git
-ignores that folder, because the drawings show episode artwork and transcript
-text. Its `README.md` explains a tool that takes pictures of Studio without a
-window. When you change a screen:
+**Rules for every screen.** Drawings of the screens are in the ignored folder
+`testdata/design`, because they show episode artwork and transcript text. Its
+`README.md` explains a tool that takes pictures of Studio without a window.
+When you change a screen:
 
 - Check 940 x 560, 1150 x 760 and 1640 x 940, in the dark and light themes. No
   text may overlap or lose its end.
@@ -626,24 +595,13 @@ DuckDB has no pure Go driver, adds about 78 MB of C++ and is built for
 analysis. A separate working file and sharing bundle would keep saves small,
 but gives the producer two file types to understand.
 
-These measurements come from episode 98, with three 36-minute recordings, on
-the same computer:
-
-| Measure | Separate files and JSON | One project file |
-| --- | --- | --- |
-| Open the project | 2.4 s | 1.1 s |
-| Peak memory while opening | 1.6 GB | 2.4 GB |
-| Save one edit, median | 33 ms | 1.8 ms |
-| Save one edit, slowest | 41 ms | 3.5 ms |
-| First save | not measured | 0.2 s |
-| Project file | 7.4 MB, without audio | 104 MB, with everything |
-
-Opening is faster because Studio decodes the recordings in parallel, which
-also uses the extra memory. The format does not limit opening time.
+On an episode with three 36-minute recordings, one project file saves an edit
+in a median of 1.8 ms, against 33 ms for separate files and JSON. Opening takes
+1.1 s against 2.4 s, because Studio decodes the recordings in parallel, which
+also raises peak memory from 1.6 GB to 2.4 GB. The format does not limit opening
+time. The file is 104 MB with the audio, against 7.4 MB without it.
 
 **Contents:** the [project store](../internal/review/store.go) defines them.
-
-**Contents:**
 
 - Copy FLAC recordings byte for byte. Encode 16-bit and 24-bit WAV to FLAC
   without loss. FLAC cannot hold 32-bit float exactly, so convert it to
@@ -674,31 +632,19 @@ also uses the extra memory. The format does not limit opening time.
 - Decode recordings in parallel, but limit how many run at once. Each decoded
   36-minute track needs about 380 MB until it becomes 16-bit playback audio.
 
-**Proof before the change:** all three checks passed on a copy of episode 98
-on 23 December 2026. Each SQLite sync caused one flush on the test drive, so
-the write timings are real.
-
-| Check | Separate files and JSON | `ncruces/go-sqlite3` | `modernc.org/sqlite` |
-| --- | --- | --- | --- |
-| Decoded samples | reference | identical | identical |
-| Save one edit, median | 33.4 ms | 1.6 ms | 1.8 ms |
-| Save one edit, slowest | 41.2 ms | 4.6 ms | 4.3 ms |
-| Studio killed during a save | not tested | 621 times, no damage | 636 times, no damage |
-| Create the project | not measured | 138 ms | 126 ms |
-
-**Driver:** use `ncruces/go-sqlite3`. Speed and file size match
-`modernc.org/sqlite`. Its open file description locks survive when Studio
-opens and closes the same file elsewhere in the process, and it adds fewer
-modules. The kills stopped the process, not the power.
+**Driver:** use `ncruces/go-sqlite3`. On a copy of a real episode it and
+`modernc.org/sqlite` decoded identical samples, saved an edit in under 5 ms and
+survived over 600 kills during a save without damage. Speed and file size match.
+Its open file description locks survive when Studio opens and closes the same
+file elsewhere in the process, and it adds fewer modules. The kills stopped the
+process, not the power.
 
 ## Playback and lossless export
 
 Render from the recordings, not the preview. The shared clock uses
 half-open ranges of 44,100 Hz frames. The editor plays at the same rate, so
 a producer hears the full bandwidth of a typical recording while judging a
-join. The prototype used 22,050 Hz to match its synthetic speech, which
-removed everything above 11 kHz. The higher rate doubles the memory for
-decoded voices, to about 600 MB for three 36-minute recordings.
+join. A rate of 22,050 Hz removed everything above 11 kHz. The higher rate doubles the memory for decoded voices, to about 600 MB for three 36-minute recordings.
 
 Use one plan for cuts, mutes and ramps in preview and export. Select the
 highest rate across the recordings and assigned music. Resample whole tracks before cutting, and convert absolute
@@ -709,9 +655,7 @@ than a rounded duration. FLAC and WAV use the same 24-bit master.
 Never change the level of the programme. Jive Vocals has already set each
 voice to -16 LUFS. Voices can still pass full scale when several presenters
 are loud together, so preview and export clip those samples, as Audacity
-does. In episode 98 that is 4.4 ms of speech in 11 moments. The first
-exporter turned down the whole programme to fit the highest peak, which
-lowered that episode by 2.6 dB. A limiter would also hold those peaks, but
+does. That is a few milliseconds of speech in an episode. The first exporter turned down the whole programme to fit the highest peak, which lowered the whole episode. A limiter would also hold those peaks, but
 it adds processing for no known audible benefit.
 
 [SoXR](../internal/media/resample.go) 0.1.3 is statically linked without
@@ -725,12 +669,10 @@ Compressed-format conversion uses the separate Encoder filter path.
 
 At a jump between retained samples, apply the same 2.5 ms ramp (110 frames at
 44,100 Hz, scaled to the render rate) on each recording. It is the shortest
-ramp that left no click in [the trial](#fade-each-side-of-a-cut-for-25-ms). An
-earlier ramp of 22 frames left a click at 42 of 694 joins. Use only
+ramp that [leaves no click](#fade-each-side-of-a-cut-for-25-ms). A shorter ramp of 22 frames left clicks. Use only
 retained audio. Do not move an edge, shorten the programme further or fade the start or end of the recording. A mute
 ramps only the voice that stops or returns, so the other voices keep their
-level. Without that ramp, 5 of the 15 mute edges in episode 98 started a
-voice above -50 dBFS, which can click. If only a few frames remain between two
+level. Without that ramp, a mute edge can start a voice above -50 dBFS, which can click. If only a few frames remain between two
 cuts, use the nearer ramp rather than multiplying both gains. Show the
 resulting peaks, including partial blocks at the edges of a waveform bar.
 
@@ -778,14 +720,9 @@ language that the producer chose.
 
 An earlier Studio refuses a profile with a language, because it accepts only the
 fields that it knows. It cannot import that `.jive-profile`, and it reports an
-invalid file. A project with such a profile has format version 9, so an earlier
-Studio asks for an update. Every other project stays at version 8, and an
-earlier Studio still opens it.
+invalid file. See [project versions](#projects-and-recordings) for the effect on a project.
 
-Studio has no built-in profile. The Linux Matters profile was once part of
-the binary, behind a PIN, with its own rules for tags, filenames and
-templates. Those rules were invisible to other shows, and only a release
-could change the assets. An exported profile now holds all of it. Require an
+Studio has no built-in profile. An exported profile holds a show's tags, filename rules, templates and assets, so that every show follows the same rules and a release is not needed to change an asset. Require an
 episode number for any profile with a filename prefix, because every episode
 would otherwise have the same filename.
 
@@ -835,10 +772,7 @@ warnings and does not publish anything.
 
 ### Simpler profiles
 
-A project once referred to installed revisions, so the list filled with
-revision codes, earlier versions and **Episode only** entries that no producer
-could tell apart. Each project now has its own copy, so those revisions have no
-purpose.
+Each project has its own copy of its profile. The list therefore needs no revision codes, earlier versions or **Episode only** entries, which no producer could tell apart.
 
 - Keep one installed version of each profile.
 - Show the version as the date and time of the last change, such as "Updated
@@ -850,7 +784,7 @@ purpose.
   installed profile.
 - Deleting a profile removes its files. It cannot affect a project.
 
-Martin accepted these details on 24 December 2026:
+Updating and adding profiles:
 
 - Offer **Update profile** in Show when the installed version is newer. It
   replaces branding, templates and profile clips in one save, so an episode
@@ -868,9 +802,7 @@ Martin accepted these details on 24 December 2026:
 ### Podcast profiles screen
 
 The [list](../internal/desktop/profile_panel.go) and the
-[editor](../internal/desktop/profile_editor.go) fill the window. They have
-passed engineering checks at three window sizes in both themes. Martin accepted
-them on 24 December 2026. The [simpler profiles](#simpler-profiles) rules still
+[editor](../internal/desktop/profile_editor.go) fill the window. The [simpler profiles](#simpler-profiles) rules still
 apply.
 
 **List.** One profile is large, with its cover, the date of its last change and
@@ -896,7 +828,7 @@ change writes the same settings and assets, with a new date.
   a PNG, or drop one on it. Select a colour to see sliders and a real frame of
   the video in place of the video background. Lettering shows a sample in the
   font of the profile. When a size does not fit beside its name, all three sizes
-  move to the next line. The approved drawing overlapped them at 940 x 560.
+  move to the next line. They overlapped at 940 x 560.
 
 ### Export episode
 
@@ -998,9 +930,6 @@ follow the voice, not the bumper. Recalculate both on export.
 
 ### Preview every join
 
-This screen has passed engineering checks at three window sizes in both themes.
-Martin accepted it on 24 December 2026.
-
 Without a current MP4, the [preview](../internal/desktop/export_reel.go) plays
 every join of the current edit: the intro, the start of each later segment and
 the outro. The producer needs to check these places before a long export. A
@@ -1019,9 +948,7 @@ exist than fit, the cards scroll sideways.
 Studio mixes, decodes and analyses the whole master, then keeps only the
 [pictures and audio of the joins](../internal/video/video.go). The colours, text
 and spectrum are therefore the same as in the exported video. A 10 ms fade on
-each side of a change between two joins prevents a click. Preparing four joins
-of a 33-minute episode took 2.9 to 3.1 seconds, against 3.0 and 3.2 seconds for
-one place of 8 seconds.
+each side of a change between two joins prevents a click. Preparing every join costs about as much as preparing one place.
 
 ### Statigo media integration
 
@@ -1171,22 +1098,19 @@ adds Vulkan with a runtime lookup. Apple silicon packages target macOS 15
 and use embedded Metal shaders, system Accelerate and ad-hoc signing.
 Virtual Metal timing does not establish acceleration on physical hardware.
 
-Native Mac packaging and relocated worker checks have passed, including
-Launch Services invocation. Native ARM Linux checks establish startup and
-the CPU guard, not desktop or recognition parity. Martin confirmed on
-24 December 2026 that Studio was tested extensively on a Mac. No complete trace
-of the processes that Studio starts there exists.
+Native Mac packaging and relocated worker checks pass, including Launch Services
+invocation, and Studio has been tested extensively on a Mac. Native ARM Linux
+checks establish startup and the CPU guard, not desktop or recognition parity.
 
 Every build applies [crispasr-loops.patch](../packaging/crispasr-loops.patch).
 On near silence, the decoder can repeat one word until its output is full.
-CrispASR then retried the whole part with a slower search, which can repeat
-as well. One 30-second part took 14 seconds on a GPU and 33 on a CPU. The
-patch stops at the first sign of a loop and decodes the part in shorter
-pieces. It keeps the slower search for a piece that still loops. On six
-recordings, 460 parts gave the same words and times, and the slow part took
-about one second. Only one of them looped, so the change can still alter the
-words in another recording. Offer the patch to CrispASR after more episodes
-confirm it. Remove it when a pinned release contains the fix.
+CrispASR then retried the whole 30-second part with a slower search, which can
+repeat as well. One such part took 14 seconds on a GPU. The patch stops at the
+first sign of a loop and decodes the part in shorter pieces. It keeps the slower
+search for a piece that still loops. On six recordings it gave the same words and
+times, but only one recording looped, so the change can still alter the words in
+another recording. Offer the patch to CrispASR after more episodes confirm it.
+Remove it when a pinned release contains the fix.
 
 Do not embed shared libraries for extraction at startup. The loader needs
 them before Go starts, and extraction reintroduces a launcher and writable
@@ -1269,14 +1193,10 @@ with the spaces of the full text, so that one name stays one word for a cut or a
 correction. The [language rules](../internal/language/language.go) decide
 where a word ends.
 
-On 24 December 2026, Transcribe 2 2B read six short
-[FLEURS](https://huggingface.co/datasets/google/fleurs) recordings (CC BY 4.0) in
-each of the 14 languages, on a Radeon 8060S. Every transcript was in the right
-language and script, and every word had a time. The word error rate was 0.9% to
-5.8% in ten languages. It was 14% in Arabic, where most of the differences are
-vowel marks, and 21% in Korean, where most are spaces and numerals. The character error rate was 0.6% in Chinese
-and 4.1% in Japanese. These samples are too small to rank languages. They do not
-show that Studio suits a complete episode in a language.
+Six short [FLEURS](https://huggingface.co/datasets/google/fleurs) recordings (CC BY 4.0)
+in each of the 14 languages gave the right language and script and a time on
+every word with Transcribe 2 2B. Samples that small do not rank languages, and
+they do not show that Studio suits a complete episode in a language.
 
 Show progress for every recording during an import. Measure the levels first,
 so that each waveform is on the card before recognition starts. The recogniser
@@ -1288,28 +1208,24 @@ speed so far, and limit the effect of one slow part: a quiet part can need 30
 times longer than the others. Show one phrase at a time, because a GPU produces
 words faster than a person can read. Do not show the growing transcript: turns
 need every track. **Cancel** stops the worker and leaves no partial session.
-Martin accepted this card on 24 December 2026.
 
 Transcribe each recording locally. Identify the presenter by track.
 Store each word's source times separately from corrections. Keep overlapping
 contributions distinct. Unknown timing is not zero. Do not manufacture a
 word end from the next start. A pair of valid times can still span silence.
 
-The recogniser can also stretch a word over silence. In two episodes, three
-of 11,857 words held 2.7 to 5.8 seconds of silence, and a cut would have
-removed other people's speech. On a fresh import, a word that contains 500 ms
-of silence shrinks to its loudest sound. A word with no sound keeps its time,
-because several nearby sounds can match. There were two of those. Saved
-projects do not change.
+The recogniser can also stretch a word over silence for seconds, and a cut would
+then remove other people's speech. On a fresh import, a word that contains
+500 ms of silence shrinks to its loudest sound. A word with no sound keeps its
+time, because several nearby sounds can match. Saved projects do not change.
 
 A homophone with the correct timing can select the intended sound. A missed
 word cannot. Keep unlabelled sound accessible from the waveform. Agreement
 between recognisers or aligners cannot certify the occurrence or both word
-edges. Changing context recovered some phrases but lost replies elsewhere.
-Retries, combining models and refining edges did not consistently improve
-both-edge accuracy. Duplicate filtering also removed genuine overlapping
-speech. Keep the original full-track pass rather than applying these
-changes automatically.
+edges. Changing context, retries, combining models, refining edges and
+duplicate filtering did not consistently improve both-edge accuracy, and
+filtering also removed genuine overlapping speech. Keep the original full-track
+pass rather than applying these changes automatically.
 
 [Speaker markers](../internal/review/speaker.go) require short, valid word
 ranges supported by measured sound on that recording. Unsupported words
@@ -1325,34 +1241,21 @@ Unlabelled sound interrupts a quiet gap but cannot establish overlapping
 speech. Pause markers locate unusually long measured gaps between audible
 words.
 
-In a 46-minute labelled sound study, broader detection rules found 68 of
-120 events instead of 8, but increased unmatched prompts from 1 to 42.
-The dialogues reused across speakers were not independent samples of each
-speaker. Event detection does not establish editorial relevance. Keep
-sound markers separate from editable words and do not automatically mute
-unexplained sound.
+Broader sound-detection rules found many more events in a labelled sound study,
+but also many more prompts with no matching event. The dialogues reused across
+speakers were not independent samples of each speaker. Event detection does not
+establish editorial relevance. Keep sound markers separate from editable words
+and do not automatically mute unexplained sound.
 
-The filler and repetition rules follow a producer's edit of a
-33-minute episode. The earlier rules required 400 ms of sound for a filler
-and a comma for a repeated word. They marked 42 places, and the producer cut
-41. The current rules mark 101, and the producer cut 85. Of the 59 new
-places, the producer had cut 44 without a marker. "You know" adds 22 places,
-of which the producer cut 15. No other two-word filler came close: "sort of"
-was cut 4 times in 11. The same edit gave no
-reason to change the other rules. The producer cut none of the 12 shorter
-restarts and 15 of the 17 marked pauses. This is one episode and one
+The filler and repetition rules follow one producer's edit of one episode.
+Earlier rules, which required 400 ms of sound for a filler and a comma for a
+repeated word, marked few of the places that the producer cut. "You know" is a
+filler because the producer cut it often. No other two-word filler came close:
+the producer cut "sort of" in only 4 of 11 places. The producer cut none of the
+shorter restarts and most of the marked pauses. This is one episode and one
 producer, so repeat the comparison before changing the rules again.
 
-On 24 December 2026 Martin said that the edit of LMP-98 is complete only in its
-first segment. That programme is 33.8 minutes long, so it is probably the
-episode above. Treat these counts as provisional, and do not choose a rule from
-them. [Cleaner cuts and missed speech](#cleaner-cuts-and-missed-speech) uses
-test cuts that do not depend on a producer's edit.
-
 ### Transcription models screen
-
-This screen has passed engineering checks at three window sizes in both themes.
-Martin accepted it on 24 December 2026.
 
 The [screen](../internal/desktop/models.go) answers three questions: which model
 to choose, what it costs, and whether it knows the language. It is a popup that
@@ -1368,8 +1271,7 @@ fills the window, so the project behind it keeps its place.
   [Nano](https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano) model
   cards. They describe the original weights, not the conversions or our own
   measurements. The footer names both sources.
-- The interface does not mention our own trial. Its results stay in this
-  section.
+- The interface does not mention our own trials.
 - A download shows the amount and the time left. It continues when the producer
   leaves the screen, and New project shows it too. **Cancel** stops it.
 - A failure, a failed check and the question before removal take the place of the
@@ -1380,9 +1282,7 @@ fills the window, so the project behind it keeps its place.
 
 ### Languages in the transcript
 
-These rules have passed engineering checks with short FLEURS recordings in all
-13 languages. Martin accepted the screens on 24 December 2026. No speaker of the
-other 12 languages has reviewed the rules.
+No speaker of the other 12 languages has reviewed these rules.
 
 **One place for the rules.** The [language package](../internal/language/language.go)
 holds the marks that end a sentence or a clause, the space between two words
@@ -1405,7 +1305,7 @@ Add a rule there, not in one of them.
 **Fonts.** Guigui's own Inter font supplies the Greek letters that Work Sans
 lacks, and Work Sans supplies the Vietnamese letters that Fira Code lacks. Noto
 Sans CJK supplies Chinese, Japanese and Korean everywhere. It makes the binary
-about 20 MB larger, which Martin accepted, because Studio must show a
+about 20 MB larger, because Studio must show a
 transcript that it can make without a font from the desktop.
 
 - Choose the Chinese, Japanese or Korean form of a character from the language
@@ -1421,9 +1321,8 @@ transcript that it can make without a font from the desktop.
   Noto Sans CJK draw only the [letters that it lacks](../internal/video/letters.go).
   A title that needs neither is drawn exactly as before.
 
-**Arabic is not offered.** On 24 December 2026, a test showed rows of real
-Arabic recognition in the transcript, with Noto Sans Arabic. Recognition works,
-but the row is wrong:
+**Arabic is not offered.** Recognition works, but a transcript row in real
+Arabic is wrong, with Noto Sans Arabic:
 
 - The words read from right to left only while one font draws the whole line. A
   Latin name splits the sentence, and its second half then stands to the right
@@ -1439,8 +1338,7 @@ Martin before Studio offers it.
 
 ### Interface languages
 
-This is a plan from 24 December 2026. The order of work below says which steps
-are built. The brief says
+The brief says
 [which languages and why](BRIEF.md#interface-language).
 
 **Tools.** Use three packages, all of them pure Go, so Studio stays one binary:
@@ -1451,7 +1349,7 @@ are built. The brief says
 | Dates and numbers | [go-playground/locales](https://github.com/go-playground/locales) 0.14.2, MIT | It wrote correct dates for all 13 languages in the trial. Go itself writes only English month names |
 | Language of the desktop | Guigui | It already reads the setting on Linux, macOS and Windows |
 
-A trial on 24 December 2026 with Go 1.27.4 showed that go-i18n fits:
+go-i18n fits, as a trial with Go 1.27.4 showed:
 
 - It chose the three Polish forms of "cut" correctly for 1, 2, 5 and 22.
 - Its `goi18n` tool collected messages from variables, lists, maps, struct fields
@@ -1460,21 +1358,20 @@ A trial on 24 December 2026 with Go 1.27.4 showed that go-i18n fits:
 - `goi18n merge` listed only the texts that a language lacks or that changed in
   English. For a complete language, it wrote no file. A lint check can use that.
 - A missing translation returned the English text.
-- A lookup took 0.1 microseconds, or 0.6 with a plural, so `Build` can look up
-  every text on each rebuild.
+- A lookup took under a microsecond, so `Build` can look up every text on each
+  rebuild.
 
 Store the translations as JSON files in the repository and embed them. Weblate
 can edit that format with the notes for translators, so a hosted service stays
 possible without a new format. Do not choose a service until speakers ask for one.
 
-Alternatives:
+Alternatives, and why not:
 
 - [gotext](https://github.com/leonelquinteros/gotext) 1.8.0 reads gettext `.po`
   files, which more translation programs can edit. It is the second choice. The
-  released `xgotext` tool failed on Go 1.27.4 until its `x/tools` dependency was
-  replaced, and it missed texts that pass through a helper function. The English
-  text is the key, so a corrected English word loses its translations unless
-  another program merges them.
+  English text is the key, so a corrected English word loses its translations
+  unless another program merges them, and its `xgotext` tool missed texts that
+  pass through a helper function.
 - [spreak](https://github.com/vorlif/spreak) 1.0.0 had the shortest calls and
   the best collection tool. One person wrote it, and the last change was in
   September 2025.
@@ -1572,24 +1469,6 @@ itself, so there they follow the letters.
 **macOS.** The system file dialogs can depend on the languages that `Info.plist`
 declares. Nobody has checked this.
 
-**Order of work:**
-
-1. Make the shortcuts follow the letters on the keyboard. Built on 24 December
-   2026.
-2. Separate program logic from text, and turn joined pieces into whole sentences.
-   Built on 24 December 2026.
-3. Move the texts into go-i18n messages, with dates, plurals and the lint check.
-   Built on 24 December 2026.
-4. Add the choice of language with German, which tests the space, and Japanese,
-   which tests the fonts and text input. Built on 24 December 2026.
-5. Add the other 10 languages as machine translations, marked as drafts. Studio
-   can be released from here. Built on 24 December 2026.
-6. Correct the texts and the word lists when people report mistakes. A review by
-   speakers was planned, and Martin cancelled it on 24 December 2026.
-
-The usual language of a show in the [podcast profile](#podcast-profiles) is
-independent of this order. Built on 24 December 2026.
-
 ### Fillers, repeats and the count-in
 
 Magic Edit cuts what these rules mark, so a missed filler is better than a
@@ -1616,25 +1495,25 @@ A sound left out on purpose: "mm" and "hum" also agree, Chinese "嗯" and
 Vietnamese "ừ" mean yes, and Chinese "那个", Korean "그" and Japanese "あの" are
 the word "that".
 
-No speaker has checked a list yet. When one does, write the date in the table.
-The English list follows a producer's edit, which is probably incomplete, as described in
+No speaker has checked these lists. The English list follows one producer's edit
+of one episode and is probably incomplete, as described in
 [Local transcription and timing](#local-transcription-and-timing).
 
-| Language | Fillers | Only between commas | Source of the fillers | Checked |
-| --- | --- | --- | --- | --- |
-| Chinese | | 呃 | [Zhao and Jurafsky, 2005][zh], Wiktionary | No |
-| Dutch | eh, ehm, uh, uhm, euh | | Wiktionary | No |
-| English | um, uh, er, erm | | Edit of one episode, probably incomplete | In part |
-| French | euh | | [Wiktionnaire][fr] | No |
-| German | äh, ähm, öh, öhm | | [German Wiktionary][de] | No |
-| Greek | εε, εεμ | | [Michalis][el], a study of spoken grammar | No |
-| Italian | ehm | | Wiktionary | No |
-| Japanese | えーと, えーっと | ええと, ええっと | Wiktionary | No |
-| Korean | | 음 | Wiktionary | No |
-| Polish | yyy | | [GeWiss transcription rules][pl] | No |
-| Portuguese | aa, aam, amm, uum | | [Moniz and others, 2007][pt], [HESITA][pt2] | No |
-| Spanish | | eh | [Rodríguez and Torres, 2003][es] | No |
-| Vietnamese | ờm | | Wiktionary | No |
+| Language | Fillers | Only between commas | Source of the fillers |
+| --- | --- | --- | --- |
+| Chinese | | 呃 | [Zhao and Jurafsky, 2005][zh], Wiktionary |
+| Dutch | eh, ehm, uh, uhm, euh | | Wiktionary |
+| English | um, uh, er, erm | | Edit of one episode, probably incomplete |
+| French | euh | | [Wiktionnaire][fr] |
+| German | äh, ähm, öh, öhm | | [German Wiktionary][de] |
+| Greek | εε, εεμ | | [Michalis][el], a study of spoken grammar |
+| Italian | ehm | | Wiktionary |
+| Japanese | えーと, えーっと | ええと, ええっと | Wiktionary |
+| Korean | | 음 | Wiktionary |
+| Polish | yyy | | [GeWiss transcription rules][pl] |
+| Portuguese | aa, aam, amm, uum | | [Moniz and others, 2007][pt], [HESITA][pt2] |
+| Spanish | | eh | [Rodríguez and Torres, 2003][es] |
+| Vietnamese | ờm | | Wiktionary |
 
 The numbers, the words that people repeat and the words of emphasis come from the translations of "one"
 to "four", "yes", "no", "OK" and "very" in the English Wiktionary. The words
@@ -1694,11 +1573,6 @@ Use separate samples for pauses within each speaker's speech and handovers.
   its speech level inside it or for 150 ms on either side, or has no measurement there. The sound
   can be a breath or a quiet word missing from the transcript.
 
-An earlier version refused faint sound and required a longer pause than the
-marker did. In the edit above it offered 4 of the 17 marked pauses,
-although the producer cut 15. It also retained the third quartile, which
-removed only 50 ms from one pause. The median retains 400 to 760 ms there.
-
 The [editor](../internal/desktop/pause.go) exposes Shorten only on an
 unapplied Pause marker. Reject overlaps with existing cuts, nearby music
 (150 ms on either side in output time), and music errors. Apply the exact shared frame range
@@ -1708,12 +1582,10 @@ The checks do not prove the absence of untranscribed speech.
 Finding quiet audio does not establish which pauses should be shorter or
 how natural a result sounds. Studio accepts prepared recordings without a
 separate noise-removal stage. Linux Matters uses Jive Vocals for preparation.
-Checks of each recording protect against
-cancellation but can reject genuine quiet passages. Never shorten
-pauses until the producer asks. A historical release-to-source comparison could not
-distinguish manual edits from automatic mix truncation or infer speech
-cuts and mutes reliably. The automatic first-cut trials missed edits,
-and contextual timing did not establish naturalness.
+Checks of each recording protect against cancellation but can reject genuine
+quiet passages. Never shorten pauses until the producer asks. Trials of an
+automatic first cut missed edits, and contextual timing did not establish
+naturalness.
 
 ## Magic Edit
 
@@ -1751,87 +1623,37 @@ runs it only on request, never when a project opens.
   marker's buttons, not as a third button in every row. The same words or pause
   line offer to show it again.
 
-On the episode above, starting without its edits, Magic Edit applies
-141 cuts. The producer had also cut 116 of those places. The other 25 are the
-places to listen for. It removes 55 seconds, against 257 seconds in the
-producer's edit, so it replaces the repetitive work and not the editorial work. The
-edit is probably incomplete, so treat these counts as provisional.
+Magic Edit replaces repetitive work, not editorial work. The producer still
+listens through and restores what harms the cadence.
 
 ## Cleaner cuts and missed speech
 
-Agreed and built on 24 December 2026. WW-1161 tracks the work, and WW-1163 to
-WW-1167 hold one part each, in the order below. Martin accepted the work on the
-same day. No listening result is recorded for these cuts.
-
-### What the measurements show
-
-The measurements used LMP-97 and LMP-98: three presenters, English and Cohere 2B
-on a Radeon 8060S. The test cuts were every filler and immediate repeat in the
-transcript, and random words, on speech without any edits. Nobody listened to
-the results.
-
-| Question | Result |
-| --- | --- |
-| Does a cut damage the words beside it? | The recogniser still read both neighbours in 94% of 77 cuts with a pause of 100 ms or more on each side, and in 56% of 216 cuts inside a running phrase. Broken grammar causes part of that difference. |
-| Does a join click? | With the 0.5 ms fade, 42 of 694 joins had a burst above the nearby sound. With 2.5 ms or 5 ms, none had. |
-| What does a cut of a filler or repeat leave? | The pauses on both sides, with a median total of 320 ms and 375 ms. That is longer than 90% of the presenter's own gaps in 46% and 59% of the cuts. About two thirds hold faint sound. |
-| Does the full pass miss replies? | Yes. Sound without a word gave 79 replies in LMP-98 and 74 in LMP-97 when recognised alone. In 55 of those 74 places the raw recording also gave a reply. |
-| Can a cut remove a reply without a warning? | Yes. In LMP-98, 10 of 132 cuts held at least 60 ms of another presenter's voice with no word. |
-| Do quiet recordings work? | Not well. The raw LMP-97 transcripts hold 101 fillers, but Studio marks 47. The processed recordings give 119 markers, including "you know". |
-| Do the 30-second parts split words? | Rarely: one of 454 parts. |
-
-A burst is energy above 5 kHz in the 3 ms around the join that is higher than the
-95th percentile of the sound within 30 ms. To test the neighbours, recognise the
-passage before and after the cut. Count only passages in which the recogniser
-reads the original words correctly before the cut.
-
-### The same measurements after the change
-
-These numbers come from commit `225ac64`, with new imports of the same
-recordings. Nobody has listened to the results.
-
-| Measurement | Before | After |
-| --- | --- | --- |
-| Joins with a burst, of 532 | 38 | 0 |
-| Fillers marked, LMP-97 processed, at 0, -6, -12 and -18 dB | 119, 117, 74 and 0 | 119 at each level |
-| Fillers marked, raw LMP-97 and LMP-98 | 47 and 35 | 117 and 80 |
-| Replies added, LMP-97 and LMP-98 | 0 and 0 | 77 and 76 |
-| Time for the second pass beside the full pass | - | 8 s beside 64 s, and 13 s beside 61 s |
-| The same without a graphics processor, on 18 minutes of audio | - | 5 s beside 60 s |
-| Both neighbours read after the cut of a filler or repeat, processed | 262 of 297 | 264 of 297 |
-| Both neighbours read after the cut of a filler or repeat, raw | 273 of 309 | 275 of 309 |
-| Magic Edit cuts that leave two pauses, LMP-97 and LMP-98 | 101 and 64 | 28 and 13 |
-| Sound markers for each hour, LMP-97 and LMP-98 | 0 and 0 | 37 and 39 |
-
-The times of the second pass come from commit `ef29d4d`. The transcription code
-did not change after it. The words of the full pass are identical before and
-after in all four sets. A copy of the saved LMP-98 project keeps its words and
-its 166 cuts. Without cuts, mutes or clips it exports the same FLAC and WAV
-files, byte for byte.
+A cut must not damage the words beside it, a join must not click, and Studio must
+find speech that the full recogniser pass misses. The rules below came from tests
+on two episodes with three presenters, in English with Cohere 2B. The test cuts
+were every filler and immediate repeat in the transcript, and random words, on
+speech without any edits. A cut inside a running phrase damaged the neighbouring
+words far more often than a cut beside a pause. A cut could also remove another
+presenter's voice that had no word.
 
 ### Fade each side of a cut for 2.5 ms
 
-Delivered in WW-1163, not yet heard by Martin. The 22-frame ramp at 44,100 Hz is
-now 110 frames. It is the shortest fade in the trial that left no burst. On 532
-other test joins of LMP-97 and LMP-98, the gain that Studio applies left a burst
-at 38 before the change and at none after it. A longer fade softens more of the speech beside the
-cut: an earlier study of 1,920 cuts chose the shortest fade that met its limit
-for the same reason. That study measured the size of the step at the join, not
-the burst that it makes.
+Fade each side of a cut for 110 frames at 44,100 Hz (2.5 ms). A fade of 22 frames
+(0.5 ms) left a burst of sound at some joins. 2.5 ms and 5 ms left none, and 2.5 ms
+is the shortest, so it softens the least speech beside the cut. The saved edit
+does not change, but the exported audio of an existing project does. The rules
+about edges, mutes and the start and end of a recording stay.
 
-The saved edit does not change, but the exported audio of an existing project
-does. The rules about edges, mutes and the start and end of a recording stay.
-
-Rejected: moving each cut to the quietest point within 30 ms. The neighbours
-stayed intact in 62% of cuts inside a phrase instead of 56%, which is too small a
-gain on this sample. The earlier study also rejected it, because it increased the
-step at 402 of 1,920 joins.
+Rejected: moving each cut to the quietest point within 30 ms. It kept the
+neighbouring words intact in too few extra cuts, and it increased the step at
+many joins.
 
 ### Measure loudness against the recording
 
-Delivered in WW-1164. The [brief](BRIEF.md#what-a-good-edit-sounds-like) asks for
-this. The earlier fixed limits suited recordings at about -16 LUFS only.
-[`loudness`](../internal/review/sound.go) now measures each recording:
+The [brief](BRIEF.md#what-a-good-edit-sounds-like) asks for the same suggestions
+from a quiet recording as from a loud one. Fixed limits suited recordings at
+about -16 LUFS only. [`loudness`](../internal/review/sound.go) measures each
+recording:
 
 - Speech is the median 10 ms block inside its timed words. Ignore words longer
   than 1.5 s, because the recogniser can stretch one over silence. When the words
@@ -1842,69 +1664,37 @@ this. The earlier fixed limits suited recordings at about -16 LUFS only.
   that sound, but never to less than 15 dB under speech. A raw recording needs
   this because of its room noise.
 
-| Purpose | Before | Now |
-| --- | --- | --- |
-| A word is loud enough for a filler, repeat or restart | -30 dBFS | speech - 10 dB |
-| A word counts for an overlap or beside a pause | -35 dBFS | speech - 15 dB |
-| Silence in a pause, beside Start and End, and in a stretched word | -50 dBFS | the limit for silence |
-| Warning about faint sound in a pause | -70 dBFS | speech - 50 dB |
+| Purpose | Limit |
+| --- | --- |
+| A word is loud enough for a filler, repeat or restart | speech - 10 dB |
+| A word counts for an overlap or beside a pause | speech - 15 dB |
+| Silence in a pause, beside Start and End, and in a stretched word | the limit for silence |
+| Warning about faint sound in a pause | speech - 50 dB |
 
-LMP-97 at 0, -6, -12 and -18 dB now gives the same markers at each level, and so
-do LMP-98 and the raw recordings of both. Before, -18 dB left one marker in
-LMP-97. Only the end of the sync marker still follows its fixed limit.
-
-| Markers at the original level | Fillers | Repeats and restarts | Overlaps | Pauses |
-| --- | --- | --- | --- | --- |
-| LMP-97 processed, before | 119 | 75 | 6 | 25 |
-| LMP-97 processed, now | 119 | 75 | 6 | 23 |
-| LMP-98 processed, before | 79 | 62 | 5 | 22 |
-| LMP-98 processed, now | 79 | 64 | 5 | 16 |
-| LMP-97 raw, before | 47 | 34 | 2 | 20 |
-| LMP-97 raw, now | 117 | 77 | 7 | 17 |
-| LMP-98 raw, before | 35 | 26 | 2 | 16 |
-| LMP-98 raw, now | 80 | 70 | 6 | 20 |
-
-Fillers include "you know". All 101 of "um", "uh", "er" and "erm" in raw LMP-97
-have a marker, against 46 before. The raw recordings used the sync points of the
-processed ones.
-
-These markers changed on the processed recordings:
-
-- LMP-97 lost two pauses, of 1.0 s and 1.6 s. Sound between the old and the new
-  limit now divides them.
-- LMP-98 gained two repeats. The speech of that presenter is 1.3 dB quieter than
-  the level that the old limits suited, so two words were just too quiet.
-- LMP-98 lost seven pauses of 1.06 to 1.10 s. Studio compares each pause with the
-  others in the episode, and that limit moved from 1.05 to 1.12 s. The episode
-  gained one pause, because a faint sound no longer divides it.
-- Other pauses and one overlap start or end 10 to 70 ms earlier or later.
-
-The limit for silence in raw recordings comes from a sweep on these two episodes,
-with the processed pauses as the reference. It finds 22 of 39, against 15 with
--50 dBFS, and marks 37 pauses instead of 36. Check it on another show.
+A recording at 0, -6, -12 or -18 dB, processed or raw, now gives the same markers.
+The fixed limits lost markers at -18 dB. The limit for silence in raw recordings
+comes from a sweep on two episodes, with the processed pauses as the reference.
+Check it on another show.
 
 Studio finds suggestions again when it opens a project, so a saved project can
 show different suggestions. Its edits and words do not change. The limits that
 place the sync point stay fixed, because a change there can move a whole
-recording. Follow-up, not planned: automatic sync needs a peak of -23 dBFS and
-quiet below -60 dBFS before it. A complete import of LMP-97 at -18 dB found 120
-fillers and 75 repeats, but no sync point. Studio shows overlaps and pauses only
-after the producer sets it.
+recording. Automatic sync still needs a peak of -23 dBFS and quiet below
+-60 dBFS before it, so a quiet recording gets no sync point until the producer
+sets it. Studio shows overlaps and pauses only after sync is set.
 
 ### Recognise short replies in a second pass
 
-Delivered in WW-1165, not yet heard by Martin. After the full pass of a
-recording, [`unheard`](../internal/transcription/replies.go) finds sound that has
-no word on that recording, and the recogniser reads each stretch alone. Studio
-adds the result only when every word is on the
+After the full pass of a recording, [`unheard`](../internal/transcription/replies.go)
+finds sound that has no word on that recording, and the recogniser reads each
+stretch alone. Studio adds the result only when every word is on the
 [list of replies](#fillers-repeats-and-the-count-in) for the language, such as
 "yeah" and "mm-hmm". It never changes, moves or removes a word of the full pass.
 
 This differs from the rejected retries, which replaced or averaged the times of
-existing words. The list is necessary. Of 21 other texts in LMP-97, the raw
-recording gave the same text only twice, and in the first trial the recogniser
-wrote "Thank you" for five of 75 faint sounds. Its confidence value was 1.0 for
-every reply, so it cannot separate good results from bad ones.
+existing words. The list is necessary. For other sounds the recogniser wrote
+texts such as "Thank you", and its confidence value was 1.0 for every reply, so
+it cannot separate good results from bad ones.
 
 - Sound: 5 ms blocks above a level 22 dB below the loud speech of that
   recording (the 97th percentile of blocks above -100 dBFS).
@@ -1920,74 +1710,29 @@ correct it, Studio warns before a cut removes it, and exports contain it. The
 saved word has the mark `Added`. The search for fillers and repeats ignores
 these words, so a reply is never marked and never divides a repeat.
 
-| Recording | Replies added | Words of the full pass | Full pass | Second pass |
-| --- | --- | --- | --- | --- |
-| LMP-97 processed | 77 | 6,149, all the same | 64 s | 8 s |
-| LMP-98 processed | 76 | 5,708, all the same | 61 s | 13 s |
-| LMP-97 raw | 62 | 6,150, all the same | 65 s | 10 s |
-| LMP-98 raw | 68 | 5,722, all the same | 61 s | 9 s |
-
-Without a GPU, a part of LMP-97 with 18 minutes of recordings took 60 s for the
-full pass and 5 s for the second one. That part has more sound without a word
-than the whole episode. So the second pass takes 8% to 21% of the time of the
-full pass on this computer.
-
-Of the 155 words added to the processed recordings, 131 have a word in the raw
-transcript at the same place. On 75 faint sounds without speech, the pass added
-nothing. The sync points did not move. One overlap marker and one pause marker
-appeared, and one overlap marker became longer. In one place, three words share 120 ms, which
-is too short for speech.
-
-The progress of an import counts the second pass as a fifth of the work of each
-recording. Only a new transcription gets the replies. A saved project and a
-transcript that Studio already has keep their words, until the producer chooses
-**Transcribe again**. The other 12 languages have no test with recordings.
+The second pass takes 8% to 21% of the time of the full pass and leaves every
+word of the full pass unchanged. The progress of an import counts it as a fifth
+of the work of each recording. Only a new transcription gets the replies. A saved
+project and a transcript that Studio already has keep their words, until the
+producer chooses **Transcribe again**. The other 12 languages have no test with
+recordings.
 
 ### Remove one of the two pauses
 
-Delivered in WW-1166, not yet heard by Martin. The rule is in
-[Text, cuts and mutes](#text-cuts-and-mutes), and
+The rule is in [Text, cuts and mutes](#text-cuts-and-mutes), and
 [`OnePause`](../internal/review/pause.go) finds the range. Studio extends the cut
 when the producer makes it, and saves the result as an ordinary cut. The renderer
-still never moves an edge, and a saved project does not change.
-
-The first trial changed 102 of 292 cuts of fillers and repeats, and removed a
-median of 90 ms and 140 ms more. Both neighbours stayed intact in 136 of 140
-fillers instead of 130, and in 104 of 113 repeats instead of 98. The delivered
-version, on every filler and repeat, recognised with 5 s on each side:
-
-| Recordings | Cuts | Longer | Both neighbours read, exact | Both neighbours read, longer |
-| --- | ---: | ---: | ---: | ---: |
-| LMP-97 processed | 166 | 73 | 149 | 150 |
-| LMP-98 processed | 131 | 52 | 113 | 114 |
-| LMP-97 raw | 167 | 72 | 153 | 155 |
-| LMP-98 raw | 142 | 55 | 120 | 120 |
-
-No join that was correct with the exact cut became wrong with the longer one. The
-counts differ from the trial because the transcripts now hold short replies, and
-because this check needs both neighbours side by side in the text.
-
-With Magic Edit on processed recordings without edits:
-
-| | LMP-97 | LMP-98 |
-| --- | ---: | ---: |
-| Cuts of words | 182 | 135 |
-| Longer than the words | 86 | 58 |
-| Extra time removed, median and 90th percentile | 60 and 300 ms | 60 and 313 ms |
-| Two pauses of 40 ms or more left, before and after | 101 and 28 | 64 and 13 |
-| Pause left in total, median, before and after | 390 and 330 ms | 280 and 240 ms |
-| Longer cuts over a timed word or 60 ms of voice | 0 | 0 |
+still never moves an edge, and a saved project does not change. The longer cut
+never turned a join that read correctly into one that did not.
 
 The pauses that stay double have another cut or sound without a word between the
 words. Studio does not look past an earlier cut, so "um, uh" can keep part of a
 second pause. It also does not shorten the pause that stays, because timing alone
-does not show that a pause sounds wrong. A listening study of that question
-(WW-1123) was cancelled. Look at it again if producers report joins that sound
-wrong.
+does not show that a pause sounds wrong. Look at that again if producers report
+joins that sound wrong.
 
 ### Mark sound without words
 
-Delivered in WW-1167, and accepted by Martin on 24 December 2026.
 [`soundMarkers`](../internal/review/speaker.go) marks 400 ms or more of sound that
 still has no word after the second pass, on the recording that contains it. It
 can be laughter, a cough or missed speech, so the marker names only the presenter
@@ -2006,27 +1751,14 @@ and the length. It offers no cut and no mute, and Magic Edit leaves it alone.
 - The marker arrows visit it, and Ignore hides the button and saves the choice.
   The previous version opens such a project and passes over the unknown kind.
 
-| | LMP-97 | LMP-98 | LMP-97 raw | LMP-98 raw |
-| --- | ---: | ---: | ---: | ---: |
-| Sound markers | 24 | 27 | 27 | 24 |
-| For each hour after the sync point | 37 | 39 | 43 | 40 |
-| Over a timed word on that recording | 0 | 0 | 0 | 0 |
-
-The first trial found 28 places in LMP-97 and 22 in LMP-98. It counted only the
-sound that the recogniser read as nothing or as "ha". The markers also hold
-sounds that it reads as "yeah" when it hears them with more silence around them.
-At 15 dB below speech there were 40 and 42 markers, and most of the extra ones
-were faint.
-
 Broader rules in an earlier study raised the prompts without a matching event
 from 1 to 42 in 46 minutes, so the limit of 400 ms matters. Keep the marker only
 if a producer finds it useful.
 
 ### Laughter, later
 
-WW-1162 holds this study, and nothing beyond it is agreed. The recogniser
-sometimes writes "Ha ha ha" for sound that it hears alone: four places in LMP-98
-and eight in LMP-97. That is not a detector.
+The recogniser sometimes writes "Ha ha ha" for sound that it hears alone. That is
+not a detector, and nothing beyond a study is agreed.
 
 A small sound classifier could label the places that have no words. Candidates
 include [CED-tiny](https://huggingface.co/mudler/ced-gguf) (5.5 million

@@ -1,6 +1,6 @@
 # Releases
 
-Studio has no published releases yet. Builder produces private candidates for Linux x86-64 and Apple silicon. Use [Getting started](https://github.com/linuxmatters/jive-studio/wiki/Getting-Started#install-studio) to run from source.
+Studio has no published releases yet. Builder produces candidate packages for Linux x86-64 and Apple silicon. Use [Getting started](https://github.com/linuxmatters/jive-studio/wiki/Getting-Started#install-studio) to run from source.
 
 ## What a version means
 
@@ -57,7 +57,7 @@ Move the extracted package to a path with spaces. Run `jive-studio/jive-studio -
 
 - On Linux, install with APT on a clean system. Check the installed notices and repeat the desktop checks with and without the graphics probe. Check the transcript, waveforms and preview on both paths.
 - On macOS, check actual loads and process attempts during startup and editing. Only system libraries and frameworks should load as dependencies. No external command should run.
-- Import disposable copies with verified local weights and an empty cache. Cancel, retry and save. Repeat with networking disabled outside Studio. Linux no longer enforces a socket filter. Open a copy of the prepared project without weights or a connection and check preview and export.
+- Import disposable copies with verified local weights and an empty cache. Cancel, retry and save. Repeat with networking disabled outside Studio. Linux does not enforce a socket filter. Open a copy of the prepared project without weights or a connection and check preview and export.
 
 Without media commands installed, export to a new folder and reopen progress during the job. Play the finished movie, jump to a chapter and listen through the outro. Verify the MP3 size and duration in Show Notes. On Apple silicon, also check the signature, Finder launch and VideoToolbox. A Nix evaluation does not test the app.
 
@@ -72,9 +72,9 @@ Use a controlled, non-empty `PATH`. Verify that the observer detects a missing c
 
 Trace file and directory selection, cancellation, errors, playback, editing, model availability, preparation and export. On Linux, the system graphics probe is expected. The recognition worker is another process of Studio itself. Observe network attempts with verified local weights, then deny network access externally and repeat. Check explicit model downloads separately. Verify the CPU fallback when the GPU is absent or unusable. Compare preparation with the same [synthetic pair](https://github.com/linuxmatters/jive-studio/wiki/Development#synthetic-recordings-and-offline-preparation), including transcript timings, backend, wall time and peak memory use.
 
-Startup probes and direct dependencies alone do not establish desktop parity. Native build and worker checks do not replace interactive playback, file selection, shortcuts, hardware encoding and independent producer handover on the target desktop.
+Startup probes and direct dependencies alone do not establish desktop parity. A release needs three things: a Builder run with all three packages verified, an install and the interactive checks on each target desktop (playback, file selection, shortcuts and hardware encoding), and the redistribution check under Publish a checked build. Native build and worker checks do not replace the interactive checks.
 
-Before retiring either standalone media tool, compare the same finished master, episode details and artwork on Linux and macOS. Check filenames, decoded duration, channel separation, tags, cover, thumbnail, long titles, animation and audio-video sync through the outro. Check software video encoding on a machine without a supported GPU, and complete an independent producer handover.
+Before retiring either standalone media tool, compare the same finished master, episode details and artwork on Linux and macOS. Check filenames, decoded duration, channel separation, tags, cover, thumbnail, long titles, animation and audio-video sync through the outro. Check software video encoding on a machine without a supported GPU.
 
 ## Relink with a modified SoXR
 
@@ -96,7 +96,7 @@ GOFLAGS=-a bash packaging/build.sh 0.1.0
 
 The rebuilt packages are in `artifacts/`.
 
-Before distributing a package, including for private testing, provide each recipient with the matching Studio source, build instructions, required build inputs and SoXR source, or equivalent access from the same download location. Include the pinned recogniser sources listed in `notices/crispasr/crispasr.sources` and the corresponding Statigo sources and build scripts listed in `notices/statigo.txt`. On the Mac, the notices are under `Contents/Resources`. A private repository link alone does not give a recipient access. Under LGPL 2.1 section 6, the distribution terms must permit modification of the work for the recipient's own use and reverse engineering to debug such modifications.
+Before distributing a package, give each recipient the matching Studio source, build instructions, required build inputs and SoXR source, or equivalent access from the same download location. Include the pinned recogniser sources listed in `notices/crispasr/crispasr.sources` and the corresponding Statigo sources and build scripts listed in `notices/statigo.txt`. On the Mac, the notices are under `Contents/Resources`. Under LGPL 2.1 section 6, the distribution terms must permit modification of the work for the recipient's own use and reverse engineering to debug such modifications.
 
 ## Publish a checked build
 
@@ -108,11 +108,11 @@ After native verification and approval to publish:
 
 Only the release job can write to the repository. After publication it records the version in `nix/version` on a separate commit and moves `latest` there. It does not change `main` or the version tag.
 
-Before wider distribution, check redistribution rights for the [video fonts](https://github.com/linuxmatters/jive-studio/blob/main/internal/video/README.md), [interface fonts](https://github.com/linuxmatters/jive-studio/blob/main/internal/desktop/fonts/README.md), [fallback fonts](https://github.com/linuxmatters/jive-studio/blob/main/internal/fonts/README.md), media libraries, recogniser and model downloads.
+Before the first release, check redistribution rights for the [video fonts](https://github.com/linuxmatters/jive-studio/blob/main/internal/video/README.md), [interface fonts](https://github.com/linuxmatters/jive-studio/blob/main/internal/desktop/fonts/README.md), [fallback fonts](https://github.com/linuxmatters/jive-studio/blob/main/internal/fonts/README.md), media libraries, recogniser and model downloads.
 
 ## Package links
 
-[Haberdasher](https://github.com/wimpysworld/Haberdasher) reads the latest published release of each registered project. Studio is not registered. The README already links to all eight package repositories. The package keys in [the Tailor configuration](../.tailor.yml) select the buttons, not the release targets.
+[Haberdasher](https://github.com/wimpysworld/Haberdasher) reads the latest published release of each registered project. Studio is not registered. The README already links to all eight package repositories. The package keys in [the Tailor configuration](https://github.com/linuxmatters/jive-studio/blob/main/.tailor.yml) select the buttons, not the release targets.
 
 After registration and publication, check that each host opens the Studio installation instructions at `#jive-studio`. Verify each package on its target platform before listing it in release notes.
 

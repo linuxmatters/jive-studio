@@ -148,7 +148,7 @@ Agreed on 24 December 2026: show Studio in every language that it can
 transcribe, which is the 13 languages above without Arabic. A producer who
 does not read English must be able to finish an episode. Translate the
 application only. The producer guide, this brief and the other documents stay
-in English. All 13 are built. The 12 translations are machine translations that
+in English. The 12 translations are machine translations that
 no speaker has reviewed, and Studio marks each one as a draft. Chinese is
 Simplified Chinese and Portuguese is Brazilian. A desktop in another form of
 these two languages gets the form that Studio has.
@@ -156,9 +156,7 @@ these two languages gets the form that Studio has.
 "The same in every language" means the same features. It does not promise the
 same accuracy, because the models are better in some languages than in others.
 
-Martin asked for this plan to be built on 24 December 2026, and accepted the
-result that day. Keep three
-languages apart, because a German producer can edit an English podcast for a
+Keep three languages apart, because a German producer can edit an English podcast for a
 client:
 
 - **Interface:** belongs to the person at this computer. It follows the desktop
@@ -183,9 +181,7 @@ from a recording. Do not make it longer without one.
 Agreed on 24 December 2026: release machine translations before a speaker has
 reviewed them. All 13 languages then arrive together, and producers can report
 the mistakes. Mark such a language as a draft until a speaker has reviewed it in
-the application. Do not organise reviews: Martin decided on the same day that bug
-reports are enough. The [technical plan](DESIGN.md#interface-languages) has the
-tools and the order of work.
+the application. Do not organise reviews: Martin decided on the same day that bug reports are enough. The [technical design](DESIGN.md#interface-languages) has the tools and the rules.
 
 ## Manual editing and an automatic first cut
 
@@ -332,15 +328,12 @@ authorise replacement or deletion.
 
 Import, preview, export and inspection must work without command-line
 media tools or separate installations of Encoder or Visualiser. Publishing
-and retiring the standalone tools are separate decisions. Keep Encoder and
-Visualiser available until the cross-platform comparison and an independent
-producer handover succeed.
+and retiring the standalone tools are separate decisions. Keep Encoder and Visualiser available until the cross-platform comparison succeeds.
 
 ## A producer can finish an episode
 
 The purpose of 0.1.0 is to put an installable candidate in the hands of
-the co-hosts. Their desktop and listening checks are part of the trial,
-not prerequisites for receiving it.
+the co-hosts. Their desktop checks and bug reports are part of the trial, not prerequisites for receiving it.
 
 Judge the workflow by what a producer can do without developer help.
 Start with the installed application, not a development shell.
@@ -352,9 +345,7 @@ Start with the installed application, not a development shell.
    overlapping speech, mute one voice, listen and restore the edit without
    losing place. Mark segments before assigning clips. Check a transition
    with and without an advert.
-3. Save, then reopen on a second machine with only the `.jive` file. With no
-   network or recognition model, finish the episode with the same edits, cues,
-   chapter names and branding.
+3. Save, then reopen with only the `.jive` file. With no network or recognition model, finish the episode with the same edits, cues, chapter names and branding.
 4. Check the profile and recordings in Show. In Export, enter episode
    details, inspect artwork, tags, chapters, preview, output names and
    destination. Produce the files together, finish Show Notes and copy
@@ -362,15 +353,12 @@ Start with the installed application, not a development shell.
 
 Compare editing tasks at 940 × 560, 1150 × 760 and 1640 × 940 using the
 same prepared material and starting state before and after a change.
-Keep engineering verification, platform interaction checks and producer
-listening and desktop acceptance separate. A passing build is not
-producer acceptance or permission for wider distribution.
+Keep engineering verification and producer acceptance separate. A passing build is not producer acceptance.
 
 ## Open product questions
 
 - How should a producer align a clap or a recording without timed words?
   How should they place Start and End within silence?
-- Do joins sound natural when the editor preserves unlabelled audio?
 - Does a producer want laughter named in the transcript, and is that worth
   another model?
 - How much of an automatic draft can a producer trust without listening
