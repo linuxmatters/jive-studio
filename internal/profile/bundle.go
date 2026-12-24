@@ -115,8 +115,8 @@ func Decode(ctx context.Context, data []byte) (Settings, error) {
 	return b.Settings, b.validate(ctx)
 }
 
-// Installed returns the name and date of a profile without its assets. The
-// error is os.ErrNotExist if this computer does not have the profile.
+// Installed returns the name, language and date of a profile without its
+// assets. The error is os.ErrNotExist if this computer does not have the profile.
 func Installed(id string) (Settings, error) {
 	dir, err := directory()
 	if err != nil {
@@ -156,7 +156,7 @@ func Load(ctx context.Context, id string) (Settings, error) {
 	return s, err
 }
 
-// List returns just the names and dates of the installed profiles.
+// List returns just the names, languages and dates of the installed profiles.
 func List() ([]Settings, error) {
 	dir, err := directory()
 	if err != nil {
@@ -236,7 +236,7 @@ func Install(s Settings) error {
 	if len(data) > maxBundle {
 		return locale.Error(i18n.Message{ID: "profile-exceeds-96-mib", Other: "profile exceeds 96 MiB"})
 	}
-	head, err := json.Marshal(Settings{Ref: s.Ref, Name: s.Name, Updated: s.Updated})
+	head, err := json.Marshal(Settings{Ref: s.Ref, Name: s.Name, Language: s.Language, Updated: s.Updated})
 	if err != nil {
 		return err
 	}

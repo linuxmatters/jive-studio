@@ -1361,6 +1361,10 @@
     "description": "The first choice in the list of interface languages.",
     "other": "Same as the desktop"
   },
+  "same-as-the-last-project": {
+    "description": "The first choice in the list of spoken languages. New projects start with the language of the project before.",
+    "other": "Same as the last project"
+  },
   "save": {
     "description": "A button that saves the project.",
     "other": "Save"
@@ -1509,6 +1513,10 @@
   "split-words-omitted": {
     "description": "A cut goes through these words.",
     "other": "Split words or phrases omitted: {{.Words}}"
+  },
+  "spoken-language": {
+    "description": "The language that the presenters of the podcast speak.",
+    "other": "Spoken language"
   },
   "start": {
     "description": "A noun. The start of the episode.",

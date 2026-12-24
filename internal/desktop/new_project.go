@@ -83,8 +83,9 @@ type newProject struct {
 	earlier, later, cancel, create control
 	installed                      []profile.Settings
 	profile, language, message     string
-	first, inView                  int  // The first tile in view, and how many there are.
-	returning                      bool // From the profile editor, perhaps with a new one.
+	usual                          string // The language that the profile chose, or empty.
+	first, inView                  int    // The first tile in view, and how many there are.
+	returning                      bool   // From the profile editor, perhaps with a new one.
 	menu                           bw.PopupMenu[int]
 	menuRows                       menuRows
 	menuOpen                       bool
@@ -111,7 +112,7 @@ func (p *newProject) show(paths []string) {
 		p.open, p.message, p.root.message = true, "", ""
 		p.ring = focusRing{}
 		p.language = newLanguage()
-		p.profile = profile.Last().ID
+		p.profile, p.usual = profile.Last().ID, ""
 		p.loadProfiles()
 		if err := p.root.findModels(); err != nil {
 			p.message = err.Error()
@@ -267,19 +268,39 @@ func (p *newProject) loadProfiles() {
 		p.message = err.Error()
 	}
 	p.root.looks.find(p.root.ctx, p.installed)
-	p.first = 0
-	for i, s := range p.installed {
+	chosen := p.profile
+	for _, s := range p.installed {
 		if p.fresh(known, s.ID) {
-			p.profile = s.ID // The producer made it for this project.
-		}
-		if s.ID == p.profile {
-			p.first = i
+			chosen = s.ID // The producer made it for this project.
 		}
 	}
-	if !slices.ContainsFunc(p.installed, func(s profile.Settings) bool { return s.ID == p.profile }) {
-		p.profile = ""
-	}
+	p.pick(chosen)
+	p.first = max(0, p.position(p.profile))
 	p.returning = false
+}
+
+func (p *newProject) position(id string) int {
+	return slices.IndexFunc(p.installed, func(s profile.Settings) bool { return s.ID == id })
+}
+
+// pick chooses a profile and the usual language of its show. The producer can
+// change the language afterwards.
+func (p *newProject) pick(id string) {
+	usual := ""
+	if i := p.position(id); i < 0 {
+		id = ""
+	} else if slices.Contains(offered(), p.installed[i].Language) {
+		usual = p.installed[i].Language
+	}
+	switch {
+	case id == p.profile && usual == p.usual:
+		return
+	case usual != "":
+		p.language = usual
+	case p.usual != "" && p.language == p.usual:
+		p.language = newLanguage()
+	}
+	p.profile, p.usual = id, usual
 }
 
 // fresh reports a profile that arrived while this screen was open.
@@ -418,16 +439,7 @@ func (p *newProject) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	p.ring.add(a, &p.create)
 
 	a.AddWidget(&p.menu)
-	codes := offered()
-	items := make([]bw.PopupMenuItem[int], len(codes))
-	for i, code := range codes {
-		items[i] = bw.PopupMenuItem[int]{Text: languageName(code), Checked: code == p.language, Value: i}
-	}
-	p.menuRows.show(&p.menu, 0, nil, items...)
-	for i, code := range codes {
-		p.menuRows.At(i).flag = code
-	}
-	p.menu.OnItemSelected(func(_ *guigui.Context, i int) { p.language = codes[i] })
+	p.menuRows.languages(&p.menu, "", p.language, func(code string) { p.language = code })
 	return nil
 }
 
@@ -445,7 +457,7 @@ func (p *newProject) buildTiles(a *guigui.ChildAdder) {
 		switch i - len(p.installed) {
 		case 0:
 			name, glyph, chosen = locale.Say(noProfileText), "microphone", p.profile == ""
-			tile.act = func() { p.profile = "" }
+			tile.act = func() { p.pick("") }
 		case 1:
 			name, creates = locale.Say(i18n.Message{
 				ID:          "new-profile-ask",
@@ -456,7 +468,7 @@ func (p *newProject) buildTiles(a *guigui.ChildAdder) {
 		default:
 			s := p.installed[i]
 			name, glyph, chosen, cover = s.Name, "cover", p.profile == s.ID, p.root.looks.cover(s.Revision)
-			tile.act = func() { p.profile = s.ID }
+			tile.act = func() { p.pick(s.ID) }
 		}
 		tile.state = fmt.Sprint(name, chosen, cover != nil)
 		tile.paint = func(c liveCanvas, r image.Rectangle, over bool) {

@@ -21,6 +21,7 @@ type Settings struct {
 	Ref
 	Updated                               time.Time `json:",omitzero"` // UTC. Zero in files from before profiles had dates.
 	Name, Hosts                           string
+	Language                              string `json:",omitzero"` // Usually spoken in the show. Empty in earlier files.
 	Prefix, Artist, Album, Comment        string
 	TextColour, BarColour                 string
 	Website, VideoTitle, VideoDescription string

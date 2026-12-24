@@ -4,6 +4,7 @@ import (
 	"context"
 	"image"
 	"math"
+	"slices"
 	"strings"
 
 	"github.com/guigui-gui/guigui"
@@ -31,6 +32,11 @@ type profileEditor struct {
 	cancel, save                     control
 	name, prefix, artist, album      profileField
 	comment, hosts                   profileField
+	languageCaption                  bw.Text
+	language                         control
+	menu                             bw.PopupMenu[int]
+	menuRows                         menuRows
+	menuOpen                         bool
 	website, videoTitle, description profileField
 	artwork                          profileArt
 	clips                            clipEditor
@@ -186,6 +192,7 @@ func (d *profileEditor) build(p *profilePanel, a *guigui.ChildAdder) {
 		d.artist.add(ring, a, locale.Say(artistText), locale.Say(i18n.Message{ID: "artist-tag", Other: "Artist tag"}), &s.Artist, false)
 		d.album.add(ring, a, locale.Say(albumText), locale.Say(i18n.Message{ID: "album-tag", Other: "Album tag"}), &s.Album, false)
 		d.comment.add(ring, a, locale.Say(commentText), locale.Say(i18n.Message{ID: "comment-tag", Other: "Comment tag"}), &s.Comment, false)
+		d.buildLanguage(ring, a)
 		d.hosts.add(ring, a, locale.Say(i18n.Message{
 			ID:          "hosts",
 			Description: "The people who present the podcast.",
@@ -219,6 +226,43 @@ func (d *profileEditor) build(p *profilePanel, a *guigui.ChildAdder) {
 	d.save.text, d.save.look, d.save.act = locale.Say(i18n.Message{ID: "save-profile", Other: "Save profile"}), primary, func() { d.store(p) }
 	ring.add(a, &d.cancel)
 	ring.add(a, &d.save)
+}
+
+// buildLanguage adds the language that New project selects with this profile.
+func (d *profileEditor) buildLanguage(ring *focusRing, a *guigui.ChildAdder) {
+	s := &d.settings
+	a.AddWidget(&d.languageCaption)
+	label(&d.languageCaption, locale.Say(i18n.Message{
+		ID:          "spoken-language",
+		Description: "The language that the presenters of the podcast speak.",
+		Other:       "Spoken language",
+	}), theme.ink, 1, true)
+	none := locale.Say(i18n.Message{
+		ID:          "same-as-the-last-project",
+		Description: "The first choice in the list of spoken languages. New projects start with the language of the project before.",
+		Other:       "Same as the last project",
+	})
+	d.language.state = s.Language
+	d.language.act = func() { d.menu.SetOpen(true) }
+	d.language.paint = func(c liveCanvas, r image.Rectangle, over bool) {
+		u, middle, fill := c.u, (r.Min.Y+r.Max.Y)/2, theme.chrome
+		if over {
+			fill = theme.raised
+		}
+		c.box(r, fill, theme.line, 1)
+		if s.Language == "" {
+			c.put(c.fit(none, 1, false, r.Dx()-2*u), r.Min.X+u/2, middle, 1, theme.subtle, false, text.AlignStart)
+		} else {
+			if slices.Contains(offered(), s.Language) {
+				c.flag(s.Language, r.Min.X+u/2, middle)
+			}
+			c.put(languageName(s.Language), r.Min.X+2*u, middle, 1, theme.ink, false, text.AlignStart)
+		}
+		c.glyph("down", image.Pt(r.Max.X-3*u/4, middle), 2*u/3, theme.subtle)
+	}
+	ring.add(a, &d.language)
+	a.AddWidget(&d.menu)
+	d.menuRows.languages(&d.menu, none, s.Language, func(code string) { s.Language = code })
 }
 
 type editorPlan struct {
@@ -259,6 +303,11 @@ func (d *profileEditor) layout(c *guigui.Context, p *profilePanel, b image.Recta
 			field(f, in.Min.X+i%2*(cell+u), in.Min.Y+i/2*7*u/2, cell, size)
 		}
 		field(&d.hosts, in.Min.X, in.Min.Y+21*u/2, width, size) // Its tip is long.
+		x, y := in.Min.X+cell+u, in.Min.Y+7*u
+		l.LayoutWidget(&d.languageCaption, image.Rect(x, y, x+cell, y+u))
+		speaks := image.Rect(x, y+u, x+cell, y+u+size)
+		ring.place(l, &d.language, speaks)
+		l.LayoutWidget(&d.menu, image.Rectangle{Min: image.Pt(speaks.Min.X, speaks.Max.Y), Max: speaks.Max})
 	case profileArtwork:
 		d.artwork.layout(c, ring, in, l)
 	case profileClips:

@@ -107,6 +107,28 @@ func TestPortableProfile(t *testing.T) {
 	}
 }
 
+// A profile from before profiles had a spoken language.
+const earlierProfile = `{"Version":1,"ID":"user-e77e8be721f89e16f81281803f80d1f6","Revision":"399bcb2d767b6de294ce4aaa05ef6a96c77248baeacacd1e1330ab3427ab9a5a","Updated":"2026-12-24T12:13:45Z","Name":"Garden Chat","Hosts":"sam, lee","Prefix":"GC","Artist":"","Album":"","Comment":"","TextColour":"","BarColour":"","Website":"","VideoTitle":"","VideoDescription":""}`
+
+func TestEarlierProfileStaysTheSame(t *testing.T) {
+	freshComputer(t)
+	ctx := t.Context()
+	s, err := profile.Decode(ctx, []byte(earlierProfile))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := profile.Install(s); err != nil {
+		t.Fatal(err)
+	}
+	saved, err := profile.Save(ctx, s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if raw, err := saved.Encode(); err != nil || string(raw) != earlierProfile {
+		t.Fatalf("an earlier profile changed: %v\n%s", err, raw)
+	}
+}
+
 func TestImportCannotReplaceProfiles(t *testing.T) {
 	freshComputer(t)
 	ctx := t.Context()

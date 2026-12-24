@@ -761,6 +761,19 @@ A show name is not a profile identity. Separate two kinds of state:
   none if it is deleted. Never reapply defaults on open. Raise
   `formatVersion` when introducing incompatible fields.
 
+A profile can hold the usual spoken language of its show, which is empty in
+every earlier profile. An empty language is not written, so an earlier profile
+keeps its content hash and its date. The choice of a profile in New project
+selects that language, and the producer can change it. A change to a profile
+without a language selects the language of the last project again, but keeps a
+language that the producer chose.
+
+An earlier Studio refuses a profile with a language, because it accepts only the
+fields that it knows. It cannot import that `.jive-profile`, and it reports an
+invalid file. A project with such a profile has format version 9, so an earlier
+Studio asks for an update. Every other project stays at version 8, and an
+earlier Studio still opens it.
+
 Studio has no built-in profile. The Linux Matters profile was once part of
 the binary, behind a PIN, with its own rules for tags, filenames and
 templates. Those rules were invisible to other shows, and only a release
@@ -857,7 +870,9 @@ rest. In an episode, the list also offers **No profile** and **Use profile**. A
 question about deleting or replacing takes the place of the buttons, so there is
 no second dialogue.
 
-**Editor.** **Cancel** and **Save profile** stay at the bottom right on every
+**Editor.** In Details, the spoken language is beside the comment. **Same as the
+last project** means that the profile has none. The tip for Hosts was cut off at
+940 x 560, so that field has a full row. **Cancel** and **Save profile** stay at the bottom right on every
 page. Nothing changes on the computer before **Save profile**. A save without a
 change writes the same settings and assets, with a new date.
 
@@ -1558,7 +1573,8 @@ declares. Nobody has checked this.
 6. A speaker of each language reviews the interface, the word lists and one
    complete episode.
 
-The usual language of a show in the podcast profile is independent of this order.
+The usual language of a show in the [podcast profile](#podcast-profiles) is
+independent of this order. Built on 24 December 2026.
 
 ### Fillers, repeats and the count-in
 

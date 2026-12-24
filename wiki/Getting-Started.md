@@ -62,7 +62,7 @@ Selecting a different model does not change saved projects. To transcribe the sa
 
 1. Drop the individual recordings from the folder into Studio, or choose **New project** and then **Choose files…**. Studio shows each presenter with a waveform. It does not start yet.
 2. Check the podcast profile. Choose **No profile** for an episode without one, or **New…** to make one.
-3. Check the language that the presenters speak. Studio offers Chinese, Dutch, English, French, German, Greek, Italian, Japanese, Korean, Polish, Portuguese, Spanish and Vietnamese. A project has one language.
+3. Check the language that the presenters speak. A podcast profile can select the usual language of its show, and you can change it here. Studio offers Chinese, Dutch, English, French, German, Greek, Italian, Japanese, Korean, Polish, Portuguese, Spanish and Vietnamese. A project has one language.
 4. If Studio needs a model, choose **Download** beside the message.
 5. Choose **Create project**. If the button is not available, the reason is beside it.
 6. Wait for Studio to prepare the transcript and waveforms. Each recording has a row, and its waveform fills with colour as Studio transcribes it. Studio also shows the time left and some of the words that it heard. Choose **Cancel** to stop. If preparation fails, New project keeps your choices and shows the reason. Resolve the problem and choose **Create project** again.

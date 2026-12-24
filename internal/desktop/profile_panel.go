@@ -169,6 +169,11 @@ func (p *profilePanel) back() {
 func (p *profilePanel) Tick(c *guigui.Context, _ *guigui.WidgetBounds) error {
 	if p.draft != nil {
 		p.draft.tick(c, p)
+		menu := p.draft.menuOpen
+		p.draft.menuOpen = p.draft.menu.IsOpen()
+		if menu || p.draft.menuOpen {
+			return nil
+		}
 	}
 	if c.Passthrough(p) || p.chooser.pending != nil {
 		return nil

@@ -158,7 +158,8 @@ client:
   store the choice in a `.jive` file or a podcast profile, because both go to
   other people.
 - **Speech:** belongs to the project. New project asks for it, as now. The
-  profile can hold the usual language of the show and select it first.
+  profile can hold the usual language of the show, and New project then selects
+  it first. Without one, New project selects the language of the last project.
 - **Published text:** belongs to the show. The templates in the profile set it,
   as now. The interface language must never change an exported file.
 
@@ -263,8 +264,8 @@ originals, because changing the processing later needs them.
 
 ## Podcast profiles
 
-Profiles share the show name, branding, music, voice entry points, naming, metadata
-and publication templates across producers and episodes. Projects without
+Profiles share the show name, usual spoken language, branding, music, voice entry
+points, naming, metadata and publication templates across producers and episodes. Projects without
 a profile remain unbranded.
 
 Name presenters from what differs between the recording filenames, and let

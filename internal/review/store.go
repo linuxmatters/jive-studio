@@ -28,6 +28,9 @@ const (
 
 	// JSON projects used versions 1 to 7.
 	formatVersion = 8
+	// Studio before this version refuses a profile with a spoken language. Only
+	// a project with such a profile has it, so that earlier ones open the rest.
+	languageVersion = 9
 
 	// SQLite limits one value to 1,000,000,000 bytes, and a long recording
 	// can pass that.
@@ -105,12 +108,12 @@ func checkFormat(ctx context.Context, db *sql.DB, path string) error {
 		}, locale.With{"File": name})
 	case err != nil:
 		return locale.Error(i18n.Message{ID: "cannot-read", Other: "cannot read {{.File}}: {{.Error}}"}, locale.With{"File": name, "Error": err})
-	case version > formatVersion:
+	case version > languageVersion:
 		return locale.Error(i18n.Message{
 			ID:    "newer-project",
 			Other: "a newer version of Studio saved {{.File}}, update Studio to open it",
 		}, locale.With{"File": name})
-	case version != formatVersion:
+	case version < formatVersion:
 		return fmt.Errorf("unsupported project version %d in %s", version, name)
 	}
 	return nil
@@ -316,6 +319,13 @@ func (s *Session) writeEdits(ctx context.Context, tx *sql.Tx, stored profile.Ref
 		show = s.Publication.Profile
 	}
 	if show.Ref != stored {
+		version := formatVersion
+		if show.Language != "" {
+			version = languageVersion
+		}
+		if _, err := tx.ExecContext(ctx, fmt.Sprintf("PRAGMA user_version=%d", version)); err != nil {
+			return err
+		}
 		if _, err := tx.ExecContext(ctx, "DELETE FROM profile"); err != nil {
 			return err
 		}

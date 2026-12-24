@@ -1,8 +1,10 @@
 package desktop
 
 import (
+	"cmp"
 	"image"
 	"image/color"
+	"slices"
 
 	"github.com/guigui-gui/guigui"
 	bw "github.com/guigui-gui/guigui/basicwidget"
@@ -27,6 +29,24 @@ func (m *menuRows) show(popup *bw.PopupMenu[int], size int, glyphs []string, ite
 		items[i].Content = row
 	}
 	popup.SetItems(items)
+}
+
+// languages lists the spoken languages with their flags. The text for none
+// comes first, if there is one.
+func (m *menuRows) languages(popup *bw.PopupMenu[int], none, chosen string, act func(code string)) {
+	codes := offered()
+	if none != "" {
+		codes = slices.Insert(codes, 0, "")
+	}
+	items := make([]bw.PopupMenuItem[int], len(codes))
+	for i, code := range codes {
+		items[i] = bw.PopupMenuItem[int]{Text: cmp.Or(languageName(code), none), Checked: code == chosen, Value: i}
+	}
+	m.show(popup, 0, nil, items...)
+	for i, code := range codes {
+		m.At(i).flag = code
+	}
+	popup.OnItemSelected(func(_ *guigui.Context, i int) { act(codes[i]) })
 }
 
 type menuRow struct {

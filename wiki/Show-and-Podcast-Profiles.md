@@ -26,7 +26,7 @@ Choose **New profile** in Podcast profiles, or **New…** in New project. Fill i
 
 | Page | What to enter |
 | --- | --- |
-| Details | Enter `Garden Chat` as the show name and `GC` as the filename prefix. Set artist, album and comment tags if needed. List the usual hosts, separated by commas, for the `<hosts>` field in Show Notes. Only the show name is required. |
+| Details | Enter `Garden Chat` as the show name and `GC` as the filename prefix. Set artist, album and comment tags if needed. Choose the spoken language of the show, and New project selects it with this profile. **Same as the last project** leaves it open. List the usual hosts, separated by commas, for the `<hosts>` field in Show Notes. Only the show name is required. |
 | Artwork | Drop a PNG on the cover art, thumbnail or video background, or select the picture to choose a file. Select a colour to change it with a hexadecimal value or the sliders, and see it in a frame of the video. Select a lettering sample to choose a TrueType font. |
 | Clips | Add the intro, outro and any bumpers for the show. |
 | Show Notes | Write a Markdown template for the publication draft, using the fields listed in the editor. |
@@ -35,6 +35,8 @@ Choose **New profile** in Podcast profiles, or **New…** in New project. Fill i
 Artwork supports PNG images up to 4096 × 4096 pixels. Profile assets have a limit of 16 MiB per file and a saved profile bundle has a limit of 96 MiB.
 
 Choose **Save profile**, then **Use profile** when you want to apply it to the episode. Saving a profile alone does not change an open episode.
+
+An earlier version of Studio cannot open a profile with a spoken language, or a project that uses one. Update Studio on the other computer first.
 
 ## Set up reusable clips
 

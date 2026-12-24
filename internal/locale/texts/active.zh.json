@@ -2599,6 +2599,10 @@
     "hash": "sha1-dc488e7b6a38a45ede1fcf5b35588d5ac14f6f0f",
     "other": "与系统相同"
   },
+  "same-as-the-last-project": {
+    "hash": "sha1-6560a8bcd144246622c25bdce5788ae57d04e4eb",
+    "other": "与上一个项目相同"
+  },
   "save": {
     "hash": "sha1-13b161e950b17938b42de73d9e3aa4150a43308d",
     "other": "保存"
@@ -2894,6 +2898,10 @@
   "split-words-omitted": {
     "hash": "sha1-db8f972125662451f7092cc9bf3e6e3b4f06f22e",
     "other": "已省略被切断的词语或短语：{{.Words}}"
+  },
+  "spoken-language": {
+    "hash": "sha1-21113ff24725b2dc4f4d900f3bb357254637f0d3",
+    "other": "所说语言"
   },
   "start": {
     "hash": "sha1-963468cfa7e9b995bd616f13a66b3788e0237ca1",

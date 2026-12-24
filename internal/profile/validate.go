@@ -74,7 +74,7 @@ func (s Settings) validate(ctx context.Context) error {
 			Other: "use only letters, numbers, hyphens and underscores in the filename prefix",
 		})
 	}
-	for _, value := range []string{s.Name, s.Hosts, s.Artist, s.Album, s.Comment, s.VideoTitle} {
+	for _, value := range []string{s.Name, s.Hosts, s.Language, s.Artist, s.Album, s.Comment, s.VideoTitle} {
 		if len(value) > 1024 || strings.IndexFunc(value, func(r rune) bool { return !unicode.IsPrint(r) }) >= 0 {
 			return locale.Error(i18n.Message{
 				ID:          "one-line-per-metadata-field",

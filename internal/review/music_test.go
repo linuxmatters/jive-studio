@@ -21,7 +21,7 @@ func TestProjectKeepsItsProfile(t *testing.T) {
 	s, root := preparedSession(t)
 	ctx := t.Context()
 	freshComputer(t)
-	settings := profile.Settings{Name: "Garden Chat", Prefix: "GC", Music: map[string]profile.Track{}}
+	settings := profile.Settings{Name: "Garden Chat", Prefix: "GC", Language: "de", Music: map[string]profile.Track{}}
 	for i, role := range []string{"intro", "bumper-1", "bumper-2", "outro"} {
 		wav := filepath.Join(t.TempDir(), "clip.wav")
 		if err := media.Encode(ctx, wav, make([]int32, 88200+i), 44100); err != nil {
