@@ -1217,3 +1217,257 @@ On the finished episode above, starting without its edits, Magic Edit applies
 141 cuts. The producer had also cut 116 of those places. The other 25 are the
 places to listen for. It removes 55 seconds, against 257 seconds in the
 finished edit, so it replaces the repetitive work and not the editorial work.
+
+## Screens and languages for the first release
+
+Martin approved these designs on 24 December 2026. Nothing in this section is
+built yet, and it takes precedence over older text about the same screens. When
+you build a part, move its lasting rules to the section that they change,
+remove them here, and mark the screen as unreviewed until Martin accepts it.
+
+The approved drawings are in `testdata/design` on Martin's computer. Git ignores
+that folder, because the drawings show episode artwork and transcript text. Its
+`README.md` explains the drawings and a tool that takes pictures of Studio
+without a window. Match the layout, spacing and colours of the drawings. Use
+Guigui widgets, the [palette](../internal/desktop/palette.go) and the drawing
+code of the [import card](../internal/desktop/preparing.go) before you write
+something new.
+
+These rules apply to every screen:
+
+- Check 940 x 560, 1150 x 760 and 1640 x 940, in the dark and light themes. No
+  text may overlap or lose its end.
+- Every control works with the keyboard and shows its focus. <kbd>Esc</kbd>
+  goes back. A dropped file does what it does on the screen behind it.
+- Movement never carries information on its own.
+- Download, removal, import and save errors stay visible beside the action that
+  failed, with a way to try again.
+- Everything ships inside the one Studio binary. Do not call another program.
+
+### Button text and toolbar
+
+Text sits about 2.5 pixels above the middle of a button at 1150 x 760. **Done**
+in the model dialogue has 10 pixels above its letters and 15 below. Buttons and
+text fields share the fault, so correct it once in the
+[font setup](../internal/desktop/typography.go), not in each button. Do this
+first, because it moves text on every other screen.
+
+The marker and segment arrows touch the buttons beside them. Put them in one
+rounded group with two rows and a clear gap on both sides. A chevron at each
+end moves to the previous or next place. Between the chevrons, show a yellow
+flag and "12/166" for markers, and a green bookmark and "2/3" for segments. The
+tooltips carry the words. The code is `navigator` and `segmentTools` in
+[controls](../internal/desktop/controls.go), and `layoutToolbar` in
+[the editor](../internal/desktop/main.go).
+
+### Languages
+
+English is fixed today in three places: the C function in
+[the recogniser](../internal/transcription/crispasr.go), the saved record in
+[the worker](../internal/transcription/worker.go), and the label in
+[the model dialogue](../internal/desktop/models.go). Projects already save the
+language of their transcript in `Preparation.Language`.
+
+**Recognition.** The producer states the language, once for a project. The
+models can also detect it, but short clips do better with a stated language,
+and a wrong guess would waste the whole import. Pass the language to the worker
+process and to the recogniser. Start from the language used last on this
+computer, and from English before the first choice. The choice is always
+visible in New project.
+
+The local preparation is found by a hash of the recordings alone, in
+[`recordingKey`](../internal/review/cache.go). Add the language, or the same
+recordings in another language would open the old transcript.
+
+**Words and punctuation.** Several rules assume Latin text:
+
+- `segmentWords` in the recogniser finds words at spaces. The models time
+  Chinese and Japanese by token and the other languages by word.
+- The [speaker markers](../internal/review/speaker.go), the
+  [transcript rows](../internal/desktop/review.go), the import card and the
+  [captions](../internal/render/text.go) look for `.`, `?` and `!`, and some
+  look only at the last byte. Accept the full-width marks of Chinese and
+  Japanese and the Arabic question mark and comma.
+- Transcript rows, captions, the Markdown transcript and
+  [corrections](../internal/desktop/correction.go) join words with a space.
+  Chinese and Japanese need none.
+
+Put these rules in one place that every consumer uses. A correction must never
+move a word's time, in any language.
+
+**Fonts.** Each bundled font lacks some letters:
+
+| Font | Used for | Missing |
+| --- | --- | --- |
+| Work Sans | Interface and transcript | Greek, Arabic, Chinese, Japanese, Korean |
+| Fira Code | Publication text | Vietnamese, Arabic, Chinese, Japanese, Korean |
+| Poppins | Video titles and thumbnails | Greek, Vietnamese, Arabic, Chinese, Japanese, Korean |
+
+Guigui ships Noto Sans CJK for Chinese, Japanese and Korean in `cjkfont`. It
+adds 19.8 MB to the download. Accept that, because Studio must show a transcript
+that it can make, without a font from the desktop. Choose the Chinese, Japanese
+or Korean form of a character from the project's language. Use Noto Sans, under
+the Open Font Licence, for the other gaps, and keep each licence with its font.
+A profile's own video font still comes first, and a bundled font fills only the
+letters that it lacks.
+
+**Arabic.** Arabic is the largest risk. It reads from right to left and joins
+its letters. A search of Guigui's text widgets found no support for text in that
+direction, and the [video renderer](../internal/video/picture.go) places letters
+one at a time, so it cannot join them. Ebitengine already includes a shaping
+library. Prove one transcript row first: joined letters, correct order, a number
+or Latin name inside the line, selection and the caret. If the proof fails,
+finish the other 13 languages. Then report what Arabic needs, and ask Martin
+before Studio offers it.
+
+**Fillers, repeats and the count-in.** The filler words, the short replies and
+the count-in "one two three four" are English. Magic Edit cuts what these rules
+mark, so a wrong word list damages speech.
+
+- Give each language its own list. Begin with sounds that are never words, such
+  as "äh" and "ähm" in German or "euh" in French. Do not add a word that also
+  has a meaning, unless punctuation decides it, as it does for "you know".
+- Keep a source for each list. Mark a list as unchecked in this document until
+  a speaker of the language has confirmed it.
+- Do not mark a single repeated word in Chinese, Japanese, Korean or Vietnamese.
+  Repetition is ordinary grammar there. Keep the rule for longer phrases.
+- Find the count-in from the first four numbers of the language, as words or
+  digits. When Studio does not find it, the producer chooses a sync word, as
+  now.
+- Pauses and overlaps do not depend on the language.
+
+The English results must not change. Compare the markers and the transcript of a
+prepared English episode before and after.
+
+Check recognition with short public recordings that have a reference text, such
+as [FLEURS](https://huggingface.co/datasets/google/fleurs). Confirm the licence
+first, and keep the recordings outside the checkout. A correct short sentence
+proves that the language reaches the model. It does not prove that Studio suits
+a complete episode in that language.
+
+### Opening screen and New project
+
+**Opening screen.** Today a small card covers an editor with nothing in it. Use
+the whole window and hide the toolbar. Show the icon, "Jive Studio" and the
+version, over slow waveforms in the presenters' colours that fade towards the
+middle. Offer two large cards:
+
+- **New project**: "Start from your recordings, one FLAC or WAV for each
+  presenter."
+- **Open project**: "Carry on with a .jive project that you saved earlier."
+
+Below them, "or drop recordings or a project anywhere in this window", then
+**Podcast profiles** and **Transcription models**. **Help** and the red **Quit**
+symbol stay at the top right. `main.version` must reach the desktop. Stop the
+movement when the window is not in use, so that an idle Studio stays quiet.
+
+**New project.** Today a dropped recording starts a transcription at once, with
+the last profile and no word about it. Nothing starts now until **Create
+project**:
+
+- *Recordings*, on the left: one row for each presenter, with colour, name,
+  waveform and a remove button, then the number of presenters and the length. A
+  drop area with **Choose files…** adds more. The names still come from
+  [the filenames](../internal/review/names.go).
+- *Podcast profile*, on the right: a tile with cover art for each profile, then
+  **No profile** and **New…**. A green tick marks the choice. The last profile
+  is selected at first.
+- *Transcription*: the flag and name of the language, which open a list of the
+  languages, and the state of the model. With no model installed, offer the
+  recommended download here with its size, and show its progress.
+- **Cancel** and **Create project**. State what is missing beside a disabled
+  **Create project**.
+
+Recordings dropped on the opening screen come here. A dropped `.jive` opens at
+once. Recordings given on the command line come here too. Reading the waveforms
+must not block the screen, and the import must not measure them again.
+
+The [file chooser](../third_party/dialog) returns one file. Add a call that
+returns several, with `gtk_file_chooser_set_select_multiple` on Linux and
+`allowsMultipleSelection` on macOS.
+
+Languages that Studio cannot yet show correctly must not appear in the list.
+
+### Transcription models screen
+
+The dialogue is dense, describes the models by their results in our own trial,
+and shows a download as a line of text. A producer wants to know which model to
+choose, what it costs and whether it knows their language.
+
+Title "Transcription models", then "Turns speech into words on this computer.
+Nothing is uploaded." and **Done**. Two cards, side by side:
+
+| | Transcribe 2 by Cohere | Transcribe 2 Nano by Cohere |
+| --- | --- | --- |
+| Heading | Most accurate | Smallest and fastest |
+| Text | Best for noisy rooms and accented speech. | Less accurate. Best for laptops with less memory. |
+| Accuracy | About 4 words wrong in 100 | About 5 words wrong in 100 |
+| Speed | 1x | 2.3x |
+| Download | 2.31 GB | 504 MB |
+
+- Draw accuracy as 100 ticks with the wrong words in red, so that the scale is
+  honest. A bar would need an invented one.
+- The active model has a green outline, "In use" and **Remove…**. The other has
+  **Download and use**, or **Use** when it is installed.
+- A download shows the gradient bar of the import card, "994 MB of 2.31 GB",
+  "About 1:10 left" and **Cancel**. Keep retry, the failed check and the
+  question before removal.
+- Below the cards: "14 languages", "Both models understand the same languages."
+  and every flag with its name. Highlight the language used for new projects.
+- Footer: "Accuracy and speed: Cohere, December 2026. English benchmark average.
+  Apache 2.0 licence." Keep the source of the converted weights in reach.
+- Remove all words about our trial from the interface.
+
+The figures are the publisher's: an average English word error rate of 4.39% and
+5.22%, and speeds of 8,700 and 20,000 times real time on a GPU. Sources: the
+[announcement](https://cohere.com/blog/transcribe-2) and the
+[2B](https://huggingface.co/CohereLabs/cohere-transcribe-2.0) and
+[Nano](https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano) model
+cards. They describe the original weights, not our own measurements.
+
+The flags come from flag-icons v7.9.0 under the MIT licence, as 37 kB of PNG
+files. Embed them with that licence. A flag is never shown without the name,
+because a flag stands for a country. Arabic uses the flag of the Arab League.
+
+### Podcast profiles screen
+
+**List.** Large cover art, the name, "New projects start with this profile" on
+the last one used, the date of the last change and the show's clips as small
+waveforms. Actions: **Edit**, **Export…**, **Delete…**, **Import…** and
+**Done**, with a dashed **New profile** tile. Keep the
+[simpler profiles](#simpler-profiles) rules.
+
+**Editor.** A sidebar holds the cover, the name and five pages: Details,
+Artwork, Clips, Show Notes and Video Description. **Cancel** and **Save
+profile** stay at the bottom right on every page.
+
+- *Clips*: every clip has its own large waveform, with play, replace and remove.
+  Drag the blue handle to set where the voice starts, and read the result as
+  "Voice starts 2.971 s". Keep an exact way to enter the time. The outro says
+  "Ends the show" and has no handle. **Add bumper** follows the last bumper.
+  The editor keeps only the selected clip decoded today. Decode each clip once
+  for its waveform, and keep only the playing clip in memory after that.
+- *Artwork*: the cover, thumbnail and video background as pictures. "Drop a PNG
+  on a picture to replace it." Colours are swatches with their hex values, and
+  lettering shows samples.
+- The drawing of Artwork overlaps its labels at 940 x 560. Correct that in the
+  build.
+
+### Preview every join
+
+The preview shows 8 seconds from one place. Without a current full MP4, play
+about 8 seconds around every join instead: the intro, the start of each later
+segment, and the outro. The title is "Preview", with "The four joins of this
+edit" and the total length.
+
+Under the picture, one card for each join has its name, the chapter title and a
+small waveform, pink for the clip and blue for the voice. Select a card to play
+from there. The controls are previous, play or pause, and next. More joins than
+fit scroll sideways. A join without a clip still gets a card. With one segment
+and no clips, play 8 seconds from the start and the end.
+
+[`video.Episode.Preview`](../internal/video/video.go) already decodes and
+analyses the whole master, then keeps 8 seconds of it. Preparing the preview of
+a 33-minute episode took 3.0 and 3.2 seconds, so more joins should add little.
+Measure it again with every join. The colours, the text and the spectrum must be
+the same as in the exported video.

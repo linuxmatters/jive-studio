@@ -47,7 +47,13 @@ solo show to a group of six.
 | Order | Arrange segments and adverts, name chapters, assign clips and listen to transitions. |
 | Export | Enter episode details, inspect and create files, finish Show Notes and copy the Video Description. |
 
-- Open a saved project or start a fresh import without setting up a profile.
+- Open a saved project or start a new one without setting up a profile. The
+  opening screen offers both, and shows the version. Before Studio transcribes
+  anything, the producer confirms the recordings, the podcast profile and the
+  language. Agreed on 24 December 2026, and accepted that this adds one click.
+- Give the opening screen, New project, Transcription models and Podcast
+  profiles the whole window. Each is a task of its own, and small dialogues made
+  them dense. See the [approved screens](DESIGN.md#screens-and-languages-for-the-first-release).
 - Keep one editable transcript and horizontal waveforms visible together.
   Use the familiar, fixed time scale below the transcript, without an
   alternative vertical layout or a layout switch. Selection must not move
@@ -99,16 +105,23 @@ reply. Let the producer hear the original as well as the result.
 
 ## Local transcription
 
-Start with English and local CPU inference. Use a GPU where it helps.
-Do not require a hosted service or a powerful GPU. Opening a prepared
+Agreed on 24 December 2026: transcribe every language that the models support,
+not only English. Studio is for podcast producers anywhere, and some of the
+first people waiting for it do not record in English. Both models support
+Arabic, Chinese (Mandarin), Dutch, English, French, German, Greek, Italian,
+Japanese, Korean, Polish, Portuguese, Spanish and Vietnamese. The transcript,
+edits, captions and exports must work in each of them, not only the
+recognition. Translating Studio's own interface is a separate question.
+
+Transcribe on this computer, with the processor or a GPU where it helps. Do not require a hosted service or a powerful GPU. Opening a prepared
 project must not require recognition or access to the internet.
 
 Offer the [curated model catalogue](DESIGN.md#local-transcription-and-timing)
 with one recommended download, without requiring an initial model choice.
-Keep the project visible behind the model dialogue. Group installed and
-available models and show the active choice, capabilities, speed, size
-and supported language names. Distinguish supported languages from the
-language of this import. Let the producer select, explicitly download and
+Describe the models with the publisher's own facts, and say plainly that Nano
+is less accurate. Compare accuracy, speed and download size side by side, and
+show the supported languages with flags and names. Mark the language of new
+projects among them. Let the producer select, explicitly download and
 remove models without a terminal. Fetch weights from their publishers
 and identify any conversion source. Cancel transcription without losing
 edits. Keep model settings local.
@@ -212,7 +225,8 @@ a profile remain unbranded.
 
 Name presenters from what differs between the recording filenames, and let
 the producer rename them. A new project starts with the
-profile that the producer chose last on that computer. Model settings do
+profile that the producer chose last on that computer, and shows that choice
+beside **No profile** and **New** before it starts. Model settings do
 not travel with a project.
 
 Studio is a general tool and includes no show's branding, music or rules.
@@ -250,7 +264,9 @@ authorise replacement or deletion.
 - Show cover, thumbnail and animated video preview. With MP4 off, play
   the full current mix with a display that follows the audio. With MP4
   on, play the current exported video where possible. Distinguish a
-  short sample, an old export and a verified file.
+  short sample, an old export and a verified file. Without a current video,
+  the sample plays every join: the intro, the start of each later segment and
+  the outro. The joins are what a producer needs to check before a long export.
 - Embed chapters where players support them. Require an explicit choice
   to embed reviewed captions in each video export. Offer WebVTT, feed
   chapter JSON and timestamps for sites that need separate information.
@@ -300,6 +316,8 @@ producer acceptance or permission for wider distribution.
 
 ## Open product questions
 
+- Which language should be tested first with a complete episode from a
+  producer who speaks it? Should Studio translate its own interface?
 - How should a producer align a clap or a recording without timed words?
   How should they place Start and End within silence?
 - Do joins sound natural when the editor preserves unlabelled audio?
