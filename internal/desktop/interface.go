@@ -163,6 +163,13 @@ func (p *languagePicker) build(v *importer, a *guigui.ChildAdder) {
 	})
 }
 
+// room makes r wider to the left for a long name.
+func (p *languagePicker) room(ctx *guigui.Context, r image.Rectangle) image.Rectangle {
+	c := liveCanvas{ctx: ctx, u: bw.UnitSize(ctx)}
+	r.Min.X = min(r.Min.X, r.Max.X-3*c.u-c.measure(p.button.state, 1, false))
+	return r
+}
+
 func (p *languagePicker) place(l *guigui.ChildLayouter, r image.Rectangle) {
 	l.LayoutWidget(&p.button, r.Inset(-1))
 	l.LayoutWidget(&p.menu, image.Rectangle{Min: image.Pt(r.Min.X, r.Max.Y), Max: r.Max})

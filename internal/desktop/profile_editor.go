@@ -255,9 +255,10 @@ func (d *profileEditor) layout(c *guigui.Context, p *profilePanel, b image.Recta
 	switch d.page {
 	case profileDetails:
 		cell := (width - u) / 2
-		for i, f := range []*profileField{&d.name, &d.prefix, &d.artist, &d.album, &d.comment, &d.hosts} {
+		for i, f := range []*profileField{&d.name, &d.prefix, &d.artist, &d.album, &d.comment} {
 			field(f, in.Min.X+i%2*(cell+u), in.Min.Y+i/2*7*u/2, cell, size)
 		}
+		field(&d.hosts, in.Min.X, in.Min.Y+21*u/2, width, size) // Its tip is long.
 	case profileArtwork:
 		d.artwork.layout(c, ring, in, l)
 	case profileClips:

@@ -1486,12 +1486,15 @@ same in every language.
 
 `just lint` runs `goi18n` on the code. It fails when the English file is old, and
 it names each text that a language lacks or that changed in English. One test
-compares the places for values, because `goi18n` does not.
+compares the places for values, because `goi18n` does not. The plural rules in
+go-i18n 2.7.0 give Vietnamese a separate form for 0 and 1. The language has none,
+so both forms hold the same text.
 
 **Dates.** Use the full and medium forms from the library. Do not build
 "December 2026" from its month name. In Polish that name is the form for a date
-with a day, so make the calendar heading a translated message. File names keep
-the ISO form.
+with a day, so make the calendar heading a translated message. The library has
+no short names for the days of the week in Brazilian Portuguese, so the calendar
+uses the abbreviated names there. File names keep the ISO form.
 
 **Choice.** `internal/desktop/interface.go` has the choice. The file
 `interface-language` beside the other settings of this computer holds the code
@@ -1517,12 +1520,14 @@ more care, because a Japanese interface with a Chinese project needs both forms:
   font. Project text therefore turns that feature off. A check of 直 at
   940 × 560 found this.
 
-**Space.** German texts are longer than the English ones. A button or
+**Space.** Many translations are longer than the English texts. A button or
 label is as wide as its text needs, and never narrower than in English, so the
 English screens keep their layout. The toolbar at 940 × 560 has no room to grow.
 There it gives up, in this order, the word Save, the icons of Mute and Cut, and
 the words of Mute and Cut. The icons then stay with their colours and tips. Check
-each language at the three sizes in the brief.
+each language at the three sizes in the brief. Some places have a fixed width,
+such as the export tabs and the status of the model. A translation there must be
+short, and it can use another word than the rest of the interface.
 
 **Keyboard.** Ebitengine names a key by its position on a United States
 keyboard. Studio therefore quit with Ctrl+A on a French keyboard, and Ctrl+Z was
@@ -1549,7 +1554,7 @@ declares. Nobody has checked this.
 4. Add the choice of language with German, which tests the space, and Japanese,
    which tests the fonts and text input. Built on 24 December 2026.
 5. Add the other 10 languages as machine translations, marked as drafts. Studio
-   can be released from here.
+   can be released from here. Built on 24 December 2026.
 6. A speaker of each language reviews the interface, the word lists and one
    complete episode.
 

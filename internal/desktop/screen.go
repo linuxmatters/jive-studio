@@ -99,7 +99,7 @@ func (c liveCanvas) button(r image.Rectangle, look look, glyph, value string, en
 		c.glyph(glyph, middle, c.u*4/5, ink)
 		return
 	}
-	room := r.Dx() - c.u/2
+	room := r.Dx() - c.u/2 + c.u/8 // The margins that wide allows.
 	if glyph != "" {
 		room -= c.u
 	}

@@ -313,7 +313,7 @@ func (t *previewReel) paint(c liveCanvas, r image.Rectangle, i int, over bool) {
 		edge, ink = theme.accent.fill, theme.ink
 	}
 	c.box(r, theme.chrome, edge, 1)
-	room := r.Dx() - u
+	room := r.Dx() - u + u/8
 	c.put(c.fit(t.joins[i].Name, 1, true, room), r.Min.X+u/2, r.Min.Y+3*u/5, 1, ink, true, text.AlignStart)
 	title := c
 	title.forms = projectForms

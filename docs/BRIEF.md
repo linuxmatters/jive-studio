@@ -138,7 +138,10 @@ Agreed on 24 December 2026: show Studio in every language that it can
 transcribe, which is the 13 languages above without Arabic. A producer who
 does not read English must be able to finish an episode. Translate the
 application only. The producer guide, this brief and the other documents stay
-in English. English, German and Japanese are built. The other 10 are not.
+in English. All 13 are built. The 12 translations are machine translations that
+no speaker has reviewed, and Studio marks each one as a draft. Chinese is
+Simplified Chinese and Portuguese is Brazilian. A desktop in another form of
+these two languages gets the form that Studio has.
 
 "The same in every language" means the same features. It does not promise the
 same accuracy, because the models are better in some languages than in others.

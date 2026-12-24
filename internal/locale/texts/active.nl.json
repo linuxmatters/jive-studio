@@ -1,0 +1,3512 @@
+{
+  "24-bit-pcm-mix": {
+    "hash": "sha1-29ff24f1cde14a10a78fe0aea9c21e81b5abdd00",
+    "other": "24-bits PCM-mix"
+  },
+  "24-hour-time": {
+    "hash": "sha1-f910251f7ce3d52a04be5706ed1796d3ebfe9d84",
+    "other": "24-uurs tijd"
+  },
+  "a-correction-must-contain-words-separated-by-single": {
+    "hash": "sha1-11d6206e1a57d6d0d5954158323d4b541e0d774f",
+    "other": "een correctie moet woorden bevatten met steeds één spatie ertussen"
+  },
+  "aac-in-m4a": {
+    "hash": "sha1-1ba155049add5ff81da21c33e450e33808db7138",
+    "other": "AAC in M4A"
+  },
+  "about-time-left": {
+    "hash": "sha1-1aa86765223f632eecfaf08d63357b32b8981176",
+    "other": "Nog ongeveer {{.Time}}"
+  },
+  "acceleration-failed-using-the-processor": {
+    "hash": "sha1-c9756941a91aad85a4dfbdf4793e751b797ad222",
+    "other": "Versnelling mislukt, de processor neemt het over"
+  },
+  "accuracy": {
+    "hash": "sha1-12a3a4f498b28cbec01c44aacf0dc5e3a1b828ef",
+    "other": "Nauwkeurigheid"
+  },
+  "ad-break": {
+    "hash": "sha1-fedb681b76e25e65cfb9d72313557e4bca1c8540",
+    "other": "Reclameblok"
+  },
+  "ad-break-number": {
+    "hash": "sha1-eaa70e232293f38bed5b6a2ee0b2fe770c5a1af5",
+    "other": "Reclameblok {{.Number}}"
+  },
+  "add-a-recording-to-begin": {
+    "hash": "sha1-cfb1e758943626a44eec07c6ff97b8e4d0ac1e00",
+    "other": "Voeg een opname toe om te beginnen"
+  },
+  "add-bumper": {
+    "hash": "sha1-85f871e5241cdd32878f6ebfbcca3ca9d25419af",
+    "other": "+ Bumper toevoegen"
+  },
+  "add-to-my-profiles": {
+    "hash": "sha1-c9cdc2734d472875ecdfe3b78587bc87fa824c23",
+    "other": "Bij mijn profielen zetten"
+  },
+  "added-to-profiles": {
+    "hash": "sha1-3b582b3bb5991b4553c16f87653350078db3b31e",
+    "other": "{{.Name}} staat nu bij je profielen"
+  },
+  "advert": {
+    "hash": "sha1-7712acfed55ebba8e7591795e94499a5c21ae8ae",
+    "other": "Reclame"
+  },
+  "adverts-without-captions": {
+    "hash": "sha1-fa8c258944b8106e987617bb701d3f6bf7d002c7",
+    "other": "Reclame zonder ondertitels: {{.Times}}"
+  },
+  "album": {
+    "hash": "sha1-0e2a86ec2fec5798b002481907fc74d64de1bd15",
+    "other": "Album"
+  },
+  "album-tag": {
+    "hash": "sha1-e4ded3fde402e060cdb6cc0aafb7c1404bd34838",
+    "other": "Tag Album"
+  },
+  "all-six-tags": {
+    "hash": "sha1-347e6aaf907cf95310e131f4654357a620f2200c",
+    "other": "alle zes tags"
+  },
+  "all-voices": {
+    "hash": "sha1-2b94022d664a1b750fb91d52e4a49f76df35b52d",
+    "other": "alle stemmen"
+  },
+  "already-cut": {
+    "hash": "sha1-98c6f504776b0a09917ea4de2cbfa8a91bd68237",
+    "other": "Al geknipt"
+  },
+  "already-saved-as": {
+    "hash": "sha1-9f9d9d7cd1d95becd42df7795caf968050fb1c10",
+    "other": "al opgeslagen als {{.File}}"
+  },
+  "analysing-audio": {
+    "hash": "sha1-580be6d410200c6ff18c344434ea29ccc4d35dac",
+    "other": "Audio wordt geanalyseerd"
+  },
+  "apply": {
+    "hash": "sha1-a4a796466bd1e87a84ef3164a43952d7428f4b99",
+    "other": "Toepassen"
+  },
+  "arabic": {
+    "hash": "sha1-6c02fecdebbc2995aafcbd09d381d26631689687",
+    "other": "Arabisch"
+  },
+  "artist": {
+    "hash": "sha1-1218438c8f8f20e48c6573bab21f65616156cac3",
+    "other": "Artiest"
+  },
+  "artist-tag": {
+    "hash": "sha1-5ca3194032c1f0acc0d42fe16a021eebfb291aa2",
+    "other": "Tag Artiest"
+  },
+  "artwork-music-tags-and-templates": {
+    "hash": "sha1-0d0e3e6e2c057eadd91c09873555223e8c236395",
+    "other": "Beeld, muziek, tags en sjablonen."
+  },
+  "audio-channels": {
+    "hash": "sha1-6a3b3b999b910f367531590e1c3a820ad821313d",
+    "other": "Audiokanalen"
+  },
+  "audio-format-changed": {
+    "hash": "sha1-d5b5cee5f1611182e95deee58b14f4652a89bcda",
+    "other": "{{.File}}: het audioformaat verandert tijdens de opname"
+  },
+  "audio-preview": {
+    "hash": "sha1-47fea53e3883ff05e49055f067c21814df868fde",
+    "other": "Audiovoorbeeld"
+  },
+  "automatic-clip-end": {
+    "hash": "sha1-a332f320e0f3bed30ae39fb0f5b8e89456e2b780",
+    "other": "Automatisch clipeinde"
+  },
+  "back": {
+    "hash": "sha1-dba24845ade93eccc4f3244b24aed4feb2124848",
+    "other": "Terug"
+  },
+  "back-to-edit": {
+    "hash": "sha1-d299d7affa177f1bd96faa92ba5697f57a85c9a5",
+    "other": "Terug naar Montage"
+  },
+  "bar-colour": {
+    "hash": "sha1-4473a1e22af3851f9539209c79f449f2be613865",
+    "other": "Balkkleur"
+  },
+  "before-the-bumper": {
+    "hash": "sha1-9b3aa5d9059e1211d4e482ae02c18e3c7b63d35e",
+    "other": "Voor de bumper"
+  },
+  "before-the-episode-number": {
+    "hash": "sha1-aa661dc05764aebfbbd27a4c82e4cfeb6c230ad8",
+    "other": "Voor het nummer van de aflevering"
+  },
+  "beginning": {
+    "hash": "sha1-3ebd381ceffa1a225026fd3515e142ff7b394aa7",
+    "other": "Begin"
+  },
+  "best-for-noisy-rooms-and-accented-speech": {
+    "hash": "sha1-6536e22de7a4025cf622dd4adc8e3d2ef5416057",
+    "other": "Ideaal voor rumoerige ruimtes en accenten."
+  },
+  "bold-font": {
+    "hash": "sha1-bf04002b0249875f43eaf26f9729ac08bdbee8a3",
+    "other": "Vet lettertype"
+  },
+  "bold-font-choose-a-truetype-font-up-to": {
+    "hash": "sha1-10aa97b4139cb2a97b5b7f7d0e1d82f6f80018a0",
+    "other": "Vet lettertype: kies een TrueType-lettertype van hoogstens 16 MiB."
+  },
+  "bold-font-name": {
+    "hash": "sha1-be838b368e07826d396613184692dbec44311d34",
+    "other": "Vet: {{.Font}}"
+  },
+  "both-models-understand-the-same-languages": {
+    "hash": "sha1-d6cf328a568296228a796eb8c1953de434e67b2b",
+    "other": "Beide modellen verstaan dezelfde talen."
+  },
+  "bumper-number": {
+    "hash": "sha1-22466c506b9cc88d44492c12bef4df805f58c959",
+    "other": "Bumper {{.Number}}"
+  },
+  "busy-copying-timestamps": {
+    "hash": "sha1-3d5eaa33152bb949f79bde85d27c83e6d56ffeac",
+    "other": "Bezig   Wacht tot Studio de tijden heeft gekopieerd."
+  },
+  "bytes": {
+    "hash": "sha1-f81335048ab5c3eb362292f731e5b2ff1e137d12",
+    "other": "{{.Size}} bytes"
+  },
+  "calculating-chapter-times": {
+    "hash": "sha1-8fa7a3539e6dac11809ee89dc3f11e365b5a294a",
+    "other": "Hoofdstuktijden worden berekend…"
+  },
+  "can-replace": {
+    "hash": "sha1-e4db6c3074949a8c4ddaa6a63d21dc3ab5d617fa",
+    "other": "Vervangbaar"
+  },
+  "cancel": {
+    "hash": "sha1-77dfd2135f4db726c47299bb55be26f7f4525a46",
+    "other": "Annuleren"
+  },
+  "cannot-check-local-mp3-records": {
+    "hash": "sha1-e8cb8004f2bb56d3ed66c6fa49d316b7ea5b403e",
+    "other": "Kan de lokale MP3-gegevens niet controleren"
+  },
+  "cannot-copy": {
+    "hash": "sha1-853362d12ec260a83ade159af0958a56d8be0a89",
+    "other": "Kan niet kopiëren: {{.Error}}"
+  },
+  "cannot-copy-description-to-the-clipboard": {
+    "hash": "sha1-d7870f62ba6bb7b0531935aee8d874cafd6fe1d8",
+    "other": "Kan de beschrijving niet naar het klembord kopiëren"
+  },
+  "cannot-copy-show-notes": {
+    "hash": "sha1-c90ee92e7361e58d0da8492da5f952efc3c9c64d",
+    "other": "Kan de shownotes niet kopiëren"
+  },
+  "cannot-copy-timestamps-to-the-clipboard": {
+    "hash": "sha1-aafa6b7963d425f41d70790a1e997f00fe0dbd03",
+    "other": "Kan de tijden niet naar het klembord kopiëren"
+  },
+  "cannot-copy-title-to-the-clipboard": {
+    "hash": "sha1-723d9d1573dbb79fc5ed3115c285a4d2415d5f17",
+    "other": "Kan de titel niet naar het klembord kopiëren"
+  },
+  "cannot-correct-a-word-without-timings": {
+    "hash": "sha1-aa9e2bc5ebc790035bb89036f1b5cbb9651ba615",
+    "other": "kan een woord zonder tijden niet corrigeren"
+  },
+  "cannot-decode-mp4": {
+    "hash": "sha1-70db763cd2792641bd1606a093adca461e7f3527",
+    "other": "Kan de MP4 niet decoderen: {{.Error}}"
+  },
+  "cannot-delete": {
+    "hash": "sha1-b150a2a29b4cb7463f863519eb0ae35fae98ceef",
+    "other": "Kan {{.File}} niet verwijderen: {{.Error}}"
+  },
+  "cannot-read": {
+    "hash": "sha1-0a917a66977fc1e108352edd3a31ef7247d1b199",
+    "other": "kan {{.File}} niet lezen: {{.Error}}"
+  },
+  "changed-while-saving": {
+    "hash": "sha1-fefad2781d89ff643e56a3d51c18bae306a68f30",
+    "other": "{{.File}} veranderde tijdens het opslaan"
+  },
+  "changes-apply-to-all-segments-that-use-this": {
+    "hash": "sha1-4ae88e1cf92435fb75a9f50e9c54850aebc22ab9",
+    "other": "Wijzigingen gelden voor alle segmenten met deze bumper."
+  },
+  "chapter-title": {
+    "hash": "sha1-3d930bb0095872cda4cef2b99da8435873a9bb12",
+    "other": "Hoofdstuktitel"
+  },
+  "chapters": {
+    "hash": "sha1-034e27330489dbd79dd52ada1f349e61e54dee04",
+    "other": "Hoofdstukken"
+  },
+  "chapters-omitted": {
+    "hash": "sha1-31415e7a5e4a1cba98341705acb74a1535cf9dd8",
+    "other": "Hoofdstukken weggelaten: {{.Error}}"
+  },
+  "chapters-omitted-nero": {
+    "hash": "sha1-a0dc5771a84fd8d676b0a98397853b310309d6b7",
+    "other": "Hoofdstukken weggelaten: kan geen Nero-hoofdstukken aan dit bestand toevoegen. Benoem het eerste segment in Volgorde"
+  },
+  "chapters-omitted-nero-limit": {
+    "hash": "sha1-80a3ebfffacdff4741e6e9b0943d3a2736bf4327",
+    "other": "Hoofdstukken weggelaten: zonder openingstitel staat Nero 255 hoofdstukken en 255 bytes per titel toe"
+  },
+  "check-again": {
+    "hash": "sha1-e185048ce3c07f61069845d16a69507a66ba5ea9",
+    "other": "Opnieuw controleren"
+  },
+  "check-dates": {
+    "hash": "sha1-5a3227f79f3c533fcc090aecec1f45bfb1b4cd40",
+    "other": "Datums controleren…"
+  },
+  "check-edited-front-matter": {
+    "hash": "sha1-978d3c0491a7efb937b035624d06532c30d873f2",
+    "other": "Controleer de bewerkte kopgegevens"
+  },
+  "check-edited-notes": {
+    "hash": "sha1-9f12cb0dcb91a6ac5364c29c878473ee380598bf",
+    "other": "Controleer de bewerkte notities"
+  },
+  "check-export": {
+    "hash": "sha1-731700bdb2ad75bed6adfe43b3547df00c6f475a",
+    "other": "Controleer Export: {{.Error}}"
+  },
+  "check-list": {
+    "hash": "sha1-bd077f01bea1ee4e84a6ac8c0b5b3e38bcd82fb1",
+    "other": "Controleer: {{.Problems}}"
+  },
+  "check-sound-before-advert": {
+    "hash": "sha1-11af9a42afa784a195faf30011a4f4dde620ff48",
+    "other": "Controleer de {{.Seconds}} s geluid voor de reclame."
+  },
+  "check-sound-before-clip": {
+    "hash": "sha1-c5fdc7f679361a502d4a5cddc40f5b7d0a5a1067",
+    "other": "Controleer de {{.Seconds}} s geluid voor de clip."
+  },
+  "check-that-every-presenter-has-the-right-recording": {
+    "hash": "sha1-a9ea50e448851e8f126df3d6c95101045c16472a",
+    "other": "Controleer of elke presentator de juiste opname heeft."
+  },
+  "check-the-episode-and-create-the-files": {
+    "hash": "sha1-65c9bee590071748609358af4aedf6ae3e915a40",
+    "other": "Controleer de aflevering en maak de bestanden."
+  },
+  "check-the-recordings-and-choose-the-podcast-profile": {
+    "hash": "sha1-c5e486efff5e251b5d06b7213624d3fc9eaba129",
+    "other": "Controleer de opnamen en kies het podcastprofiel."
+  },
+  "checking-model-name": {
+    "hash": "sha1-db5a6d1efab9a94d967af8d35713fa86f3fe4dd2",
+    "other": "{{.Model}} wordt gecontroleerd"
+  },
+  "checking-recordings": {
+    "hash": "sha1-516fdfd9abab047f7fde4ae506c0eb250c553f12",
+    "other": "Opnamen worden gecontroleerd"
+  },
+  "checking-the-model": {
+    "hash": "sha1-7ff1a9bdad64dc484fc39411e05621f23de53a0e",
+    "other": "Model wordt gecontroleerd"
+  },
+  "checking-video-encoders": {
+    "hash": "sha1-4b9ae6042a2233846eb69572380de784bca274f1",
+    "other": "Video-encoders worden gezocht"
+  },
+  "chinese": {
+    "hash": "sha1-faaa8bd0089d0c001da6b6847f080dfc71f808d5",
+    "other": "Chinees"
+  },
+  "choose-a-clip-or-drop-a-flac-or": {
+    "hash": "sha1-e50b241657eff6438a2b5609abcc6781e58f2c40",
+    "other": "Kies een clip of sleep een FLAC of WAV"
+  },
+  "choose-a-day": {
+    "hash": "sha1-2057df66326ea083c2a6ac30e44c4425ffa4c93a",
+    "other": "Kies een dag"
+  },
+  "choose-a-destination-folder-with-an-absolute-path": {
+    "hash": "sha1-b95fda385b03fca08fc5bc0bc9fedff74f73958e",
+    "other": "kies een doelmap met een volledig pad"
+  },
+  "choose-a-file": {
+    "hash": "sha1-09a6281cb596b4c516cedee31e7e4ba8c579678a",
+    "other": "Een bestand kiezen…"
+  },
+  "choose-a-file-or-drop-a-flac-or": {
+    "hash": "sha1-e3b3152a2a5f66f4c7d228e96b8229f39bbbddc6",
+    "other": "Kies een bestand of sleep hier een FLAC of WAV naartoe."
+  },
+  "choose-a-file-up-to": {
+    "hash": "sha1-84b0a9c65e0d53c3bc2583a71a2fcffaba6b9a6d",
+    "one": "kies een niet-leeg gewoon bestand van hoogstens {{.Count}} byte",
+    "other": "kies een niet-leeg gewoon bestand van hoogstens {{.Count}} bytes"
+  },
+  "choose-a-flac-or-wav": {
+    "hash": "sha1-482e874899c9e60cd2be93492cb1d1fcc4cca281",
+    "other": "Een FLAC of WAV kiezen"
+  },
+  "choose-a-font-up-to": {
+    "hash": "sha1-007069dd5d8c4c5323deb153a56af10aea83f89a",
+    "other": "{{.Font}}: kies een TrueType-lettertype van hoogstens 16 MiB"
+  },
+  "choose-a-jive-project-file": {
+    "hash": "sha1-92775cc5fba1dd1ca201cc8fa7c7c07100e1ec12",
+    "other": "kies een .jive-project"
+  },
+  "choose-a-jive-project-or-start-a-new": {
+    "hash": "sha1-820f0f9bfe274b4850aa467b7a161bb5debaece1",
+    "other": "Kies een .jive-project of maak een project van opnamen."
+  },
+  "choose-a-jive-project-to-reuse-its-intro": {
+    "hash": "sha1-9c8695b1403e6db6a480c62a9855bb299fa596fc",
+    "other": "Een .jive-project kiezen om de intro, gedeelde bumper en outro te gebruiken"
+  },
+  "choose-a-new-position-in-edit": {
+    "hash": "sha1-e2fad3c174e856d8ae090bedff4b6f6e39ca5fcf",
+    "other": "Een nieuwe plaats kiezen in Montage"
+  },
+  "choose-a-non-empty-mp3-file": {
+    "hash": "sha1-b9c3d45150fb5f162da7226ab38e432329cc5f80",
+    "other": "kies een niet-lege MP3"
+  },
+  "choose-a-png-up-to": {
+    "hash": "sha1-55fa822be042e22c7adde3527524046ec0c19864",
+    "other": "{{.Picture}}: kies een PNG van hoogstens 4096 × 4096 en 16 MiB"
+  },
+  "choose-a-point-between-start-and-end": {
+    "hash": "sha1-dbc03b5458fff9b2714750a0b8c8c6bbee6ed041",
+    "other": "Kies een punt tussen begin en einde"
+  },
+  "choose-a-point-inside": {
+    "hash": "sha1-bbfd151ba78524d5966c3ff08736736700601279",
+    "other": "kies een punt binnen de opname van {{.Name}}"
+  },
+  "choose-a-point-inside-the-recording": {
+    "hash": "sha1-a7d03bfbb924d9bd7f04c5f5bcd0a870082afc5e",
+    "other": "Kies een punt binnen de opname"
+  },
+  "choose-a-profile-for-the-artwork-music-and": {
+    "hash": "sha1-40b97763f55a5508ffdb7971e3c87582ab625579",
+    "other": "Kies een profiel voor beeld, muziek en sjablonen."
+  },
+  "choose-a-project-file-not": {
+    "hash": "sha1-84351df77f05d687978b1a77949e439feb8cdb04",
+    "other": "kies een .jive-project: {{.File}}"
+  },
+  "choose-a-recording-file": {
+    "hash": "sha1-f9de7ff01d988eeffe782d6180fa473404bb2274",
+    "other": "kies een opnamebestand: \"{{.File}}\""
+  },
+  "choose-a-show-name-not-a-path": {
+    "hash": "sha1-c00b96b151667974996071816c48152afeee9512",
+    "other": "kies een naam voor de show, geen pad"
+  },
+  "choose-a-transcription-model": {
+    "hash": "sha1-666a2f64c1426588db46b6fdb35319b54f9811ff",
+    "other": "Kies een transcriptiemodel"
+  },
+  "choose-advert": {
+    "hash": "sha1-d4c0acf36d57d0bc1b877ac4ce3ad85da8b59853",
+    "other": "Reclame kiezen"
+  },
+  "choose-an-intro-bumper-or-outro-up-to": {
+    "hash": "sha1-a667b276bac49366eff2515ae78b4c0b7e6b3f5f",
+    "other": "kies een intro, bumper of outro van hoogstens 16 MiB"
+  },
+  "choose-an-offset": {
+    "hash": "sha1-0a79e10945d8f947bff26705f29cda6b407908cf",
+    "other": "Een verschil kiezen…"
+  },
+  "choose-ask": {
+    "hash": "sha1-ad8f6c9c4806715d351391d56caa9f12bb100e58",
+    "other": "Kiezen…"
+  },
+  "choose-audio-file": {
+    "hash": "sha1-7348540fed779380262d3f2a8e3c068f3c1a4158",
+    "other": "Audiobestand kiezen…"
+  },
+  "choose-bold-font": {
+    "hash": "sha1-1b25a6bf9c404f91d26db43cbbb048519956bd5f",
+    "other": "Vet lettertype kiezen"
+  },
+  "choose-bumper": {
+    "hash": "sha1-8a3b4a37fadb1b23beb0c92abc6d601e8e1594e1",
+    "other": "Bumper kiezen"
+  },
+  "choose-clip-named": {
+    "hash": "sha1-0ff54fb777fe5db5c8ab9cac4e3db1614c2cc49f",
+    "other": "{{.Name}} kiezen"
+  },
+  "choose-cover-art": {
+    "hash": "sha1-65fbd0918ad4cb8d5a1bf9f95729dcbd016b3e93",
+    "other": "Omslag kiezen"
+  },
+  "choose-date": {
+    "hash": "sha1-7ab8712a74d2eaf23a45430be39e1c81b82d13c8",
+    "other": "Datum kiezen…"
+  },
+  "choose-date-time-and-zone": {
+    "hash": "sha1-203f7de4215143645441b98e38b730e4f57f0dc8",
+    "other": "Datum, tijd en zone kiezen…"
+  },
+  "choose-export-destination": {
+    "hash": "sha1-eaf42e0d7b5a4bdd45b2c1272657aee7bd8b8411",
+    "other": "Exportbestemming kiezen"
+  },
+  "choose-files": {
+    "hash": "sha1-017dfb659b204b8b64526d6c72f51031300fe03c",
+    "other": "Bestanden kiezen…"
+  },
+  "choose-flac": {
+    "hash": "sha1-8bc71a4dc6cb9fa043d80c48a45ab4b68e9d3315",
+    "other": "FLAC kiezen   of selecteer een ander formaat."
+  },
+  "choose-intro": {
+    "hash": "sha1-bda46f732c0d51b092b849cd09ab7aa3735e9d44",
+    "other": "Intro kiezen"
+  },
+  "choose-outro": {
+    "hash": "sha1-831a970b0f6633fecf7ace59b07351aca17afc18",
+    "other": "Outro kiezen"
+  },
+  "choose-recordings": {
+    "hash": "sha1-af64be0828b6d13376ed5eb951e06dfdb2b95eea",
+    "other": "Opnamen kiezen"
+  },
+  "choose-regular-font": {
+    "hash": "sha1-aa92f9d572e2690286eb95d50dede4fcf6b85b50",
+    "other": "Normaal lettertype kiezen"
+  },
+  "choose-the-formats-and-destination-then-export": {
+    "hash": "sha1-f94b1fc047323c22f6ca6aa9709db9e3e570bb41",
+    "other": "Kies de formaten en de bestemming en exporteer."
+  },
+  "choose-the-podcast-profile-and-the-language": {
+    "hash": "sha1-5ce97d5d028d603b57a04ffa5c990b3e26f2ba32",
+    "other": "Kies het podcastprofiel en de taal."
+  },
+  "choose-the-profile-for-this-episode": {
+    "hash": "sha1-c031b962c6054db99162eb0928bdbf35581bef53",
+    "other": "Het profiel voor deze aflevering kiezen"
+  },
+  "choose-thumbnail": {
+    "hash": "sha1-760f85e5449ef05dbd5dc79b338ae1e96a3e97fc",
+    "other": "Miniatuur kiezen"
+  },
+  "choose-video-background": {
+    "hash": "sha1-997b317ac4948288a21781713b4534ff0360e75c",
+    "other": "Video-achtergrond kiezen"
+  },
+  "choose-when-the-bumper-starts": {
+    "hash": "sha1-2056c50f374d4c1755a097f20653c0eac8baf686",
+    "other": "Kies wanneer de bumper begint"
+  },
+  "clear": {
+    "hash": "sha1-3c1113b74b32ab1d6e7cf2826c1f06f78dac434b",
+    "other": "Wissen"
+  },
+  "clear-end": {
+    "hash": "sha1-7f7429aa62bcebec90f378ace294fee151a93043",
+    "other": "Einde wissen"
+  },
+  "clear-start": {
+    "hash": "sha1-266017f00bb6493b314e3ab7842baca2b62c8edc",
+    "other": "Begin wissen"
+  },
+  "clear-sync-for": {
+    "hash": "sha1-ca75ea48b95bcf860c3241de42bba284d4d846a9",
+    "other": "Sync van {{.Name}} wissen"
+  },
+  "clip-default": {
+    "hash": "sha1-d55c2ed97b77a4c6d74a698fe64f8b7ff54b1e4e",
+    "other": "{{.Name}} (standaard)"
+  },
+  "clip-peaks-clipped": {
+    "hash": "sha1-27637b4d170fa7bb135f60939cc2f830560f51b9",
+    "other": "Pieken boven het maximum in {{.Name}} zijn nu afgekapt"
+  },
+  "clip-start": {
+    "hash": "sha1-c72b03ca76d1001d7832263767c59437feae2fb9",
+    "other": "Clipbegin"
+  },
+  "clip-too-large": {
+    "hash": "sha1-fda3fae11e4939a4a3efd9722383cf720d246cdb",
+    "other": "{{.Name}}: kies een leesbare FLAC of PCM-WAV van hoogstens 16 MiB."
+  },
+  "clip-unavailable-drop-a-flac-or-wav-to": {
+    "hash": "sha1-ea2067a828b26988d7146a6ba255fad4b205c21d",
+    "other": "Clip niet beschikbaar. Sleep een FLAC of WAV om te vervangen."
+  },
+  "clip-unreadable": {
+    "hash": "sha1-8c47bae07bd4cdfca4a206daab62ebe9b6e83fcd",
+    "other": "{{.Name}}: Studio kan deze clip niet lezen."
+  },
+  "clips": {
+    "hash": "sha1-95cea9a09ab00f97f2270b0830a16ca2e65bf5d7",
+    "other": "Clips"
+  },
+  "clock-jumps-forward-choose-another-time": {
+    "hash": "sha1-1b0d1f0eec272811fd57ae8ae55f0c00af49d59e",
+    "other": "De klok gaat hier vooruit. Kies een andere tijd."
+  },
+  "colour-bars": {
+    "hash": "sha1-de3b3592e1a09dae698be1fc693351984ee9a96f",
+    "other": "Balken"
+  },
+  "colour-text": {
+    "hash": "sha1-23dc6695ecc5759628b4921fd9f3eece75e13a69",
+    "other": "Tekst"
+  },
+  "colours": {
+    "hash": "sha1-eb4e9125510fe28a4dcc9e4e71a6e7b90453033e",
+    "other": "Kleuren"
+  },
+  "column-modified": {
+    "hash": "sha1-960da7be35e667a82449ca11777e367349dab687",
+    "other": "Gewijzigd"
+  },
+  "column-size": {
+    "hash": "sha1-7d7db7644e3d277809477d256e3920baf90617a1",
+    "other": "Grootte"
+  },
+  "comment": {
+    "hash": "sha1-f774843c11972411af010a915ca3bd0d9de92f1d",
+    "other": "Opmerking"
+  },
+  "comment-tag": {
+    "hash": "sha1-73dbbbaa54b80b32640ec8b2c264f40eecf14d88",
+    "other": "Tag Opmerking"
+  },
+  "confirm-clip-end": {
+    "hash": "sha1-ecc61fe6342df1d2f467104bc322560b66f4505e",
+    "other": "Clipeinde bevestigen"
+  },
+  "confirm-removing-speech": {
+    "hash": "sha1-abfa82ca0904d27b5bb3535f1aed0877d44a8d12",
+    "other": "Bevestig dat spraak van {{.Names}} verdwijnt"
+  },
+  "confirmed-clip-end": {
+    "hash": "sha1-4f24b930b132833d7e87c4a9cbd33b0cf3414728",
+    "other": "Bevestigd clipeinde"
+  },
+  "copy": {
+    "hash": "sha1-b01ddbc7379696fc9e51f669b4c384632417af7e",
+    "other": "Kopiëren"
+  },
+  "copy-description": {
+    "hash": "sha1-a25c6354e248013d4af3e03065dcd4bd735045aa",
+    "other": "Beschrijving kopiëren"
+  },
+  "copy-the-complete-markdown-draft": {
+    "hash": "sha1-e873b07c6bd6b6abfb9559afbf32aeedd8aaed1e",
+    "other": "Het hele Markdown-concept kopiëren"
+  },
+  "copy-the-text-from-show-notes-and-video": {
+    "hash": "sha1-ec41704c848d1b5833c31b82488ee70a97526fe6",
+    "other": "Kopieer de tekst van Shownotes en Videobeschrijving."
+  },
+  "copy-the-video-description": {
+    "hash": "sha1-7cc46d4fc386a400642a74621af592412c448aeb",
+    "other": "De videobeschrijving kopiëren"
+  },
+  "copy-the-video-title": {
+    "hash": "sha1-f1be094e92b8ea2516fa2f88d13449f139efe627",
+    "other": "De videotitel kopiëren"
+  },
+  "copy-timestamps": {
+    "hash": "sha1-ffa59f9344c2c29a49204deaa2cc3c556af32b1e",
+    "other": "Tijden kopiëren"
+  },
+  "copy-title": {
+    "hash": "sha1-0931f59ae669f1a0a14dbd1c13559003e0381b8b",
+    "other": "Titel kopiëren"
+  },
+  "copy-video-timestamps-and-check-youtube-chapter-timings": {
+    "hash": "sha1-a7d4bf6b2d6e84c146f01d1baa4441108b3dcad1",
+    "other": "Videotijden kopiëren en de hoofdstukken voor YouTube controleren"
+  },
+  "correct-text": {
+    "hash": "sha1-1889042b4bbe7c6f83fe598b50472a2cfadd1478",
+    "other": "Tekst corrigeren"
+  },
+  "correct-the-transcript-and-remove-what-you-do": {
+    "hash": "sha1-9305e9771a34cbc0784fc60f0bb03bf5bdce5549",
+    "other": "Corrigeer de transcriptie en haal weg wat je niet nodig hebt."
+  },
+  "correction-not-saved": {
+    "hash": "sha1-a59aa12dc34d14d9fcb8d108896dc1286ac7f993",
+    "other": "Correctie niet opgeslagen: {{.Error}}"
+  },
+  "could-not-reach-the-model-source-check-your": {
+    "hash": "sha1-41aa0d10c383d36bc31a9e31dde9bf53aa1884dc",
+    "other": "De bron van het model antwoordt niet. Controleer je verbinding en probeer het opnieuw."
+  },
+  "cover": {
+    "hash": "sha1-42b7265173d29d5d2937ae4557f9e882da39a865",
+    "other": "Omslag"
+  },
+  "cover-art": {
+    "hash": "sha1-c882582432d7005fc7b1768e80f4cd99cd9558cc",
+    "other": "Omslag"
+  },
+  "cover-not-loaded": {
+    "hash": "sha1-501d2ae165b7d5af9ae884865f87470d98249800",
+    "other": "Kan de omslag niet laden: {{.Error}}"
+  },
+  "cover-tags": {
+    "hash": "sha1-7b30cf7af8d05155310bb6af520f87eac98e563c",
+    "other": "Omslag en tags"
+  },
+  "create-a-profile-or-import-one-that-a": {
+    "hash": "sha1-eaa8e2ef94478271a2eb20ddafb59da9af2f3fb0",
+    "other": "Maak een profiel of importeer er een van een andere presentator."
+  },
+  "create-project": {
+    "hash": "sha1-a8d8ff51e4c8f223711852c2458e04f88d42d671",
+    "other": "Project maken"
+  },
+  "current-mix": {
+    "hash": "sha1-f085a990bbffb530fdca1aa623c83f700acc9509",
+    "other": "Huidige mix · {{.Channels}}"
+  },
+  "current-mp4": {
+    "hash": "sha1-97df1edda1c847641a4509d363cb566172ccfdae",
+    "other": "Huidige MP4 · {{.File}}"
+  },
+  "cut": {
+    "hash": "sha1-0f6f328c16010930ddcc38f47122a2d3acb84aaf",
+    "other": "Knippen"
+  },
+  "cut-across-all-microphones": {
+    "hash": "sha1-edcee0b3a744c0ff6829fa89a4ab9841ca20654b",
+    "other": "Op alle microfoons knippen"
+  },
+  "cut-all-voices": {
+    "hash": "sha1-47c387059c9898327c7a72d385a89bc324b760e6",
+    "other": "Alles knippen"
+  },
+  "cut-all-voices-including": {
+    "hash": "sha1-26f05030d6a5cd7f2e8e190ba5f250daf02542c9",
+    "other": "Alle stemmen knippen, ook spraak van {{.Names}}"
+  },
+  "cut-also-removes": {
+    "hash": "sha1-8edcd154ce3febfeb09c32d1f8167a32761ef06a",
+    "other": "Knippen verwijdert ook spraak van {{.Names}}"
+  },
+  "cut-audio": {
+    "hash": "sha1-a867f3a77b3f387bb7f46b52ac24174abac5d8c8",
+    "other": "Audio knippen"
+  },
+  "cut-first": {
+    "hash": "sha1-0db142b55fda56325aa2edd8f6b16cbaefe40fcf",
+    "other": "Knip 1e"
+  },
+  "cut-first-across-all-microphones": {
+    "hash": "sha1-6a12c7ac6b529509f13fe0929fd86906141902fd",
+    "other": "De eerste op alle microfoons knippen"
+  },
+  "cut-first-also-removes": {
+    "hash": "sha1-f0745907d4f9b57548574fbc243cfe4da6fe6a83",
+    "other": "De eerste knippen verwijdert ook spraak van {{.Names}}"
+  },
+  "cut-or-mute": {
+    "hash": "sha1-f59f14b189b1014b306b3b8e9695d41114fae808",
+    "other": "Knippen of dempen"
+  },
+  "cut-second": {
+    "hash": "sha1-a6938f1492cc194e6ba53daf74e93bf9d17fe5c2",
+    "other": "Knip 2e"
+  },
+  "cut-second-across-all-microphones": {
+    "hash": "sha1-17cf9905aebdfc2898e6ceada2b48077ea6b5edb",
+    "other": "De tweede op alle microfoons knippen"
+  },
+  "cut-second-also-removes": {
+    "hash": "sha1-564bd01faef5d0b4cc1220493fc8fdb94f4c0b77",
+    "other": "De tweede knippen verwijdert ook spraak van {{.Names}}"
+  },
+  "cut-words": {
+    "hash": "sha1-aa4e971d1f76aa3571b5cd2fac626d72e4b62a8f",
+    "other": "\"{{.Words}}\" knippen"
+  },
+  "damaged-no-audio": {
+    "hash": "sha1-3d57c1df1e9348558d5b965fa540e71b44eca4d4",
+    "other": "het project is beschadigd: geen audio voor {{.File}}"
+  },
+  "damaged-no-match": {
+    "hash": "sha1-5bf95db9bd81ab1511c6457343f10516bd3be5bf",
+    "other": "het project is beschadigd: {{.File}} past niet bij de opname"
+  },
+  "damaged-part-missing": {
+    "hash": "sha1-f6bf943809dcf927c384fdfbca09bf1386b28ad7",
+    "other": "het project is beschadigd: een deel van {{.File}} ontbreekt"
+  },
+  "date": {
+    "hash": "sha1-1388789157f6dc528cf70ea11fc8e69542c106ea",
+    "other": "Datum"
+  },
+  "date-pattern": {
+    "hash": "sha1-8beed22c37fc9ad7da743053cdba24d42eddba29",
+    "other": "JJJJ-MM-DD"
+  },
+  "delete": {
+    "hash": "sha1-fe018aa35823bba1881140dee10bbbdc6467b3d2",
+    "other": "Verwijderen"
+  },
+  "delete-ask": {
+    "hash": "sha1-4ed7430dcd51bf4b536b4b227b691f3fc05643bc",
+    "other": "Verwijderen…"
+  },
+  "delete-file": {
+    "hash": "sha1-ac9671a6278647b24fb1d960ee474324f97bc270",
+    "other": "{{.File}} verwijderen"
+  },
+  "delete-file-ask": {
+    "hash": "sha1-055f032f44d30869a8d9ac4d0662f09a234302fa",
+    "other": "Bestand verwijderen?"
+  },
+  "delete-profile": {
+    "hash": "sha1-7035d2d95fb4f4af93b7ab4339c8d474d92777fa",
+    "other": "Profiel verwijderen"
+  },
+  "delete-profile-ask": {
+    "hash": "sha1-e3889f515c6706330f83f67b170e97a18f01ed46",
+    "other": "{{.Name}} van deze computer verwijderen? Opgeslagen projecten houden hun eigen kopie."
+  },
+  "deleted": {
+    "hash": "sha1-65fd68501577467895b195e5c21b985c60faf4e6",
+    "other": "{{.File}} verwijderd"
+  },
+  "destination": {
+    "hash": "sha1-371c692747a0b59545d61d10bca9629de7dfd61a",
+    "other": "Bestemming"
+  },
+  "destination-folder-changed-check-files-again": {
+    "hash": "sha1-a721328b2ceb0bc001edfcfd9aac300e2f5bd83d",
+    "other": "de doelmap is veranderd, controleer de bestanden opnieuw"
+  },
+  "destination-folder-changed-while-staging-the-file": {
+    "hash": "sha1-62ab4e888e0af392c406c3d7422156a502100f1d",
+    "other": "de doelmap veranderde tijdens het voorbereiden van het bestand"
+  },
+  "detach-clip": {
+    "hash": "sha1-938b62cee94527c9ebe7f36d663a58fbcb85d36a",
+    "other": "Clip losmaken"
+  },
+  "detach-from-all-shared-segments": {
+    "hash": "sha1-ad94d34ee161837bf8edcb336be3542bac8023a1",
+    "other": "Losmaken van alle segmenten"
+  },
+  "development-version": {
+    "hash": "sha1-08c0bcfb7ecc39eb63cba95b7005e41a586031ce",
+    "other": "Ontwikkelversie"
+  },
+  "done": {
+    "hash": "sha1-fa38eec0da31c607862080574f38d645d1b810be",
+    "other": "Klaar"
+  },
+  "download": {
+    "hash": "sha1-d2fedbb0e13829b5c03893bbba0b7e5e64cf64c7",
+    "other": "Download"
+  },
+  "download-and-use": {
+    "hash": "sha1-348076d268481c5892178a2ac66fc82a37a92b09",
+    "other": "Downloaden en gebruiken"
+  },
+  "download-size": {
+    "hash": "sha1-e55a65f66ca4a5c56267b0426c69b750e68cfe29",
+    "other": "{{.Size}} downloaden"
+  },
+  "draft-not-saved": {
+    "hash": "sha1-07132cd810b0a756d4f8da8f4cb57384d91d769c",
+    "other": "Kan het concept niet opslaan: {{.Error}}"
+  },
+  "drag-a-blue-handle-to-where-the-voice": {
+    "hash": "sha1-4a70df5b56f153f1b960737512452ecfab2621fd",
+    "other": "Sleep een blauwe greep naar waar de stem begint."
+  },
+  "drag-the-voice-entry-point-to-where-speech": {
+    "hash": "sha1-b05604f5e235c01658f338a386aa09e5b1a2665c",
+    "other": "Sleep de steminzet naar waar de spraak moet beginnen."
+  },
+  "drop-a-png-on-a-picture-to-replace": {
+    "hash": "sha1-3d60c3981fe4ffa71ad74a4e631a7dc2965d0cec",
+    "other": "Sleep een PNG op een afbeelding om die te vervangen."
+  },
+  "drop-more-recordings-here": {
+    "hash": "sha1-9d700c237d68a76c0313f82de1d90595e8cd7d14",
+    "other": "Sleep hier meer opnamen naartoe"
+  },
+  "drop-one-clip-or-project-at-a-time": {
+    "hash": "sha1-4014f1723de2a1814ee8f49a952373a8dae6ecb9",
+    "other": "Sleep één clip of project tegelijk"
+  },
+  "drop-one-destination-folder": {
+    "hash": "sha1-a3e956387bec77c67d197ca572d59dbf4bf8ca66",
+    "other": "Sleep één doelmap"
+  },
+  "drop-one-png-on-the-picture-that-it": {
+    "hash": "sha1-15da255b70d502ef6cbfe63bf107a5dacf2ff171",
+    "other": "sleep één PNG op de afbeelding die wordt vervangen"
+  },
+  "drop-your-recordings-here": {
+    "hash": "sha1-92311f92c0229f23351f05869f7bf9398b5a491e",
+    "other": "Sleep je opnamen hiernaartoe"
+  },
+  "duplicate-recording": {
+    "hash": "sha1-68b80fbb0fcbf335cbd17b4668281d02f595ffd8",
+    "other": "dubbele opname: \"{{.File}}\""
+  },
+  "dutch": {
+    "hash": "sha1-062c379317f375a72cf1e556a1244f5ae0d23704",
+    "other": "Nederlands"
+  },
+  "earlier-mp4": {
+    "hash": "sha1-d4bb7ef1565e94a0fe6dc5556aaadab0373031c9",
+    "other": "Eerdere MP4"
+  },
+  "edit": {
+    "hash": "sha1-c40cf772688a7caf7cff70b60603cbdb2da41d78",
+    "other": "Montage"
+  },
+  "edit-a-podcast-through-its-transcript": {
+    "hash": "sha1-2a297229ff424ea36aeebcb9b9e067f792650689",
+    "other": "Monteer een podcast via de transcriptie."
+  },
+  "edit-episode": {
+    "hash": "sha1-4eab9123c3e4d75e31e21e558af41cca13fa1a00",
+    "other": "Aflevering bewerken"
+  },
+  "edit-episode-details": {
+    "hash": "sha1-5d39e45a1f1914f9f36d72b0d6099e7d076d662f",
+    "other": "Afleveringsgegevens bewerken"
+  },
+  "edit-profile": {
+    "hash": "sha1-6a154dd6d9967d8f2b4dd7ff82eae2d7a415738e",
+    "other": "Bewerken"
+  },
+  "edit-shared-bumper": {
+    "hash": "sha1-08c8f45edd5da9ce7d214b066a58342facd97c8b",
+    "other": "Gedeelde bumper bewerken"
+  },
+  "edit-sync-the-microphones-then-cut-mute-and": {
+    "hash": "sha1-80016fdeae8ce99940afcd099cf81fb9f4ea36ae",
+    "other": "Montage: sync de microfoons, dan knippen en corrigeren."
+  },
+  "edit-the-episode-in-export": {
+    "hash": "sha1-6ea439d15c439153aab4ed17ec62a77e1c1f55df",
+    "other": "De aflevering in Export bewerken"
+  },
+  "edits-applied": {
+    "hash": "sha1-4423b829f931b9836ba4046a98e7bbc6d0de74f2",
+    "one": "{{.Count}} bewerking gedaan. Herstel deze als het verkeerd klinkt",
+    "other": "{{.Count}} bewerkingen gedaan. Herstel wat verkeerd klinkt"
+  },
+  "elapsed-total": {
+    "hash": "sha1-aa6ac2338fbc9e5d7a00f0070c064582ed28bf15",
+    "other": "Verlopen / totaal"
+  },
+  "embed-reviewed-captions": {
+    "hash": "sha1-ddf036f7715c3d51666c5f09dc4b1b75af1eceb2",
+    "other": "Gecontroleerde ondertitels insluiten"
+  },
+  "encoder": {
+    "hash": "sha1-7dca2524a7e133f2714375c509deec12458fd552",
+    "other": "Encoder"
+  },
+  "encoder-fallback": {
+    "hash": "sha1-b8402e532086ada3986289b51ce21b95a8e48c65",
+    "other": "Reserve-encoder"
+  },
+  "encoding": {
+    "hash": "sha1-746829ec9d3439ac3c1645df127edc6f5e00ed4e",
+    "other": "{{.Format}} coderen"
+  },
+  "end": {
+    "hash": "sha1-9f9aceb9e2563ce9c4f677c7f1ecb9e942b8d272",
+    "other": "Einde"
+  },
+  "ends-the-show": {
+    "hash": "sha1-14439bf3b737f0b57f48c60832af149335f6e1f7",
+    "other": "Sluit de show af"
+  },
+  "english": {
+    "hash": "sha1-c37e47d9f5a2bd941adb60b4b68df8fd9e520b99",
+    "other": "Engels"
+  },
+  "enter-a-positive-episode-number": {
+    "hash": "sha1-c62a7ea851a0b0459705caeac4711f94b2b5af0b",
+    "other": "Typ een positief afleveringsnummer"
+  },
+  "enter-a-presenter-name": {
+    "hash": "sha1-e499d2ba76c5426bdc6be10ed52f84b53643afb8",
+    "other": "typ een naam voor de presentator"
+  },
+  "enter-a-show-name": {
+    "hash": "sha1-392b52a8b8e867dfd0e93191e72d7a28fdb413b6",
+    "other": "Typ een naam voor de show."
+  },
+  "enter-a-time": {
+    "hash": "sha1-ec27802a346a187640a92293353b0838780d0a42",
+    "other": "Typ een tijd van 0 tot {{.Seconds}} seconden."
+  },
+  "enter-an-absolute-folder-path-or-drop-a": {
+    "hash": "sha1-5338d7470fdc9f322d6db2b21a987f27acb435d0",
+    "other": "Typ het volledige pad van een map of sleep hier een map naartoe."
+  },
+  "enter-the-corrected-wording": {
+    "hash": "sha1-4a867436da9456d5944e53477070fa5d20fe6c40",
+    "other": "Typ de gecorrigeerde tekst"
+  },
+  "episode": {
+    "hash": "sha1-86699e2fe43f7506abb1b1d564cfc7e5fc70b7c4",
+    "other": "Aflevering"
+  },
+  "episode-details": {
+    "hash": "sha1-a3067762703be68ea256a8e85f22dce7e268c351",
+    "other": "Afleveringsgegevens"
+  },
+  "episode-details-or-publication-text-have-unsaved-changes": {
+    "hash": "sha1-8f44f3e9419e236465706e1c92a3e2792ca445b7",
+    "other": "Afleveringsgegevens of publicatieteksten zijn niet opgeslagen."
+  },
+  "episode-not-saved": {
+    "hash": "sha1-24fb8e52c15320ab9f4adf411b8bc2b10593e02d",
+    "other": "Kan de aflevering niet opslaan: {{.Error}}"
+  },
+  "episode-number": {
+    "hash": "sha1-f94104198e343651a30527083a21f52ac4df91c5",
+    "other": "Nummer"
+  },
+  "episode-number-is": {
+    "hash": "sha1-5de46dc3318d4e129f825873150940e34908f859",
+    "other": "Aflevering {{.Number}}"
+  },
+  "episode-number-not-positive": {
+    "hash": "sha1-f81e73221016ba9631f9ad210d6d6de6c01cab0e",
+    "other": "typ een positief afleveringsnummer"
+  },
+  "episode-or-output-selection-changed-check-files-again": {
+    "hash": "sha1-9e0b33ae0915819902e255e5cab0bde89e4bf737",
+    "other": "de aflevering of de keuze van formaten is veranderd, controleer de bestanden opnieuw"
+  },
+  "episode-title": {
+    "hash": "sha1-2bf0e163ff34ce75b8867f8acd09867c89b0de4a",
+    "other": "Titel van de aflevering"
+  },
+  "episode-title-without-the-number": {
+    "hash": "sha1-c9b2d56a338f52115e0578f010747e82926d44d3",
+    "other": "Titel van de aflevering zonder nummer"
+  },
+  "existing-files": {
+    "hash": "sha1-3caa7343f335f7c537c01a0f4a8e00bf870fc600",
+    "other": "Bestaande bestanden"
+  },
+  "expand": {
+    "hash": "sha1-a34e9f198b11202a36b013c6e97f301e775ef092",
+    "other": "Uitklappen: {{.Part}}"
+  },
+  "expected-flac-or-pcm": {
+    "hash": "sha1-e7b3434cda2bd5a54f0f0693870b7ef3e692369d",
+    "other": "{{.File}}: FLAC of 16-, 24- of 32-bits PCM-WAV is nodig"
+  },
+  "expected-flac-or-wav-music": {
+    "hash": "sha1-42d80515c72cd8d8a4cc121ea69d81b14afe5558",
+    "other": "FLAC- of WAV-muziek is nodig: {{.File}}"
+  },
+  "expected-flac-or-wav-recording": {
+    "hash": "sha1-c6de7d847c63cc4f66251497414c7a0c61497081",
+    "other": "een FLAC- of WAV-opname is nodig: {{.File}}"
+  },
+  "export": {
+    "hash": "sha1-420e1b2b326cb4073c263a4b737566b3d11164b3",
+    "other": "Export"
+  },
+  "export-ask": {
+    "hash": "sha1-fd15360157f27b4cddff151433e0a9a2ff0fd7bb",
+    "other": "Exporteren…"
+  },
+  "export-formats": {
+    "hash": "sha1-c7c2d52eea1845e8aee9445b6eb43756b608260c",
+    "one": "{{.Count}} formaat exporteren",
+    "other": "{{.Count}} formaten exporteren"
+  },
+  "export-mp3-ask": {
+    "hash": "sha1-951e636d103aaa19c5a667bbc5162736f73be1b6",
+    "other": "MP3 exporteren…"
+  },
+  "export-not-recorded": {
+    "hash": "sha1-583f794dbb85a52f86c215b255b53350fec173ea",
+    "other": "Kan deze export niet vastleggen: {{.Error}}"
+  },
+  "export-podcast-profile": {
+    "hash": "sha1-83ab31299c02db6113a8e08f2e4553be247beb4e",
+    "other": "Podcastprofiel exporteren"
+  },
+  "export-required": {
+    "hash": "sha1-c1573d70e18fe92cbcf4759d98aeb79ed3c0d6bc",
+    "other": "Verplicht"
+  },
+  "export-warning": {
+    "hash": "sha1-e9c45563358e813f157ba81b33143542165ba84e",
+    "other": "Let op"
+  },
+  "exported-file": {
+    "hash": "sha1-f755ebcb55d4cc5943e84aee425548d3194cba36",
+    "other": "{{.File}} geëxporteerd"
+  },
+  "exported-files": {
+    "hash": "sha1-2b527db77b8ccc46049a191bd3da477d014d9b18",
+    "other": "Geëxporteerd"
+  },
+  "exported-mp3-has-changed": {
+    "hash": "sha1-e5d776fd9c21bf0924748dd3757cdae7ba52a59f",
+    "other": "De geëxporteerde MP3 is veranderd"
+  },
+  "exported-mp3-is-missing": {
+    "hash": "sha1-e67a1ef9b35e621403a6b4c88404832d2a5b8129",
+    "other": "De geëxporteerde MP3 ontbreekt"
+  },
+  "exporting": {
+    "hash": "sha1-c37343fbc2a734ed5d2673a49ae41a53a7d7f024",
+    "other": "Exporteren"
+  },
+  "feed-chapters": {
+    "hash": "sha1-68625943e1c04ddc65bbdf7d9a71f7f6345a8ff8",
+    "other": "Hoofdstukken (feed)"
+  },
+  "file-bytes": {
+    "hash": "sha1-f2b2b2eaf964f1a49aaa248494fe9d60134228da",
+    "one": "{{.Count}} byte",
+    "other": "{{.Count}} bytes"
+  },
+  "file-changed": {
+    "hash": "sha1-8924d8c3b983edc90f910ec5590205af2b188fc4",
+    "other": "{{.File}} is veranderd, controleer de bestanden opnieuw: {{.Error}}"
+  },
+  "file-changed-check": {
+    "hash": "sha1-e5052d51d6462f8533397f83abf21a24cacca365",
+    "other": "{{.File}} is veranderd, controleer {{.Other}}"
+  },
+  "file-changed-during-publication": {
+    "hash": "sha1-311b3369184313dac2a71c767853c125df6108b9",
+    "other": "{{.File}} veranderde tijdens het plaatsen"
+  },
+  "file-exists": {
+    "hash": "sha1-d34e4cc0c7f3564de414bcd3e5c0fade02801565",
+    "other": "{{.File}} bestaat al. Kies een andere naam"
+  },
+  "file-in-use": {
+    "hash": "sha1-d5e3f88d73ccc18fe09ec9ab00bd8d3d87db1bab",
+    "other": "bestand in gebruik: {{.Error}}"
+  },
+  "file-not-opened": {
+    "hash": "sha1-4811fb049a72645b2a6acbef2422e0b661c27a18",
+    "other": "Kan {{.File}} niet openen: {{.Error}}"
+  },
+  "file-not-verified-locate-it-to-measure": {
+    "hash": "sha1-0432d710f77697dfc76213c0741fc4eb71a9f324",
+    "other": "Bestand niet gecontroleerd · zoek het op om te meten"
+  },
+  "file-size": {
+    "hash": "sha1-45d0df35c727b943c962e23586be0cafbd8a3340",
+    "other": "Grootte"
+  },
+  "file-size-changed-during-read": {
+    "hash": "sha1-bfc39cb713fde81d1044eb8e90a16a95a6eca933",
+    "other": "de bestandsgrootte veranderde tijdens het lezen"
+  },
+  "filename": {
+    "hash": "sha1-a3cbb98ddf5ee976bc1c3be5221d66ce3ca2e867",
+    "other": "Bestandsnaam"
+  },
+  "filename-prefix": {
+    "hash": "sha1-f5861b2736d93a575c3e3c4d3c7534bfacc23eff",
+    "other": "Begin van de bestandsnaam"
+  },
+  "files": {
+    "hash": "sha1-6ce6c512ea433a7fc5c8841628e7696cd0ff7f2b",
+    "other": "Bestanden"
+  },
+  "files-failed": {
+    "hash": "sha1-74a439fc95dad809a0756cca71dbcd9352133de0",
+    "one": "{{.Count}} mislukt",
+    "other": "{{.Count}} mislukt"
+  },
+  "files-not-taken": {
+    "hash": "sha1-0d62741689a00d4def60cc338e95e23caef56879",
+    "other": "Deze bestanden kunnen niet worden gebruikt: {{.Error}}"
+  },
+  "files-replaced": {
+    "hash": "sha1-9a3ba28a6f214751a0e01832ebc5eabc03820e90",
+    "one": "{{.Count}} vervangen",
+    "other": "{{.Count}} vervangen"
+  },
+  "files-saved": {
+    "hash": "sha1-83a204267f7bfb32d5b58d87a5cd522541509837",
+    "one": "{{.Count}} opgeslagen",
+    "other": "{{.Count}} opgeslagen"
+  },
+  "files-skipped": {
+    "hash": "sha1-3581a0232003094e284d1a560709fe6ad5215c20",
+    "one": "{{.Count}} overgeslagen",
+    "other": "{{.Count}} overgeslagen"
+  },
+  "files-to-export": {
+    "hash": "sha1-c99bcbf70dab72d07918686da23c1e5d041cb95e",
+    "other": "Te exporteren"
+  },
+  "files-to-review": {
+    "hash": "sha1-84a41fe25c43f110a7775578bca2a587e9780654",
+    "one": "{{.Count}} te controleren",
+    "other": "{{.Count}} te controleren"
+  },
+  "fill-in-episode-then-check-cover-tags": {
+    "hash": "sha1-0f8a84894d44395abda169ff549dc44a4f8fd254",
+    "other": "Vul Aflevering in en controleer Omslag en tags."
+  },
+  "finished-mix": {
+    "hash": "sha1-d268c6dbad7d303a2b40e25002a7548a817c9ba2",
+    "other": "Eindmix"
+  },
+  "fixed-offset": {
+    "hash": "sha1-be7bef5c560364a49e9f36d781febff58ad0262f",
+    "other": "Vast UTC{{.Offset}}"
+  },
+  "flac-chapters-omitted": {
+    "hash": "sha1-751db5dab1a7140c23123504722dfe29531c0898",
+    "other": "FLAC-hoofdstukken weggelaten: {{.Error}}"
+  },
+  "flac-or-wav": {
+    "hash": "sha1-a57f0c1e476f420cad165e6f07af7c8996a2f677",
+    "other": "FLAC of WAV"
+  },
+  "fold": {
+    "hash": "sha1-968b26c1fd3731cbd247c26fc2d3ebfeef17e86b",
+    "other": "Inklappen: {{.Part}}"
+  },
+  "fold-cut": {
+    "hash": "sha1-847062d1ffced6e1a361d048c954991ebea465f4",
+    "other": "Knip"
+  },
+  "fold-ending": {
+    "hash": "sha1-d3bd079ea3e1d5d41253d82a3e8ab0e6a1625941",
+    "other": "Na het einde"
+  },
+  "fold-minutes": {
+    "hash": "sha1-eeab741bbc49f0825dc147f349b2b52d687bd3f9",
+    "other": "{{.Part}} · {{.Minutes}} min {{.Seconds}} s"
+  },
+  "fold-preamble": {
+    "hash": "sha1-fc2fc250d09af9a2c156c2b1ed2300c406b716a0",
+    "other": "Voorloop"
+  },
+  "fold-seconds": {
+    "hash": "sha1-637c79c32b14a7e8e304b01aff932b7522c1897f",
+    "other": "{{.Part}} · {{.Seconds}} s"
+  },
+  "folder-with-links": {
+    "hash": "sha1-2bf32a287f2e99681d37c86fcc3d47b5f7ba8944",
+    "other": "kies een map zonder symbolische koppelingen ({{.Folder}}): {{.Error}}"
+  },
+  "font-built-in": {
+    "hash": "sha1-a80dd9a24e7cc7cb13f9ead66ec8ce473a2b552f",
+    "other": "Ingebouwd"
+  },
+  "font-from-a-file": {
+    "hash": "sha1-e91bc6b00ebf6656a05f6173483375cabd3fe7fa",
+    "other": "Uit een bestand"
+  },
+  "for-markdown-choose-transcript": {
+    "hash": "sha1-bea82fdb42b0768b1b6c17723a2ca36ede90faff",
+    "other": "Kies Transcriptie voor Markdown."
+  },
+  "frames-analysed": {
+    "hash": "sha1-2cbda6ef400af1140f5859f6cf269bcfa984419a",
+    "other": "Beelden geanalyseerd   {{.Frame}}"
+  },
+  "frames-analysed-of": {
+    "hash": "sha1-eddf49336d74b9184a03763f890a44465bda299b",
+    "other": "Beelden geanalyseerd   {{.Frame}} / {{.Total}}"
+  },
+  "frames-encoded": {
+    "hash": "sha1-746ab207e0aa25dd805adcc4c4955c5f2ff7e8bd",
+    "other": "Beelden gecodeerd   {{.Frame}}"
+  },
+  "frames-encoded-of": {
+    "hash": "sha1-421499befe6da154c7b9867559d966c2ca5902e1",
+    "other": "Beelden gecodeerd   {{.Frame}} / {{.Total}}"
+  },
+  "french": {
+    "hash": "sha1-e2c7d728e6aac9c81dc43a7313a0140905f3817a",
+    "other": "Frans"
+  },
+  "gap-closed": {
+    "hash": "sha1-065469b6ce50471dcf54db6442c70c881bf1638d",
+    "other": "Geen stilte"
+  },
+  "gap-original": {
+    "hash": "sha1-66f66d4a0fd4bb74a749a6f3a9a660aa0a2d4c1c",
+    "other": "Stilte als opgenomen"
+  },
+  "gap-shortened": {
+    "hash": "sha1-08049f327b0d8ccb4c9d35ffa007b25fd1f4b915",
+    "other": "Verkorte stilte"
+  },
+  "gap-with-sounds": {
+    "hash": "sha1-33129a7a830eae02746fd28fd5a777e2ca9a6883",
+    "other": "Stilte met geluiden"
+  },
+  "german": {
+    "hash": "sha1-0a2c31db6cdc411972cb3ccb24d5d0fd8e5c0f82",
+    "other": "Duits"
+  },
+  "gigabytes": {
+    "hash": "sha1-6f4bcc5ca7b1b98a0d6bcf5fa97c8074c642705e",
+    "other": "{{.Size}} GB"
+  },
+  "greek": {
+    "hash": "sha1-37314c688f821af1c2f35e1dde4f80bcda965ee3",
+    "other": "Grieks"
+  },
+  "hear-this-transition-with-speech": {
+    "hash": "sha1-d77df6ca959a4a0e0100e5735c732e329c3caff8",
+    "other": "Deze overgang met spraak beluisteren"
+  },
+  "help": {
+    "hash": "sha1-c47ae15370cfe1ed2781eedc1dc2547d12d9e972",
+    "other": "Hulp"
+  },
+  "help-edit-sync": {
+    "hash": "sha1-b554094a1e4a3618baad85b78d1f67569500d4a2",
+    "other": "Klik rechts op hetzelfde gesproken teken van elke microfoon voor de sync."
+  },
+  "hosts": {
+    "hash": "sha1-7d658702a7e74afaf1e4130dcd1939b4eaa5fe49",
+    "other": "Presentatoren"
+  },
+  "hosts-tip": {
+    "hash": "sha1-9706f041228da9144755e1d29a93442f76ad90da",
+    "other": "Voor <hosts> in de shownotes, met komma's ertussen"
+  },
+  "html-in-notes": {
+    "hash": "sha1-82975fef94d3f6d3cd9f96f2c0d0046d4cef7e85",
+    "other": "HTML in de notities"
+  },
+  "ignore-this-hesitation": {
+    "hash": "sha1-e622f14023c27f7de7f331714b159e1ce512374e",
+    "other": "Deze aarzeling negeren"
+  },
+  "ignore-this-overlap": {
+    "hash": "sha1-f0d6c27488001629d9d76e1d0f55a760e5ba7b38",
+    "other": "Deze overlap negeren"
+  },
+  "ignore-this-pause": {
+    "hash": "sha1-b0869561e4ad656f2c5717c60dc3138b23889d5c",
+    "other": "Deze pauze negeren"
+  },
+  "ignore-this-repetition": {
+    "hash": "sha1-4405eb2e29be882aa5263ae478371f41a0492b0b",
+    "other": "Deze herhaling negeren"
+  },
+  "ignore-this-restart": {
+    "hash": "sha1-d19c62e7daa993bbe240915cb86b8b933801a696",
+    "other": "Deze herstart negeren"
+  },
+  "import-ask": {
+    "hash": "sha1-44c21a0c70a84a3b6314f6c0f7faca9d34d9d6f2",
+    "other": "Importeren…"
+  },
+  "import-podcast-profile": {
+    "hash": "sha1-3f038f6af8fd6bde94278d355f367144fc1ee8ba",
+    "other": "Podcastprofiel importeren"
+  },
+  "in-mix": {
+    "hash": "sha1-f5dc2af8129de3ff1d188e7170cb29c9010f3775",
+    "other": "In mix"
+  },
+  "in-the-selected-media": {
+    "hash": "sha1-6b06e95627cae953fb8f31fbb3a54c8d21143248",
+    "other": "In de gekozen bestanden"
+  },
+  "includes-file": {
+    "hash": "sha1-9bba207ec01c1a63abd769a97c87ae362fcc9aa3",
+    "other": "Met {{.File}}"
+  },
+  "input": {
+    "hash": "sha1-a773542812d0ac6d1beddf9e535be526e72b5794",
+    "other": "Invoer"
+  },
+  "inspect-files-in-this-destination": {
+    "hash": "sha1-86e35ab0d75c59801f225f97fe0667f411a29b35",
+    "other": "Bestanden op deze bestemming bekijken"
+  },
+  "interface-language-not-saved": {
+    "hash": "sha1-175d4f2c3b0cdd25c15c2371f178ac4bd945f4b4",
+    "other": "Taal van de interface niet opgeslagen: {{.Error}}"
+  },
+  "into-the-bumper": {
+    "hash": "sha1-0870b0fed18a071a9669d9e7b632bbf768351fd4",
+    "other": "{{.Seconds}} s in de bumper"
+  },
+  "into-the-intro": {
+    "hash": "sha1-4e5052cfd5b08c8f9523ecb56013405d73404410",
+    "other": "{{.Seconds}} s in de intro"
+  },
+  "intro": {
+    "hash": "sha1-f8acaecd5a799b3f12b713451ad6df89c6cbebce",
+    "other": "Intro"
+  },
+  "invalid-font": {
+    "hash": "sha1-abd479bc86f6a097d47ca7a48e9fbdb3023479bb",
+    "other": "{{.Font}}: ongeldig TrueType-lettertype: {{.Error}}"
+  },
+  "invalid-output": {
+    "hash": "sha1-29172a903569a54bf6320d93c9aee8caed1cf650",
+    "other": "Ongeldige keuze van formaat \"{{.Format}}\""
+  },
+  "invalid-png": {
+    "hash": "sha1-ae1b14437efe60daa616d8dd478ba9c252407028",
+    "other": "{{.Picture}}: ongeldige PNG"
+  },
+  "invalid-profile-file-choose-a-jive-profile-exported": {
+    "hash": "sha1-2b3dbeab20dfde66e352072994c51b77e7616101",
+    "other": "ongeldig profielbestand, kies een .jive-profile dat Studio heeft geëxporteerd"
+  },
+  "italian": {
+    "hash": "sha1-fce32bb2d88c245c3e4bb590541e1c33709e7f3c",
+    "other": "Italiaans"
+  },
+  "japanese": {
+    "hash": "sha1-35e994f1444b4dd58e66b4f6cffc4d56b4bf27cc",
+    "other": "Japans"
+  },
+  "joins-of-this-edit": {
+    "hash": "sha1-21210bc53e0f81825d02673faf76ae33a4fca460",
+    "one": "De las van deze montage ({{.Count}})",
+    "other": "De {{.Count}} lassen van deze montage"
+  },
+  "keep": {
+    "hash": "sha1-e9ac128ff2bcc73a4a80d4f65d53e90ac7732283",
+    "other": "Behouden"
+  },
+  "keep-the-previous-selection": {
+    "hash": "sha1-50a4144d3247b95c6e8e3ca1ad6f53fa71f7b0f3",
+    "other": "De vorige keuze behouden"
+  },
+  "keep-them": {
+    "hash": "sha1-40343dab3a338cacb7be883e1ad62cf724fc9305",
+    "other": "Behouden"
+  },
+  "keep-this-episodes-profile-on-this-computer-for": {
+    "hash": "sha1-a947f6ab7d7d1ac07434eb6e1aae5ed8d588e0fa",
+    "other": "Het profiel van deze aflevering op deze computer bewaren, voor nieuwe afleveringen"
+  },
+  "key-alt": {
+    "hash": "sha1-e2ab0ea943643c58f9c03b05a498934db3c481f5",
+    "other": "Alt"
+  },
+  "key-command": {
+    "hash": "sha1-c4dd6e41cf5958db6dfc4196343cd9aa89fe0677",
+    "other": "Command"
+  },
+  "key-ctrl": {
+    "hash": "sha1-61821ed9d9fc06232e4264e5ec4fa2c8c7c9290d",
+    "other": "Ctrl"
+  },
+  "key-down": {
+    "hash": "sha1-fd0dd4fb0e379a6fc520f969e5094ff822e6d2ce",
+    "other": "↓"
+  },
+  "key-enter": {
+    "hash": "sha1-d95e94d710c4c8eea750af7e2f6289f3e9171f7b",
+    "other": "Enter"
+  },
+  "key-escape": {
+    "hash": "sha1-e4d6c13a2f81be28d5cb0ec1b8073d777133fcff",
+    "other": "Esc"
+  },
+  "key-home": {
+    "hash": "sha1-58c0c9927f5d4e8f77a93318e789345f5d7d6b41",
+    "other": "Home"
+  },
+  "key-left": {
+    "hash": "sha1-43c5494a94aee119ed003c6c0c7a1f7b6aa630cf",
+    "other": "←"
+  },
+  "key-option": {
+    "hash": "sha1-9525aa36bd9dc1d85e4c9bb4feb58e16775c13ad",
+    "other": "Option"
+  },
+  "key-right": {
+    "hash": "sha1-0c687ab1baff21079381e919115af6125367a936",
+    "other": "→"
+  },
+  "key-shift": {
+    "hash": "sha1-7f381964d2c080339ce03c9351b2c8e60ed1f015",
+    "other": "Shift"
+  },
+  "key-space": {
+    "hash": "sha1-f2b35e0dc6b33754e31d12c747b934c77ade8564",
+    "other": "Spatie"
+  },
+  "key-up": {
+    "hash": "sha1-144995d1617a82e764b78f7f1b794b47d2a1c2b1",
+    "other": "↑"
+  },
+  "korean": {
+    "hash": "sha1-43b1cf5e785db48f1bd925b5b0a542d09f7971f7",
+    "other": "Koreaans"
+  },
+  "languages": {
+    "hash": "sha1-29cc8061e1f229a63e8d556cd05b935d0808b3f9",
+    "one": "{{.Count}} taal",
+    "other": "{{.Count}} talen"
+  },
+  "last-change-unknown": {
+    "hash": "sha1-cae6442b39dc4d386dc0d9eadce70a31dbbdd33c",
+    "other": "Laatste wijziging onbekend"
+  },
+  "leave-the-recording-date-unset": {
+    "hash": "sha1-c3148f684f83479302e910250e058b4ccdb7311b",
+    "other": "De opnamedatum leeg laten"
+  },
+  "less-accurate": {
+    "hash": "sha1-de4560f90750e35aeeb72011c5b8b7de5c14c5c1",
+    "other": "Minder nauwkeurig"
+  },
+  "less-accurate-best-for-laptops-with-less-memory": {
+    "hash": "sha1-c644f90ffc5a072f84f2119ddc8e808b02f3d2b3",
+    "other": "Minder nauwkeurig. Ideaal voor laptops met weinig geheugen."
+  },
+  "lettering": {
+    "hash": "sha1-16f4fdb6a03a464f911a6f01807ec027777b6253",
+    "other": "Letters"
+  },
+  "link-or-non-regular-file": {
+    "hash": "sha1-6855b21d4102f6ce13634bb9a20d57b07b3ac1f4",
+    "other": "Koppeling of ongewoon bestand"
+  },
+  "list-and": {
+    "hash": "sha1-650af674b558da0f2d780d71bff0de4b7bc724ee",
+    "other": "{{.Names}} en {{.Name}}"
+  },
+  "list-separator": {
+    "hash": "sha1-bf7eb9614ca514e7a02706bfacc8e2e9a186e4ca",
+    "other": ", "
+  },
+  "loading-saved-review": {
+    "hash": "sha1-a663dd14f1716b15cd3b2a828e8e6d9ad5f7ef22",
+    "other": "Opgeslagen montage wordt geladen"
+  },
+  "loading-the-model": {
+    "hash": "sha1-c990fd531e532a78c792d25b9c824f955c904939",
+    "other": "Model wordt geladen"
+  },
+  "local-file-not-verified": {
+    "hash": "sha1-c5aeab1ba252b5c25cf516e6416331cf136dd0ee",
+    "other": "lokaal bestand niet gecontroleerd"
+  },
+  "locate-mp3": {
+    "hash": "sha1-72e882d2f024eff6e0afd6666f91ab01e7f6a3c7",
+    "other": "MP3 zoeken"
+  },
+  "locate-mp3-ask": {
+    "hash": "sha1-ce241ce2ae5e511fee8828351f298ed40964c3d0",
+    "other": "MP3 zoeken…"
+  },
+  "lock-sync": {
+    "hash": "sha1-f0fbaad3e53fe2181382c08a3aa63f28befa72d2",
+    "other": "Sync vergrendelen"
+  },
+  "magic-edit-tip": {
+    "hash": "sha1-c9bc8c556782d9a4d25745e87086bc8657f24dd5",
+    "other": "Magic Edit: knipt stopwoorden en herhalingen, verkort pauzes"
+  },
+  "manage-transcription-models-on-this-computer": {
+    "hash": "sha1-0905d88b538721d3a6c5721f3393d34bd6d80f98",
+    "other": "Transcriptiemodellen op deze computer beheren"
+  },
+  "marker": {
+    "hash": "sha1-6881eed0cac220646d6131c4ad47c803526d75cb",
+    "other": "Markering"
+  },
+  "marker-already-here": {
+    "hash": "sha1-60b3bd01500b034b710d27041f264bdf6c5c2ab9",
+    "other": "{{.Marker}} staat hier al"
+  },
+  "marker-hesitation": {
+    "hash": "sha1-38e3c5a34db776d8b1a58f31ba155038aa706888",
+    "other": "Aarzeling"
+  },
+  "marker-overlap": {
+    "hash": "sha1-eb3a3b50bba07ffc7cac22e1d0f74ee86b33cb48",
+    "other": "Overlap"
+  },
+  "marker-position": {
+    "hash": "sha1-e1a46e69940c2a8754beb36c9c55c8ef6331ea96",
+    "other": "Markering {{.Position}} van {{.Total}}"
+  },
+  "marker-repetition": {
+    "hash": "sha1-a77cc0652cd728082255afc22cdd58a02db1f24e",
+    "other": "Herhaling"
+  },
+  "marker-restart-1": {
+    "hash": "sha1-4e11cee34efec43eed9cee5978c09a1f2a7453d3",
+    "other": "Herstart · 1"
+  },
+  "marker-restart-2": {
+    "hash": "sha1-fb263f24cade20e72f25b57abe8383d78cfb00a6",
+    "other": "Herstart · 2"
+  },
+  "marker-review": {
+    "hash": "sha1-27de33df481c6483514f6397a486dd1d1f297b25",
+    "other": "Controle"
+  },
+  "markers": {
+    "hash": "sha1-d78ca5685d9d844a07f1f69637b53f7764755924",
+    "one": "{{.Count}} markering",
+    "other": "{{.Count}} markeringen"
+  },
+  "master": {
+    "hash": "sha1-860ee3037e1e25f4350f311cfc63a048fa2ade3e",
+    "other": "Master"
+  },
+  "matches": {
+    "hash": "sha1-daff5686ffe9b3f90428c97fbc131ca544398db2",
+    "one": "{{.Count}} resultaat in deze aflevering",
+    "other": "{{.Count}} resultaten in deze aflevering"
+  },
+  "measure-an-existing-mp3-without-allowing-replacement-or": {
+    "hash": "sha1-13e358dea906a3343f0bf102e72f7ed64f324f17",
+    "other": "Een bestaande MP3 meten zonder vervangen of verwijderen toe te staan"
+  },
+  "megabytes": {
+    "hash": "sha1-95311a3c936dc03fe1899db05bbda9d404fc8ccc",
+    "other": "{{.Size}} MB"
+  },
+  "mix-time": {
+    "hash": "sha1-ecae9b1444b16c119af8f6d87205c0f04e2e63a7",
+    "other": "Mix {{.Time}}  /  {{.Length}}"
+  },
+  "mixing": {
+    "hash": "sha1-2286167351a63ba3ade62bde5888abb5b7a0d134",
+    "other": "Mixen"
+  },
+  "model-converted-by": {
+    "hash": "sha1-594e309da2a2b85bcc455ff9de0a1d7eada774b5",
+    "other": "Conversie: huggingface.co/cstr"
+  },
+  "model-damaged": {
+    "hash": "sha1-85ec3b4e5106ac8ef867f2b36e2f10260682cb63",
+    "other": "Het bestand van {{.Model}} is beschadigd. Probeer het opnieuw om het te vervangen."
+  },
+  "model-first-microphone": {
+    "hash": "sha1-c5e9ed480e7a88190e87553ee3a2107a357617c8",
+    "other": "Eerste microfoon: {{.Model}}"
+  },
+  "model-in-use": {
+    "hash": "sha1-17588639eb1cc9ec76fb566fb48a2af42432a0dd",
+    "other": "In gebruik"
+  },
+  "model-not-removed": {
+    "hash": "sha1-4cfa92e81700650940036086f6490fbfadc51d1f",
+    "other": "Kan het model niet verwijderen: {{.Error}}"
+  },
+  "model-not-used": {
+    "hash": "sha1-abcb3ad1215b03186e7acaab9461f0905128d0e8",
+    "other": "Kan het model niet gebruiken: {{.Error}}"
+  },
+  "model-publisher": {
+    "hash": "sha1-95f329dee6b80608265dfd956c3ef51678780445",
+    "other": "van {{.Publisher}}"
+  },
+  "model-ready": {
+    "hash": "sha1-044e1d2299806bbc0dff500b9f484c29bf4d65b6",
+    "other": "{{.Model}} is klaar"
+  },
+  "model-sources": {
+    "hash": "sha1-90bbc2fd96973442ae7ce208238ca7404500fe84",
+    "other": "Nauwkeurigheid, snelheid: Cohere, december 2026. Engels testgemiddelde. Apache 2.0-licentie."
+  },
+  "model-this-project": {
+    "hash": "sha1-9a1a300bea3bf24d7306cee3b0fdcb98735896d2",
+    "other": "Dit project: {{.Model}}"
+  },
+  "model-words-wrong": {
+    "hash": "sha1-7dc704bab1a709740520278ad15eb2ec1a31195e",
+    "one": "Ongeveer {{.Count}} fout woord op 100",
+    "other": "Ongeveer {{.Count}} foute woorden op 100"
+  },
+  "mono": {
+    "hash": "sha1-13aca338f7f9d4405c72a54f7488e6585a94cae8",
+    "other": "Mono"
+  },
+  "month-april": {
+    "hash": "sha1-3d017723b1b3ea58c005bf52ac391063910356a8",
+    "other": "April {{.Year}}"
+  },
+  "month-august": {
+    "hash": "sha1-a66faa23096a403615cebc6f05039f5e838bc45d",
+    "other": "Augustus {{.Year}}"
+  },
+  "month-december": {
+    "hash": "sha1-8816434761ac7893286bd69935a3f135e8fca199",
+    "other": "December {{.Year}}"
+  },
+  "month-february": {
+    "hash": "sha1-fbb92de1e10a6705c1cb070f72ea8ae7815b0454",
+    "other": "Februari {{.Year}}"
+  },
+  "month-january": {
+    "hash": "sha1-453ea07da97feed400298e7f063f26779a692531",
+    "other": "Januari {{.Year}}"
+  },
+  "month-july": {
+    "hash": "sha1-62f19d1519b17f314d7873f2a4441f150758a529",
+    "other": "Juli {{.Year}}"
+  },
+  "month-june": {
+    "hash": "sha1-b0d2cd989c6cb5361312be0a7ea77506c599b163",
+    "other": "Juni {{.Year}}"
+  },
+  "month-march": {
+    "hash": "sha1-840a9fe95c72228c74513f97c303d1981963b6d6",
+    "other": "Maart {{.Year}}"
+  },
+  "month-may": {
+    "hash": "sha1-ac95e0603bc4805f7e55625547f900b0ac0b2362",
+    "other": "Mei {{.Year}}"
+  },
+  "month-november": {
+    "hash": "sha1-a0666e39065299b016cb388309b6cf4ee16e76e3",
+    "other": "November {{.Year}}"
+  },
+  "month-october": {
+    "hash": "sha1-f8aa7fe1ceca7be8af24cebc4d335d920e6fd2ec",
+    "other": "Oktober {{.Year}}"
+  },
+  "month-september": {
+    "hash": "sha1-3a6e5853866ff09f8dd11f84a44363e5e9ce78aa",
+    "other": "September {{.Year}}"
+  },
+  "more-clips": {
+    "hash": "sha1-e098b0e2ac35df38815798d803c6725255e27996",
+    "one": "nog {{.Count}}",
+    "other": "nog {{.Count}}"
+  },
+  "most-accurate": {
+    "hash": "sha1-a1de022078a7e1d16dfa3c804d6330ef9c7ac798",
+    "other": "Het nauwkeurigst"
+  },
+  "move-before-start": {
+    "hash": "sha1-5df2cec52bd6b6194aaf46cfacd7c559913563ca",
+    "other": "Verplaats of verwijder {{.Marker}} voordat je het begin hier zet"
+  },
+  "move-or-remove-this-marker": {
+    "hash": "sha1-e0d82f0b028f3e8a153756e9c29cb44011d22f46",
+    "other": "Deze markering verplaatsen of verwijderen"
+  },
+  "move-or-restore-incoming": {
+    "hash": "sha1-db3ced22f8bb159bb04fd4da7da438dcc204ea79",
+    "other": "verplaats de markering of herstel de volgende passage"
+  },
+  "move-the-break-clear-of-speech": {
+    "hash": "sha1-4e59832c0eae05acb3fdeeea75d6727b9e97ea20",
+    "other": "verplaats de onderbreking weg van de spraak"
+  },
+  "move-the-break-inside-the-analysed-audio": {
+    "hash": "sha1-0c50faa2f1aabd4d40b762d308fb897e487f26f6",
+    "other": "verplaats de onderbreking naar binnen de geanalyseerde audio"
+  },
+  "move-the-chapter-after-the-previous-start": {
+    "hash": "sha1-451ab9aaf0d71d7b3d61dd9aee3fe97b68007115",
+    "other": "verplaats het hoofdstuk tot na het vorige begin"
+  },
+  "move-to-source": {
+    "hash": "sha1-882777f4593f007b5688eecc181e67a1303901df",
+    "other": "Naar {{.Time}} in de bron"
+  },
+  "moving-it-moves-every-edit-to-other-words": {
+    "hash": "sha1-e4ad6e281f431fe4b522253a28c3c8c36c402c75",
+    "other": "Verplaatsen zet elke knip bij andere woorden"
+  },
+  "mp3-changed-during-measurement": {
+    "hash": "sha1-700b206607159840b1bcda451d38bbe083928c71",
+    "other": "de MP3 veranderde tijdens het meten"
+  },
+  "mp3-details-not-saved": {
+    "hash": "sha1-c247defaeb44f6f6b7751ff48199192a8e3394a0",
+    "other": "MP3-gegevens niet opgeslagen: {{.Error}}"
+  },
+  "mp3-not-measured": {
+    "hash": "sha1-72c1f43f1f0056d6479405ddc438ca5b63da361b",
+    "other": "MP3 niet gemeten"
+  },
+  "mp3-not-measured-error": {
+    "hash": "sha1-07cc5f1ec41bd3ab3059df8248913c0904cd676d",
+    "other": "Kan de MP3 niet meten: {{.Error}}"
+  },
+  "mp3-out-of-date": {
+    "hash": "sha1-3ebc88947aa485542d0a07c6a53d0a8df409b683",
+    "other": "MP3 verouderd"
+  },
+  "mp3-out-of-date-after-changes-to-this": {
+    "hash": "sha1-a9ecb9fbd38f8c665db91e7af793632825aa85ed",
+    "other": "MP3 verouderd na wijzigingen in deze aflevering"
+  },
+  "mp3-out-of-date-in-this-folder": {
+    "hash": "sha1-172378485d1ce36536e0da78e5c1ac0d0a9ea2f7",
+    "other": "MP3 in deze map is verouderd"
+  },
+  "mp4-changed-since-inspection": {
+    "hash": "sha1-ba53c5c567bb750a3edf21a4b28bd4fbe4237b81",
+    "other": "de MP4 is veranderd sinds de controle"
+  },
+  "mp4-video": {
+    "hash": "sha1-7697531b4b5d290e997773d81b13e4b1c4022203",
+    "other": "MP4-video"
+  },
+  "multiple-corrections-for-one-word": {
+    "hash": "sha1-dbe3137c88cccdec9abff75fb9a8d6a2db4e833f",
+    "other": "meerdere correcties voor één woord"
+  },
+  "music-format-changed": {
+    "hash": "sha1-c7b1cc5e2bc9e981dc7b71ec037e0319281d1194",
+    "other": "het muziekformaat is veranderd: {{.Name}}"
+  },
+  "mute": {
+    "hash": "sha1-46c0121d8fb8716efc7e1327c5354b4e59b732c5",
+    "other": "Dempen"
+  },
+  "mute-name": {
+    "hash": "sha1-55475a1bdb3f31c2c5fb6a98094cb096d41a344d",
+    "other": "{{.Name}} dempen"
+  },
+  "mute-name-tip": {
+    "hash": "sha1-209bbd13db6ff80038d470d7f32292192d2bb683",
+    "other": "{{.Name}} dempen zonder tijd te verwijderen"
+  },
+  "mute-voice": {
+    "hash": "sha1-3cf0cd22730713440441c7107424242e8c57bf0d",
+    "other": "Stem dempen"
+  },
+  "name-a-chapter-in-order-first": {
+    "hash": "sha1-656fa57b6f4b5c6bcd9e84a7b70d203947c87442",
+    "other": "Benoem eerst een hoofdstuk in Volgorde"
+  },
+  "name-a-chapter-in-running-order-first": {
+    "hash": "sha1-73e9fc750fd249a13e225d0773fe39f5b4d75a8e",
+    "other": "benoem eerst een hoofdstuk in Volgorde"
+  },
+  "needs-arm-dot-product": {
+    "hash": "sha1-54e5dc7ad87b4b5f29d41ec6e59a94e554ba8236",
+    "other": "lokale transcriptie heeft de Arm-instructies dot product en FP16 nodig. Voorbereide projecten kun je nog openen"
+  },
+  "needs-avx2": {
+    "hash": "sha1-47f93955b6425096bd007a90a09b348b244b786b",
+    "other": "lokale transcriptie heeft AVX2, FMA en F16C op deze processor nodig. Voorbereide projecten kun je nog openen"
+  },
+  "new-profile": {
+    "hash": "sha1-ca36da256dde3b709dc52b952b55f801ad528ee8",
+    "other": "Nieuw profiel"
+  },
+  "new-profile-ask": {
+    "hash": "sha1-b86fba3e1652b85a6598deae89270a5301c26abe",
+    "other": "Nieuw…"
+  },
+  "new-project": {
+    "hash": "sha1-e5bcbe241fab3ba265fd7c73f973cd93072e27d9",
+    "other": "Nieuw project"
+  },
+  "new-project-add-one-flac-or-wav-per": {
+    "hash": "sha1-483d3312df387b221b2b7a7821b3fe16c8814070",
+    "other": "Nieuw project: voeg een FLAC of WAV per presentator toe."
+  },
+  "new-projects-start-with-this-profile": {
+    "hash": "sha1-5ecc25bd38a97aef525cc565d01c24664854f1c6",
+    "other": "Nieuwe projecten beginnen met dit profiel"
+  },
+  "new-segment": {
+    "hash": "sha1-e634237917c47078ffc0812360e19349cee6cd58",
+    "other": "Nieuw segment"
+  },
+  "new-transcript": {
+    "hash": "sha1-2f026e3eea2854257f4999403efba63c0f73c9d6",
+    "other": "Nieuwe transcriptie"
+  },
+  "newer-project": {
+    "hash": "sha1-0f7facf2058a303d0386c919c1dcd02d51f932b3",
+    "other": "een nieuwere versie van Studio heeft {{.File}} opgeslagen, werk Studio bij om het te openen"
+  },
+  "next-chapter": {
+    "hash": "sha1-153dd67e3285a49143dd13d1d49470dc12f20892",
+    "other": "Volgend hoofdstuk"
+  },
+  "next-marker": {
+    "hash": "sha1-d1fea9a6547a2b44f8af5a3fb7493e6ab72f2b70",
+    "other": "Volgende markering"
+  },
+  "next-marker-in-this-turn": {
+    "hash": "sha1-df2ea93aeddbd6d2da49906bb2b50e38e2bce131",
+    "other": "Volgende markering in deze beurt"
+  },
+  "next-month": {
+    "hash": "sha1-8abf7cf1d0b36ff16ebbe26b8285a65d9d1582f6",
+    "other": "Volgende maand"
+  },
+  "next-segment": {
+    "hash": "sha1-527c525e6417493b1c59b87bc00f49499b3e8939",
+    "other": "Volgend segment"
+  },
+  "next-turn": {
+    "hash": "sha1-c4f94b6a79f18e37f5cea63cbe3bec070eeac504",
+    "other": "Volgende beurt"
+  },
+  "no-advert": {
+    "hash": "sha1-a2db3983af0206406b05783d7f36879e940ca9bc",
+    "other": "Geen reclame"
+  },
+  "no-artwork-tags-or-templates-the-episode-keeps": {
+    "hash": "sha1-22bca9301e203f1840609e9d36622d10e2b876a6",
+    "other": "Geen beeld, tags of sjablonen. De aflevering houdt de eigen clips."
+  },
+  "no-audio-in": {
+    "hash": "sha1-3b94fdf97cd8b3f7f878de7ec800c857935cf32a",
+    "other": "geen audio in {{.File}}"
+  },
+  "no-audio-in-error": {
+    "hash": "sha1-93223d44b7e3d9141b46345769ba046319e1d372",
+    "other": "geen audio in {{.File}}: {{.Error}}"
+  },
+  "no-bumper": {
+    "hash": "sha1-351e44e30d26173641cb1a5cef500519951f0098",
+    "other": "Geen bumper"
+  },
+  "no-chapters": {
+    "hash": "sha1-6c47cb956dc91897fec6d6a95cb237a962afe5af",
+    "other": "geen hoofdstukken"
+  },
+  "no-clips": {
+    "hash": "sha1-ff046569d5cdf5a164f7d59dff510c6176d83355",
+    "other": "Geen clips"
+  },
+  "no-cover": {
+    "hash": "sha1-35bca28be5700232380a9f8902c2ace831e1198f",
+    "other": "Geen omslag"
+  },
+  "no-cover-episode-tags-or-chapters": {
+    "hash": "sha1-3e64a56f1709f6e0150a400469e44cab9d5df13d",
+    "other": "Geen omslag, tags of hoofdstukken"
+  },
+  "no-cover-or-episode-tags": {
+    "hash": "sha1-a28925864904e5d2a3010785a4ff3adeaa3c58c2",
+    "other": "Geen omslag of tags"
+  },
+  "no-file-chooser": {
+    "hash": "sha1-247ba261949e83660f66ec33188e16411fc8a508",
+    "other": "Kan de bestandskiezer niet openen: {{.Error}}"
+  },
+  "no-preview": {
+    "hash": "sha1-b854aad01bf4c19816849a5f960b0663d9bd9746",
+    "other": "Kan het voorbeeld niet voorbereiden: {{.Error}}"
+  },
+  "no-profile": {
+    "hash": "sha1-d4f63a421e2691f8a86a6b6787d92d0dfb66bebd",
+    "other": "Geen profiel"
+  },
+  "no-profiles-yet": {
+    "hash": "sha1-e8c3a77866f4613b525236e26b855ac5cd911707",
+    "other": "Nog geen profielen"
+  },
+  "no-programme-left-to-export": {
+    "hash": "sha1-8c28bee6043b0aac9caca4a30962f2334ff2b6fe",
+    "other": "er is niets meer om te exporteren"
+  },
+  "no-reusable-music": {
+    "hash": "sha1-1f0f13a934124e7b721cfd82ddd3e96efd61f102",
+    "other": "geen bruikbare muziek in {{.File}}"
+  },
+  "no-tags": {
+    "hash": "sha1-746f4be8dff1612e862b98fe8579d6c9c10e0722",
+    "other": "geen tags"
+  },
+  "no-templates": {
+    "hash": "sha1-00cbea2023b618af34d5f62528de6a1562aa0e99",
+    "other": "Geen sjablonen"
+  },
+  "no-timed-speech-found-on-these-recordings": {
+    "hash": "sha1-e609611e5c981dba85f4a077c6235507749a7cb4",
+    "other": "geen spraak met tijden in deze opnamen"
+  },
+  "no-timed-speech-in-the-finished-programme": {
+    "hash": "sha1-d663fdbbecb859f93d83ed933b3efe95505b69d6",
+    "other": "Geen spraak met tijden in het eindprogramma"
+  },
+  "no-timed-words": {
+    "hash": "sha1-337182c4b6d645d5dcc1f373eb6010a31d6a558b",
+    "other": "{{.Name}} (geen woorden met tijd)"
+  },
+  "no-title": {
+    "hash": "sha1-ac45fe947a54913006cd86164bf3add64329ce73",
+    "other": "Geen titel"
+  },
+  "no-video-preview": {
+    "hash": "sha1-a4be0f6451e9e1fc0d7c88447fbfa2c57de2062a",
+    "other": "Videovoorbeeld: {{.Error}}"
+  },
+  "not-a-project": {
+    "hash": "sha1-54cacf01d3d03fcffd993690e137bf0219029f9e",
+    "other": "{{.File}} is geen project, of een eerdere versie van Studio heeft het opgeslagen"
+  },
+  "not-a-regular-file": {
+    "hash": "sha1-e0d18e6331ed26766c1429a88971d34f782013d8",
+    "other": "{{.File}} is geen gewoon bestand"
+  },
+  "not-a-verified-export": {
+    "hash": "sha1-645ee0d378cdd32717744cb706e43edac83afadb",
+    "other": "Geen gecontroleerde export"
+  },
+  "not-set": {
+    "hash": "sha1-93039e609d94a24f3572b794a31b21525a09af2b",
+    "other": "Niet ingesteld"
+  },
+  "nothing-left-to-edit-automatically": {
+    "hash": "sha1-23173f45a7a247a22cca51365d74991714480672",
+    "other": "Er valt niets meer automatisch te monteren"
+  },
+  "on-disk": {
+    "hash": "sha1-f7393cc80c314a3db818dcbe7d4c1d16f0fa3618",
+    "other": "Op schijf"
+  },
+  "on-this-computer": {
+    "hash": "sha1-bd141f5190374117b9924c9e7a5d22adbea692ee",
+    "other": "Op deze computer"
+  },
+  "one-flac-or-wav-for-each-presenter": {
+    "hash": "sha1-246f90378d26c0d6655265579573c302a1c367ec",
+    "other": "Een FLAC of WAV per presentator"
+  },
+  "one-line-per-metadata-field": {
+    "hash": "sha1-69f1764b2d61de3cea28834e8ebb79d02d0f4b3f",
+    "other": "gebruik één regel van hoogstens 1024 bytes per tag"
+  },
+  "only-the-show-name-is-required": {
+    "hash": "sha1-a087f5ecaed61bfba763fc8de8005187a00e8723",
+    "other": "Alleen de naam van de show is verplicht."
+  },
+  "open-a-jive-project-on-its-own": {
+    "hash": "sha1-ce222d1d78c84cea112f253d65f94eb0d9ccc0e4",
+    "other": "Open een .jive-project apart."
+  },
+  "open-a-project": {
+    "hash": "sha1-8cf00403edc9263bcfb2e0e2fa8f6bf35a89c88b",
+    "other": "Een project openen"
+  },
+  "open-episode-details-to-add-the-number-title": {
+    "hash": "sha1-be19b31a82c1651a2289724cd43bb5e4c3211bc8",
+    "other": "Open Afleveringsgegevens voor nummer, titel en samenvatting."
+  },
+  "open-in": {
+    "hash": "sha1-628181928f33fdeed4694322e8760389f7466df5",
+    "other": "Openen in {{.Place}}"
+  },
+  "open-project": {
+    "hash": "sha1-1915f2eb62b19a591ac8699054816c55855d9ceb",
+    "other": "Project openen"
+  },
+  "opening-project": {
+    "hash": "sha1-f7c70a3267fa51bcaabb116d10b48d8877e26d06",
+    "other": "Project wordt geopend"
+  },
+  "or-drop-recordings-or-a-project-anywhere-in": {
+    "hash": "sha1-b9bf99d65f05f5be9b5f742925112546e310678f",
+    "other": "of sleep opnamen of een project naar dit venster"
+  },
+  "order": {
+    "hash": "sha1-3447b7e58e43e337cfe0aa65479b3733243fff3c",
+    "other": "Volgorde"
+  },
+  "order-place-the-music-and-name-the-chapters": {
+    "hash": "sha1-c969870435e4286f6ac798cd885019a4ab414919",
+    "other": "Volgorde: plaats de muziek en benoem de hoofdstukken. Dan exporteren."
+  },
+  "originally": {
+    "hash": "sha1-784dc17b1ca723e0c710d8a4c5b1ad42bececbeb",
+    "other": "Oorspronkelijk \"{{.Words}}\""
+  },
+  "other-speech-overlaps-use-cut-all-voices-to": {
+    "hash": "sha1-2e237c0c113708a40da409e9e2715187a64356be",
+    "other": "Andere stemmen overlappen. Bevestig met \"Alles knippen\"."
+  },
+  "other-voices": {
+    "hash": "sha1-ca5385a8872074aa83402be946dc97d8d77ab102",
+    "other": "andere stemmen"
+  },
+  "output": {
+    "hash": "sha1-795a805b47ff457511b060467bad376ab2eca839",
+    "other": "Uitvoer"
+  },
+  "outro": {
+    "hash": "sha1-4b521adc12d844557de9d6141116f74445301a63",
+    "other": "Outro"
+  },
+  "outside-programme": {
+    "hash": "sha1-ef792adb8c8411d02004e63f8cbe2db3989fc45e",
+    "other": "Buiten het programma"
+  },
+  "over-240-characters": {
+    "hash": "sha1-3c7825bc024f7b52aea08f3dcdec62e1eeef6c4f",
+    "other": "meer dan 240 tekens"
+  },
+  "pass-1-of-2": {
+    "hash": "sha1-853188c2798082e8e34084c90752e7fb8698e3c1",
+    "other": "Ronde 1 van 2"
+  },
+  "pass-2-of-2": {
+    "hash": "sha1-a6bc5f1e13d33f494d82b74d528395e1d2957a49",
+    "other": "Ronde 2 van 2"
+  },
+  "pause": {
+    "hash": "sha1-fab17445b69ef78eb912b76a2f15268a63520d82",
+    "other": "Pauze"
+  },
+  "pause-seconds": {
+    "hash": "sha1-2e9e10695cc2d6541f248151a4cc460ca3132da3",
+    "other": "Pauze   {{.Seconds}} s"
+  },
+  "pause-shortened": {
+    "hash": "sha1-47f6e88e9427160a00799125ef9aa34e7313edce",
+    "other": "Pauze   {{.Before}} s → {{.After}} s"
+  },
+  "pause-this-preview": {
+    "hash": "sha1-c86fb451c88c0b2d776f6a178309c12f489231fe",
+    "other": "Dit voorbeeld pauzeren"
+  },
+  "peaks-clipped-in": {
+    "hash": "sha1-26760915d8c938a38ece34a1b3dcb899740090bb",
+    "other": "Pieken boven het maximum zijn nu afgekapt in {{.Names}}"
+  },
+  "permanently-delete": {
+    "hash": "sha1-534781ac328863d262c8f9ebc75fc6bf93f0261d",
+    "other": "{{.File}} definitief verwijderen?"
+  },
+  "place-the-music-and-name-the-chapters": {
+    "hash": "sha1-5d3f7d9bdaea0952902a160de917fe0f06fdafec",
+    "other": "Plaats de muziek en benoem de hoofdstukken."
+  },
+  "plain-text-for-the-feed-and-video": {
+    "hash": "sha1-997a5e155e2e755f62a20a2fdf2090b91a303fbf",
+    "other": "Platte tekst voor de feed en de video"
+  },
+  "play": {
+    "hash": "sha1-4402ee0ac931e9610dabfd87b351beb189436761",
+    "other": "Afspelen"
+  },
+  "play-audio": {
+    "hash": "sha1-f7eee16cf80bfba6d978154e8b96d18639e544f4",
+    "other": "Audio afspelen"
+  },
+  "play-each-transition-then-name-its-chapter": {
+    "hash": "sha1-3335d481e51c7230429475906f30f9e417c2fd21",
+    "other": "Beluister elke overgang en benoem het hoofdstuk."
+  },
+  "play-or-pause": {
+    "hash": "sha1-fe13ca0956192777b5060b354cf8e5dc5553c328",
+    "other": "Afspelen of pauzeren"
+  },
+  "play-or-pause-the-preview": {
+    "hash": "sha1-0c3bf732dc92be60a96575d2d710d4120aa2a293",
+    "other": "Voorbeeld afspelen of pauzeren"
+  },
+  "play-or-pause-the-transition": {
+    "hash": "sha1-bc22ebb95366a9b083e10e43cbc5e12b24fc154f",
+    "other": "Overgang afspelen of pauzeren"
+  },
+  "play-the-current-marker": {
+    "hash": "sha1-0012623f24f3e63001abb353e2ed700ddf2ca691",
+    "other": "Huidige markering afspelen"
+  },
+  "play-the-whole-clip-before-speech-starts": {
+    "hash": "sha1-4eff39d2350c2580466ac7f097e4dae7219cfa2f",
+    "other": "De hele clip afspelen voordat de spraak begint"
+  },
+  "play-this-edit": {
+    "hash": "sha1-d7c74934d923fb31a2f46164f2e850e5a5ec09d0",
+    "other": "Beluister"
+  },
+  "play-this-passage-in-context": {
+    "hash": "sha1-11111248a985079f8928749c0b5506b44776a33e",
+    "other": "Deze passage in context afspelen"
+  },
+  "play-this-turn-without-transcript-text": {
+    "hash": "sha1-1fba052cc0af672d932e8595c3a3057c040d7003",
+    "other": "Deze beurt zonder tekst afspelen"
+  },
+  "play-transition": {
+    "hash": "sha1-fe7e364f0dbcfd0a6811e009c8d9c0dc989f34e9",
+    "other": "Overgang afspelen"
+  },
+  "png-failed": {
+    "hash": "sha1-23e121f27e35361462b84c68598ce45d52a125c2",
+    "other": "PNG mislukt"
+  },
+  "png-kept": {
+    "hash": "sha1-4c29571f150d8db1333d2ad64d5be8dba7c2d3cc",
+    "other": "PNG behouden"
+  },
+  "png-now-requires-mp4": {
+    "hash": "sha1-154ceeb48bce8cb4f83fc6d056a1054991003554",
+    "other": "PNG heeft nu MP4 nodig."
+  },
+  "png-only": {
+    "hash": "sha1-c6da1f01907fe76fd7c284d7a6f074f92a9c0598",
+    "other": "Alleen PNG"
+  },
+  "podcast-profile": {
+    "hash": "sha1-61d2d87bbd12b1d6d9f57b72ce41683c3c9c3d73",
+    "other": "Podcastprofiel"
+  },
+  "podcast-profiles": {
+    "hash": "sha1-f227f21ab20a8e526c95da49385833ff91269ce3",
+    "other": "Podcastprofielen"
+  },
+  "polish": {
+    "hash": "sha1-49d3d8c0fef2a880291430640f3a3faf381b8182",
+    "other": "Pools"
+  },
+  "portuguese": {
+    "hash": "sha1-699778b2e4ee50b73c131a7e5f91d623ebcaabbb",
+    "other": "Portugees"
+  },
+  "preparing-file": {
+    "hash": "sha1-3e40750f26d3093ee2060c9371c7130ae0c6d907",
+    "other": "Voorbereiden: {{.File}}"
+  },
+  "preparing-master": {
+    "hash": "sha1-e07cfe0943ce7b2f3bada2e58e6d3d16f3522d4a",
+    "other": "Master wordt voorbereid"
+  },
+  "preparing-review": {
+    "hash": "sha1-d5cb5fed783d165fe91986e7c4392db0a7f94bea",
+    "other": "Controle wordt voorbereid"
+  },
+  "preparing-the-editor": {
+    "hash": "sha1-3792dfbfca02e92683bdcc83514379f1de2c2215",
+    "other": "Editor wordt voorbereid"
+  },
+  "preparing-the-finished-mix": {
+    "hash": "sha1-9197619d464607238f440fa485f63c89929c1100",
+    "other": "Eindmix wordt voorbereid…"
+  },
+  "preparing-the-preview-of-this-edit": {
+    "hash": "sha1-c2aa269025d399c8670ebd13299aeb31fcd9590b",
+    "other": "Voorbeeld van deze montage wordt voorbereid…"
+  },
+  "preparing-waveforms": {
+    "hash": "sha1-782a13eb9a83fea4246dfff1c4044205320686d0",
+    "other": "Golfvormen worden voorbereid"
+  },
+  "presenter": {
+    "hash": "sha1-bf0f39003d59d55314a61f53c362d8ecca79b890",
+    "other": "Presentator"
+  },
+  "presenter-exists": {
+    "hash": "sha1-01a43bb2ff8a61f2b7e959bf100176fc176f54df",
+    "other": "een andere presentator heet al {{.Name}}"
+  },
+  "presenter-name-for-the-editor-transcript-and-captions": {
+    "hash": "sha1-bf94390869b1842361e5e81d53b8287e1bfb02df",
+    "other": "Naam van de presentator voor de editor, transcriptie en ondertitels"
+  },
+  "presenters": {
+    "hash": "sha1-d3a3a5473b1ee9c44a12aa802bd973744f42c8dd",
+    "one": "{{.Count}} presentator",
+    "other": "{{.Count}} presentatoren"
+  },
+  "preview": {
+    "hash": "sha1-8c5ac93e97d592e5845688b2871bcda20025a1cd",
+    "other": "Voorbeeld"
+  },
+  "previous-marker": {
+    "hash": "sha1-c82a5799f034133315b2c75712646a171c21ecf5",
+    "other": "Vorige markering"
+  },
+  "previous-month": {
+    "hash": "sha1-46a299215300b3a0de6931f926bc6b0f2283eb99",
+    "other": "Vorige maand"
+  },
+  "previous-or-next-marker": {
+    "hash": "sha1-86d9db1301528cf72c5181df6d14d0ff2b755fd3",
+    "other": "Vorige of volgende markering"
+  },
+  "previous-or-next-turn": {
+    "hash": "sha1-76a00df74ca53d972e20fde1bc9b4a4837c7505f",
+    "other": "Vorige of volgende beurt"
+  },
+  "previous-segment": {
+    "hash": "sha1-9bab1557d34b217653d482f39941249f2f98d13c",
+    "other": "Vorig segment"
+  },
+  "previous-turn": {
+    "hash": "sha1-d7b0f18875f01a072427fe1bd0b4730798943258",
+    "other": "Vorige beurt"
+  },
+  "profile-another-version": {
+    "hash": "sha1-1ddfb95975f581da5d594a7b5008e9a6150a8286",
+    "other": "Deze aflevering gebruikt een andere versie. {{.Version}}"
+  },
+  "profile-artwork": {
+    "hash": "sha1-51be24126ea75f4efbee664bc843599dec7ae6e6",
+    "other": "Beeld"
+  },
+  "profile-changed-reopen-it-before-editing": {
+    "hash": "sha1-eec9a57938844eec05ff0afc18b530620ed4d497",
+    "other": "het profiel is veranderd, open het opnieuw voordat je het bewerkt"
+  },
+  "profile-deleted-saved-projects-keep-their-own-copy": {
+    "hash": "sha1-9ab729fc8469f942bee5295bedfce88b522b9dc3",
+    "other": "Profiel verwijderd. Opgeslagen projecten houden hun eigen kopie."
+  },
+  "profile-details": {
+    "hash": "sha1-5553cc825e1d04f020d264cd27e8e31dc9c68395",
+    "other": "Gegevens"
+  },
+  "profile-exceeds-96-mib": {
+    "hash": "sha1-e4242a4d41334b211592e09b45c4ba9c70930fe2",
+    "other": "het profiel is groter dan 96 MiB"
+  },
+  "profile-exists": {
+    "hash": "sha1-542776eb55e70ea214710ee2626dba2fd325144b",
+    "other": "er bestaat al een profiel met de naam \"{{.Name}}\""
+  },
+  "profile-imported": {
+    "hash": "sha1-ba4d4b00ba291c8f60686277cdd381b2aa6d35e0",
+    "other": "Profiel geïmporteerd."
+  },
+  "profile-not-newer": {
+    "hash": "sha1-a63256486665cc80d7c073c52a2657ac477c35b6",
+    "other": "Dit bestand is niet nieuwer. Je profiel vervangen? Bestand: {{.Version}}."
+  },
+  "profile-not-remembered": {
+    "hash": "sha1-7c4040c80c283dc48ec9cc788eeac2729366a36a",
+    "other": "Nieuwe projecten beginnen niet met dit profiel: {{.Error}}"
+  },
+  "profile-saved-existing-episodes-keep-their-settings": {
+    "hash": "sha1-8e69f929b300f5589d60b5aa708591e6a7ab0ffa",
+    "other": "Profiel opgeslagen. Bestaande afleveringen houden hun instellingen."
+  },
+  "profile-updated": {
+    "hash": "sha1-9713530fa3894418712d6c9a9b3840d8a4878408",
+    "other": "Profiel bijgewerkt"
+  },
+  "profile-updated-at": {
+    "hash": "sha1-8bf95afdb5a0cedadabcf2612ffbffe899bbae73",
+    "other": "Bijgewerkt: {{.Date}}, {{.Time}}"
+  },
+  "profile-updated-check-the-transitions-in-order": {
+    "hash": "sha1-eab35ea23d89732068a87c38ade068c209aedd86",
+    "other": "Profiel bijgewerkt. Controleer de overgangen in Volgorde"
+  },
+  "programme": {
+    "hash": "sha1-9e46d60d15d88bf4021a377ee00d89302cbc5831",
+    "other": "Programma"
+  },
+  "progress": {
+    "hash": "sha1-1fd434403a5ebff13ef7a5e8b9381a515bc938f5",
+    "other": "Voortgang"
+  },
+  "project-changed-on-disk": {
+    "hash": "sha1-186a9beee90627994b35d4bd9470a1fa1f172658",
+    "other": "het project is op de schijf veranderd: {{.File}}"
+  },
+  "project-in-use": {
+    "hash": "sha1-51545e93bb301460288d3352e7f7c4547e612c58",
+    "other": "{{.File}} is al open in Studio"
+  },
+  "project-not-created": {
+    "hash": "sha1-f1fece4d305f69bb9d4f9a48ffaf9f4aa7bf9583",
+    "other": "Kan het project niet maken: {{.Error}}"
+  },
+  "project-not-opened": {
+    "hash": "sha1-dd5a42354dd8e045fc0a434bf8e669402414b192",
+    "other": "Kan het project niet openen: {{.Error}}"
+  },
+  "protected": {
+    "hash": "sha1-ce1bd0a9a2bc19669b5f57c81beca3f5149562d1",
+    "other": "Beveiligd: {{.Reason}}"
+  },
+  "protected-files-will-always-be-skipped": {
+    "hash": "sha1-85bb36a546615f4404dbdf2a02899347db8dbaa9",
+    "other": "Beveiligde bestanden worden altijd overgeslagen."
+  },
+  "protected-project": {
+    "hash": "sha1-fec032713ad0219c40c0ad8cbe27482a1ca249c8",
+    "other": "Project"
+  },
+  "protected-recording": {
+    "hash": "sha1-f70dbf06650c45885cfff15871a578271d82eebf",
+    "other": "Opname"
+  },
+  "publication": {
+    "hash": "sha1-e395c0768c755aa36f7bbdb06428c0e5f8f7a806",
+    "other": "Publicatie"
+  },
+  "publication-place": {
+    "hash": "sha1-8ad7eafb3e5b9162d2666364c13b4bc23137f101",
+    "other": "Publicatie ({{.Place}})"
+  },
+  "publication-time-not-set-choose-it-in-episode": {
+    "hash": "sha1-e934e55fb775b6c62f78c807a61e6e14dcf4bedb",
+    "other": "Publicatietijd niet ingesteld. Kies die in Aflevering."
+  },
+  "publish-date": {
+    "hash": "sha1-729d2d439d194670cfd40ada376c90422c3873f5",
+    "other": "Publiceren op {{.Date}}"
+  },
+  "quiet-removed": {
+    "hash": "sha1-c4f2e30aa51e60bc70291835c612ab5a8b675350",
+    "other": "{{.Seconds}} s stilte verwijderd."
+  },
+  "quit": {
+    "hash": "sha1-8d798ec6c92fdd9232412dd4b78292b10b95894c",
+    "other": "Afsluiten"
+  },
+  "quit-jive-studio": {
+    "hash": "sha1-b7dcd54d9846ef1d85121a26d6b3cfa191afaae3",
+    "other": "Jive Studio afsluiten?"
+  },
+  "quit-without-saving": {
+    "hash": "sha1-3edb45157484bc973f5b7878b3937a299f232663",
+    "other": "Afsluiten zonder opslaan"
+  },
+  "reading-the-recordings": {
+    "hash": "sha1-86ce0dc8f7346ce729089c73084a1eefb47cde09",
+    "other": "Opnamen worden gelezen"
+  },
+  "recogniser-stopped": {
+    "hash": "sha1-0679cdeada735324863d020ec318ec52652dc4de",
+    "other": "de herkenning stopte onverwacht ({{.Error}}). Probeer het opnieuw"
+  },
+  "recording-date": {
+    "hash": "sha1-59496443153d68ee7e9a107c5ce4633365d4d75d",
+    "other": "Opnamedatum"
+  },
+  "recordings": {
+    "hash": "sha1-38adb0a14125adb510c8b19c1d0b569422e3f564",
+    "other": "Opnamen"
+  },
+  "recordings-changed-during-preparation-open-them-again": {
+    "hash": "sha1-fdffc5d7d47f49339c17653630e48701d4927f3e",
+    "other": "de opnamen veranderden tijdens het voorbereiden, open ze opnieuw"
+  },
+  "recordings-changed-while-opening-open-them-again": {
+    "hash": "sha1-8f1230c133be63e842d136ababef2b8ccce16dd3",
+    "other": "de opnamen veranderden tijdens het openen, open ze opnieuw"
+  },
+  "recordings-in-use": {
+    "hash": "sha1-512a114108c6f6423c80325775cb96726916dae2",
+    "other": "deze opnamen zijn al open in Studio"
+  },
+  "redo": {
+    "hash": "sha1-471b94d402d16a5fe7549d001a68ada1f7ddb16f",
+    "other": "Opnieuw"
+  },
+  "regular-font": {
+    "hash": "sha1-b515be918236408b740bfc469c56c0ae5eac165e",
+    "other": "Normaal lettertype"
+  },
+  "regular-font-choose-a-truetype-font-up-to": {
+    "hash": "sha1-b2a5d650c4b4c291924bab3693ef316d77c9871e",
+    "other": "Normaal lettertype: kies een TrueType-lettertype van hoogstens 16 MiB."
+  },
+  "regular-font-name": {
+    "hash": "sha1-d55f886a2ed4ad2123fe7833938c6db944f70e31",
+    "other": "Normaal: {{.Font}}"
+  },
+  "relative-link": {
+    "hash": "sha1-db596ad70648adc4dc2d113a9473a3140c07276c",
+    "other": "Relatieve link"
+  },
+  "release-to-move-sync": {
+    "hash": "sha1-1bb2f6670c4783e07424fc14b2453d55c6daf0e6",
+    "other": "Laat los om de sync van {{.Name}} naar {{.Time}} te verplaatsen"
+  },
+  "remaining": {
+    "hash": "sha1-6bf4227663e2fafe1415e2a608a86d301c4dd9b9",
+    "other": "Resterend"
+  },
+  "remove": {
+    "hash": "sha1-e963907dac5cd5c017869b4c96c18021c9bd058b",
+    "other": "Verwijderen"
+  },
+  "remove-marker": {
+    "hash": "sha1-fb100cdd29c446a829172073a3d9f93a62a5085f",
+    "other": "Markering verwijderen"
+  },
+  "remove-model": {
+    "hash": "sha1-4d7aca297b4b112e8a31c0ddd39770fadad8576a",
+    "other": "Verwijderen"
+  },
+  "remove-model-ask": {
+    "hash": "sha1-3f2cf624f0e6b78400b92f44ac0966845096b9dd",
+    "other": "Verwijderen…"
+  },
+  "remove-the-middle-of-the-pause": {
+    "hash": "sha1-84c67b4d6f005ff5e9a70b77bcf3694d51741425",
+    "other": "Het midden van de pauze verwijderen"
+  },
+  "remove-the-middle-of-the-pause-listen-first": {
+    "hash": "sha1-f6dff1ca1b668ad03d30c09b8c0b0a17356d70e9",
+    "other": "Het midden van de pauze verwijderen. Luister eerst: er zit zacht geluid in"
+  },
+  "remove-the-publication-date-time-and-zone": {
+    "hash": "sha1-f9f551e847828c02bdaeec091bdcd6c6402cd94f",
+    "other": "De datum, tijd en zone van publicatie wissen"
+  },
+  "remove-this-model-file-recordings-transcripts-and-edits": {
+    "hash": "sha1-763fe31727ed6f17f21ae05776acaf83e7c79ab2",
+    "other": "Dit modelbestand verwijderen? Opnamen, transcripties en montages blijven op deze computer."
+  },
+  "remove-time-from-all-tracks": {
+    "hash": "sha1-ec2ee09208b514c8aaaec6d31ce40b8e68f4500d",
+    "other": "Deze tijd uit alle sporen verwijderen"
+  },
+  "remove-unreadable": {
+    "hash": "sha1-cf06e0c14c96929048a2c4c7af517a13cfb41b51",
+    "other": "Verwijder {{.File}}, want Studio kan dit niet lezen"
+  },
+  "removed-and-kept": {
+    "hash": "sha1-427605199267eddd704c18328ee60e61df6c2abf",
+    "other": "{{.Removed}} s verwijderd en {{.Kept}} s behouden na het laatste woord."
+  },
+  "removed-sound-from": {
+    "hash": "sha1-63230e07b772eccd8cddb86ef1b713ccf58c0c9a",
+    "other": "Geluid van {{.Names}} op {{.Time}} verwijderd. Stilte met geluiden herstelt het."
+  },
+  "rendering-and-encoding": {
+    "hash": "sha1-c913b9d94a6a8c3be30c31a3f4a90e4dd3f804bc",
+    "other": "Renderen en coderen"
+  },
+  "replace-all-text": {
+    "hash": "sha1-613ac36316c8331e7b5a6a1f5b6b516d1ff27114",
+    "other": "Alles vervangen"
+  },
+  "replace-files": {
+    "hash": "sha1-0e7d2749073b293d44be6837b304f1eee5f9f3bc",
+    "other": "Vervangen"
+  },
+  "replace-only-the-listed-exports": {
+    "hash": "sha1-ab76709e61926f2f26508ca9dae36e30a8095bc2",
+    "other": "Alleen de bestanden in de lijst vervangen"
+  },
+  "replace-or-detach-this-clip": {
+    "hash": "sha1-16725d702572e6e3e1ad326242c8ca655e5f85d7",
+    "other": "Deze clip vervangen of losmaken"
+  },
+  "replace-profile": {
+    "hash": "sha1-5d5f4dff26bdb6905353648cce371bed6a479713",
+    "other": "Profiel vervangen"
+  },
+  "replace-text": {
+    "hash": "sha1-da61eca5c9fdf95d6af543908cd665ea9e3d8810",
+    "other": "Vervangen"
+  },
+  "replace-the-listed-exports-or-keep-the-existing": {
+    "hash": "sha1-5fc5a96d5e84b663af748a4888c3800584a619a9",
+    "other": "Vervang de bestanden in de lijst of behoud de bestaande."
+  },
+  "replace-with-audio-file": {
+    "hash": "sha1-7a5d6de17fa7feaa1811c2e9933337aab6eeffa0",
+    "other": "Vervangen door audiobestand…"
+  },
+  "required": {
+    "hash": "sha1-995574e806e5aaadbf3db89a4612be430c7d327f",
+    "other": "Verplicht"
+  },
+  "restart": {
+    "hash": "sha1-b134bd555a2f6ec5313c1b2a225b2c17f3409351",
+    "other": "Naar het begin"
+  },
+  "restart-transition": {
+    "hash": "sha1-6c676802ed78e62a33a3639775a0c6f4e9be5695",
+    "other": "Overgang vanaf het begin"
+  },
+  "restore": {
+    "hash": "sha1-8397d094adabd6270c324ed7c7fd763be73e9fd1",
+    "other": "Herstellen"
+  },
+  "restore-cut-audio": {
+    "hash": "sha1-e0d6dbd76eb5b5d875418e89fbe9b64078df12ec",
+    "other": "{{.Seconds}} s geknipte audio herstellen"
+  },
+  "restore-cut-words": {
+    "hash": "sha1-e7782d8e62fbc190eb44855e754db7fea6206e1f",
+    "other": "Geknipt \"{{.Words}}\" herstellen"
+  },
+  "restore-incoming-or-move": {
+    "hash": "sha1-e282614700ba60b43777645ecb6c60de3c571522",
+    "other": "herstel de volgende passage of verplaats de markering"
+  },
+  "restore-muted-audio": {
+    "hash": "sha1-e73b1f315ec8c12910dce3981a8970c5a498a89a",
+    "other": "{{.Seconds}} s gedempte audio van {{.Name}} herstellen"
+  },
+  "restore-muted-words": {
+    "hash": "sha1-157850fd6d84d5ba33b709736372d07967470e08",
+    "other": "Gedempt \"{{.Words}}\" van {{.Name}} herstellen"
+  },
+  "restore-some-programme-audio": {
+    "hash": "sha1-403e4725c6abc04c80c23b26f434f3b19158b18b",
+    "other": "Herstel een deel van de audio"
+  },
+  "restore-the-muted-word-or-move-the-break": {
+    "hash": "sha1-688a97444c6ca2a6ee4eee95763e85f9c0f109be",
+    "other": "herstel het gedempte woord of verplaats de onderbreking"
+  },
+  "restore-the-pause": {
+    "hash": "sha1-976432df584b5b0a1b966939dabf3eaaa81241a8",
+    "other": "De pauze herstellen naar {{.Seconds}} s"
+  },
+  "restore-the-profile-in-show-or-replace-this": {
+    "hash": "sha1-5579bcfacc10eeb3df30a4ea8827629088a44288",
+    "other": "Herstel het profiel in Show of vervang deze clip."
+  },
+  "restore-the-recording": {
+    "hash": "sha1-d2f130794def912ac91504477570d6c33f869c6b",
+    "other": "Zet de oorspronkelijke opname terug op {{.File}}"
+  },
+  "resume": {
+    "hash": "sha1-27da6ee2e90ce26940458d5f1d7965aea36052e8",
+    "other": "Hervatten"
+  },
+  "resume-this-preview": {
+    "hash": "sha1-af91ec9e2405b5e184a8094e794197c93d94c1f7",
+    "other": "Dit voorbeeld hervatten"
+  },
+  "reuse-music-from-project": {
+    "hash": "sha1-36a54a4a9c98e142ca3662fd86291b6fcc30d4bf",
+    "other": "Muziek uit een project gebruiken…"
+  },
+  "review-partial-phrase": {
+    "hash": "sha1-1eb6d95bddfb9105bac6ec6ef83c9fcdc2ad0e1a",
+    "other": "Controleer de onvolledige zin op {{.Time}} bij {{.Name}}: {{.Words}}"
+  },
+  "review-this-edit-in-the-mix": {
+    "hash": "sha1-8ede945b1062ab2e2a466105e7dfe24c655c4d1d",
+    "other": "Deze bewerking in de mix controleren"
+  },
+  "right-click-a-timecode-to-set-start-end": {
+    "hash": "sha1-cd56628328decb3a0a6bcaa098b416c96c9c6840",
+    "other": "Klik rechts op een tijd voor begin, einde en segmenten."
+  },
+  "right-click-the-same-spoken-cue-on-each": {
+    "hash": "sha1-0f2d354bab89ab606ab4a7b5bd65b930d55de9e7",
+    "other": "Klik rechts op hetzelfde gesproken teken van elke microfoon"
+  },
+  "same-as-the-desktop": {
+    "hash": "sha1-dc488e7b6a38a45ede1fcf5b35588d5ac14f6f0f",
+    "other": "Zelfde als het bureaublad"
+  },
+  "save": {
+    "hash": "sha1-13b161e950b17938b42de73d9e3aa4150a43308d",
+    "other": "Opslaan"
+  },
+  "save-a-new-markdown-file": {
+    "hash": "sha1-d768ff64b551a85cbe5ca93571f8c4e93d78e707",
+    "other": "Een nieuw Markdown-bestand opslaan"
+  },
+  "save-and-quit": {
+    "hash": "sha1-b4c0ce35ad273b6d10406548bbed649b4095953a",
+    "other": "Opslaan en afsluiten"
+  },
+  "save-as": {
+    "hash": "sha1-d90571486378675c47e3f9d7b2385b10a4e091bc",
+    "other": "Opslaan als…"
+  },
+  "save-failed": {
+    "hash": "sha1-ef141b4d656675c1dfb76831cb2a643d4adb1204",
+    "other": "Opslaan mislukt: {{.Error}}"
+  },
+  "save-profile": {
+    "hash": "sha1-f597c0e8201da350fc1c67ed2c0ff30f2310f4cc",
+    "other": "Profiel opslaan"
+  },
+  "save-project": {
+    "hash": "sha1-2dd80239e14e8596ebac43325a8da5ff727353cb",
+    "other": "Project opslaan"
+  },
+  "save-show-notes": {
+    "hash": "sha1-c39634104fb6cfb0a929cb26cf1662bd6fbe5999",
+    "other": "Shownotes opslaan"
+  },
+  "save-these-details-and-write-the-selected-files": {
+    "hash": "sha1-5fe193184aeec0daaa2d4448b08927fdd7319374",
+    "other": "Deze gegevens opslaan en de gekozen bestanden schrijven"
+  },
+  "saved-file": {
+    "hash": "sha1-bf3364b5376891694d9907438d50d36f23c94350",
+    "other": "{{.File}} opgeslagen"
+  },
+  "saved-show-name": {
+    "hash": "sha1-9806caf5ab7b2d8bb6351068b1d02df881363d57",
+    "other": "Opgeslagen naam van de show: {{.Name}}"
+  },
+  "saved-with-project": {
+    "hash": "sha1-8e4d4d38e7fb71e86bbae2b30a3caf0c9d08205e",
+    "other": "Opgeslagen met het project"
+  },
+  "seconds": {
+    "hash": "sha1-9552125ce83021dd7bb51075450043a7b72f0213",
+    "other": "{{.Seconds}} s"
+  },
+  "seconds-from-start": {
+    "hash": "sha1-ce4f2111ace637b357ca5233dc5f4202076e4ec3",
+    "other": "{{.Seconds}} s"
+  },
+  "seconds-overlap": {
+    "hash": "sha1-59918f1baf2820763029d0add73d199830563850",
+    "other": "{{.Seconds}} s overlap"
+  },
+  "seconds-selected": {
+    "hash": "sha1-8db951989c002308c9cea9ba0bc77a6b8a2c694c",
+    "other": "{{.Seconds}} s geselecteerd"
+  },
+  "segment-1": {
+    "hash": "sha1-748f2a97a117bb5ba0a4424755156868e15c01ab",
+    "other": "Segment 1"
+  },
+  "segment-1-already-starts-here": {
+    "hash": "sha1-c24ae9223338fcd29c2c08c7c7d13a7c25aab34b",
+    "other": "Segment 1 begint hier al"
+  },
+  "segment-number": {
+    "hash": "sha1-2cae6c4a7fd9510f728041a4d21089dc47fe1db3",
+    "other": "Segment {{.Number}}"
+  },
+  "segment-position": {
+    "hash": "sha1-a7793d933d7e9870722252c318ba5895a88b5ff6",
+    "other": "Segment {{.Position}} van {{.Total}}"
+  },
+  "segments": {
+    "hash": "sha1-d1ab9595367b88310a023f384e726ad2958fbb14",
+    "one": "{{.Count}} segment",
+    "other": "{{.Count}} segmenten"
+  },
+  "select-a-row-then-choose-or-drop-its": {
+    "hash": "sha1-6fb5c379a52ce372e190fa03273eedab8f9394b3",
+    "other": "Selecteer een rij en kies of sleep de clip."
+  },
+  "select-at-least-one-output": {
+    "hash": "sha1-5171156236a2e2080b8769934a7618ac3c0eff3c",
+    "other": "selecteer minstens één formaat"
+  },
+  "select-audio-or-video-to-compare-formats": {
+    "hash": "sha1-00a7f7ec2e3afe5cef0d4d0cca61f4f7b72dfcd1",
+    "other": "Selecteer audio of video om formaten te vergelijken."
+  },
+  "select-individual-recordings-from-one-folder": {
+    "hash": "sha1-16baccaef931c0db8f277f8d8365a5f3b52a6873",
+    "other": "selecteer losse opnamen uit een map"
+  },
+  "select-mp3-and-review-export-settings": {
+    "hash": "sha1-729d4ed0093dd0c0b2d27ddbbbdbef764779cebe",
+    "other": "MP3 selecteren en de exportinstellingen controleren"
+  },
+  "select-this-pause-on-all-tracks": {
+    "hash": "sha1-d6ef82bdea7cd04d796d8769d503c21ee4b9b97f",
+    "other": "Deze pauze op alle sporen selecteren"
+  },
+  "select-words-then-cut-or-mute-them-right": {
+    "hash": "sha1-6ed101b0e40b7a75b69df8730d141771dcc8fd9d",
+    "other": "Selecteer woorden en knip of demp ze. Klik rechts om de tekst te corrigeren."
+  },
+  "selected-for-deletion": {
+    "hash": "sha1-5804cfd361950197a46b7a7cab8580faf6300d5c",
+    "other": "Gekozen om te verwijderen"
+  },
+  "selected-mp3-has-changed": {
+    "hash": "sha1-28ce30a9c457377df9034fa38edd165175d504e8",
+    "other": "De gekozen MP3 is veranderd"
+  },
+  "selected-mp3-is-missing": {
+    "hash": "sha1-10ddb6513d2311d0eeeb93d7ba94935c6f110d26",
+    "other": "De gekozen MP3 ontbreekt"
+  },
+  "selected-mp3-not-verified-by-studio": {
+    "hash": "sha1-2d129caef7dffb1cd40cf560a90c509b41466378",
+    "other": "Gekozen MP3 · niet door Studio gecontroleerd"
+  },
+  "sentence-separator": {
+    "hash": "sha1-f076e0550c980fa637f473254071fe08914d3587",
+    "other": ". "
+  },
+  "separate-png-thumbnail": {
+    "hash": "sha1-73bf1459eebf20f41d871680db67e0cf833e8ca4",
+    "other": "aparte PNG-miniatuur"
+  },
+  "set-a-sync-point": {
+    "hash": "sha1-10e079b34b0b70a7ec303f267c33e41277500357",
+    "other": "Zet een syncpunt bij {{.Name}}"
+  },
+  "set-end": {
+    "hash": "sha1-5c94e7c5c7231c6837ca8230380626848ef8a2ad",
+    "other": "Einde zetten"
+  },
+  "set-recording-date-yyyy-mm-dd": {
+    "hash": "sha1-f1e538afee63d0c572616ca61d1df3ae1dded713",
+    "other": "Stel de opnamedatum in (JJJJ-MM-DD)"
+  },
+  "set-start": {
+    "hash": "sha1-bac0f31f4faa5ed499f8a0018ba4d5ba059e9ca1",
+    "other": "Begin zetten"
+  },
+  "set-start-before-end": {
+    "hash": "sha1-a8b26a401c3ba78bd722662176da7ce2056bd21b",
+    "other": "zet het begin voor het einde"
+  },
+  "set-start-end-and-segments-in-edit-first": {
+    "hash": "sha1-f289a95ad8a006f6817fa8fc9ce594a2766aa5e7",
+    "other": "Zet eerst begin, einde en segmenten in Montage."
+  },
+  "set-sync-for": {
+    "hash": "sha1-e54a6e23e5eaaa6b2f688fed4a43b4d3ed51789f",
+    "other": "Sync voor {{.Name}} zetten"
+  },
+  "set-sync-on-each-microphone-before-editing-audio": {
+    "hash": "sha1-95c782b13ba4cc47e31ad7ae840532284f7a6617",
+    "other": "Zet de sync van elke microfoon voordat je audio bewerkt"
+  },
+  "set-sync-on-each-microphone-before-exporting": {
+    "hash": "sha1-b4abe015bf4d949bdf3a56375b48c618ddefbc4e",
+    "other": "zet de sync van elke microfoon voordat je exporteert"
+  },
+  "set-the-publication-date-time-and-zone": {
+    "hash": "sha1-ab0c2165e5ca3bc1cf22ef8e45806caaf3e70f56",
+    "other": "De datum, tijd en zone van publicatie instellen"
+  },
+  "set-the-recording-date": {
+    "hash": "sha1-4ab60f2b6a8a9980f4370a12aa8692ae353883b6",
+    "other": "De opnamedatum instellen"
+  },
+  "shared-assignment": {
+    "hash": "sha1-a0005482c79a1f9a825d43588c28d5456f66daac",
+    "other": "Gedeeld gebruik"
+  },
+  "shared-bumper": {
+    "hash": "sha1-aa7a26afc189a8fec934c3ec251e7b416d75065e",
+    "other": "Gedeelde bumper"
+  },
+  "shorten": {
+    "hash": "sha1-627d34784a3f62399e73ca9d9fe4311c24edc810",
+    "other": "Verkorten"
+  },
+  "shorten-also-removes": {
+    "hash": "sha1-190b177a8a938e2ec95e8e8488b80feec6406a2c",
+    "other": "Verkorten verwijdert ook spraak van {{.Names}}"
+  },
+  "show": {
+    "hash": "sha1-040dc9b5c5b62eb6de8ae3c8552b1583ae408fc7",
+    "other": "Show"
+  },
+  "show-in-edit": {
+    "hash": "sha1-34439fba88a442573741f99fbc17cec2169ff10e",
+    "other": "Tonen in Montage"
+  },
+  "show-name": {
+    "hash": "sha1-67dcc3a19ad0b2922d647f875e07868f64d43c7d",
+    "other": "Naam van de show"
+  },
+  "show-notes": {
+    "hash": "sha1-dbe0250af445e09dd2e66f77211231de4c4efd4b",
+    "other": "Shownotes"
+  },
+  "show-notes-and-video-description-templates": {
+    "hash": "sha1-47e5f10d7e159718ca3134e3f6c359c1adb9f791",
+    "other": "Sjablonen voor shownotes en videobeschrijving"
+  },
+  "show-notes-copied": {
+    "hash": "sha1-51de565649cb8bc8241db2f6433987a0b09dc8f2",
+    "other": "Shownotes gekopieerd"
+  },
+  "show-notes-template": {
+    "hash": "sha1-e715a9316cedc139708e181d77dd38c0baa667f3",
+    "other": "Sjabloon voor shownotes"
+  },
+  "show-this-hesitation-again": {
+    "hash": "sha1-3518527d616c202e438a00337a050d0bcee415e4",
+    "other": "Deze aarzeling weer tonen"
+  },
+  "show-this-marker-in-the-transcript": {
+    "hash": "sha1-d8fd03757fc822cbbcf8931de2f2ac083907d4f0",
+    "other": "Deze markering in de transcriptie tonen"
+  },
+  "show-this-overlap-again": {
+    "hash": "sha1-5d2bfcbbf4a187608df244746348d2df2923d5fa",
+    "other": "Deze overlap weer tonen"
+  },
+  "show-this-pause-again": {
+    "hash": "sha1-aaf4c711644da0aee2d60c97d140c716550d7786",
+    "other": "Deze pauze weer tonen"
+  },
+  "show-this-repetition-again": {
+    "hash": "sha1-9d77fcaa3c31208c1a454c86d04b806a21eb176c",
+    "other": "Deze herhaling weer tonen"
+  },
+  "show-this-restart-again": {
+    "hash": "sha1-576f64761342978cd6f1b6ba7981e283c12d7bcb",
+    "other": "Deze herstart weer tonen"
+  },
+  "silence-one-presenter-without-removing-time": {
+    "hash": "sha1-ab997b40956d84b46c0df77318f2eae078f4a650",
+    "other": "Een presentator dempen zonder tijd te verwijderen"
+  },
+  "single-quotes": {
+    "hash": "sha1-29b7b243fb86df5de89094bccb370127a13da3f4",
+    "other": "enkele aanhalingstekens"
+  },
+  "size-of-size": {
+    "hash": "sha1-0dc4f1057f00e413ea83057fa2ceed8a77c54299",
+    "other": "{{.Size}} van {{.Total}}"
+  },
+  "skip-existing": {
+    "hash": "sha1-3621821f219f73a1782dd0d5876e266469c2a954",
+    "other": "Bestaande overslaan"
+  },
+  "smallest-and-fastest": {
+    "hash": "sha1-58afb8e789cf283da58ada78d55c98e9e7c45c85",
+    "other": "Het kleinst en snelst"
+  },
+  "source-dates-differ": {
+    "hash": "sha1-e1e06ab404196021abe5c052f7cf8829bb2b7ce8",
+    "other": "De datums van de bronnen verschillen"
+  },
+  "source-time": {
+    "hash": "sha1-49ce880183b1124a438e5d2758f35befe3c79831",
+    "other": "Bron {{.Time}}"
+  },
+  "spanish": {
+    "hash": "sha1-c90ae6e32d3891dc5cae5c70e4575acfc8bf41c3",
+    "other": "Spaans"
+  },
+  "speech": {
+    "hash": "sha1-973549bd1eb6cd43d5e5ae9f91bd614e33448f02",
+    "other": "Spraak"
+  },
+  "speech-starts-automatically": {
+    "hash": "sha1-f31e2568f2edc0239c51da57e28fd4f5acd8a0d2",
+    "other": "{{.Name}}: de spraak begint automatisch bij het clipeinde."
+  },
+  "speed": {
+    "hash": "sha1-2d2cb022bc3d26bd1407c4aa787d5e46e1ad4c3b",
+    "other": "Snelheid"
+  },
+  "split-words-omitted": {
+    "hash": "sha1-db8f972125662451f7092cc9bf3e6e3b4f06f22e",
+    "other": "Gesplitste woorden of zinnen weggelaten: {{.Words}}"
+  },
+  "start": {
+    "hash": "sha1-963468cfa7e9b995bd616f13a66b3788e0237ca1",
+    "other": "Begin"
+  },
+  "start-voice-at-clip-end": {
+    "hash": "sha1-c2b31bdc5e126df9b92759193fbaca4bcd13464a",
+    "other": "Stem bij clipeinde"
+  },
+  "status": {
+    "hash": "sha1-bae7d5be70820ed56467bd9a63744e23b47bd711",
+    "other": "Status"
+  },
+  "status-blocked": {
+    "hash": "sha1-675d36e39cf365604cd4b92525ef13957383bbc8",
+    "other": "Geblokkeerd"
+  },
+  "status-failed": {
+    "hash": "sha1-0df74c936634f1523dc4a98430ee20bb38a58c22",
+    "other": "Mislukt"
+  },
+  "status-not-saved": {
+    "hash": "sha1-5c4222e2d9dafea1c3567bdcc8e62247462371ed",
+    "other": "Niet opgeslagen"
+  },
+  "status-queued": {
+    "hash": "sha1-3cf05e1172b6e6df6871de24b3545a5a9bdddd08",
+    "other": "In wachtrij"
+  },
+  "status-ready": {
+    "hash": "sha1-75e21011c1fbed52dca4437015ae05f9fefaae12",
+    "other": "Klaar"
+  },
+  "status-replaced": {
+    "hash": "sha1-22d44c3d22f0bd45b718317ddec05f59f12646f9",
+    "other": "Vervangen"
+  },
+  "status-review": {
+    "hash": "sha1-1dd4cb8dedaec2e9a95e1c4c77c5cd677f928520",
+    "other": "Controleren"
+  },
+  "status-saved": {
+    "hash": "sha1-386a12288757ff6754456b7a3e12ee79ec22ec84",
+    "other": "Opgeslagen"
+  },
+  "status-skipped": {
+    "hash": "sha1-aa6c72fe03b146f1f7d69152e82ad3547b9ac11f",
+    "other": "Overgeslagen"
+  },
+  "status-waiting": {
+    "hash": "sha1-9b8b37705d541c175dc677fe5b82cd028b394228",
+    "other": "Wacht"
+  },
+  "status-writing": {
+    "hash": "sha1-abed551388b9a2c23bf2134553464597500677bd",
+    "other": "Schrijft"
+  },
+  "stereo": {
+    "hash": "sha1-cc5b5e0dbbc2b39f46bae6ea74afc68d64737c54",
+    "other": "Stereo"
+  },
+  "sting": {
+    "hash": "sha1-0973506e7be773a453c7eef32688d23bbe55f5c3",
+    "other": "Bumper"
+  },
+  "storing-the-audio": {
+    "hash": "sha1-aece2be583b7ba31edaed1676a4f52b17bb63b1c",
+    "other": "Audio wordt opgeslagen"
+  },
+  "studio-cannot-read-this-file": {
+    "hash": "sha1-01a892a1c9befa15f84167a2516321571b89e8a6",
+    "other": "Studio kan dit bestand niet lezen"
+  },
+  "studio-could-not-use-the-transcription-model": {
+    "hash": "sha1-92a63b17b7ddc3abdd34e87cd1c20066ff951c0a",
+    "other": "Studio kon het transcriptiemodel niet gebruiken."
+  },
+  "studio-fills-in-the-fields-below": {
+    "hash": "sha1-9fa0c6ffd630eac002265db9ae9087c598eace1e",
+    "other": "Studio vult de velden hieronder in."
+  },
+  "studio-needs-a-model": {
+    "hash": "sha1-bb4b9aff4b75f154443a16e823737fa088b06420",
+    "other": "Model nodig"
+  },
+  "style-corrected": {
+    "hash": "sha1-c3a160c3a81b156ad576986789f2bfe04ad4a08f",
+    "other": "Gecorrigeerd"
+  },
+  "style-cut": {
+    "hash": "sha1-1fdbc9b9394dffa132959bce75cc0c49a5b6e72a",
+    "other": "Geknipt"
+  },
+  "style-muted": {
+    "hash": "sha1-9d53755b869d259b209cf282db675158b0dbeace",
+    "other": "Gedempt"
+  },
+  "style-suggestion": {
+    "hash": "sha1-9c171ad698170acd9de1e9bebba366f87e74c607",
+    "other": "Suggestie"
+  },
+  "summary": {
+    "hash": "sha1-12b71c3e0fe5f7c0b8d17cc03186e281412da4a8",
+    "other": "Samenvatting"
+  },
+  "sync": {
+    "hash": "sha1-6dbbbe0d8375600d712c47240663a5dab0833c18",
+    "other": "Sync"
+  },
+  "sync-changed-choose-again": {
+    "hash": "sha1-43b24612869f26281d89e2656fe08375601f7c8a",
+    "other": "de sync is veranderd, kies het eerste woord opnieuw"
+  },
+  "sync-needed": {
+    "hash": "sha1-f957f843ed6112b2d53117a5061e54f773bd05f1",
+    "other": "Sync nodig: {{.Names}}"
+  },
+  "sync-the-microphones-before-placing-a-marker": {
+    "hash": "sha1-393857b7015909eed5b54b9dcfe267ed7c4dfea9",
+    "other": "Sync de microfoons voordat je een markering plaatst"
+  },
+  "sync-the-microphones-in-edit-to-hear-the": {
+    "hash": "sha1-65564cc948f50db2b839570f8906ab476ec09c55",
+    "other": "Sync de microfoons in Montage om de overgang te horen."
+  },
+  "sync-unlocked": {
+    "hash": "sha1-a5a4b0fd93190ce6faa5508347e3a7759e6ed7e6",
+    "other": "Sync ontgrendeld"
+  },
+  "tags": {
+    "hash": "sha1-1d7db94535e7011db38bbc1c1245a0381b928d47",
+    "one": "één tag",
+    "other": "{{.Count}} tags"
+  },
+  "template-video-description": {
+    "hash": "sha1-33b8bffb69983a55d4cbcf71570ce1b8176ffe6f",
+    "other": "Videobeschrijving"
+  },
+  "text-colour": {
+    "hash": "sha1-d160595fcfebbf9208b6b91a18356e3d4bad1f54",
+    "other": "Tekstkleur"
+  },
+  "text-size-not-saved": {
+    "hash": "sha1-49010b4513c5077de4c955acfad0d2cd9b3b3993",
+    "other": "Tekstgrootte niet opgeslagen: {{.Error}}"
+  },
+  "the-advert-plays-in-full": {
+    "hash": "sha1-56c360fb4dae8cf5252e9c6686ccf967cfd9e406",
+    "other": "De reclame wordt helemaal afgespeeld"
+  },
+  "the-advert-plays-in-full-before-the-next": {
+    "hash": "sha1-7303b3abfdf8379d09a74ec950097feb149a5d8f",
+    "other": "De reclame wordt helemaal afgespeeld voor de volgende bumper of spraak."
+  },
+  "the-artwork-music-tags-and-templates-that-every": {
+    "hash": "sha1-e1e0f52226fcb690fd3f0663cddca6538718bed0",
+    "other": "Het beeld, de muziek, tags en sjablonen die alle afleveringen van een show delen."
+  },
+  "the-eight-joins-of-this-edit": {
+    "hash": "sha1-c1c6ebff0316f5ad05be68a3ac5885765afb7e41",
+    "other": "De acht lassen van deze montage"
+  },
+  "the-export-continues-after-the-window-closes-until": {
+    "hash": "sha1-95f9aa757ee661097a752a8ad4196df2f4e040f6",
+    "other": "De export gaat door nadat het venster sluit, tot de bestanden klaar zijn."
+  },
+  "the-five-joins-of-this-edit": {
+    "hash": "sha1-10a966d29b27eb407e497a8d70c34f53d8926b27",
+    "other": "De vijf lassen van deze montage"
+  },
+  "the-four-joins-of-this-edit": {
+    "hash": "sha1-a8f39a08b6c2eeb8d90a08f4d14aa3f520f1f23d",
+    "other": "De vier lassen van deze montage"
+  },
+  "the-installed-profile-is-damaged": {
+    "hash": "sha1-ce1647b6c41f34eaa03cafb217257298362884d2",
+    "other": "het geïnstalleerde profiel is beschadigd"
+  },
+  "the-last-words": {
+    "hash": "sha1-c89ed00895ca088b2c707f6f99659e510f0344ba",
+    "other": "Laatste woorden"
+  },
+  "the-nine-joins-of-this-edit": {
+    "hash": "sha1-c31bcfb1e281ffd98445fd38d7a5283d03a7b79c",
+    "other": "De negen lassen van deze montage"
+  },
+  "the-original-gap-is-unchanged": {
+    "hash": "sha1-c713d97a41b5828d9ac32a158c177d143a1345f8",
+    "other": "De stilte blijft zoals opgenomen."
+  },
+  "the-outro-plays-in-full-after-the-closing": {
+    "hash": "sha1-3f5267a1593d14d9541105d497b570a08088cded",
+    "other": "De outro wordt na de laatste spraak helemaal afgespeeld."
+  },
+  "the-profile-file-is-damaged": {
+    "hash": "sha1-3d33dc430b28eb1405d31a95a7ef7eda2b63b35c",
+    "other": "het profielbestand is beschadigd"
+  },
+  "the-seven-joins-of-this-edit": {
+    "hash": "sha1-2ef072f5992a5b7a29c6e21107d0e76480b9e975",
+    "other": "De zeven lassen van deze montage"
+  },
+  "the-six-joins-of-this-edit": {
+    "hash": "sha1-500bc1a31db37878b7ffd73cab1b09360f2e4348",
+    "other": "De zes lassen van deze montage"
+  },
+  "the-start-and-the-end-of-this-edit": {
+    "hash": "sha1-8c39b207b347a1deb68c56e15cc3c3574a8ff49c",
+    "other": "Het begin en einde van deze montage"
+  },
+  "the-three-joins-of-this-edit": {
+    "hash": "sha1-ea0439025d3a9ebe0a80818c85a291ee81384e9d",
+    "other": "De drie lassen van deze montage"
+  },
+  "the-two-joins-of-this-edit": {
+    "hash": "sha1-e1919c7190addf378b3bb823f21e19e81e09cee6",
+    "other": "De twee lassen van deze montage"
+  },
+  "the-whole-of-this-edit": {
+    "hash": "sha1-345b09a73de474e647c004a3917bba1fed412f58",
+    "other": "Deze hele montage"
+  },
+  "this-episode-has-no-profile": {
+    "hash": "sha1-6acf1edcb76575ebe199c7b31f8e2dca88e361b1",
+    "other": "Deze aflevering heeft geen profiel"
+  },
+  "this-episode-uses-this-profile": {
+    "hash": "sha1-6c4ea77ee0f89b68749809820dd8817f7de54806",
+    "other": "Deze aflevering gebruikt dit profiel"
+  },
+  "this-export-belongs-to-an-earlier-edit": {
+    "hash": "sha1-e2eb42915fd488cdca9ddbff5ad7a658a9e0361b",
+    "other": "deze export hoort bij een eerdere montage"
+  },
+  "this-is-your-earlier-work-on-these-recordings": {
+    "hash": "sha1-4609be4ed91b204846f2cb82050d7cfef60e9c7f",
+    "other": "Dit is je eerdere werk aan deze opnamen, met een eigen profiel. Wijzig het profiel in Show"
+  },
+  "this-replaces-your-earlier-edits": {
+    "hash": "sha1-b07a611d1d40eb31c3edf53c536974bdebebb282",
+    "other": "Dit vervangt je eerdere montage."
+  },
+  "this-time-occurs-twice": {
+    "hash": "sha1-54d8fe1ee5a188f011e9f6b3f817ae925d432ea9",
+    "other": "Deze tijd komt twee keer voor."
+  },
+  "this-word-has-no-clear-start-drag-the": {
+    "hash": "sha1-26728c733ce9d9d66c356ff3a4ecb7793c534a47",
+    "other": "Dit woord heeft geen duidelijk begin. Sleep de sync-greep naar waar de stem luid wordt"
+  },
+  "thumbnail": {
+    "hash": "sha1-46b93d36b524cb221cc8684b4f0e17e9c7980702",
+    "other": "Miniatuur"
+  },
+  "thumbnail-failed": {
+    "hash": "sha1-82d3374c7e09d49f7316c6ed9df36062acde1dd8",
+    "other": "Miniatuur mislukt"
+  },
+  "thumbnail-replaced": {
+    "hash": "sha1-a4dd7ae015b30e3d98d81d7fcd5e2d918c47b45c",
+    "other": "Miniatuur vervangen"
+  },
+  "thumbnail-saved": {
+    "hash": "sha1-71d024910944f6f7ba1ec1568f639209312411ca",
+    "other": "Miniatuur opgeslagen"
+  },
+  "thumbnail-skipped": {
+    "hash": "sha1-e8858031a2f1be87af4b0c1be63d7c9ec719381f",
+    "other": "Miniatuur overgeslagen"
+  },
+  "time-hh-mm": {
+    "hash": "sha1-ee5fc61be1a9f0f061050711716b500b73fa91f5",
+    "other": "Tijd (UU:MM)"
+  },
+  "time-left": {
+    "hash": "sha1-7732a851efbaa8c377376db634b01b2afb9d2e08",
+    "other": "Nog ongeveer {{.Time}}"
+  },
+  "time-repeated": {
+    "hash": "sha1-9140aa5ae93236050ffc9c4b583ffff462d6be19",
+    "other": "{{.Time}} (herhaald)"
+  },
+  "time-skipped": {
+    "hash": "sha1-63b0a9ce3619e05ffce819c8aa95f48fab8d7e17",
+    "other": "{{.Time}} (overgeslagen)"
+  },
+  "time-zone": {
+    "hash": "sha1-eea79afd832854a3b24153b928ee9c62c7457dbe",
+    "other": "Tijdzone"
+  },
+  "timecode-commands-need-sync": {
+    "hash": "sha1-13c25b7a1426216f7c9641d03d0e605fbe3e6e69",
+    "other": "Tijdopdrachten hebben sync nodig"
+  },
+  "timestamps-copied": {
+    "hash": "sha1-4e7d60b4a6961cc2317e36aab77c11caf6014318",
+    "other": "Tijden gekopieerd."
+  },
+  "title": {
+    "hash": "sha1-c54f29f53a58efadd9c825def72ef4d06dc3b730",
+    "other": "Titel"
+  },
+  "title-too-long-for-thumbnail": {
+    "hash": "sha1-dff0e2108b5e72a6636613670fdac1ba23560f40",
+    "other": "titel te lang voor de miniatuur"
+  },
+  "title-too-long-for-video": {
+    "hash": "sha1-8ea4ec584b973d3ea3ceb9bebeb34b0eb0c6d58e",
+    "other": "titel te lang voor de video"
+  },
+  "title-without-episode-number": {
+    "hash": "sha1-b8fe9be1811a55a5fcff588fc6807350a0abbe1f",
+    "other": "Titel zonder afleveringsnummer"
+  },
+  "track-number": {
+    "hash": "sha1-4e90deb3b87c56230984a23a0ebae7f7d187c9d8",
+    "other": "Track"
+  },
+  "transcribe-again": {
+    "hash": "sha1-37430f9a68d2928640a9bc6c35a6294a4bc56cdc",
+    "other": "Opnieuw transcriberen"
+  },
+  "transcribing": {
+    "hash": "sha1-79d5495f451f5a81cb5af581734817778c63641c",
+    "other": "Transcriberen"
+  },
+  "transcript": {
+    "hash": "sha1-953cf74b72f7c495fe408657e0ec23d17eef6877",
+    "other": "Transcriptie"
+  },
+  "transcript-is-ready": {
+    "hash": "sha1-3aaab2a54d47cd8e12a161fc3f813ed5ef457e15",
+    "other": "De transcriptie is klaar"
+  },
+  "transcription": {
+    "hash": "sha1-88f8995f8c367accdc8c8bc8e94e9ce1d3474fe1",
+    "other": "Transcriptie"
+  },
+  "transcription-failed": {
+    "hash": "sha1-9c08806ba94129c5801289196717a6758bc878e6",
+    "other": "transcriptie: {{.Error}}: {{.Detail}}"
+  },
+  "transcription-models": {
+    "hash": "sha1-725ea256ef5877dd8341f4289413939908f628a9",
+    "other": "Transcriptiemodellen"
+  },
+  "transcription-models-stay-on-this-device": {
+    "hash": "sha1-0f4439e6b018d74706bdca057f4ca2e091b8b4b7",
+    "other": "Transcriptiemodellen blijven op dit apparaat."
+  },
+  "transcription-unavailable": {
+    "hash": "sha1-65e329b5ac2d55613e7d2a1b08ab95e42edd4dab",
+    "other": "lokale transcriptie is niet beschikbaar. Installeer het Studio-pakket of open een voorbereid project"
+  },
+  "translation-draft": {
+    "hash": "sha1-6df0511ced7fbe9110ca78ae6eb7cbd8a3a32392",
+    "other": "Concept"
+  },
+  "try-again": {
+    "hash": "sha1-042c862e4467d7d057cced262e6869dd75c22b7d",
+    "other": "Opnieuw proberen"
+  },
+  "turns-speech-into-words-on-this-computer-nothing": {
+    "hash": "sha1-28aca7ca3a2b6612b7b627b5f16b415f126479dc",
+    "other": "Zet spraak om in tekst op deze computer. Er wordt niets verstuurd."
+  },
+  "type-a-path-or-drop-a-folder": {
+    "hash": "sha1-674420c99e1eebeea89d9fcc033177756dfdcb09",
+    "other": "Typ een pad of sleep een map"
+  },
+  "type-over-one-word-or-right-click-the": {
+    "hash": "sha1-320e41b7e96bc5800a69fb3675a3386632d721f6",
+    "other": "Typ over een woord heen of klik rechts op de selectie voor Tekst corrigeren"
+  },
+  "undo": {
+    "hash": "sha1-39fc72124884d6573e4f9f89585f071ed0782696",
+    "other": "Ongedaan maken"
+  },
+  "unknown-font": {
+    "hash": "sha1-4bbd07aba613a00352c5ecd7521ca7189d48bb94",
+    "other": "Onbekend lettertype"
+  },
+  "unlock-sync": {
+    "hash": "sha1-4f9294d6fad683bff7447626fa2790eb0d0c5190",
+    "other": "Sync ontgrendelen"
+  },
+  "unreadable-cover": {
+    "hash": "sha1-833b9479f3b5a592fc948bf1ab2e21ff376ffbb1",
+    "other": "Onleesbare omslag"
+  },
+  "unsaved": {
+    "hash": "sha1-1bc00a5d3f7d1c2b27d6c7b949dadd75cb3cedcb",
+    "other": "{{.Title}} (niet opgeslagen)"
+  },
+  "unsupported-profile-version-or-identity": {
+    "hash": "sha1-90a2c8ee62530b0fab1778cc68a9c2b460913d20",
+    "other": "versie of identiteit van het profiel wordt niet ondersteund"
+  },
+  "untimed-words": {
+    "hash": "sha1-63979b355876d797f4753bb1e8b85b99c0804372",
+    "other": "Woorden zonder tijd: {{.Count}}"
+  },
+  "untimed-words-omitted": {
+    "hash": "sha1-f87f98dc5ac30e01ccacfb22a72e3c504fa03dbb",
+    "other": "Woorden zonder tijd weggelaten: {{.Count}}"
+  },
+  "unverified-mp4": {
+    "hash": "sha1-5667ceae35042c2976acd422220df522ffb7a76e",
+    "other": "Niet-gecontroleerde MP4"
+  },
+  "update-profile": {
+    "hash": "sha1-837b6de9dbcf7f83c8ee779eba2368ae387aa1b5",
+    "other": "Profiel bijwerken"
+  },
+  "update-profile-tip": {
+    "hash": "sha1-9626a47fad56b5acd68393f83db20566a06c7051",
+    "other": "De versie op deze computer gebruiken.   {{.Version}}"
+  },
+  "use-a-single-line-of-up-to-128": {
+    "hash": "sha1-793a20bcd64d7b5db7ac372a5e5bc9cc9657d32b",
+    "other": "gebruik één regel van hoogstens 128 bytes per bumpernaam"
+  },
+  "use-copy-timestamps-instead-of-a-file": {
+    "hash": "sha1-bb7999fcd1814f9964f62df315f09f3e41bd322e",
+    "other": "Gebruik Tijden kopiëren in plaats van een bestand."
+  },
+  "use-default-clip": {
+    "hash": "sha1-f54f83a421fc1af7a61de24160a89a41453cdb30",
+    "other": "Standaard gebruiken"
+  },
+  "use-magic-edit-for-fillers-repeats-and-pauses": {
+    "hash": "sha1-5cefd5a6576dda0b85af1a55c6ab28195a75dfc8",
+    "other": "Gebruik Magic Edit voor stopwoorden, herhalingen en pauzes, en luister alles na."
+  },
+  "use-model": {
+    "hash": "sha1-0db2aa4b77662849a1a19cf9c0a2adf12a87d203",
+    "other": "Gebruiken"
+  },
+  "use-no-profile": {
+    "hash": "sha1-87642cfe82d8fa53f9591585f778bbe2aaea6b2a",
+    "other": "Geen profiel gebruiken"
+  },
+  "use-only-letters-numbers-hyphens-and-underscores-in": {
+    "hash": "sha1-7e9d52749d1d867e83e95ad986028383031bac6b",
+    "other": "gebruik alleen letters, cijfers, streepjes en liggende streepjes in het begin van de bestandsnaam"
+  },
+  "use-plain-text-up-to-256-kib-for": {
+    "hash": "sha1-6c03e19ca83241bfb4775c238a102cb56a640f71",
+    "other": "gebruik platte tekst van hoogstens 256 KiB per sjabloon"
+  },
+  "use-preview-to-listen-before-you-export": {
+    "hash": "sha1-be9030e6f5309d676e32d6954d5eff81fb4821c1",
+    "other": "Beluister het voorbeeld voordat je exporteert."
+  },
+  "use-profile": {
+    "hash": "sha1-0643eecb2570873b9185a226cdeb02caf0341834",
+    "other": "Profiel gebruiken"
+  },
+  "use-restore-beside-the-cut": {
+    "hash": "sha1-654289c904e3995098060d804cd5245b73c824bc",
+    "other": "Gebruik Herstellen naast de knip"
+  },
+  "use-rrggbb-for-each-colour": {
+    "hash": "sha1-ad97b322ba853c3ace41ec2db76871fa136028ce",
+    "other": "schrijf elke kleur als #RRGGBB"
+  },
+  "use-rrggbb-for-each-colour-or-leave-it": {
+    "hash": "sha1-055b4efd166a15d2b2192b57d427b895c8d787c3",
+    "other": "Schrijf elke kleur als #RRGGBB, of laat leeg voor wit."
+  },
+  "use-the-last-one": {
+    "hash": "sha1-226a3293aac05d334f7d6c3c0ae3a1bb3dccb09a",
+    "other": "De laatste gebruiken"
+  },
+  "use-this-date-time-and-zone": {
+    "hash": "sha1-eebf491a18484127ead7315c0b53ac7f8133073b",
+    "other": "Deze datum, tijd en zone gebruiken"
+  },
+  "use-this-model": {
+    "hash": "sha1-3b21bcb45d0f05e83c4b7bf2207e62a692f9c025",
+    "other": "Dit model gebruiken"
+  },
+  "use-this-recording-date": {
+    "hash": "sha1-0e159264555915e99c7356ffa3232599b6161652",
+    "other": "Deze opnamedatum gebruiken"
+  },
+  "use-yyyy-mm-dd-for-the-recording-date": {
+    "hash": "sha1-5d4907ab114617ce092b63ca6de852328baaf5f2",
+    "other": "schrijf de opnamedatum als JJJJ-MM-DD"
+  },
+  "verified-studio-export": {
+    "hash": "sha1-fdba87397f3b1981d04aed606f4270c7c215419b",
+    "other": "Gecontroleerde export van Studio"
+  },
+  "version": {
+    "hash": "sha1-07329fb5b0a96e98be9a22af5225e4247d7a5e97",
+    "other": "Versie {{.Version}}"
+  },
+  "video-background": {
+    "hash": "sha1-68b16a6785c455450a87e0afa76b89eddb1435d3",
+    "other": "Video-achtergrond"
+  },
+  "video-description": {
+    "hash": "sha1-96e54a9933c0a58d4c814b315140ec636677f91d",
+    "other": "Videobeschrijving"
+  },
+  "video-description-copied": {
+    "hash": "sha1-9d2040d96738d61b98d6109f625e082e4e0d9cbd",
+    "other": "Videobeschrijving gekopieerd"
+  },
+  "video-description-template": {
+    "hash": "sha1-0770ee276d8f19c2d9aa487bdd8aaa8b83053733",
+    "other": "Sjabloon voor videobeschrijving"
+  },
+  "video-only": {
+    "hash": "sha1-0d3dc20c0c7f86c307581b514b3c4a0a4a9e2b8d",
+    "other": "Alleen video"
+  },
+  "video-preview": {
+    "hash": "sha1-86474f5303573492b87654700ad48c1fec9953cf",
+    "other": "Videovoorbeeld"
+  },
+  "video-thumbnail": {
+    "hash": "sha1-a2fc35af26ea33e6c27291ff06d8a5a6c96f7475",
+    "other": "Videominiatuur"
+  },
+  "video-title": {
+    "hash": "sha1-585274af3ce214804b41dc71bc62e1088401fde8",
+    "other": "Videotitel"
+  },
+  "video-title-copied": {
+    "hash": "sha1-43ceca1b98014a981e33246872515d9a98482376",
+    "other": "Videotitel gekopieerd"
+  },
+  "vietnamese": {
+    "hash": "sha1-fd646a05d36ddad116aadd645be0ce92f68df869",
+    "other": "Vietnamees"
+  },
+  "voice-cue-outside": {
+    "hash": "sha1-b5931d5862f8118db51fef25e612fdc0d5a38f9a",
+    "other": "{{.Clip}}: de steminzet ligt buiten de muziek"
+  },
+  "voice-entry-point": {
+    "hash": "sha1-43783455de2cc8c605d237884322d34b503b6991",
+    "other": "Steminzet"
+  },
+  "voice-starts": {
+    "hash": "sha1-d714612cb5ac47327e6587ec58ad8310f2d1231f",
+    "other": "Stem begint"
+  },
+  "waiting-for-the-first-frame": {
+    "hash": "sha1-f54d9ffa225d19abbce156f1b617875d786d749e",
+    "other": "Wachten op het eerste beeld"
+  },
+  "waiting-for-the-transcription-model": {
+    "hash": "sha1-f4256d0c368dde094fea398e875aa921a1a319df",
+    "other": "Wachten op het transcriptiemodel"
+  },
+  "welcome-new-project": {
+    "hash": "sha1-1536d1b044b4043f9c6a3a9f407d1a443dd388ea",
+    "other": "Begin met je opnamen: een FLAC\nof WAV per presentator."
+  },
+  "welcome-open-project": {
+    "hash": "sha1-42e1d16edc746f6ca826672d26444da8ef4b26a2",
+    "other": "Ga verder met een .jive-project\ndat je eerder hebt opgeslagen."
+  },
+  "white": {
+    "hash": "sha1-b138b5f17e88f54e6e8c20f1b8967c5d548aea23",
+    "other": "Wit"
+  },
+  "with-chapters": {
+    "hash": "sha1-5eb64f59c67281462b11363df2bcce77f7843438",
+    "other": "hoofdstukken"
+  },
+  "with-new-colours": {
+    "hash": "sha1-2c5ea6366a6adcdd3074b6a54991f1c329c7c249",
+    "other": "Met nieuwe kleuren"
+  },
+  "write-markdown-studio-fills-in-the-fields-below": {
+    "hash": "sha1-4725c5aaaf08a2b491f5c2f08b86d928c4da4d82",
+    "other": "Schrijf Markdown. Studio vult de velden hieronder in."
+  },
+  "write-only-missing-files": {
+    "hash": "sha1-daa19fbf6def2540643803fe0e6a5e7a573aa738",
+    "other": "Alleen ontbrekende bestanden schrijven"
+  },
+  "you-can-choose-a-profile-later-in-show": {
+    "hash": "sha1-1d6c1473790bd20a4c7c71b26818f6de5a025b17",
+    "other": "Je kunt later een profiel kiezen in Show."
+  },
+  "your-earlier-edits": {
+    "hash": "sha1-a38aecbf2b126ccc34e54826937433dc1dcb2d39",
+    "other": "Je eerdere montage"
+  },
+  "youtube-needs-3-or-more-chapters-from-00": {
+    "hash": "sha1-f9cacd3cb7bb8fc4318d1704c0720a97cb1d3738",
+    "other": "YouTube heeft 3 of meer hoofdstukken vanaf 00:00 nodig, elk van minstens 10 seconden."
+  }
+}

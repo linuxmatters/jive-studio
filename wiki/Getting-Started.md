@@ -26,7 +26,7 @@ This command enters the development shell if needed. The previous `just studio` 
 
 ## Change the language of Studio
 
-Studio starts in the language of your desktop if it has that language, and otherwise in English. It has English, German and Japanese.
+Studio starts in the language of your desktop if it has that language, and otherwise in English. It has Brazilian Portuguese, Dutch, English, French, German, Greek, Italian, Japanese, Korean, Polish, Simplified Chinese, Spanish and Vietnamese.
 
 To choose another language, select the globe at the top of the opening screen. In an open project, choose the question mark at the top right and select the globe in Help. Each language has its own name in the list. **Same as the desktop** follows your desktop again. The change applies at once, and you keep unsaved edits. Studio remembers it on this computer only.
 

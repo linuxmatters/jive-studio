@@ -313,7 +313,7 @@ func (p *helpPanel) Measure(c *guigui.Context, _ guigui.Constraints) image.Point
 func (p *helpPanel) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.ChildLayouter) {
 	u := bw.UnitSize(c)
 	at := b.Bounds().Min.Add(image.Pt(u, 3*u/4))
-	p.language.place(l, image.Rect(b.Bounds().Max.X-39*u/4, at.Y-u/8, b.Bounds().Max.X-u/2, at.Y+9*u/8))
+	p.language.place(l, p.language.room(c, image.Rect(b.Bounds().Max.X-39*u/4, at.Y-u/8, b.Bounds().Max.X-u/2, at.Y+9*u/8)))
 	p.arrange(c, b.Bounds().Dx()-2*u, func(w guigui.Widget, r image.Rectangle) { l.LayoutWidget(w, r.Add(at)) })
 }
 

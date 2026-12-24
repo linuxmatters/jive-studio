@@ -117,7 +117,7 @@ func (w *welcome) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.Ch
 	w.ring.place(l, &w.help, help)
 	w.ring.place(l, &w.quit, quit)
 	u := bw.UnitSize(c)
-	language := image.Rect(help.Min.X-10*u, help.Min.Y, help.Min.X-u/4, help.Max.Y)
+	language := w.language.room(c, image.Rect(help.Min.X-10*u, help.Min.Y, help.Min.X-u/4, help.Max.Y))
 	w.language.place(l, language)
 	w.ring.mark(&w.language.button, language)
 	if w.root.pending != nil {

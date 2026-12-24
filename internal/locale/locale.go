@@ -14,8 +14,18 @@ import (
 
 	"github.com/go-playground/locales"
 	"github.com/go-playground/locales/de"
+	"github.com/go-playground/locales/el"
 	"github.com/go-playground/locales/en_GB"
+	"github.com/go-playground/locales/es"
+	"github.com/go-playground/locales/fr"
+	"github.com/go-playground/locales/it"
 	"github.com/go-playground/locales/ja"
+	"github.com/go-playground/locales/ko"
+	"github.com/go-playground/locales/nl"
+	"github.com/go-playground/locales/pl"
+	"github.com/go-playground/locales/pt_BR"
+	"github.com/go-playground/locales/vi"
+	"github.com/go-playground/locales/zh"
 	"github.com/nicksnyder/go-i18n/v2/i18n"
 	"golang.org/x/text/language"
 )
@@ -52,7 +62,17 @@ type Language struct {
 var Languages = []Language{
 	{"de", "Deutsch", true, de.New},
 	{"en", "English", false, en_GB.New},
+	{"es", "Español", true, es.New},
+	{"fr", "Français", true, fr.New},
+	{"it", "Italiano", true, it.New},
+	{"nl", "Nederlands", true, nl.New},
+	{"pl", "Polski", true, pl.New},
+	{"pt", "Português (Brasil)", true, pt_BR.New},
+	{"vi", "Tiếng Việt", true, vi.New},
+	{"el", "Ελληνικά", true, el.New},
+	{"ko", "한국어", true, ko.New},
 	{"ja", "日本語", true, ja.New},
+	{"zh", "简体中文", true, zh.New},
 }
 
 // Find returns the language with this code.
@@ -93,7 +113,8 @@ func Say(m i18n.Message, values ...With) string {
 	return text
 }
 
-// Decimal writes a number with a fixed count of digits after the separator.
+// Decimal writes a number with a fixed count of digits after the separator, or
+// with the digits that it needs when digits is -1.
 func Decimal(v float64, digits int) string {
 	return strings.Replace(strconv.FormatFloat(v, 'f', digits, 64), ".", current.Load().point, 1)
 }
@@ -141,9 +162,14 @@ func Sentences(parts []string) string {
 
 // Weekdays returns the shortest clear names of the days, from Monday.
 func Weekdays() [7]string {
+	r := current.Load().rules
+	days := r.WeekdaysShort()
+	if len(days) == 0 { // Portuguese has none.
+		days = r.WeekdaysAbbreviated()
+	}
 	var names [7]string
 	for i := range names {
-		names[i] = current.Load().rules.WeekdayShort(time.Weekday((i + 1) % 7))
+		names[i] = days[(i+1)%7]
 	}
 	return names
 }

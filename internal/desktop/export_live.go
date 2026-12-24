@@ -79,11 +79,11 @@ func passSize(n int64) string {
 			if unit == "B" {
 				return fmt.Sprintf("%d B", n)
 			}
-			return fmt.Sprintf("%.1f %s", size, unit)
+			return locale.Decimal(size, 1) + " " + unit
 		}
 		size /= 1000
 	}
-	return fmt.Sprintf("%.1f TB", size)
+	return locale.Decimal(size, 1) + " TB"
 }
 
 // Draw the changing measurements in the editor's own face without rebuilding
@@ -155,7 +155,7 @@ func (l *liveExport) Draw(ctx *guigui.Context, b *guigui.WidgetBounds, dst *ebit
 	elapsed := l.elapsed.Round(precision)
 	total, left, speed := "--:--", "--:--", "--"
 	if l.speed > 0 {
-		speed = fmt.Sprintf("%.1f×", l.speed)
+		speed = locale.Decimal(l.speed, 1) + "×"
 	}
 	if fraction := p.Fraction(); fraction > 0 && l.elapsed >= 120*time.Millisecond {
 		estimate := time.Duration(float64(l.elapsed) / fraction).Round(precision)

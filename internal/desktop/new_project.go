@@ -639,7 +639,11 @@ func (p *newProject) Draw(ctx *guigui.Context, b *guigui.WidgetBounds, dst *ebit
 	if state.act != nil {
 		end -= p.modelButton(ctx) + u/4
 	}
-	c.put(c.fit(state.text, 1.05, false, end-x), x, y, 1.05, theme.subtle, false, text.AlignStart)
+	if c.measure(state.text, 1.05, false) > end-x {
+		c.note(state.text, x, y, end-x, theme.subtle, text.AlignStart)
+	} else {
+		c.put(state.text, x, y, 1.05, theme.subtle, false, text.AlignStart)
+	}
 	if state.done > 0 {
 		c.progress(image.Rect(v.card.Min.X, v.card.Max.Y-u/6, v.card.Max.X, v.card.Max.Y), state.done, true, 0)
 	}

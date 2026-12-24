@@ -317,7 +317,7 @@ func (art *profileArt) buildFont(p *profilePanel, a *guigui.ChildAdder, i int, d
 			op.GeoM.Translate(float64(r.Min.X+u/4), float64(r.Min.Y+3*u/4))
 			op.ColorScale.ScaleWithColor(theme.ink)
 			title := locale.Say(episodeTitleText)
-			text.Draw(c.dst.SubImage(r).(*ebiten.Image), title, c.sample(v.source, title, r.Dx()-u/4), &op)
+			text.Draw(c.dst.SubImage(r).(*ebiten.Image), title, c.sample(v.source, title, r.Dx()-u/2), &op)
 			family = v.source.Metadata().Family
 		}
 		if *data == nil {

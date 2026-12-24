@@ -3,7 +3,6 @@ package desktop
 import (
 	"context"
 	"errors"
-	"fmt"
 	"image"
 	"image/color"
 	"net/url"
@@ -531,7 +530,7 @@ func (p *modelPanel) drawCard(c liveCanvas, v modelPlan, i int) {
 		}
 		c.fill(image.Rect(ticks.Min.X+k*ticks.Dx()/100, top, ticks.Min.X+(k+1)*ticks.Dx()/100-2, ticks.Max.Y+u/12), clr)
 	}
-	c.bar(row(1, locale.Say(speedText), fmt.Sprintf("%g×", r.speed)), r.speed/2.3, tone.fill)
+	c.bar(row(1, locale.Say(speedText), locale.Decimal(r.speed, -1)+"×"), r.speed/2.3, tone.fill)
 	switch {
 	case p.confirm == r.model.ID && p.status == "":
 		c.note(locale.Say(i18n.Message{
