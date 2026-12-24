@@ -2,44 +2,58 @@ package desktop
 
 import (
 	"context"
+	"fmt"
 	"image"
+	"image/color"
 	"path/filepath"
+	"slices"
 
 	"github.com/guigui-gui/guigui"
 	bw "github.com/guigui-gui/guigui/basicwidget"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
+	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"github.com/linuxmatters/jive-studio/internal/profile"
 )
 
 const profilesTitle = "Podcast profiles"
 
+// profilePanel is the screen with the profiles on this computer, or the editor
+// of one of them. Like the models, it is a popup that fills the window.
 type profilePanel struct {
 	guigui.DefaultWidget
-	popup                                      bw.Popup
-	chooser                                    *fileChooser
-	root                                       *studio
-	show                                       *showPanel
-	list                                       bw.List[string]
-	installed                                  []profile.Settings
-	title, name, detail, note, episode, status bw.Text
-	use, clear, close                          tool
-	create, edit, load, export                 tool
-	remove, cancel, confirm                    tool
-	deleting, incoming                         profile.Settings // Waiting for an answer.
-	current                                    profile.Settings
-	message, success                           string
-	focus                                      bool
-	draft                                      *profileEditor
+	popup                          bw.Popup
+	chooser                        *fileChooser
+	root                           *studio
+	app                            *importer
+	show                           *showPanel // Nil without an open project.
+	ring                           focusRing
+	installed                      []profile.Settings
+	selected, first                int // The large profile, and the first small one in view.
+	last                           string
+	done, load, use, edit, export  control
+	remove, create, earlier, later control
+	others                         guigui.WidgetSlice[*control]
+	deleting, incoming             profile.Settings // Waiting for an answer.
+	current                        profile.Settings
+	message, success               string
+	focus                          bool
+	draft                          *profileEditor
+	inView                         int
 }
 
 func (p *profilePanel) open(show *showPanel) {
 	p.show, p.message, p.success = show, "", ""
-	p.current = profile.Settings{}
+	p.current, p.ring, p.first = profile.Settings{}, focusRing{}, 0
 	if show != nil {
 		p.current = show.root.exportPanel.details.Profile
 	}
-	p.reload(p.current.ID)
+	p.last = profile.Last().ID
+	id := p.current.ID
+	if id == "" {
+		id = p.last
+	}
+	p.reload(id)
 	p.popup.SetOpen(true)
 }
 
@@ -48,35 +62,25 @@ func (p *profilePanel) reload(selected string) {
 	if p.installed, err = profile.List(); err != nil {
 		p.message = err.Error()
 	}
-	var items []bw.ListItem[string]
-	index := 0
-	for i, s := range p.installed {
-		name := s.Name
-		if s.Ref == p.current.Ref {
-			name += "   ·   In use"
-		}
-		if s.ID == selected {
-			index = i
-		}
-		items = append(items, bw.ListItem[string]{Text: name, Value: s.ID})
-	}
-	p.list.SetItems(items)
-	p.list.SelectItemByIndex(index)
-	p.list.EnsureItemVisibleByIndex(index)
-	episode := "No profile"
-	if p.current.ID != "" {
-		episode = p.current.Name + "   ·   " + p.current.Version()
-	}
-	label(&p.episode, "This episode:   "+episode, theme.subtle, 1, false)
-	p.episode.SetEllipsisString("…")
+	p.app.looks.find(p.app.ctx, p.installed)
+	p.selected = max(0, slices.IndexFunc(p.installed, func(s profile.Settings) bool { return s.ID == selected }))
 	p.focus = true
 }
 
-func (p *profilePanel) choice() (profile.Settings, bool) {
-	if i := p.list.SelectedItemIndex(); i >= 0 && i < len(p.installed) {
-		return p.installed[i], true
+// choices counts the profiles. An episode can also have none.
+func (p *profilePanel) choices() int {
+	if p.show != nil {
+		return len(p.installed) + 1
 	}
-	return profile.Settings{}, false
+	return len(p.installed)
+}
+
+// choice returns the large profile, which has no ID for No profile.
+func (p *profilePanel) choice() profile.Settings {
+	if p.selected < len(p.installed) {
+		return p.installed[p.selected]
+	}
+	return profile.Settings{}
 }
 
 func (p *profilePanel) useProfile(id string) {
@@ -101,7 +105,7 @@ func (p *profilePanel) useProfile(id string) {
 }
 
 func (p *profilePanel) importProfile() {
-	p.chooser.file("Import show profile", "", &p.message, func(path string) {
+	p.chooser.file("Import podcast profile", "", &p.message, func(path string) {
 		s, err := profile.Read(context.Background(), path)
 		if err != nil {
 			p.message = err.Error()
@@ -109,7 +113,8 @@ func (p *profilePanel) importProfile() {
 		}
 		old, err := profile.Installed(s.ID)
 		if err == nil && old.Revision != s.Revision && !s.Updated.After(old.Updated) {
-			p.incoming, p.message, p.success, p.focus = s, "", "", true
+			p.reload(s.ID)
+			p.incoming, p.message, p.success = s, "", ""
 			return
 		}
 		p.install(s)
@@ -136,7 +141,7 @@ func (p *profilePanel) exportProfile(choice profile.Settings) {
 		p.message = err.Error()
 		return
 	}
-	p.chooser.file("Export show profile", choice.Name+".jive-profile", &p.message, func(path string) {
+	p.chooser.file("Export podcast profile", choice.Name+".jive-profile", &p.message, func(path string) {
 		if err := writeNewFile(path, data); err != nil {
 			p.message = err.Error()
 		} else {
@@ -145,35 +150,31 @@ func (p *profilePanel) exportProfile(choice profile.Settings) {
 	})
 }
 
-// Asking reports whether the panel shows one question in place of the list.
-func (p *profilePanel) asking() bool { return p.deleting.ID != "" || p.incoming.ID != "" }
-
 func (p *profilePanel) back() {
-	if p.asking() {
+	switch {
+	case p.deleting.ID != "" || p.incoming.ID != "":
 		p.deleting, p.incoming, p.focus = profile.Settings{}, profile.Settings{}, true
-		return
-	}
-	if p.draft != nil {
-		p.draft.clips.pause()
+	case p.draft == nil:
+		p.popup.SetOpen(false)
+	case !p.draft.clips.stopTyping():
+		p.draft.clips.stop()
 		p.draft, p.message, p.focus = nil, "", true
-		return
 	}
-	p.popup.SetOpen(false)
 }
 
 func (p *profilePanel) Tick(c *guigui.Context, _ *guigui.WidgetBounds) error {
-	if c.Passthrough(p) {
+	if p.draft != nil {
+		p.draft.tick(c, p)
+	}
+	if c.Passthrough(p) || p.chooser.pending != nil {
 		return nil
 	}
 	switch {
 	case p.focus:
-		switch {
-		case p.asking():
-			c.SetFocused(&p.cancel.button, true)
-		case p.draft != nil:
+		if p.draft != nil {
 			c.SetFocused(&p.draft.name.input, true)
-		default:
-			c.SetFocused(&p.list, true)
+		} else {
+			c.SetFocused(p, true)
 		}
 		p.focus = false
 	case inpututil.IsKeyJustPressed(ebiten.KeyEscape):
@@ -184,147 +185,297 @@ func (p *profilePanel) Tick(c *guigui.Context, _ *guigui.WidgetBounds) error {
 		guigui.RequestRebuild()
 	case p.draft != nil && commandKey() && !transportModifier() && p.root.textSizeKeys():
 		guigui.RequestRebuild()
+	default:
+		p.ring.keys(c)
 	}
 	return nil
+}
+
+func (p *profilePanel) WriteStateKey(_ *guigui.Context, k *guigui.StateKeyWriter) {
+	p.ring.writeStateKey(k)
 }
 
 func (p *profilePanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	c.SetButtonInputReceptive(p, true)
-	a.AddWidget(&p.title)
-	a.AddWidget(&p.status)
-	p.title.SetEllipsisString("…")
-	switch {
-	case p.deleting.ID != "":
-		s := p.deleting
-		p.ask(c, a, "Delete profile?", s.Name, "Remove this profile from this computer.\nSaved projects keep their own copy.",
-			"remove", "Delete profile", "Remove this profile from this computer", func() {
-				if err := profile.Delete(s.ID); err != nil {
-					p.message = err.Error()
-					return
-				}
-				p.reload(p.current.ID)
-				p.success = "Profile deleted. Saved projects keep their own copy."
-			})
-	case p.incoming.ID != "":
-		s := p.incoming
-		old, _ := profile.Installed(s.ID)
-		p.ask(c, a, "Replace the installed profile?", s.Name, "Installed:   "+old.Version()+"\nThis file:   "+s.Version(),
-			"", "Replace profile", "Lose the installed version", func() { p.install(s) })
-	case p.draft != nil:
-		p.draft.build(p, c, a)
-	default:
-		p.buildChoices(c, a)
+	// Draw reads almost everything, and each change comes with a rebuild.
+	guigui.RequestRedraw(p)
+	p.ring.reset()
+	if p.draft != nil {
+		p.draft.build(p, a)
+		return nil
 	}
-	if p.message != "" {
-		label(&p.status, p.message, theme.warning.text, 1, false)
-	} else if p.success != "" {
-		label(&p.status, p.success, theme.accent.text, 1, false)
-	}
-	p.status.SetMultiline(true)
-	p.status.SetWrapMode(bw.WrapModeAnywhere)
+	p.load.text, p.load.act = "Import…", p.importProfile
+	p.done.text, p.done.act = "Done", func() { p.popup.SetOpen(false) }
+	p.ring.add(a, &p.load)
+	p.ring.add(a, &p.done)
+	p.buildActions(a)
+	p.buildOthers(a)
 	return nil
 }
 
-func (p *profilePanel) ask(c *guigui.Context, a *guigui.ChildAdder, title, name, detail, glyph, action, tip string, apply func()) {
-	label(&p.title, title, theme.ink, 1.35, true)
-	a.AddWidget(&p.name)
-	label(&p.name, name, theme.ink, 1.15, true)
-	label(&p.status, detail, theme.subtle, 1, false)
-	p.cancel.add(c, a, "", "Cancel", "Change nothing", true, p.back)
-	p.confirm.add(c, a, glyph, action, tip, true, func() {
-		p.back()
-		apply()
-	})
-	p.confirm.tint(c, theme.warning.fill)
-}
-
-func (p *profilePanel) buildChoices(c *guigui.Context, a *guigui.ChildAdder) {
-	label(&p.title, profilesTitle, theme.ink, 1.35, true)
-	p.create.add(c, a, "", "New profile…", "Set up a podcast profile", true, func() { p.begin("") })
-	p.load.add(c, a, "", "Import…", "Install a portable show profile", true, p.importProfile)
-	p.close.add(c, a, "", "Close", "Return without choosing another profile", true, p.back)
-	a.AddWidget(&p.list)
-	p.list.OnItemSelected(func(*guigui.Context, int) { p.message, p.success = "", "" })
-	choice, selected := p.choice()
-	a.AddWidget(&p.name)
-	a.AddWidget(&p.detail)
-	a.AddWidget(&p.note)
-	p.name.SetEllipsisString("…")
-	name, detail, note := "No profiles yet", "", "Create a profile, or import one that a co-host shared."
-	if selected {
-		name, detail, note = choice.Name, choice.Version(), "Share settings, templates and assets."
-		p.edit.add(c, a, "", "Edit…", "Edit this profile", true, func() { p.begin(choice.ID) })
-		p.export.add(c, a, "", "Export…", "Save this profile without episode data", true, func() { p.exportProfile(choice) })
-		p.remove.add(c, a, "remove", "Delete profile…", "Remove this profile from this computer", true, func() {
-			p.deleting, p.message, p.success, p.focus = choice, "", "", true
-		})
-	}
-	label(&p.name, name, theme.ink, 1.15, true)
-	label(&p.detail, detail, theme.accent.text, 1, false)
-	label(&p.note, note, theme.subtle, 1, false)
-	label(&p.status, "New and imported profiles do not change existing episodes.", theme.subtle, 1, false)
-	if p.show != nil {
-		a.AddWidget(&p.episode)
-		p.clear.add(c, a, "", "No profile", "Remove branding but keep all assigned clips", p.current.ID != "", func() { p.useProfile("") })
-		tip := "Apply this profile without changing assigned clips"
-		if choice.ID == p.current.ID {
-			tip = "Replace the branding, templates and profile clips in this episode"
-		}
-		canUse := selected && choice.Ref != p.current.Ref
-		p.use.add(c, a, "", "Use profile", tip, canUse, func() { p.useProfile(choice.ID) })
-		p.use.tint(c, theme.accent.fill)
-	}
-}
-
-func (p *profilePanel) Measure(c *guigui.Context, _ guigui.Constraints) image.Point {
-	u := bw.UnitSize(c)
+func (p *profilePanel) buildActions(a *guigui.ChildAdder) {
+	s := p.choice()
+	p.use.act, p.edit.look, p.remove.glyph = nil, plain, "remove"
 	switch {
-	case p.asking():
-		return image.Pt(19*u, 9*u)
-	case p.draft != nil:
-		return image.Pt(33*u, 18*u)
-	case p.show != nil:
-		return image.Pt(29*u, 12*u)
-	default:
-		return image.Pt(29*u, 10*u)
+	case p.deleting.ID != "":
+		p.remove.text, p.remove.act = "Delete profile", func() {
+			p.back()
+			if err := profile.Delete(s.ID); err != nil {
+				p.message = err.Error()
+				return
+			}
+			p.reload(p.current.ID)
+			p.success = "Profile deleted. Saved projects keep their own copy."
+		}
+		p.edit.glyph, p.edit.text, p.edit.act = "", "Keep", p.back
+		p.ring.add(a, &p.remove)
+		p.ring.add(a, &p.edit)
+		return
+	case p.incoming.ID != "":
+		incoming := p.incoming
+		p.remove.glyph = ""
+		p.remove.text, p.remove.act = "Replace profile", func() {
+			p.back()
+			p.install(incoming)
+		}
+		p.edit.glyph, p.edit.text, p.edit.act = "", "Keep", p.back
+		p.ring.add(a, &p.remove)
+		p.ring.add(a, &p.edit)
+		return
 	}
+	if p.show != nil {
+		p.use.text, p.use.look = "Use profile", primary
+		if s.ID == "" {
+			p.use.text = "Use no profile"
+		}
+		if s.Ref != p.current.Ref {
+			p.use.act = func() { p.useProfile(s.ID) }
+		}
+		p.ring.add(a, &p.use)
+	} else {
+		p.edit.look = primary
+	}
+	if s.ID == "" {
+		return
+	}
+	p.edit.glyph, p.edit.text, p.edit.act = "edit", "Edit", func() { p.begin(s.ID) }
+	p.export.glyph, p.export.text, p.export.act = "document", "Export…", func() { p.exportProfile(s) }
+	p.remove.text, p.remove.act = "Delete…", func() { p.deleting, p.message, p.success = s, "", "" }
+	p.ring.add(a, &p.edit)
+	p.ring.add(a, &p.export)
+	p.ring.add(a, &p.remove)
 }
 
-func (p *profilePanel) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.ChildLayouter) {
-	u := bw.UnitSize(c)
-	body := b.Bounds().Inset(u)
+// buildOthers adds a small tile for each profile that is not the large one.
+func (p *profilePanel) buildOthers(a *guigui.ChildAdder) {
+	p.others.SetLen(p.choices())
+	p.inView = max(1, p.inView)
+	p.first = max(0, min(p.first, p.choices()-p.inView))
+	for i, n := 0, 0; i < p.choices(); i++ {
+		if i == p.selected {
+			continue
+		}
+		if n++; n <= p.first || n > p.first+p.inView-1 {
+			continue
+		}
+		name, glyph := "No profile", "microphone"
+		var cover *ebiten.Image
+		if i < len(p.installed) {
+			name, glyph, cover = p.installed[i].Name, "cover", p.app.looks.cover(p.installed[i].Revision)
+		}
+		tile := p.others.At(i)
+		tile.act = func() {
+			p.selected, p.message, p.success, p.deleting, p.incoming = i, "", "", profile.Settings{}, profile.Settings{}
+		}
+		tile.paint = func(c liveCanvas, r image.Rectangle, over bool) {
+			square, edge, ink := image.Rect(r.Min.X, r.Min.Y, r.Min.X+r.Dy(), r.Max.Y).Inset(1), theme.line, theme.subtle
+			if over {
+				edge, ink = theme.subtle, theme.ink
+			}
+			c.cover(cover, glyph, square, edge, 1)
+			c.note(name, square.Max.X+c.u/2, (r.Min.Y+r.Max.Y)/2, r.Max.X-square.Max.X-c.u/2, ink, text.AlignStart)
+		}
+		p.ring.add(a, tile)
+	}
+	p.create.act = func() { p.begin("") }
+	p.create.paint = func(c liveCanvas, r image.Rectangle, over bool) {
+		square, ink := image.Rect(r.Min.X, r.Min.Y, r.Min.X+r.Dy(), r.Max.Y), theme.subtle
+		if over {
+			ink = theme.ink
+		}
+		c.dashes(square, theme.line)
+		middle := square.Min.Add(square.Size().Div(2))
+		c.put("+", middle.X, middle.Y, 2.4, ink, false, text.AlignCenter)
+		c.put("New profile", square.Max.X+c.u/2, middle.Y, 1.1, theme.ink, true, text.AlignStart)
+	}
+	p.ring.add(a, &p.create)
+	if p.choices() <= p.inView {
+		return
+	}
+	p.earlier.act, p.later.act = nil, nil
+	p.earlier.paint, p.later.paint = pageArrow(&p.earlier, "‹"), pageArrow(&p.later, "›")
+	if p.first > 0 {
+		p.earlier.act = func() { p.first-- }
+	}
+	if p.first+p.inView < p.choices() {
+		p.later.act = func() { p.first++ }
+	}
+	p.ring.add(a, &p.earlier)
+	p.ring.add(a, &p.later)
+}
+
+// cover draws a picture on its box, or a symbol until there is one.
+func (c liveCanvas) cover(img *ebiten.Image, glyph string, r image.Rectangle, edge color.RGBA, width int) {
+	c.box(r, theme.chrome, edge, width)
+	if img != nil {
+		c.picture(img, r)
+		return
+	}
+	c.glyph(glyph, r.Min.Add(r.Size().Div(2)), r.Dy()*3/8, theme.subtle)
+}
+
+type profilePlan struct {
+	page, cover, row image.Rectangle // The row is for the buttons.
+	x, strip         int
+	tile, cell       int // The height of a small profile, and its place.
+}
+
+func (p *profilePanel) plan(b image.Rectangle, u int) profilePlan {
+	r := page(b, u, 40)
+	y := r.Min.Y + 3*u
+	size := min(11*u, r.Max.Y-y-5*u)
+	v := profilePlan{page: r, cover: image.Rect(r.Min.X, y+u/4, r.Min.X+size, y+u/4+size)}
+	v.x = v.cover.Max.X + 3*u/2
+	v.row = image.Rect(v.x, v.cover.Max.Y-5*u/4, r.Max.X, v.cover.Max.Y)
+	v.strip = v.cover.Max.Y + 3*u/2
+	v.tile = min(4*u, r.Max.Y-v.strip-u/2)
+	v.cell = v.tile + 6*u
+	return v
+}
+
+func (p *profilePanel) Layout(ctx *guigui.Context, b *guigui.WidgetBounds, l *guigui.ChildLayouter) {
+	u := bw.UnitSize(ctx)
 	if p.draft != nil {
-		p.draft.layout(p, body, u, l)
+		p.draft.layout(p, within(b.Bounds(), u), u, l)
 		return
 	}
-	w := body.Dx()
-	row := func(x, y, width int) image.Rectangle { return image.Rect(x, y, x+width, y+5*u/4).Add(body.Min) }
-	if p.asking() {
-		l.LayoutWidget(&p.title, row(0, 0, w))
-		l.LayoutWidget(&p.name, row(0, 3*u/2, w))
-		l.LayoutWidget(&p.status, image.Rect(0, 3*u, w, 5*u).Add(body.Min))
-		p.cancel.place(l, row(w-11*u, 23*u/4, 4*u))
-		p.confirm.place(l, row(w-13*u/2, 23*u/4, 13*u/2))
+	v := p.plan(within(b.Bounds(), u), u)
+	r := v.page
+	p.ring.place(l, &p.done, image.Rect(r.Max.X-4*u, r.Min.Y, r.Max.X, r.Min.Y+5*u/4))
+	p.ring.place(l, &p.load, image.Rect(r.Max.X-17*u/2, r.Min.Y, r.Max.X-9*u/2, r.Min.Y+5*u/4))
+	x := v.x
+	put := func(button *control, width int) {
+		p.ring.place(l, button, image.Rect(x, v.row.Min.Y, x+width, v.row.Max.Y))
+		x += width + u/2
+	}
+	switch {
+	case p.deleting.ID != "" || p.incoming.ID != "":
+		put(&p.remove, 6*u)
+		put(&p.edit, 4*u)
+	default:
+		if p.show != nil {
+			put(&p.use, 11*u/2)
+		}
+		put(&p.edit, 4*u)
+		put(&p.export, 9*u/2)
+		put(&p.remove, 9*u/2)
+	}
+	room := (r.Dx() + u/2) / v.cell
+	if p.choices() > room {
+		room = (r.Dx() - 5*u/2) / v.cell
+		y := v.strip + v.tile/2 - u/2
+		p.ring.place(l, &p.earlier, image.Rect(r.Max.X-9*u/4, y, r.Max.X-5*u/4, y+u))
+		p.ring.place(l, &p.later, image.Rect(r.Max.X-u, y, r.Max.X, y+u))
+	}
+	if room != p.inView {
+		p.inView = room // The window has another width.
+		guigui.RequestRebuild()
+	}
+	at := 0
+	next := func() image.Rectangle {
+		x := r.Min.X + at*v.cell
+		at++
+		return image.Rect(x, v.strip, x+v.cell-u/2, v.strip+v.tile)
+	}
+	for i, n := 0, 0; i < min(p.choices(), p.others.Len()); i++ {
+		if i == p.selected {
+			continue
+		}
+		if n++; n > p.first && n < p.first+p.inView {
+			p.ring.place(l, p.others.At(i), next())
+		}
+	}
+	p.ring.place(l, &p.create, next())
+}
+
+func (p *profilePanel) Draw(ctx *guigui.Context, b *guigui.WidgetBounds, dst *ebiten.Image) {
+	u := bw.UnitSize(ctx)
+	c := liveCanvas{ctx, dst, u}
+	c.fill(b.Bounds(), theme.paper)
+	if p.draft != nil {
+		p.draft.draw(p, c, within(b.Bounds(), u))
+		p.ring.draw(c)
 		return
 	}
-	l.LayoutWidget(&p.title, row(0, 0, w-14*u))
-	p.create.place(l, row(w-27*u/2, 0, 5*u))
-	p.load.place(l, row(w-8*u, 0, 4*u))
-	p.close.place(l, row(w-7*u/2, 0, 7*u/2))
-	x := 11 * u
-	l.LayoutWidget(&p.list, image.Rect(0, 2*u, x-u, 7*u).Add(body.Min))
-	l.LayoutWidget(&p.name, row(x, 2*u, w-x))
-	l.LayoutWidget(&p.detail, row(x, 3*u, w-x))
-	l.LayoutWidget(&p.note, row(x, 4*u, w-x))
-	if _, ok := p.choice(); ok {
-		p.edit.place(l, row(x, 11*u/2, 3*u))
-		p.export.place(l, row(x+7*u/2, 11*u/2, 4*u))
-		p.remove.place(l, row(x+8*u, 11*u/2, 13*u/2))
+	v, s := p.plan(within(b.Bounds(), u), u), p.choice()
+	c.header(v.page, profilesTitle, "The artwork, music, tags and templates that every episode of a show shares.")
+	name, detail, glyph := s.Name, s.Version(), "cover"
+	if s.ID == "" {
+		name, detail, glyph = "No profile", "No artwork, tags or templates. The episode keeps its clips.", "microphone"
 	}
-	l.LayoutWidget(&p.status, image.Rect(0, 7*u, w, 35*u/4).Add(body.Min))
-	if p.show != nil {
-		l.LayoutWidget(&p.episode, row(0, 35*u/4, w-10*u))
-		p.clear.place(l, row(w-19*u/2, 35*u/4, 4*u))
-		p.use.place(l, row(w-5*u, 35*u/4, 5*u))
+	if p.choices() == 0 {
+		name, detail = "No profiles yet", "Create a profile, or import one that a co-host shared."
+	}
+	c.cover(p.app.looks.cover(s.Revision), glyph, v.cover, theme.accent.fill, 3)
+	room := v.page.Max.X - v.x
+	c.put(c.fit(name, 1.7, true, room), v.x, v.cover.Min.Y+u/2, 1.7, theme.ink, true, text.AlignStart)
+	c.put(p.about(s), v.x, v.cover.Min.Y+7*u/4, 1, theme.accent.text, false, text.AlignStart)
+	c.put(detail, v.x, v.cover.Min.Y+11*u/4, 1, theme.subtle, false, text.AlignStart)
+	if look := p.app.looks.known[s.Revision]; look != nil && s.ID != "" {
+		drawClips(c, look.clips, image.Rect(v.x, v.cover.Min.Y+4*u, v.page.Max.X, v.row.Min.Y-u/2))
+	}
+	status, colour := p.success, theme.accent.text
+	switch {
+	case p.deleting.ID != "":
+		status, colour = "Delete "+s.Name+" from this computer? Saved projects keep their own copy.", theme.warning.text
+	case p.incoming.ID != "":
+		status, colour = "This file is not newer. Replace your profile with it? File: "+p.incoming.Version()+".", theme.warning.text
+	case p.message != "":
+		status, colour = p.message, theme.warning.text
+	}
+	c.note(status, v.x, v.cover.Max.Y+7*u/8, room, colour, text.AlignStart)
+	p.ring.draw(c)
+}
+
+// about says how this profile relates to the episode, or to new projects.
+func (p *profilePanel) about(s profile.Settings) string {
+	switch {
+	case p.show != nil && s.Ref == p.current.Ref:
+		if s.ID == "" {
+			return "This episode has no profile"
+		}
+		return "This episode uses this profile"
+	case p.show != nil && s.ID == p.current.ID:
+		return "This episode uses another version. " + p.current.Version()
+	case s.ID != "" && s.ID == p.last:
+		return "New projects start with this profile"
+	}
+	return ""
+}
+
+// drawClips shows at most four clips in two columns.
+func drawClips(c liveCanvas, clips []clipView, r image.Rectangle) {
+	u := c.u
+	width, lane := (r.Dx()-u/2)/2, r.Dy()/2
+	for i, clip := range clips[:min(4, len(clips))] {
+		at := r.Min.Add(image.Pt(i%2*(width+u/2), i/2*lane))
+		box := image.Rect(0, 0, width, lane-u/3).Add(at)
+		c.box(box, theme.chrome, theme.line, 1)
+		name := clip.name
+		if i == 3 && len(clips) > 4 {
+			name = fmt.Sprintf("%s   ·   %d more", name, len(clips)-4)
+		}
+		c.put(c.fit(name, 1, true, width-u), box.Min.X+u/2, box.Min.Y+3*u/5, 1, theme.music.text, true, text.AlignStart)
+		drawClipWave(c.dst, image.Rect(box.Min.X+u/2, box.Min.Y+u, box.Max.X-u/2, box.Max.Y-u/5), clip.peaks, max(3, u/8))
 	}
 }

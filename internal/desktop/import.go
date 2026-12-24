@@ -41,6 +41,7 @@ type importer struct {
 	opening    openingPanel
 	catalogue  modelPanel
 	profiles   profilePanel
+	looks      profileLooks
 	quit       tool
 	help       helpPanel
 	helpButton tool
@@ -60,7 +61,7 @@ type openingPanel struct {
 
 func newImport(ctx context.Context, version string, paths []string) *importer {
 	v := &importer{ctx: ctx, version: version}
-	v.profiles.chooser, v.profiles.root = &v.child.chooser, &v.child
+	v.profiles.chooser, v.profiles.root, v.profiles.app = &v.child.chooser, &v.child, v
 	v.welcome.root, v.project.root, v.opening.root, v.leaving.root, v.catalogue.root = v, v, v, v, v
 	v.receive(paths)
 	return v
@@ -74,6 +75,22 @@ func (v *importer) receive(paths []string) {
 	case len(paths) != 0:
 		v.project.show(paths)
 	}
+}
+
+// takeDrop sends dropped files to the screen behind the models or the profiles.
+func (v *importer) takeDrop() {
+	files := ebiten.DroppedFiles()
+	if files == nil {
+		return
+	}
+	v.catalogue.popup.SetOpen(false)
+	v.profiles.popup.SetOpen(false)
+	if paths, err := droppedPaths(files); err != nil {
+		*v.notice() = "Could not take these files: " + err.Error()
+	} else {
+		v.receive(paths)
+	}
+	guigui.RequestRebuild()
 }
 
 func droppedPaths(files fs.FS) ([]string, error) {
@@ -170,6 +187,7 @@ func (v *importer) Tick(c *guigui.Context, _ *guigui.WidgetBounds) error {
 	default:
 	}
 	v.catalogue.poll()
+	v.looks.poll()
 	defer func() { v.covered = v.hidden() }()
 	if ch := &v.child.chooser; ch.pending != nil {
 		select {
@@ -180,6 +198,9 @@ func (v *importer) Tick(c *guigui.Context, _ *guigui.WidgetBounds) error {
 		default:
 		}
 		return nil
+	}
+	if v.child.session == nil && v.pending == nil && !v.leaving.popup.IsOpen() && v.profiles.draft == nil {
+		v.takeDrop()
 	}
 	if v.catalogue.popup.IsOpen() || v.profiles.popup.IsOpen() || v.leaving.popup.IsOpen() {
 		return nil
@@ -196,15 +217,7 @@ func (v *importer) Tick(c *guigui.Context, _ *guigui.WidgetBounds) error {
 		return nil
 	}
 	if v.pending == nil {
-		if files := ebiten.DroppedFiles(); files != nil {
-			if paths, err := droppedPaths(files); err != nil {
-				*v.notice() = "Could not take these files: " + err.Error()
-			} else {
-				v.catalogue.popup.SetOpen(false)
-				v.receive(paths)
-			}
-			guigui.RequestRebuild()
-		} else if commandKey() && inpututil.IsKeyJustPressed(ebiten.KeyO) {
+		if commandKey() && inpututil.IsKeyJustPressed(ebiten.KeyO) {
 			v.chooseProject()
 		}
 		return nil
@@ -324,8 +337,7 @@ func (v *importer) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		p := &v.profiles
 		a.AddWidget(&p.popup)
 		p.popup.SetContent(p)
-		p.popup.SetBackgroundDark(true)
-		p.popup.SetTintColor(theme.chrome)
+		p.popup.SetAnimated(false)
 		p.popup.OnClose(func(c *guigui.Context, _ bw.PopupCloseReason) {
 			if v.child.session != nil {
 				c.SetFocused(&v.child.showPanel.pick.button, true)
@@ -369,10 +381,7 @@ func (p *openingPanel) Build(_ *guigui.Context, a *guigui.ChildAdder) error {
 
 func (v *importer) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.ChildLayouter) {
 	if v.profiles.popup.IsOpen() {
-		size := v.profiles.Measure(c, guigui.Constraints{})
-		size.X, size.Y = min(size.X, b.Bounds().Dx()-32), min(size.Y, b.Bounds().Dy()-32)
-		at := b.Bounds().Min.Add(b.Bounds().Size().Sub(size).Div(2))
-		l.LayoutWidget(&v.profiles.popup, image.Rectangle{Min: at, Max: at.Add(size)})
+		l.LayoutWidget(&v.profiles.popup, beyond(b.Bounds(), bw.UnitSize(c)))
 	}
 	if v.catalogue.popup.IsOpen() {
 		l.LayoutWidget(&v.catalogue.popup, beyond(b.Bounds(), bw.UnitSize(c)))

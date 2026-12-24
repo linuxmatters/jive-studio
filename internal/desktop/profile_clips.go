@@ -3,10 +3,11 @@ package desktop
 import (
 	"bytes"
 	"context"
-	"encoding/binary"
 	"fmt"
 	"image"
 	"math"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/guigui-gui/guigui"
@@ -14,78 +15,125 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/audio"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
-	"github.com/hajimehoshi/ebiten/v2/vector"
+	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"github.com/linuxmatters/jive-studio/internal/media"
 	"github.com/linuxmatters/jive-studio/internal/profile"
 )
 
-// Keep only the selected clip decoded. The draft holds native-frame cues
-// even when playback needs to resample the audio.
-type profileClipEditor struct {
-	guigui.DefaultWidget
-	settings                               *profile.Settings
-	chooser                                *fileChooser
-	message                                *string
-	role                                   string
-	list                                   bw.List[string]
-	add, choose, remove, rewind, play, end tool
-	title, detail, entry, seconds          bw.Text
-	name                                   bw.TextInput
-	frame                                  bw.NumberInput
-	ruler                                  cueRuler
-	wave                                   image.Rectangle
-	peaks                                  []float32
-	player                                 *audio.Player
-	frames, rate, generation               int
-	playing, dragging                      bool
-	dragAt                                 int
+// clipEditor shows every clip with its own waveform. It decodes each clip
+// once for that, and then keeps only the samples of the playing one. The draft
+// holds native-frame cues even when playback needs to resample the audio.
+type clipEditor struct {
+	settings      *profile.Settings
+	chooser       *fileChooser
+	message       *string
+	views         map[string]clipView
+	found         chan foundClip
+	add, up, down control
+	parts         guigui.WidgetSlice[*control] // partCount for each clip in view.
+	beds          guigui.WidgetSlice[*cueBed]
+	first, inView int
+	role          string // The clip that the producer used last.
+	player        *audio.Player
+	playing       bool
+	typing, kind  string // The clip and the part of it in the text field.
+	input         bw.TextInput
+	written       string
+	focus         bool
 }
 
-func (w *profileClipEditor) pause() {
+type foundClip struct {
+	role string
+	view clipView
+}
+
+const (
+	partPlay = iota
+	partChoose
+	partRemove
+	partName
+	partEntry
+	partCount
+)
+
+const (
+	typeName  = "name"
+	typeEntry = "entry"
+)
+
+func (w *clipEditor) find(ctx context.Context) {
+	w.views, w.found, w.role = make(map[string]clipView), make(chan foundClip, len(w.settings.Music)), "intro"
+	tracks := make(map[string]profile.Track)
+	for role, track := range w.settings.Music {
+		if track.Audio != nil {
+			tracks[role] = track
+		}
+	}
+	found := w.found
+	go func() {
+		for role, track := range tracks {
+			found <- foundClip{role, viewClip(ctx, "", track)}
+		}
+	}()
+}
+
+func (w *clipEditor) tick(c *guigui.Context) {
+	if w.focus {
+		c.SetFocused(&w.input, true)
+		w.input.SelectAll()
+		w.focus = false
+	}
+	select {
+	case f := <-w.found:
+		if _, replaced := w.views[f.role]; !replaced && w.settings.Music[f.role].Audio != nil {
+			w.views[f.role] = f.view
+			if f.view.err != nil {
+				*w.message = w.settings.ClipName(f.role) + ": Studio cannot read this clip."
+			}
+		}
+		guigui.RequestRebuild()
+	default:
+	}
+	if w.playing && !w.player.IsPlaying() {
+		w.stop()
+		guigui.RequestRebuild()
+	}
+	if w.player != nil {
+		for _, bed := range w.beds.All() {
+			guigui.RequestRedraw(bed)
+		}
+	}
+}
+
+// stop ends the playback and drops the samples.
+func (w *clipEditor) stop() {
 	if w.player != nil {
 		w.player.PauseAndStopReading()
 	}
-	w.playing = false
+	w.player, w.playing = nil, false
 }
 
-func (w *profileClipEditor) load(role string, track profile.Track) bool {
-	var peaks []float32
-	var player *audio.Player
-	var frames, rate int
-	if track.Audio != nil {
-		samples, hz, err := track.Decode(context.Background())
-		if err != nil {
-			*w.message = w.settings.ClipName(role) + ": choose a readable FLAC or PCM WAV file up to 16 MiB."
-			return false
-		}
-		frames, rate = len(samples[0]), hz
-		peaks = clipPeaks(samples)
-		// A mono track goes to both speakers. Stream the resampling so
-		// even a low-rate file needs only its native number of frames.
-		pcm := make([]byte, frames*8)
-		for i, left := range samples[0] {
-			binary.LittleEndian.PutUint32(pcm[i*8:], math.Float32bits(left))
-			binary.LittleEndian.PutUint32(pcm[i*8+4:], math.Float32bits(samples[len(samples)-1][i]))
-		}
-		ctx := audio.CurrentContext()
-		if ctx == nil {
-			ctx = audio.NewContext(playbackRate) // No project open yet.
-		}
-		player, err = ctx.NewPlayerF32(audio.ResampleReaderF32(bytes.NewReader(pcm), int64(len(pcm)), rate, playbackRate))
+func (w *clipEditor) play(role string) {
+	switch {
+	case w.playing && w.role == role:
+		w.player.PauseAndStopReading()
+		w.playing = false
+		return
+	case w.player == nil || w.role != role:
+		w.stop()
+		player, err := clipPlayer(w.settings.Music[role])
 		if err != nil {
 			*w.message = err.Error()
-			return false
+			return
 		}
+		w.role, w.player = role, player
 	}
-	w.pause()
-	w.role, w.player, w.peaks, w.rate, w.frames = role, player, peaks, rate, frames
-	w.generation++
-	w.dragging, *w.message = false, ""
-	return true
+	w.player.Play()
+	w.playing = true
 }
 
-func (w *profileClipEditor) chooseClip(role string) {
-	w.pause()
+func (w *clipEditor) choose(role string) {
+	w.stop()
 	w.chooser.file("Choose "+w.settings.ClipName(role), "", w.message, func(path string) {
 		data, err := profile.ReadAsset(path)
 		if err != nil {
@@ -96,231 +144,322 @@ func (w *profileClipEditor) chooseClip(role string) {
 		if !bytes.Equal(track.Audio, data) {
 			track = profile.Track{Audio: data, Name: track.Name}
 		}
-		if w.load(role, track) {
-			w.settings.Music[role] = track
+		view := viewClip(context.Background(), "", track)
+		if view.err != nil {
+			*w.message = w.settings.ClipName(role) + ": choose a readable FLAC or PCM WAV file up to 16 MiB."
+			return
 		}
+		if _, known := w.settings.Music[role]; !known {
+			w.first = len(clipRoles(*w.settings)) // Show the end, where a new bumper is.
+		}
+		w.settings.Music[role], w.views[role], w.role, *w.message = track, view, role, ""
 	})
 }
 
-func (w *profileClipEditor) voiceEntry() int {
-	if w.dragging {
-		return w.dragAt
-	}
-	return w.savedEntry()
+func (w *clipEditor) remove(role string) {
+	w.stop()
+	w.stopTyping()
+	delete(w.settings.Music, role)
+	delete(w.views, role)
+	w.role = "intro"
 }
 
-func (w *profileClipEditor) savedEntry() int {
-	if w.role == "outro" {
+// entry is where the voice starts, or the end of the clip until the producer
+// chooses. The outro has none.
+func (w *clipEditor) entry(role string) int {
+	if role == "outro" {
 		return -1
 	}
-	if cue := w.settings.Music[w.role].Cue; cue != nil {
+	if cue := w.settings.Music[role].Cue; cue != nil {
 		return *cue
 	}
-	return w.frames
+	return w.views[role].frames
 }
 
-func (w *profileClipEditor) setEntry(frame int) {
-	track := w.settings.Music[w.role]
+func (w *clipEditor) setEntry(role string, frame int) {
+	track := w.settings.Music[role]
 	track.Cue = &frame
-	w.settings.Music[w.role] = track
+	w.settings.Music[role], w.role = track, role
 }
 
-func (w *profileClipEditor) Build(c *guigui.Context, a *guigui.ChildAdder) error {
-	s := w.settings
-	if w.role == "" {
-		w.load("intro", s.Music["intro"])
-	}
-	a.AddWidget(&w.list)
-	items := []bw.ListItem[string]{{Text: "Intro", Value: "intro"}}
-	for _, role := range s.Bumpers() {
-		items = append(items, bw.ListItem[string]{Text: s.ClipName(role), Value: role})
-	}
-	w.list.SetItems(append(items, bw.ListItem[string]{Text: "Outro", Value: "outro"}))
-	w.list.SetStyle(bw.ListStyleSidebar)
-	w.list.SetItemHeight(3 * bw.UnitSize(c) / 2)
-	if i := w.list.IndexByValue(w.role); w.list.SelectedItemIndex() != i {
-		w.list.SelectItemByIndex(i)
-		w.list.EnsureItemVisibleByIndex(i)
-	}
-	w.list.OnItemSelected(func(_ *guigui.Context, i int) {
-		if item, ok := w.list.ItemByIndex(i); ok && item.Value != w.role {
-			w.load(item.Value, s.Music[item.Value])
-		}
-	})
-	w.add.add(c, a, "", "+ Add bumper", "Choose a FLAC or WAV file", true, func() { w.chooseClip(s.NewBumper()) })
-	role := w.role
-	a.AddWidget(&w.detail)
-	if w.player == nil {
-		w.choose.add(c, a, "folder", "Choose "+role+"…", "Choose a FLAC or WAV file", true, func() { w.chooseClip(role) })
-		label(&w.detail, "FLAC or WAV up to 16 MiB", theme.subtle, 1, false)
-		w.detail.SetHorizontalAlign(bw.HorizontalAlignCenter)
-		return nil
-	}
-	glyph, action := "play", "Play clip"
-	if w.playing {
-		glyph, action = "pause", "Pause"
-	} else if w.player.Position() > 0 {
-		action = "Resume"
-	}
-	w.rewind.add(c, a, "previous", "", "Return to clip start", true, func() {
-		if err := w.player.Rewind(); err != nil {
-			*w.message = err.Error()
-		}
-		guigui.RequestRedraw(w)
-	})
-	w.play.add(c, a, glyph, action, "Listen to this clip", true, func() {
-		if w.playing {
-			w.pause()
-		} else {
-			w.player.Play()
-			w.playing = true
-		}
-	})
-	a.AddWidget(&w.title)
-	if profile.BumperNumber(role) != 0 {
-		label(&w.title, "Name", theme.ink, 1, true)
-		a.AddWidget(&w.name)
-		w.name.SetVerticalAlign(bw.VerticalAlignMiddle)
-		w.name.SetPlaceholder(s.ClipName(role))
-		w.name.SetValue(s.Music[role].Name)
-		w.name.OnValueChanged(func(_ *guigui.Context, name string, _ bool) {
-			track := s.Music[role]
-			track.Name = name
-			s.Music[role] = track
-		})
-	} else {
-		label(&w.title, s.ClipName(role), theme.ink, 1, true)
-	}
-	label(&w.detail, fmt.Sprintf("%.3f s", float64(w.frames)/float64(w.rate)), theme.subtle, 1, false)
-	w.detail.SetHorizontalAlign(bw.HorizontalAlignEnd)
-	w.choose.add(c, a, "folder", "Replace…", "Replace the audio and reset voice entry", true, func() { w.chooseClip(role) })
-	w.remove.add(c, a, "remove", "", "Remove "+s.ClipName(role)+" from this draft", true, func() {
-		next := role
-		if profile.BumperNumber(role) != 0 {
-			prev, _ := w.list.ItemByIndex(w.list.IndexByValue(role) - 1)
-			next = prev.Value
-		}
-		delete(s.Music, role)
-		w.load(next, s.Music[next])
-	})
-	w.ruler.build(a, 0, w.frames, w.rate)
-	if role != "outro" {
-		a.AddWidget(&w.entry)
-		a.AddWidget(&w.seconds)
-		a.AddWidget(&w.frame)
-		frame := w.voiceEntry()
-		label(&w.entry, "Voice entry point", theme.sync.text, 1, true)
-		label(&w.seconds, fmt.Sprintf("%.6f s   ·   Frame", float64(frame)/float64(w.rate)), theme.ink, 1, false)
-		w.frame.SetMinimumValue(0)
-		w.frame.SetMaximumValue(w.frames)
-		w.frame.SetValue(frame)
-		w.frame.OnValueChanged(func(_ *guigui.Context, v int, _ bool) { w.setEntry(v) })
-		end := "Start voice at clip end"
-		if s.Music[role].Cue == nil && !w.dragging {
-			end = "Confirm clip end"
-			label(&w.entry, "Voice entry point   ·   Automatic", theme.sync.text, 1, true)
-		}
-		w.end.add(c, a, "restore", end, "Set the default entry for new assignments", true, func() { w.setEntry(w.frames) })
-	}
-	return nil
-}
-
-func (w *profileClipEditor) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.ChildLayouter) {
-	u := bw.UnitSize(c)
-	rect := b.Bounds()
-	h, row := rect.Dy(), 5*u/4
-	box := func(x, y, width, height int) image.Rectangle {
-		return image.Rect(x, y, x+width, y+height).Add(rect.Min)
-	}
-	l.LayoutWidget(&w.list, box(0, 0, 7*u, h-7*u/4))
-	w.add.place(l, box(0, h-row, 7*u, row))
-	rect.Min.X += 8 * u
-	width := rect.Dx()
-	if w.player == nil {
-		w.choose.place(l, box((width-7*u)/2, h/2-row, 7*u, row))
-		l.LayoutWidget(&w.detail, box(0, h/2, width, row))
+func (w *clipEditor) edit(role, kind string) {
+	if !w.commit() {
 		return
 	}
-	w.rewind.place(l, box(0, 0, 3*u/2, row))
-	w.play.place(l, box(7*u/4, 0, 4*u, row))
-	l.LayoutWidget(&w.title, box(25*u/4, 0, 2*u, row))
-	if profile.BumperNumber(w.role) != 0 {
-		l.LayoutWidget(&w.name, box(33*u/4, 0, width-18*u, row))
-	}
-	l.LayoutWidget(&w.detail, box(width-19*u/2, 0, 3*u, row))
-	w.choose.place(l, box(width-6*u, 0, 17*u/4, row))
-	w.remove.place(l, box(width-3*u/2, 0, 3*u/2, row))
-	bottom := h
-	if w.role != "outro" {
-		bottom -= 9 * u / 4
-		l.LayoutWidget(&w.entry, box(0, bottom, width-9*u, u))
-		l.LayoutWidget(&w.seconds, box(0, h-row, 7*u, row))
-		l.LayoutWidget(&w.frame, box(7*u, h-row, 5*u, row))
-		w.end.place(l, box(width-8*u, h-7*u/4, 8*u, row))
-	}
-	ticks := bw.LineHeight(c) + u/3
-	w.wave = box(u/4, 2*u, width-u/2, bottom-2*u-ticks)
-	l.LayoutWidget(&w.ruler, box(u/4, bottom-ticks, width-u/2, ticks))
-}
-
-func (w *profileClipEditor) overWave(c *guigui.Context, b *guigui.WidgetBounds) bool {
-	return w.player != nil && w.role != "outro" && b.IsHitAtCursor() && image.Pt(ebiten.CursorPosition()).In(w.wave.Inset(-bw.UnitSize(c)/4))
-}
-
-func (w *profileClipEditor) CursorShape(c *guigui.Context, b *guigui.WidgetBounds) (ebiten.CursorShapeType, bool) {
-	return ebiten.CursorShapeEWResize, w.dragging || w.overWave(c, b)
-}
-
-func (w *profileClipEditor) HandlePointingInput(c *guigui.Context, b *guigui.WidgetBounds) guigui.HandleInputResult {
-	if !w.dragging {
-		if !inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft) || !w.overWave(c, b) {
-			return guigui.HandleInputResult{}
-		}
-		w.pause()
-		c.SetFocused(&w.list, true)
-	}
-	if w.dragging && inpututil.IsMouseButtonJustReleased(ebiten.MouseButtonLeft) {
-		w.setEntry(w.dragAt)
-		w.dragging = false
+	w.typing, w.kind, w.role, w.focus = role, kind, role, true
+	if kind == typeName {
+		w.written = w.settings.ClipName(role)
 	} else {
-		x, _ := ebiten.CursorPosition()
-		w.dragAt = cueFrame(w.wave, x, w.frames, w.savedEntry())
-		w.dragging = ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft)
+		w.written = fmt.Sprintf("%.6f", float64(w.entry(role))/float64(w.views[role].rate)) // Exact for each frame.
 	}
-	return guigui.HandleInputByWidget(w)
+	w.input.ForceSetValue(w.written)
 }
 
-func (w *profileClipEditor) WriteStateKey(_ *guigui.Context, k *guigui.StateKeyWriter) {
-	k.WriteInt(w.generation)
-	k.WriteInt(w.voiceEntry())
-	k.WriteBool(w.playing)
+func (w *clipEditor) stopTyping() bool {
+	typing := w.typing != ""
+	w.typing, *w.message = "", ""
+	return typing
 }
 
-func (w *profileClipEditor) Tick(_ *guigui.Context, _ *guigui.WidgetBounds) error {
-	if w.playing {
-		if !w.player.IsPlaying() {
-			w.playing = false
-			if err := w.player.Rewind(); err != nil {
-				*w.message = err.Error()
+// commit takes the text field into the draft. It reports false and keeps the
+// field when the text is not a time in the clip.
+func (w *clipEditor) commit() bool {
+	role := w.typing
+	if role == "" {
+		return true
+	}
+	track, value := w.settings.Music[role], strings.TrimSpace(w.written)
+	if w.kind == typeName {
+		track.Name = value
+		if value == "Bumper "+strings.TrimPrefix(role, "bumper-") {
+			track.Name = "" // The usual name follows the place of the bumper.
+		}
+	} else {
+		view := w.views[role]
+		seconds, err := strconv.ParseFloat(strings.Replace(strings.TrimSuffix(value, "s"), ",", ".", 1), 64)
+		frame := int(math.Round(seconds * float64(view.rate)))
+		if err != nil || frame < 0 || frame > view.frames {
+			*w.message = fmt.Sprintf("Enter a time from 0 to %.3f seconds.", float64(view.frames)/float64(view.rate))
+			return false
+		}
+		if frame != w.entry(role) {
+			track.Cue = &frame
+		}
+	}
+	w.settings.Music[role] = track
+	w.stopTyping()
+	return true
+}
+
+func (w *clipEditor) build(ring *focusRing, a *guigui.ChildAdder) {
+	roles := clipRoles(*w.settings)
+	w.inView = max(1, min(w.inView, len(roles)))
+	w.first = max(0, min(w.first, len(roles)-w.inView))
+	w.parts.SetLen(partCount * len(roles))
+	w.beds.SetLen(len(roles))
+	if len(roles) > w.inView {
+		w.up.act, w.down.act = nil, nil
+		w.up.paint, w.down.paint = pageArrow(&w.up, "‹"), pageArrow(&w.down, "›")
+		if w.first > 0 {
+			w.up.act = func() { w.first-- }
+		}
+		if w.first+w.inView < len(roles) {
+			w.down.act = func() { w.first++ }
+		}
+		ring.add(a, &w.up)
+		ring.add(a, &w.down)
+	}
+	w.add.text, w.add.act = "+ Add bumper", func() { w.choose(w.settings.NewBumper()) }
+	ring.add(a, &w.add)
+	for i := w.first; i < w.first+w.inView; i++ {
+		w.buildClip(ring, a, i, roles[i])
+	}
+}
+
+func (w *clipEditor) part(i, part int) *control { return w.parts.At(i*partCount + part) }
+
+func (w *clipEditor) buildClip(ring *focusRing, a *guigui.ChildAdder, i int, role string) {
+	choose := w.part(i, partChoose)
+	choose.glyph, choose.text, choose.act = "folder", "", func() { w.choose(role) }
+	if w.settings.Music[role].Audio == nil {
+		choose.text = "Choose a file…"
+		ring.add(a, choose)
+		return
+	}
+	field := func(kind string, shown *control) {
+		if w.typing != role || w.kind != kind {
+			ring.add(a, shown)
+			return
+		}
+		ring.field(a, &w.input)
+		w.input.SetVerticalAlign(bw.VerticalAlignMiddle)
+		w.input.OnValueChanged(func(_ *guigui.Context, value string, committed bool) {
+			if w.typing != role || w.kind != kind {
+				return
+			}
+			w.written = value
+			if committed {
+				w.commit()
+			}
+		})
+	}
+	if profile.BumperNumber(role) != 0 {
+		name := w.part(i, partName)
+		name.act = func() { w.edit(role, typeName) }
+		name.paint = func(c liveCanvas, r image.Rectangle, over bool) {
+			c.editable(r, over)
+			c.put(c.fit(w.settings.ClipName(role), 1.15, true, r.Dx()-c.u/3), r.Min.X+c.u/4, (r.Min.Y+r.Max.Y)/2, 1.15, theme.ink, true, text.AlignStart)
+		}
+		field(typeName, name)
+	}
+	play, remove := w.part(i, partPlay), w.part(i, partRemove)
+	play.glyph, play.act = "play", func() { w.play(role) }
+	if w.playing && w.role == role {
+		play.glyph = "pause"
+	}
+	remove.glyph, remove.act = "remove", func() { w.remove(role) }
+	ring.add(a, play)
+	ring.add(a, choose)
+	ring.add(a, remove)
+	bed := w.beds.At(i)
+	bed.clips, bed.role = w, role
+	a.AddWidget(bed)
+	if role == "outro" || w.views[role].frames == 0 {
+		return
+	}
+	entry := w.part(i, partEntry)
+	entry.act = func() { w.edit(role, typeEntry) }
+	entry.paint = func(c liveCanvas, r image.Rectangle, over bool) {
+		c.editable(r, over)
+		value, ink := "Not set", theme.subtle
+		if frame := bed.shown(); w.settings.Music[role].Cue != nil || bed.dragging {
+			value, ink = fmt.Sprintf("%.3f s", float64(frame)/float64(w.views[role].rate)), theme.ink
+		}
+		c.put(value, r.Max.X-c.u/4, (r.Min.Y+r.Max.Y)/2, 1.25, ink, true, text.AlignEnd)
+	}
+	field(typeEntry, entry)
+}
+
+// editable shows that a value opens a text field.
+func (c liveCanvas) editable(r image.Rectangle, over bool) {
+	if over {
+		c.box(r.Inset(1), theme.raised, theme.line, 1)
+	}
+}
+
+func (w *clipEditor) cards(v editorPlan, u int) (top, lane int) {
+	top = v.in.Min.Y + 9*u/4
+	return top, (v.foot - top - u/2) / max(1, w.inView)
+}
+
+func (w *clipEditor) layout(ring *focusRing, v editorPlan, u int, l *guigui.ChildLayouter) {
+	in, roles := v.in, clipRoles(*w.settings)
+	ring.place(l, &w.add, image.Rect(in.Max.X-5*u, in.Min.Y, in.Max.X, in.Min.Y+5*u/4))
+	ring.place(l, &w.up, image.Rect(in.Max.X-15*u/2, in.Min.Y+u/8, in.Max.X-13*u/2, in.Min.Y+9*u/8))
+	ring.place(l, &w.down, image.Rect(in.Max.X-13*u/2, in.Min.Y+u/8, in.Max.X-11*u/2, in.Min.Y+9*u/8))
+	top, lane := w.cards(v, u)
+	if fit := min(len(roles), (v.foot-u/2-top)/(7*u/2)); fit != w.inView && fit > 0 {
+		w.inView = fit
+		guigui.RequestRebuild()
+	}
+	for n := range min(w.inView, w.parts.Len()/partCount-w.first) {
+		i := w.first + n
+		role := roles[i]
+		r := image.Rect(in.Min.X, top+n*lane, in.Max.X, top+(n+1)*lane-u/2)
+		middle := (r.Min.Y + r.Max.Y) / 2
+		if w.settings.Music[role].Audio == nil {
+			x := (r.Min.X + r.Max.X) / 2
+			ring.place(l, w.part(i, partChoose), image.Rect(x-3*u, middle-5*u/8, x+3*u, middle+5*u/8))
+			continue
+		}
+		for k := range 3 {
+			x := r.Min.X + 3*u/4 + k*3*u/2
+			ring.place(l, w.part(i, partPlay+k), image.Rect(x, middle, x+5*u/4, middle+5*u/4))
+		}
+		field := func(kind string, shown *control, r image.Rectangle) {
+			if w.typing == role && w.kind == kind {
+				ring.place(l, &w.input, r)
+			} else {
+				ring.place(l, shown, r)
 			}
 		}
-		guigui.RequestRedraw(w)
+		field(typeName, w.part(i, partName), image.Rect(r.Min.X+u/2, middle-5*u/4, r.Min.X+23*u/4, middle-u/8))
+		field(typeEntry, w.part(i, partEntry), image.Rect(r.Max.X-9*u/2, middle-u/8, r.Max.X-u/2, middle+u))
+		bed := image.Rect(r.Min.X+6*u, r.Min.Y+u/2, r.Max.X-5*u, r.Max.Y-u/4)
+		l.LayoutWidget(w.beds.At(i), bed.Inset(-u/4))
 	}
-	return nil
 }
 
-func (w *profileClipEditor) Draw(c *guigui.Context, _ *guigui.WidgetBounds, dst *ebiten.Image) {
-	if w.player == nil {
+func (w *clipEditor) draw(c liveCanvas, v editorPlan) {
+	u, roles := c.u, clipRoles(*w.settings)
+	top, lane := w.cards(v, u)
+	for n, role := range roles[w.first:min(len(roles), w.first+w.inView)] {
+		r, edge := image.Rect(v.in.Min.X, top+n*lane, v.in.Max.X, top+(n+1)*lane-u/2), theme.line
+		if role == w.role {
+			edge = theme.music.fill
+		}
+		c.box(r, theme.chrome, edge, 1)
+		middle := (r.Min.Y + r.Max.Y) / 2
+		empty := w.settings.Music[role].Audio == nil
+		if profile.BumperNumber(role) == 0 {
+			y := middle - 3*u/5
+			if empty {
+				y = middle
+			}
+			c.put(w.settings.ClipName(role), r.Min.X+3*u/4, y, 1.15, theme.ink, true, text.AlignStart)
+		}
+		switch {
+		case empty:
+			c.put("FLAC or WAV", r.Max.X-3*u/4, middle, 0.95, theme.subtle, false, text.AlignEnd)
+		case role == "outro":
+			c.put("Ends the show", r.Max.X-3*u/4, middle, 0.95, theme.subtle, false, text.AlignEnd)
+		default:
+			c.put("Voice starts", r.Max.X-3*u/4, middle-3*u/5, 0.95, theme.sync.text, false, text.AlignEnd)
+		}
+	}
+}
+
+// A cueBed is the waveform of one clip, with a handle for the voice entry.
+type cueBed struct {
+	guigui.DefaultWidget
+	clips    *clipEditor
+	role     string
+	dragging bool
+	at       int
+}
+
+func (b *cueBed) shown() int {
+	if b.dragging {
+		return b.at
+	}
+	return b.clips.entry(b.role)
+}
+
+func (b *cueBed) wave(ctx *guigui.Context, r *guigui.WidgetBounds) image.Rectangle {
+	return r.Bounds().Inset(bw.UnitSize(ctx) / 4)
+}
+
+func (b *cueBed) canDrag() bool { return b.role != "outro" && b.clips.views[b.role].frames > 0 }
+
+func (b *cueBed) CursorShape(_ *guigui.Context, r *guigui.WidgetBounds) (ebiten.CursorShapeType, bool) {
+	return ebiten.CursorShapeEWResize, b.canDrag() && (b.dragging || r.IsHitAtCursor())
+}
+
+func (b *cueBed) HandlePointingInput(c *guigui.Context, r *guigui.WidgetBounds) guigui.HandleInputResult {
+	if !b.dragging && (!b.canDrag() || !inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft) || !r.IsHitAtCursor()) {
+		return guigui.HandleInputResult{}
+	}
+	w := b.clips
+	if !b.dragging {
+		w.stop()
+		if !w.commit() {
+			w.stopTyping() // The handle gives a better answer.
+		}
+	}
+	if b.dragging && inpututil.IsMouseButtonJustReleased(ebiten.MouseButtonLeft) {
+		w.setEntry(b.role, b.at)
+		b.dragging = false
+	} else {
+		x, _ := ebiten.CursorPosition()
+		b.at = cueFrame(b.wave(c, r), x, w.views[b.role].frames, w.entry(b.role))
+		b.dragging = ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft)
+	}
+	return guigui.HandleInputByWidget(b)
+}
+
+func (b *cueBed) Draw(ctx *guigui.Context, r *guigui.WidgetBounds, dst *ebiten.Image) {
+	w, u, wave := b.clips, bw.UnitSize(ctx), b.wave(ctx, r)
+	c, view := liveCanvas{ctx, dst, u}, w.views[b.role]
+	c.fill(wave, theme.paper)
+	if view.frames == 0 {
 		return
 	}
-	u := bw.UnitSize(c)
-	step := max(2, u/10)
-	r := w.wave
-	vector.FillRect(dst, float32(r.Min.X), float32(r.Min.Y), float32(r.Dx()), float32(r.Dy()), theme.paper, false)
-	drawClipWave(dst, r, w.peaks, step)
-	drawCue(dst, r, w.voiceEntry(), w.frames, u)
-	if pos := w.player.Position(); pos > 0 {
-		x := min(r.Max.X-step, r.Min.X+media.Frames(int(pos)*w.rate/int(time.Second), w.frames, r.Dx()-1))
-		vector.FillRect(dst, float32(x), float32(r.Min.Y), float32(step), float32(r.Dy()), theme.ink, false)
+	drawClipWave(dst, wave, view.peaks, max(3, u/8))
+	if b.role != "outro" {
+		drawCue(dst, wave, b.shown(), view.frames, u)
+	}
+	if w.player != nil && w.role == b.role {
+		x := wave.Min.X + media.Frames(int(w.player.Position())*view.rate/int(time.Second), view.frames, wave.Dx()-1)
+		c.fill(image.Rect(min(x, wave.Max.X-2), wave.Min.Y, min(x, wave.Max.X-2)+2, wave.Max.Y), theme.ink)
 	}
 }

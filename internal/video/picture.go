@@ -48,6 +48,19 @@ type Episode struct {
 	TextColour, BarColour           string
 }
 
+// Lettering is the font that a profile without its own one uses.
+func Lettering(bold bool) []byte {
+	name := "assets/Poppins-Regular.ttf"
+	if bold {
+		name = "assets/Poppins-Bold.ttf"
+	}
+	data, err := assets.ReadFile(name)
+	if err != nil {
+		panic(err)
+	}
+	return data
+}
+
 type faceAt func(float64, font.Hinting) (font.Face, error)
 
 // Retain the original rasteriser for the bundled Poppins fonts. Only

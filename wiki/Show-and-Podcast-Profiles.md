@@ -11,42 +11,44 @@ Studio names each presenter from the part of the filename that differs. For exam
 ## Select a profile
 
 1. In Show, choose **Podcast profiles…**.
-2. Select the profile you want.
+2. Select the profile you want. The large one is the current choice. If there are more profiles than fit, use the arrows beside them.
 3. Choose **Use profile** to apply it to this episode.
 
 New project proposes the profile you last chose on this computer. Choose another one there, or **No profile** for an unbranded episode. Changing to another profile does not change the assigned clips in Order.
 
-Studio has no built-in profiles. Create your own, or choose **Import…** to install a `.jive-profile` bundle from a co-host.
+Choose **No profile** in the same list for an episode without one.
+
+The opening screen has the same **Podcast profiles** screen, so you can prepare a profile before you have a recording. Studio has no built-in profiles. Create your own, or choose **Import…** to install a `.jive-profile` bundle from a co-host.
 
 ## Create a profile for your podcast
 
-Choose **Podcast profiles…** and **New profile…**. Configure the following tabs as needed. For example, to create a profile for a fictional podcast called Garden Chat:
+Choose **New profile** in Podcast profiles, or **New…** in New project. Fill in the pages that you need. For example, to create a profile for a fictional podcast called Garden Chat:
 
-| Tab | What to enter |
+| Page | What to enter |
 | --- | --- |
 | Details | Enter `Garden Chat` as the show name and `GC` as the filename prefix. Set artist, album and comment tags if needed. List the usual hosts, separated by commas, for the `<hosts>` field in Show Notes. Only the show name is required. |
-| Artwork | Choose PNG images and TrueType fonts. Set the text and spectrum bar colours with hexadecimal values or the colour picker. |
+| Artwork | Drop a PNG on the cover art, thumbnail or video background, or select the picture to choose a file. Select a colour to change it with a hexadecimal value or the sliders, and see it in a frame of the video. Select a lettering sample to choose a TrueType font. |
 | Clips | Add the intro, outro and any bumpers for the show. |
 | Show Notes | Write a Markdown template for the publication draft, using the fields listed in the editor. |
 | Video Description | Enter a title and description template. For example, `<nn>: <title>` for the title. Use `<episode_summary>` and `<timestamps>` in the description. |
 
 Artwork supports PNG images up to 4096 × 4096 pixels. Profile assets have a limit of 16 MiB per file and a saved profile bundle has a limit of 96 MiB.
 
-Choose **Save profile**, then **Use profile** in Show when you want to apply it to the episode. Saving a profile alone does not change an open episode.
+Choose **Save profile**, then **Use profile** when you want to apply it to the episode. Saving a profile alone does not change an open episode.
 
 ## Set up reusable clips
 
-In the Clips tab, select Intro or Outro, or choose **Add bumper** to add reusable music between segments. Give each bumper a distinctive name. Use FLAC or WAV files.
+The Clips page shows every clip with its own waveform. Choose a file for the intro and the outro, or choose **+ Add bumper** to add music between segments. Use FLAC or WAV files. Select the name of a bumper to give it a distinctive one.
 
-For an intro or bumper, drag the voice entry point in the waveform or enter its exact frame number. This is the point in the music at which the next presenter should start speaking. Choose **Play clip** to listen to the music as you set the cue. An outro does not need a voice entry point.
+For an intro or bumper, drag the blue handle to where the next presenter starts to speak. For an exact place, select the time under **Voice starts**, type the seconds and press <kbd>Enter</kbd>. Use the play button to listen to the clip. An outro ends the show, so it does not need a voice entry point.
 
 These cues are defaults for new clip assignments. Adjust an individual episode's transitions later in [Order](Order-the-Programme.md).
 
 ## Change or delete a profile
 
-Select a profile in Podcast profiles and choose **Edit…**. The list shows each profile once, with the date and time of its last change.
+Select a profile in Podcast profiles and choose **Edit**. The list shows each profile once, with the date and time of its last change.
 
-Each project has its own copy of its profile, so changing or deleting a profile never changes an existing episode. To delete one from this computer, choose **Delete profile…** and confirm.
+Each project has its own copy of its profile, so changing or deleting a profile never changes an existing episode. To delete one from this computer, choose **Delete…** and confirm.
 
 ## Update an episode to the latest profile
 

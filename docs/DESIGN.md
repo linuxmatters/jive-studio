@@ -806,6 +806,36 @@ These details are built, but Martin has not reviewed them:
 - Ask before importing a `.jive-profile` that is not newer than the installed
   version, and show both dates.
 
+### Podcast profiles screen
+
+The [list](../internal/desktop/profile_panel.go) and the
+[editor](../internal/desktop/profile_editor.go) fill the window. They have
+passed engineering checks at three window sizes in both themes. Martin has not
+reviewed them. The [simpler profiles](#simpler-profiles) rules still apply.
+
+**List.** One profile is large, with its cover, the date of its last change and
+its clips as small waveforms. The others are tiles below it, and arrows show the
+rest. In an episode, the list also offers **No profile** and **Use profile**. A
+question about deleting or replacing takes the place of the buttons, so there is
+no second dialogue.
+
+**Editor.** **Cancel** and **Save profile** stay at the bottom right on every
+page. Nothing changes on the computer before **Save profile**. A save without a
+change writes the same settings and assets, with a new date.
+
+- [Clips](../internal/desktop/profile_clips.go): every clip has its own
+  waveform. Studio decodes each clip once for that, and then keeps only the
+  playing one in memory. Drag the blue handle, or select the time and type
+  seconds. The field shows six decimals, which name each frame exactly, and the
+  profile stores the frame. The outro has no handle. Four clips fit in the
+  smallest window. More clips scroll, because a smaller card cannot hold a
+  waveform and three buttons.
+- [Artwork](../internal/desktop/profile_artwork.go): select a picture to choose
+  a PNG, or drop one on it. Select a colour to see sliders and a real frame of
+  the video in place of the video background. Lettering shows a sample in the
+  font of the profile. When a size does not fit beside its name, all three sizes
+  move to the next line. The approved drawing overlapped them at 940 x 560.
+
 ### Export episode
 
 See [Preview and export](../wiki/Preview-and-Export.md) for the controls.
@@ -1477,30 +1507,6 @@ These rules apply to every screen:
 - Download, removal, import and save errors stay visible beside the action that
   failed, with a way to try again.
 - Everything ships inside the one Studio binary. Do not call another program.
-
-### Podcast profiles screen
-
-**List.** Large cover art, the name, "New projects start with this profile" on
-the last one used, the date of the last change and the show's clips as small
-waveforms. Actions: **Edit**, **Export…**, **Delete…**, **Import…** and
-**Done**, with a dashed **New profile** tile. Keep the
-[simpler profiles](#simpler-profiles) rules.
-
-**Editor.** A sidebar holds the cover, the name and five pages: Details,
-Artwork, Clips, Show Notes and Video Description. **Cancel** and **Save
-profile** stay at the bottom right on every page.
-
-- *Clips*: every clip has its own large waveform, with play, replace and remove.
-  Drag the blue handle to set where the voice starts, and read the result as
-  "Voice starts 2.971 s". Keep an exact way to enter the time. The outro says
-  "Ends the show" and has no handle. **Add bumper** follows the last bumper.
-  The editor keeps only the selected clip decoded today. Decode each clip once
-  for its waveform, and keep only the playing clip in memory after that.
-- *Artwork*: the cover, thumbnail and video background as pictures. "Drop a PNG
-  on a picture to replace it." Colours are swatches with their hex values, and
-  lettering shows samples.
-- The drawing of Artwork overlaps its labels at 940 x 560. Correct that in the
-  build.
 
 ### Preview every join
 

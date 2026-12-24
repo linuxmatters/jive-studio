@@ -220,7 +220,8 @@ func (c liveCanvas) bar(r image.Rectangle, fraction float64, clr color.RGBA) {
 	basicwidgetdraw.DrawRoundedRect(c.ctx, c.dst, r, clr, radius)
 }
 
-// A stop is one control that Tab can reach.
+// A stop is one control that Tab can reach. A text field has no action, and
+// shows the focus itself.
 type stop struct {
 	widget guigui.Widget
 	act    func()
@@ -243,6 +244,11 @@ func (f *focusRing) add(a *guigui.ChildAdder, v *control) {
 	if v.act != nil {
 		f.stops = append(f.stops, stop{widget: v, act: v.act})
 	}
+}
+
+func (f *focusRing) field(a *guigui.ChildAdder, w guigui.Widget) {
+	a.AddWidget(w)
+	f.stops = append(f.stops, stop{widget: w})
 }
 
 func (f *focusRing) place(l *guigui.ChildLayouter, w guigui.Widget, r image.Rectangle) {
@@ -276,6 +282,11 @@ func (f *focusRing) keys(c *guigui.Context) {
 		if ebiten.IsKeyPressed(ebiten.KeyShift) {
 			step = -1
 		}
+		for i, s := range f.stops {
+			if c.IsFocusedOrHasFocusedDescendant(s.widget) {
+				f.at, f.shown = i, true // Start from the field that the producer clicked.
+			}
+		}
 		if f.shown {
 			f.at = (min(f.at, len(f.stops)-1) + step + len(f.stops)) % len(f.stops)
 		}
@@ -285,8 +296,11 @@ func (f *focusRing) keys(c *guigui.Context) {
 	if !ok {
 		return
 	}
-	if !c.IsFocused(s.widget) {
+	if !c.IsFocusedOrHasFocusedDescendant(s.widget) {
 		c.SetFocused(s.widget, true) // Guigui draws the whole window again.
+	}
+	if s.act == nil {
+		return
 	}
 	if inpututil.IsKeyJustPressed(ebiten.KeyEnter) || inpututil.IsKeyJustPressed(ebiten.KeyNumpadEnter) || inpututil.IsKeyJustPressed(ebiten.KeySpace) {
 		s.act()
@@ -300,7 +314,7 @@ func (f *focusRing) writeStateKey(k *guigui.StateKeyWriter) {
 }
 
 func (f *focusRing) draw(c liveCanvas) {
-	if s, ok := f.current(); ok {
+	if s, ok := f.current(); ok && s.act != nil {
 		clr := theme.sync.fill
 		basicwidgetdraw.DrawRoundedRectBorder(c.ctx, c.dst, s.rect.Inset(-7), clr, clr, 2*c.u/5+7, 2, basicwidgetdraw.RoundedRectBorderTypeRegular)
 	}

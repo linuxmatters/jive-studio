@@ -80,8 +80,6 @@ type newProject struct {
 	choose, speaks, model          control
 	earlier, later, cancel, create control
 	installed                      []profile.Settings
-	covers                         map[string]*ebiten.Image // By revision.
-	loading                        <-chan loadedCover
 	profile, language, message     string
 	first, inView                  int  // The first tile in view, and how many there are.
 	returning                      bool // From the profile editor, perhaps with a new one.
@@ -99,11 +97,6 @@ type recording struct {
 	done       chan struct{}
 	cancel     context.CancelFunc
 	row        preparingRow
-}
-
-type loadedCover struct {
-	revision string
-	image    image.Image
 }
 
 func (p *newProject) show(paths []string) {
@@ -178,16 +171,9 @@ func (p *newProject) loadProfiles() {
 	if p.installed, err = profile.List(); err != nil {
 		p.message = err.Error()
 	}
-	if p.covers == nil {
-		p.covers = make(map[string]*ebiten.Image)
-	}
-	var missing []profile.Settings
+	p.root.looks.find(p.root.ctx, p.installed)
 	p.first = 0
 	for i, s := range p.installed {
-		if _, ok := p.covers[s.Revision]; !ok {
-			p.covers[s.Revision] = nil
-			missing = append(missing, s)
-		}
 		if p.fresh(known, s.ID) {
 			p.profile = s.ID // The producer made it for this project.
 		}
@@ -199,23 +185,6 @@ func (p *newProject) loadProfiles() {
 		p.profile = ""
 	}
 	p.returning = false
-	if len(missing) == 0 {
-		return
-	}
-	found := make(chan loadedCover, len(missing))
-	p.loading = found
-	ctx := p.root.ctx
-	go func() {
-		for _, s := range missing {
-			full, err := profile.Load(ctx, s.ID)
-			if err != nil || len(full.Cover) == 0 {
-				continue
-			}
-			if img, err := png.Decode(bytes.NewReader(full.Cover)); err == nil {
-				found <- loadedCover{s.Revision, img}
-			}
-		}
-	}()
 }
 
 // fresh reports a profile that arrived while this screen was open.
@@ -224,12 +193,6 @@ func (p *newProject) fresh(known []profile.Settings, id string) bool {
 }
 
 func (p *newProject) Tick(c *guigui.Context, _ *guigui.WidgetBounds) error {
-	select {
-	case found := <-p.loading:
-		p.covers[found.revision] = ebiten.NewImageFromImage(found.image)
-		guigui.RequestRebuild()
-	default:
-	}
 	for _, r := range p.recordings {
 		if !r.ready {
 			select {
@@ -382,7 +345,7 @@ func (p *newProject) buildTiles(a *guigui.ChildAdder) {
 			tile.act = func() { p.root.profiles.open(nil); p.root.profiles.begin(""); p.returning = true }
 		default:
 			s := p.installed[i]
-			name, glyph, chosen, cover = s.Name, "cover", p.profile == s.ID, p.covers[s.Revision]
+			name, glyph, chosen, cover = s.Name, "cover", p.profile == s.ID, p.root.looks.cover(s.Revision)
 			tile.act = func() { p.profile = s.ID }
 		}
 		tile.state = fmt.Sprint(name, chosen, cover != nil)
