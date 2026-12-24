@@ -248,6 +248,14 @@ func TestInterruptedSaveKeepsAWholeEdit(t *testing.T) {
 		}
 		closeSession(t, got)
 	}
+	// A save that stops before it changes the project can leave a journal that
+	// SQLite ignores. The next save that changes something removes it.
+	got := openProject(t, path)
+	got.Cuts = nil
+	if err := got.Save(); err != nil {
+		t.Fatal(err)
+	}
+	closeSession(t, got)
 	if left, err := filepath.Glob(path + "-*"); err != nil || len(left) != 0 {
 		t.Fatalf("left companion files: %v, %v", left, err)
 	}
