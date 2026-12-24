@@ -40,7 +40,7 @@ Studio uses GTK 3 on Linux and AppKit on macOS for file and folder selection.
 
 ## Check a local snapshot
 
-Use a clean, disposable checkout on the target desktop with the [native build dependencies](https://github.com/linuxmatters/jive-studio/blob/main/.github/workflows/build-go.yml). The [packaging scripts](https://github.com/linuxmatters/jive-studio/tree/main/packaging) verify the same Statigo, CrispASR and SoXR versions as the [Nix package](https://github.com/linuxmatters/jive-studio/blob/main/nix/package.nix). Do not prepare the native build over a development shell's Statigo link.
+Use a clean, disposable checkout on the target desktop with the [native build dependencies](https://github.com/linuxmatters/jive-studio/blob/main/.github/workflows/build-go.yml). On Linux, also install the Debian packages `flatpak`, `appstream`, `appstream-compose` and `librsvg2-common`, because every Linux build makes a Flatpak. The [packaging scripts](https://github.com/linuxmatters/jive-studio/tree/main/packaging) verify the same Statigo, CrispASR and SoXR versions as the [Nix package](https://github.com/linuxmatters/jive-studio/blob/main/nix/package.nix). Do not prepare the native build over a development shell's Statigo link.
 
 The intended first tag is `v0.1.0`. These commands build version `0.1.0` without creating a tag or publishing:
 
