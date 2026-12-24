@@ -75,6 +75,8 @@ Select words in the transcript, including across turns, or drag across the horiz
 
 You can also right-click the selected words and choose **Cut** or **Mute**. Right-click a word outside the selection to cut or mute only that word. If the cut would remove another presenter, the menu item names them.
 
+When you cut words that have a pause on each side, Studio also removes the shorter pause, so one natural pause stays instead of two. It never removes another word or voice to do this. A cut that you select on the waveform removes exactly what you selected.
+
 For a mute, select words from one presenter or start a waveform selection on that presenter's microphone.
 
 If a transcript cut would remove other timed speech outside your text selection, Studio names the affected voices. Listen before choosing **Cut all voices**. A quiet reply that is missing from the transcript can escape this warning.

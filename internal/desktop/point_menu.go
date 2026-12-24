@@ -43,6 +43,7 @@ type pointTarget struct {
 	selected          bool
 	restore           marker // The edit that covers this word, if applied.
 	audio             marker // The selection or word that Cut and Mute change.
+	cut               edit   // The time that Cut removes.
 	canCut, canMute   bool
 	risk              string // Other voices that Cut removes.
 	reviews, ignored  []marker
@@ -81,7 +82,7 @@ func (m *pointMenu) build(_ *guigui.Context, a *guigui.ChildAdder, r *studio) {
 			if t.risk == "" {
 				text = locale.Say(i18n.Message{ID: "cut-words", Description: "A verb.", Other: "Cut \"{{.Words}}\""}, locale.With{"Words": r.wordsIn(t.audio.edit)})
 			}
-			add("cut", text, synced, func() { r.applyMarker(t.audio, edit{t.audio.Start, t.audio.End, -1}) })
+			add("cut", text, synced, func() { r.applyMarker(t.audio, t.cut) })
 		}
 		if t.canMute {
 			add("mute", locale.Say(muteNameText, locale.With{"Name": r.presenters[t.audio.Speaker]}), synced, func() { r.applyMarker(t.audio, t.audio.edit) })
@@ -257,7 +258,7 @@ func (e *editor) offerEdits(t *pointTarget, word span) {
 	}
 	t.audio, t.canCut, t.canMute = marker{edit: a, row: row}, canCut, canMute
 	if canCut {
-		t.risk = e.atRisk(a)
+		t.cut, t.risk = e.selectionCut(a), e.atRisk(a)
 	}
 }
 

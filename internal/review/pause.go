@@ -126,3 +126,83 @@ func (s *Session) PauseCuts() []PauseCut {
 	}
 	return cuts
 }
+
+// OnePause lengthens a cut of words that has a pause on each side, so that one
+// natural pause stays instead of two. It keeps the longer pause, and 20 ms of
+// the shorter one beside the next word. No timed word, other cut or voice
+// without a word goes with it.
+func (s *Session) OnePause(start, end int) (int, int) {
+	if s.voice == nil {
+		for _, t := range s.Tracks {
+			speech, _ := t.loudness()
+			s.voice = append(s.voice, speech-15)
+		}
+	}
+	lo, hi := 0, 0
+	for _, t := range s.Tracks {
+		hi = max(hi, t.PaddingFrames+Frame(t.Sound.DurationMS))
+	}
+	limit := func(a, b int) {
+		// Sound that continues past the cut leaves no pause there.
+		if a < start {
+			lo = max(lo, min(b, start))
+		}
+		if b > end {
+			hi = min(hi, max(a, end))
+		}
+	}
+	if s.StartFrame != nil {
+		limit(0, *s.StartFrame)
+	}
+	if s.EndFrame != nil {
+		limit(*s.EndFrame, max(hi, *s.EndFrame))
+	}
+	for _, c := range s.Cuts {
+		if c.MuteTrack == 0 {
+			limit(c.StartFrame+s.OriginFrame, c.EndFrame+s.OriginFrame)
+		}
+	}
+	for _, t := range s.Tracks {
+		for _, w := range t.Words {
+			if w.StartMS != nil && w.EndMS != nil {
+				limit(t.PaddingFrames+Frame(*w.StartMS), t.PaddingFrames+Frame(*w.EndMS))
+			}
+		}
+	}
+	const block, most = PlaybackRate / 100, 6 // Less than 60 ms can be a click or the edge of a word.
+	for i, t := range s.Tracks {
+		voiced := func(j int) bool {
+			return j >= 0 && j < len(t.Sound.Levels) && t.Sound.Levels[j] >= s.voice[i]
+		}
+		first, n := 0, 0
+		for j := (start - t.PaddingFrames) / block; n < most && t.PaddingFrames+j*block > lo; j-- {
+			if voiced(j - 1) {
+				if n++; n == 1 {
+					first = j
+				}
+			}
+		}
+		if n == most {
+			lo = max(lo, min(start, t.PaddingFrames+first*block))
+		}
+		n = 0
+		for j := (end - t.PaddingFrames + block - 1) / block; n < most && t.PaddingFrames+j*block < hi; j++ {
+			if voiced(j) {
+				if n++; n == 1 {
+					first = j
+				}
+			}
+		}
+		if n == most {
+			hi = min(hi, max(end, t.PaddingFrames+first*block))
+		}
+	}
+	before, after := start-lo, hi-end
+	switch {
+	case min(before, after) < Frame(40):
+		return start, end
+	case before < after:
+		return lo + Frame(20), end
+	}
+	return start, hi - Frame(20)
+}

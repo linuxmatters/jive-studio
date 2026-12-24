@@ -279,6 +279,14 @@ func (e *editor) cutRisk(a edit, marker bool) string {
 	}
 }
 
+// Selected words leave one pause. A selection on the waveform is exact.
+func (e *editor) selectionCut(a edit) edit {
+	if e.window.end > e.window.start {
+		return edit{a.Start, a.End, -1}
+	}
+	return wordCut(e.session, a)
+}
+
 func (e *editor) cutAudio(explicit bool) {
 	a, _, ok, _ := e.selectedAudio()
 	if !ok {
@@ -288,8 +296,7 @@ func (e *editor) cutAudio(explicit bool) {
 		e.notice = locale.Say(otherSpeechOverlapsUseCutAllVoicesToText)
 		return
 	}
-	a.Speaker = -1
-	e.changePassage(a, false)
+	e.changePassage(e.selectionCut(a), false)
 }
 
 // A waveform can select a cough without any timed words. Check the

@@ -86,6 +86,7 @@ type Session struct {
 	store                *store
 	dir                  string // The preparation cache. Empty once the project is saved.
 	speech               float64
+	voice                []float64 // The level of a voice on each microphone.
 	recordingHashes      []string
 }
 

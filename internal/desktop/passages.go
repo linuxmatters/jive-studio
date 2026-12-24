@@ -138,10 +138,10 @@ func (e *editor) cutRow(a edit) int {
 				return m.row
 			}
 		case review.RestartMarker, review.HesitationMarker, review.RepetitionMarker:
-			if a.Start == m.Start && a.End == m.End {
+			if e.cutsMarker(a, m) {
 				return m.row
 			}
-			if repeat, ok := e.repeatMarker(m); ok && a.Start == repeat.Start && a.End == repeat.End {
+			if repeat, ok := e.repeatMarker(m); ok && e.cutsMarker(a, repeat) {
 				return repeat.row
 			}
 		}
@@ -153,6 +153,16 @@ func (e *editor) cutRow(a edit) int {
 		}
 	}
 	return e.rowAt(a.Start)
+}
+
+// A cut from a marker can also hold a pause beside it, so compare the words.
+func (e *editor) cutsMarker(a edit, m marker) bool {
+	return a.Speaker < 0 && m.Speaker >= 0 && a.covers(word{Start: m.Start, End: m.End}) &&
+		!slices.ContainsFunc(e.turns, func(t turn) bool {
+			return t.Speaker == m.Speaker && slices.ContainsFunc(t.Words, func(w word) bool {
+				return a.covers(w) && !m.covers(w)
+			})
+		})
 }
 
 // What the button of a marker does.
@@ -187,9 +197,14 @@ func (e *editor) markerAction(m marker) (action markerAction, risk string, targe
 	case review.OverlapMarker:
 		return muteAction, "", m.edit
 	case review.RestartMarker, review.HesitationMarker, review.RepetitionMarker:
-		return cutAction, e.cutRisk(m.edit, true), edit{m.Start, m.End, -1}
+		return cutAction, e.cutRisk(m.edit, true), wordCut(e.session, m.edit)
 	}
 	return
+}
+
+func wordCut(s *review.Session, a edit) edit {
+	start, end := s.OnePause(a.Start, a.End)
+	return edit{start, end, -1}
 }
 
 // An edit covers a word when it covers the middle of the word.
@@ -500,10 +515,10 @@ func (e *editor) changePassage(a edit, restore bool) bool {
 		// A second speaker may be the most recent turn at this sample.
 		// Return to the original suggestion, including the chosen attempt.
 		for _, m := range e.inlineMarkers(nil) {
-			if m.applied || m.Start > a.Start || m.End < a.End {
+			if m.applied || m.Start >= a.End || m.End <= a.Start {
 				continue
 			}
-			if action, _, target := e.markerAction(m.marker); action != noAction && target == a {
+			if action, _, target := e.markerAction(m.marker); action != noAction && target == a || action == cutAction && e.cutsMarker(a, m.marker) {
 				e.seekInline(m)
 				break
 			}

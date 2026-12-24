@@ -206,10 +206,14 @@ Ctrl+Enter working, but show only Space.
 ### Text, cuts and mutes
 
 A text cut uses the earliest start and latest end of the selected words,
-including intervening silence. If an unselected audible word overlaps the
-range, require confirmation that the cut removes all voices. A waveform
-selection already includes every microphone. A mute targets one microphone
-only when the selection identifies it.
+including intervening silence. When it leaves a pause of 40 ms or more on each
+side, extend it over the shorter pause, except for 20 ms beside the next word.
+Then one natural pause stays instead of two. Stop at a timed word, 60 ms of voice
+on any microphone, another cut or the programme bounds. Do the same for the cut
+of a marker and for Magic Edit. A waveform selection and a mute stay exact.
+If an unselected audible word overlaps the selection, require confirmation that
+the cut removes all voices. A waveform selection already includes every
+microphone. A mute targets one microphone only when the selection identifies it.
 
 Colour the toolbar's **Cut audio** red and **Mute** yellow while a selection
 enables them, to match the edits that they make. **Cut all voices** stays red,
@@ -1726,8 +1730,11 @@ runs it only on request, never when a project opens.
   the whole batch.
 - Save every restored cut in the project as `Kept`. Magic Edit skips a
   marker that contains the middle of one, so a second press never reverses a
-  Restore. The exact range can change: a small sync adjustment moves the
-  marker, and the programme bounds change the length of a shortened pause.
+  Restore. It also skips a marker when a kept cut holds its words and no others
+  of that presenter, because the middle of a longer cut can be in the pause
+  that went with the words. The exact range can change: a small sync adjustment
+  moves the marker, and the programme bounds change the length of a shortened
+  pause.
   Undo is not a Restore, so it adds nothing to `Kept`.
 - Suggest a repetition only while both occurrences remain. The marker is on
   the first, so cutting it after a manual cut of the second loses the words.
@@ -1914,20 +1921,44 @@ transcript that Studio already has keep their words, until the producer chooses
 
 ### Remove one of the two pauses
 
-When a cut of words leaves a pause of 40 ms or more on each side, keep the longer
-pause and remove the shorter one, except for 20 ms beside the next word. Do not
-extend the cut over a timed word or 60 ms of voice on any microphone. Apply this
-to a cut of a marker, to Magic Edit and to words selected in the transcript. A
-selection on the waveform stays exact. Mutes do not change.
+Delivered in WW-1166, not yet heard by Martin. The rule is in
+[Text, cuts and mutes](#text-cuts-and-mutes), and
+[`OnePause`](../internal/review/pause.go) finds the range. Studio extends the cut
+when the producer makes it, and saves the result as an ordinary cut. The renderer
+still never moves an edge, and a saved project does not change.
 
-Extend the cut when the producer makes it, and save the result as an ordinary
-cut. The renderer still never moves an edge, and a saved project does not change.
-
-In the trial, this changed 102 of 292 cuts of fillers and repeats, and removed a
+The first trial changed 102 of 292 cuts of fillers and repeats, and removed a
 median of 90 ms and 140 ms more. Both neighbours stayed intact in 136 of 140
-fillers instead of 130, and in 104 of 113 repeats instead of 98. It does not
-shorten the pause that stays, because timing alone does not show that a pause
-sounds wrong. WW-1123 asks that question with a listener.
+fillers instead of 130, and in 104 of 113 repeats instead of 98. The delivered
+version, on every filler and repeat, recognised with 5 s on each side:
+
+| Recordings | Cuts | Longer | Both neighbours read, exact | Both neighbours read, longer |
+| --- | ---: | ---: | ---: | ---: |
+| LMP-97 processed | 166 | 73 | 149 | 150 |
+| LMP-98 processed | 131 | 52 | 113 | 114 |
+| LMP-97 raw | 167 | 72 | 153 | 155 |
+| LMP-98 raw | 142 | 55 | 120 | 120 |
+
+No join that was correct with the exact cut became wrong with the longer one. The
+counts differ from the trial because the transcripts now hold short replies, and
+because this check needs both neighbours side by side in the text.
+
+With Magic Edit on processed recordings without edits:
+
+| | LMP-97 | LMP-98 |
+| --- | ---: | ---: |
+| Cuts of words | 182 | 135 |
+| Longer than the words | 86 | 58 |
+| Extra time removed, median and 90th percentile | 60 and 300 ms | 60 and 313 ms |
+| Two pauses of 40 ms or more left, before and after | 101 and 28 | 64 and 13 |
+| Pause left in total, median, before and after | 390 and 330 ms | 280 and 240 ms |
+| Longer cuts over a timed word or 60 ms of voice | 0 | 0 |
+
+The pauses that stay double have another cut or sound without a word between the
+words. Studio does not look past an earlier cut, so "um, uh" can keep part of a
+second pause. It also does not shorten the pause that stays, because timing alone
+does not show that a pause sounds wrong. WW-1123 asks that question with a
+listener.
 
 ### Mark sound without words
 

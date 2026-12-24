@@ -81,3 +81,36 @@ func TestPausesExcludePreambleAndRefuseMissingSync(t *testing.T) {
 		t.Fatalf("offered shared edits without sync: %v", got)
 	}
 }
+
+func TestOnePauseKeepsWordsAndVoices(t *testing.T) {
+	s := pauseFixture()
+	// "um" from 1600 to 1800, between words that end at 1000 and start at 2400.
+	at := func(start, end int64) [2]int { return [2]int{Frame(start), Frame(end)} }
+	for _, tc := range []struct {
+		name    string
+		prepare func()
+		want    [2]int
+	}{
+		{"equal pauses", func() {}, at(1600, 2380)},
+		{"a word on another microphone", func() {
+			s.Tracks[2].Words = []transcription.Word{{Text: "Yes", StartMS: new(int64(2000)), EndMS: new(int64(2200))}}
+		}, at(1600, 1980)},
+		{"a voice without a word on another microphone", func() {
+			s.Tracks[2].Words = nil
+			for i := 190; i < 196; i++ {
+				s.Tracks[2].Sound.Levels[i] = -30
+			}
+		}, at(1600, 1880)},
+		{"a voice beside the cut", func() {
+			for i := 181; i < 190; i++ {
+				s.Tracks[2].Sound.Levels[i] = -30
+			}
+		}, at(1600, 1800)},
+	} {
+		tc.prepare()
+		start, end := s.OnePause(Frame(1600), Frame(1800))
+		if got := [2]int{start, end}; got != tc.want {
+			t.Errorf("%s: got %v, want %v", tc.name, got, tc.want)
+		}
+	}
+}

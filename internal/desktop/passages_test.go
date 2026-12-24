@@ -408,6 +408,41 @@ func TestAutoEditProtectsRepliesAndRestoredWords(t *testing.T) {
 	}
 }
 
+func TestAutoEditKeepsARestoredPause(t *testing.T) {
+	open := restartProject(t, func(tracks []review.Track) {
+		word := func(text string, start, end int64) transcription.Word {
+			return transcription.Word{Text: text, StartMS: &start, EndMS: &end}
+		}
+		tracks[0].Words = []transcription.Word{word("So", 500, 700), word("um,", 1000, 1200), word("we", 1700, 1900)}
+		tracks[1].Words = []transcription.Word{{Text: "untimed"}}
+		for i := range tracks {
+			for j := range tracks[i].Sound.Levels {
+				tracks[i].Sound.Levels[j] = -120
+			}
+		}
+		for _, w := range tracks[0].Words {
+			for j := *w.StartMS / 10; j < *w.EndMS/10; j++ {
+				tracks[0].Sound.Levels[j] = -20
+			}
+		}
+	})
+	e := open()
+	at := review.Frame
+	e.autoEdit()
+	// The pause before is 300 ms and the pause after is 500 ms.
+	want := []review.Cut{{StartFrame: at(720), EndFrame: at(1200)}}
+	if !slices.Equal(e.session.Cuts, want) {
+		t.Fatalf("got %v, want one pause: %v", e.session.Cuts, want)
+	}
+	i := slices.IndexFunc(e.markers, func(m marker) bool { return m.applied })
+	e.actOnMarker(e.markers[i], false)
+	e = open()
+	e.autoEdit()
+	if len(e.session.Cuts) != 0 {
+		t.Fatalf("Magic Edit repeated a restored cut: %v", e.session.Cuts)
+	}
+}
+
 func TestAutoEditProtectsEarlierManualEdits(t *testing.T) {
 	open := restartProject(t, func(tracks []review.Track) {
 		tracks[0].Words = nil

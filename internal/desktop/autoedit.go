@@ -15,6 +15,7 @@ func (e *editor) autoEdit() {
 	origin := s.OriginFrame
 	lo, hi := e.programme()
 	cuts := slices.Clone(s.Cuts)
+	batch := *s
 	for _, m := range e.markers {
 		switch m.kind {
 		case review.HesitationMarker, review.RepetitionMarker, review.PauseMarker:
@@ -25,20 +26,27 @@ func (e *editor) autoEdit() {
 		if action == noAction || risk != "" || a.Start < lo || a.End > hi || e.corrected(m) {
 			continue
 		}
-		c := review.Cut{StartFrame: a.Start - origin, EndFrame: a.End - origin}
+		if action == cutAction {
+			a = m.edit
+		}
 		if slices.ContainsFunc(cuts, func(v review.Cut) bool {
-			return (v.MuteTrack == 0 || v.MuteTrack == m.Speaker+1) && v.StartFrame < c.EndFrame && v.EndFrame > c.StartFrame
+			return (v.MuteTrack == 0 || v.MuteTrack == m.Speaker+1) && v.StartFrame+origin < a.End && v.EndFrame+origin > a.Start
 		}) {
 			continue
 		}
 		// Compare the middle. The length of a shortened pause can change, and a
 		// small sync adjustment can move the marker.
 		if slices.ContainsFunc(s.Kept, func(v review.Cut) bool {
-			return m.covers(word{Start: v.StartFrame + origin, End: v.EndFrame + origin})
+			a := edit{v.StartFrame + origin, v.EndFrame + origin, -1}
+			return m.covers(word{Start: a.Start, End: a.End}) || e.cutsMarker(a, m)
 		}) {
 			continue
 		}
-		cuts = append(cuts, c)
+		if action == cutAction {
+			batch.Cuts = cuts // An earlier cut can hold a pause beside this one.
+			a = wordCut(&batch, a)
+		}
+		cuts = append(cuts, review.Cut{StartFrame: a.Start - origin, EndFrame: a.End - origin})
 	}
 	n := len(cuts) - len(s.Cuts)
 	if n == 0 {
