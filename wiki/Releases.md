@@ -119,7 +119,7 @@ Before each release, check redistribution rights for changes to the [video fonts
 
 ## Package links
 
-[Haberdasher](https://github.com/wimpysworld/Haberdasher) reads the latest published release of each registered project. It checks every six hours, and Studio is registered. The README already links to all eight package repositories. The package keys in [the Tailor configuration](https://github.com/linuxmatters/jive-studio/blob/main/.tailor.yml) select the buttons, not the release targets.
+[Haberdasher](https://github.com/wimpysworld/Haberdasher) reads the latest published release of each registered project. It checks every six hours, and Studio is registered. The README links to the six repositories that carry Studio. The package keys in [the Tailor configuration](https://github.com/linuxmatters/jive-studio/blob/main/.tailor.yml) select the buttons, not the release targets.
 
 After publication, check that each host opens the Studio installation instructions at `#jive-studio`. Verify each package on its target platform before listing it in release notes.
 
