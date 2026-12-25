@@ -29,6 +29,8 @@ video and captions, with show notes ready to publish.
 **It all happens on your computer.** Jive Studio is free and open source, for Linux and macOS,
 and built by the team at [Linux Matters](https://linuxmatters.sh/).
 
+https://github.com/user-attachments/assets/d49330ea-0290-4d28-8098-6da27c31fe68
+
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="pages/screenshots/edit-dark.png"><img src="pages/screenshots/edit-light.png" width="100%" alt="The Edit view after Magic Edit. Each presenter has a colour, the cut words are struck out, and each edit has a Restore button. Below the transcript is a waveform for each recording."></picture>
 </p>
