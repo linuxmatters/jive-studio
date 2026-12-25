@@ -1,6 +1,6 @@
 # Releases
 
-Studio has no published releases yet. Builder produces candidate packages for Linux on x86-64 and ARM64, and for Apple silicon. Use [Getting started](https://github.com/linuxmatters/jive-studio/wiki/Getting-Started#install-studio) to run from source.
+Builder makes the packages for Linux on x86-64 and ARM64, and for Apple silicon. This page shows how to check a candidate and publish it. To install Studio, use [Getting started](https://github.com/linuxmatters/jive-studio/wiki/Getting-Started#install-studio).
 
 ## What a version means
 
@@ -42,7 +42,7 @@ Studio uses GTK 3 on Linux and AppKit on macOS for file and folder selection.
 
 Use a clean, disposable checkout on the target desktop with the [native build dependencies](https://github.com/linuxmatters/jive-studio/blob/main/.github/workflows/build-go.yml). On Linux, also install the Debian packages `flatpak`, `appstream`, `appstream-compose` and `librsvg2-common`, because every Linux build makes a Flatpak. The [packaging scripts](https://github.com/linuxmatters/jive-studio/tree/main/packaging) verify the same Statigo, CrispASR and SoXR versions as the [Nix package](https://github.com/linuxmatters/jive-studio/blob/main/nix/package.nix). Do not prepare the native build over a development shell's Statigo link.
 
-The intended first tag is `v0.1.0`. These commands build version `0.1.0` without creating a tag or publishing:
+These commands build version `0.1.0` without creating a tag or publishing:
 
 ```sh
 bash packaging/runtime.sh
@@ -115,13 +115,13 @@ After native verification and approval to publish:
 
 Only the release job can write to the repository. After publication it records the version in `nix/version` on a separate commit and moves `latest` there. It does not change `main` or the version tag.
 
-Before the first release, check redistribution rights for the [video fonts](https://github.com/linuxmatters/jive-studio/blob/main/internal/video/README.md), [interface fonts](https://github.com/linuxmatters/jive-studio/blob/main/internal/desktop/fonts/README.md), [fallback fonts](https://github.com/linuxmatters/jive-studio/blob/main/internal/fonts/README.md), media libraries, recogniser and model downloads.
+Before each release, check redistribution rights for changes to the [video fonts](https://github.com/linuxmatters/jive-studio/blob/main/internal/video/README.md), [interface fonts](https://github.com/linuxmatters/jive-studio/blob/main/internal/desktop/fonts/README.md), [fallback fonts](https://github.com/linuxmatters/jive-studio/blob/main/internal/fonts/README.md), media libraries, recogniser and model downloads.
 
 ## Package links
 
-[Haberdasher](https://github.com/wimpysworld/Haberdasher) reads the latest published release of each registered project. Studio is not registered. The README already links to all eight package repositories. The package keys in [the Tailor configuration](https://github.com/linuxmatters/jive-studio/blob/main/.tailor.yml) select the buttons, not the release targets.
+[Haberdasher](https://github.com/wimpysworld/Haberdasher) reads the latest published release of each registered project. It checks every six hours, and Studio is registered. The README already links to all eight package repositories. The package keys in [the Tailor configuration](https://github.com/linuxmatters/jive-studio/blob/main/.tailor.yml) select the buttons, not the release targets.
 
-After registration and publication, check that each host opens the Studio installation instructions at `#jive-studio`. Verify each package on its target platform before listing it in release notes.
+After publication, check that each host opens the Studio installation instructions at `#jive-studio`. Verify each package on its target platform before listing it in release notes.
 
 ## Publish the manual and social assets
 

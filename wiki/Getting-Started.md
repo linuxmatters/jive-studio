@@ -4,19 +4,22 @@ Start with one recording per presenter. A solo recording works too. Studio prepa
 
 ## Install Studio
 
-Studio has no release yet. The first release will come as packages from the [Wimpy's World package repositories](https://wimpys.world/), and until then you run Studio from a checkout of the repository. The Nix configuration targets Linux on x86-64 and ARM64, and macOS on Apple silicon.
+Choose your platform. Each page shows how to add the package repository once. Your package manager then keeps Studio up to date.
 
-With Nix installed and flakes enabled, run this command from the repository root:
+- [Debian and Ubuntu](https://apt.wimpys.world/#jive-studio)
+- [Fedora and openSUSE](https://rpm.wimpys.world/#jive-studio)
+- [Arch Linux](https://pkg.wimpys.world/#jive-studio)
+- [Flatpak](https://flatpak.wimpys.world/#jive-studio)
+- [Homebrew](https://brew.wimpys.world/#jive-studio) for macOS
+- [Nix and NixOS](https://nix.wimpys.world/#jive-studio)
 
-```sh
-nix profile add .
-```
+The Linux packages are for x86-64 and ARM64. They need glibc 2.39 or later, which Ubuntu 24.04, Debian 13, openSUSE Tumbleweed, Arch Linux and current Fedora have. The Mac app needs Apple silicon and macOS 15 or later.
 
 Open Jive Studio from the Linux application launcher or run `jive-studio`. Studio includes the media libraries and runs a second copy of itself to transcribe recordings. You do not need to install media commands or have a graphics processor for video encoding. Download a transcription model in Studio to prepare new recordings.
 
 Studio follows your system's light or dark setting, including changes while it is open. On Linux, it stays dark if the desktop does not report a preference.
 
-To try Studio without installing the package, install Nix and Just, then run from the repository root:
+To run Studio from source, install Nix and Just, then run from the root of a checkout:
 
 ```sh
 just run

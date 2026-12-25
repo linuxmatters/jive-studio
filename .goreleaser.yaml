@@ -36,7 +36,7 @@ release:
 
     Open a saved project or use **Transcription models…** to download a model before importing recordings. On Linux, local transcription requires AVX2, FMA and F16C on x86-64, or dot product and half-precision instructions on ARM64. Use a copy of your project and a separate export folder for testing.
 
-    [Getting started](https://github.com/linuxmatters/jive-studio/blob/{{ .Tag }}/wiki/Getting-Started.md)
+    [Getting started](https://github.com/linuxmatters/jive-studio/wiki/Getting-Started)
 
 retry:
   attempts: 5
