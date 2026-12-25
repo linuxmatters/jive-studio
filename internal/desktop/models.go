@@ -327,7 +327,8 @@ func (p *modelPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	p.done.text, p.done.act = locale.Say(doneText), func() { p.popup.SetOpen(false) }
 	p.ring.add(a, &p.done)
 	// The publisher's average English word error rates are 4.39% and 5.22%, and
-	// its speeds are 8,700 and 20,000 times real time. See DESIGN.md.
+	// its speeds are 8,700 and 20,000 times real time. The sources are
+	// https://cohere.com/blog/transcribe-2 and the two model cards.
 	large, nano := &p.cards[0], &p.cards[1]
 	large.name, large.heading, large.advice = "Transcribe 2", locale.Say(i18n.Message{ID: "most-accurate", Other: "Most accurate"}), locale.Say(i18n.Message{
 		ID:    "best-for-noisy-rooms-and-accented-speech",

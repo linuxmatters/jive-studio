@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run from the repository root. See docs/RECOGNITION-BENCHMARK.md for terms.
+# Run from the repository root. See tools/wordbench/README.md for terms.
 set -euo pipefail
 umask 077
 if [[ -z ${1:-} || $# -gt 2 || ( $# -eq 2 && $2 != replication ) ]]; then

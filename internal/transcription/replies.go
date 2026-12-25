@@ -12,7 +12,7 @@ import (
 const sampleRate = 16000 // The recogniser needs this rate.
 
 // The recogniser misses many short replies in a part of 30 seconds, but hears
-// them alone. The values come from a trial that docs/DESIGN.md describes.
+// them alone. The values come from a trial on two episodes.
 const (
 	soundBlock = sampleRate / 200       // 5 ms.
 	leastSound = 20                     // Blocks of sound in a reply.

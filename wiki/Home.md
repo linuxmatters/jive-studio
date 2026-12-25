@@ -27,4 +27,4 @@ Studio transcribes the conversation on your own computer and marks the fillers, 
 
 ## Contribute
 
-See [Development and testing](https://github.com/linuxmatters/jive-studio/wiki/Development) for the source build and engineering records, or [Releases](https://github.com/linuxmatters/jive-studio/wiki/Releases) for packaging and distribution.
+See [Development and testing](https://github.com/linuxmatters/jive-studio/wiki/Development) for the source build and engineering documents, or [Releases](https://github.com/linuxmatters/jive-studio/wiki/Releases) for packaging and distribution.

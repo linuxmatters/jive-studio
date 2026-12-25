@@ -18,17 +18,18 @@ Jive Studio is a Linux Matters project for editing multi-presenter podcasts thro
 
 ## Architecture notes
 
-- Start design work with `docs/BRIEF.md`. Follow the brief for agreed intent and the code for current behaviour.
-  When this file or the brief conflicts with the code, report the difference rather than rewriting the brief.
-- When a discussion changes our understanding, update the relevant sections in place before handover.
-  Keep `README.md` as the introduction. Update the producer guide in `wiki/` starting from `wiki/Home.md`.
-  Use `docs/README.md` as the engineering index.
-  Put lasting product decisions, workflows and open questions in `docs/BRIEF.md`.
-  Put technical decisions, proposals and trade-offs in `docs/DESIGN.md`.
-  Explain the rationale alongside each decision and distinguish agreed choices from proposals.
-- Keep the public recognition benchmark procedure, attribution, licence and scoring rules in `docs/RECOGNITION-BENCHMARK.md`.
-  Put repeatable development checks in `wiki/Development.md` and release checks in `wiki/Releases.md`.
-  Leave superseded assessments and obsolete research protocols in Git history, not in the working tree.
+- Read `docs/DESIGN.md` before you change the interface, and `docs/ARCHITECTURE.md` before you change the code behind it.
+  When a document conflicts with the code, report the difference.
+- Put each fact in one place, and update it there when a change makes it wrong:
+  - `README.md`: the introduction.
+  - `wiki/`, from `wiki/Home.md`: what a producer does.
+  - `wiki/Development.md` and `wiki/Releases.md`: repeatable checks.
+  - `docs/DESIGN.md`: purpose, interface rules and open questions.
+  - `docs/ARCHITECTURE.md`: rules that the code must keep.
+  - A README beside the code: licences and sources, such as `internal/language` and `tools/wordbench`.
+- Write documents about how Studio works now, as short instructions.
+  Give a reason only when the code cannot show it and someone could undo the choice by mistake.
+  Leave dates, trial figures, rejected options and old bugs to commit messages. Put proposals in Linear.
 - Track work and producer acceptance in the Linear project `Jive Studio`, not in per-task proposal or goal files.
   Summarise the result, platform, commit and remaining checks on the relevant issue.
 - Keep the production editor in `internal/desktop` and shared review analysis in `internal/review`.
@@ -40,13 +41,13 @@ Jive Studio is a Linux Matters project for editing multi-presenter podcasts thro
 - Do not add recording or Jive Vocals to Studio. Both belong in separate applications, and Studio accepts finished tracks.
 - Leave the user interface toolkit and speech recognition open until the project records a decision.
 - For media work, start by reading the Go implementations in `../jive-encoder`, `../jive-visualiser` and `../jive-vocals`.
-  Use only the [ffmpeg-statigo Go bindings](docs/DESIGN.md#statigo-media-integration) for FFmpeg work.
+  Use only the [ffmpeg-statigo Go bindings](docs/ARCHITECTURE.md#statigo-media-integration) for FFmpeg work.
   Do not run `ffmpeg`, `ffprobe`, `lame` or other media commands, even in tests or packaging.
 
 ## Editor changes
 
 - Change one interaction at a time. Start with the producer's task, the reported problem and the expected behaviour.
-  Compare with the reviewed interactions and later agreed changes in `docs/DESIGN.md`.
+  Compare with the rules in `docs/DESIGN.md`.
 - Keep the transcript central and waveforms visible. Prefer existing Guigui widgets.
   Keep common desktop shortcuts. Do not add Vim bindings or permanent controls for experiments.
 - Compare the task before and after in the horizontal layout of a prepared project, not just the demo.

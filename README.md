@@ -109,7 +109,8 @@ Choose **Save** at any time to keep the episode in one `.jive` file.
 - [Studio manual](wiki/Home.md) and [your first episode](wiki/Getting-Started.md)
 - [Save and hand over a project](wiki/Project-Handover.md)
 - [Preview and export](wiki/Preview-and-Export.md) and [prepare publication text](wiki/Publication-Text.md)
-- [Development and testing](wiki/Development.md) and [engineering documentation](docs/README.md)
+- [Development and testing](wiki/Development.md) for contributors, with the
+  [design](docs/DESIGN.md) and the [architecture](docs/ARCHITECTURE.md)
 
 ## Support and contributing
 
