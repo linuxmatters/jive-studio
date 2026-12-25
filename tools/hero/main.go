@@ -1,6 +1,7 @@
-// Command hero draws the animated banners of the README, one for each theme.
-// The words are outlines, because a browser cannot load a font for an image and
-// each highlight must fit its word. Run it from the repository root.
+// Command hero draws the animated banners of the README, one for each theme, and
+// the social preview image. The words are outlines, because a browser cannot load
+// a font for an image and each highlight must fit its word. Run it from the
+// repository root.
 package main
 
 import (
@@ -91,8 +92,9 @@ func open(path string, weight float32) face {
 	return face{f}
 }
 
-// draw returns the outline of a text that starts at the origin, and its width.
-func (f face) draw(text string, size float64) (string, float64) {
+// outline calls add for each part of a text that starts at the origin. It returns
+// the width of the text.
+func (f face) outline(text string, size float64, add func(op byte, points []float64)) float64 {
 	runes := []rune(text)
 	const em = 1000
 	out := (&shaping.HarfbuzzShaper{}).Shape(shaping.Input{
@@ -100,7 +102,6 @@ func (f face) draw(text string, size float64) (string, float64) {
 		Size: fixed.I(em), Script: language.Latin, Language: language.NewLanguage("en"),
 	})
 	unit := size / float64(f.Upem())
-	var b strings.Builder
 	x := 0.0
 	for _, g := range out.Glyphs {
 		outline, ok := f.GlyphDataOutline(g.GlyphID)
@@ -110,23 +111,36 @@ func (f face) draw(text string, size float64) (string, float64) {
 		open := false
 		for _, s := range outline.Segments {
 			if s.Op == opentype.SegmentOpMoveTo && open {
-				b.WriteByte('Z')
+				add('Z', nil)
 			}
 			open = true
-			b.WriteByte("MLQC"[s.Op])
-			for i, p := range s.ArgsSlice() {
-				if i > 0 {
-					b.WriteByte(' ')
-				}
-				fmt.Fprintf(&b, "%.2f %.2f", x+float64(p.X)*unit, -float64(p.Y)*unit)
+			var points []float64
+			for _, p := range s.ArgsSlice() {
+				points = append(points, x+float64(p.X)*unit, -float64(p.Y)*unit)
 			}
+			add("MLQC"[s.Op], points)
 		}
 		if open {
-			b.WriteByte('Z')
+			add('Z', nil)
 		}
 		x += float64(g.Advance) / 64 / em * size
 	}
-	return b.String(), x
+	return x
+}
+
+// draw returns the outline as an SVG path, and the width.
+func (f face) draw(text string, size float64) (string, float64) {
+	var b strings.Builder
+	width := f.outline(text, size, func(op byte, points []float64) {
+		b.WriteByte(op)
+		for i := 0; i < len(points); i += 2 {
+			if i > 0 {
+				b.WriteByte(' ')
+			}
+			fmt.Fprintf(&b, "%.2f %.2f", points[i], points[i+1])
+		}
+	})
+	return b.String(), width
 }
 
 // split separates the script into words. A hesitation stays whole.
@@ -196,6 +210,9 @@ func main() {
 		if err := os.WriteFile("pages/hero-"+l.Name+".svg", b.Bytes(), 0o644); err != nil {
 			log.Fatal(err)
 		}
+	}
+	if err := preview(looks[0]); err != nil {
+		log.Fatal(err)
 	}
 }
 
