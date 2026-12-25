@@ -29,6 +29,23 @@ video and captions, with show notes ready to publish.
 **It all happens on your computer.** Jive Studio is free and open source, for Linux and macOS,
 and built by the team at [Linux Matters](https://linuxmatters.sh/).
 
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="pages/screenshots/edit-dark.png"><img src="pages/screenshots/edit-light.png" width="100%" alt="The Edit view after Magic Edit. Each presenter has a colour, the cut words are struck out, and each edit has a Restore button. Below the transcript is a waveform for each recording."></picture>
+</p>
+
+<table align="center">
+  <tr>
+    <td width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="pages/screenshots/new-dark.png"><img src="pages/screenshots/new-light.png" width="100%" alt="The New project view, with three recordings, a podcast profile and the transcription language."></picture></td>
+    <td width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="pages/screenshots/order-dark.png"><img src="pages/screenshots/order-light.png" width="100%" alt="The Order view, with a music bumper that overlaps the start of the next segment."></picture></td>
+    <td width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="pages/screenshots/export-dark.png"><img src="pages/screenshots/export-light.png" width="100%" alt="The Export view, with a video preview of the joins and the files to export."></picture></td>
+  </tr>
+  <tr>
+    <td align="center">Drop in the recordings</td>
+    <td align="center">Set the voices over the music</td>
+    <td align="center">Preview and export</td>
+  </tr>
+</table>
+
 ## Features
 
 - **Magic Edit:** Clean up a whole episode in one click. It skips any cut that would take
