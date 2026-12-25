@@ -155,14 +155,21 @@ func TestBumperStartsChapterBeforeSpeechAfterAdvert(t *testing.T) {
 		file.Chapters[1].StartTime != 13.5 || file.Chapters[1].Title != "Middle" || file.Chapters[2].StartTime != 26.5 {
 		t.Fatalf("chapters did not follow the bumper and unassigned marker: %s %q %v", data, warning, err)
 	}
-	video, warning, err := render.Timestamps(t.Context(), s)
-	if err != nil || warning != "" || string(video) != "00:00 Start\n00:14 Middle\n00:26 End\n" {
-		t.Fatalf("video chapters disagree with JSON: %s %q %v", video, warning, err)
+	list, err := render.Chapters(s, mix, rate)
+	if err != nil {
+		t.Fatal(err)
+	}
+	video, warning := render.Timestamps(list, mix.Frames/rate)
+	if warning != "" || video != "00:00 Start\n00:14 Middle\n00:26 End\n" {
+		t.Fatalf("video chapters disagree with JSON: %s %q", video, warning)
 	}
 	s.Music.OpeningTitle = ""
-	video, warning, err = render.Timestamps(t.Context(), s)
-	if err != nil || warning == "" || string(video) != "00:14 Middle\n00:26 End\n" {
-		t.Fatalf("missing opening chapter invented or not flagged: %s %q %v", video, warning, err)
+	if list, err = render.Chapters(s, mix, rate); err != nil {
+		t.Fatal(err)
+	}
+	video, warning = render.Timestamps(list, mix.Frames/rate)
+	if warning == "" || video != "00:14 Middle\n00:26 End\n" {
+		t.Fatalf("missing opening chapter invented or not flagged: %s %q", video, warning)
 	}
 }
 

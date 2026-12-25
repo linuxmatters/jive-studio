@@ -158,7 +158,7 @@ func (v *coverPage) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		ID:    "copy-video-timestamps-and-check-youtube-chapter-timings",
 		Other: "Copy video timestamps and check YouTube chapter timings",
 	}),
-		p.canPlay && len(p.chapters) > 0, func() { e.copyTimestamps(s) })
+		p.canPlay && len(p.chapters) > 0, e.copyTimestamps)
 	v.links.SetLen(max(1, len(p.chapters)))
 	for i, link := range v.links.All() {
 		a.AddWidget(link)

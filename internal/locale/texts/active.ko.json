@@ -171,17 +171,9 @@
     "hash": "sha1-22466c506b9cc88d44492c12bef4df805f58c959",
     "other": "징글 {{.Number}}"
   },
-  "busy-copying-timestamps": {
-    "hash": "sha1-3d5eaa33152bb949f79bde85d27c83e6d56ffeac",
-    "other": "작업 중   Studio가 타임스탬프를 다 복사할 때까지 기다리세요."
-  },
   "bytes": {
     "hash": "sha1-f81335048ab5c3eb362292f731e5b2ff1e137d12",
     "other": "{{.Size}}바이트"
-  },
-  "calculating-chapter-times": {
-    "hash": "sha1-8fa7a3539e6dac11809ee89dc3f11e365b5a294a",
-    "other": "챕터 시간 계산 중…"
   },
   "can-replace": {
     "hash": "sha1-e4db6c3074949a8c4ddaa6a63d21dc3ab5d617fa",
@@ -194,10 +186,6 @@
   "cannot-check-local-mp3-records": {
     "hash": "sha1-e8cb8004f2bb56d3ed66c6fa49d316b7ea5b403e",
     "other": "로컬 MP3 기록을 확인할 수 없습니다"
-  },
-  "cannot-copy": {
-    "hash": "sha1-853362d12ec260a83ade159af0958a56d8be0a89",
-    "other": "복사할 수 없습니다: {{.Error}}"
   },
   "cannot-copy-description-to-the-clipboard": {
     "hash": "sha1-d7870f62ba6bb7b0531935aee8d874cafd6fe1d8",
@@ -2966,10 +2954,6 @@
   "status-skipped": {
     "hash": "sha1-aa6c72fe03b146f1f7d69152e82ad3547b9ac11f",
     "other": "건너뜀"
-  },
-  "status-waiting": {
-    "hash": "sha1-9b8b37705d541c175dc677fe5b82cd028b394228",
-    "other": "대기 중"
   },
   "status-writing": {
     "hash": "sha1-abed551388b9a2c23bf2134553464597500677bd",

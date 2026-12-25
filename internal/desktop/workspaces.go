@@ -273,8 +273,6 @@ func (r *studio) layoutExportViews(c *guigui.Context, l *guigui.ChildLayouter, b
 
 func (p *exportPanel) selectView(tab int) {
 	p.preview.stop()
-	p.root.showPanel.video.stop()
-	p.stopCopy()
 	p.preview.tab = tab
 	p.progress, p.browser.open = false, false
 	p.root.notice = ""
@@ -289,7 +287,6 @@ func (r *studio) openEpisode() {
 func (r *studio) switchWorkspace(mode editorMode) {
 	if mode == r.mode {
 		if mode == exportingMix && r.exporting != nil {
-			r.showPanel.video.stop()
 			r.exportPanel.progress = true
 		}
 		return
@@ -300,8 +297,6 @@ func (r *studio) switchWorkspace(mode editorMode) {
 		r.stopMusicPreview()
 		r.musicPanel.dragging = false
 	case exportingMix:
-		r.showPanel.video.stop()
-		r.exportPanel.stopCopy()
 		r.exportPanel.preview.stop()
 	case editing:
 		r.player.Pause()

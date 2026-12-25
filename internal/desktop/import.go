@@ -172,7 +172,6 @@ func (v *importer) wait() {
 		<-v.pending
 	}
 	if v.child.session != nil {
-		v.child.showPanel.video.stop()
 		v.child.exportPanel.preview.stop()
 		v.child.exportPanel.preview.workers.Wait()
 		if v.child.exporting != nil {

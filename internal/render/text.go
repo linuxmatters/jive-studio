@@ -2,7 +2,6 @@ package render
 
 import (
 	"cmp"
-	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -261,22 +260,10 @@ func Chapters(s *review.Session, mix Arrangement, rate int) ([]Chapter, error) {
 	return list, nil
 }
 
-// Timestamps produces description text, never an extra file on disk.
-func Timestamps(ctx context.Context, s *review.Session) ([]byte, string, error) {
-	m, err := master(ctx, s, nil)
-	if err != nil {
-		return nil, "", err
-	}
-	list, err := Chapters(s, m.arrangement, m.rate)
-	if err != nil {
-		return nil, "", err
-	}
-	if len(list) == 0 {
-		return nil, "", locale.Error(i18n.Message{
-			ID:    "name-a-chapter-in-running-order-first",
-			Other: "name a chapter in Running order first",
-		})
-	}
+// Timestamps produces description text, never an extra file on disk. It needs
+// at least one chapter, and the length of the programme in whole seconds.
+func Timestamps(chapters []Chapter, seconds int) (string, string) {
+	list := slices.Clone(chapters)
 	for i, c := range list {
 		if c.afterAdvert {
 			// A whole-second video link must not start inside the advert.
@@ -287,7 +274,7 @@ func Timestamps(ctx context.Context, s *review.Session) ([]byte, string, error) 
 	invalid := len(list) < 3 || int(list[0].Start) != 0
 	for i, c := range list {
 		sec := int(c.Start)
-		end := m.arrangement.Frames / m.rate
+		end := seconds
 		if i+1 < len(list) {
 			end = int(list[i+1].Start)
 		}
@@ -304,5 +291,5 @@ func Timestamps(ctx context.Context, s *review.Session) ([]byte, string, error) 
 			Other: "YouTube needs 3 or more chapters from 00:00, each at least 10 seconds.",
 		})
 	}
-	return []byte(out.String()), warning, nil
+	return out.String(), warning
 }

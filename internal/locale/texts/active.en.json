@@ -81,22 +81,16 @@
     "description": "A short piece of music between two segments.",
     "other": "Bumper {{.Number}}"
   },
-  "busy-copying-timestamps": {
-    "description": "Keep the three spaces after the first word.",
-    "other": "Busy   Wait for Studio to finish copying timestamps."
-  },
   "bytes": {
     "description": "The exact size of a file.",
     "other": "{{.Size}} bytes"
   },
-  "calculating-chapter-times": "Calculating chapter times…",
   "can-replace": {
     "description": "Studio may overwrite this file.",
     "other": "Can replace"
   },
   "cancel": "Cancel",
   "cannot-check-local-mp3-records": "Cannot check local MP3 records",
-  "cannot-copy": "Cannot copy: {{.Error}}",
   "cannot-copy-description-to-the-clipboard": "Cannot copy description to the clipboard",
   "cannot-copy-show-notes": "Cannot copy Show Notes",
   "cannot-copy-timestamps-to-the-clipboard": "Cannot copy timestamps to the clipboard",
@@ -1569,10 +1563,6 @@
   "status-skipped": {
     "description": "The status of a file after an export.",
     "other": "Skipped"
-  },
-  "status-waiting": {
-    "description": "The status of a file in an export.",
-    "other": "Waiting"
   },
   "status-writing": {
     "description": "The status of a file in an export.",
