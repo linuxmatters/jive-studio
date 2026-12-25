@@ -231,8 +231,8 @@ unsaved edits until the first save. After that, it keeps only the raw transcript
   because many Intel GPUs have no other H.264 encoder.
 - The static libva knows only the driver folder of the computer that built it. Set
   `LIBVA_DRIVERS_PATH` to the [folders of the distributions](../cmd/jive-studio/drivers.go)
-  before the first export. The packages name the drivers as dependencies, because no
-  tool finds a library that Studio loads at run time.
+  before the first export. The Linux packages name the loader and, where the distribution
+  allows it, the drivers, because no tool finds a library that Studio loads at run time.
 - Without a current MP4, the [preview](../internal/desktop/export_reel.go) plays
   about eight seconds around [each join](../internal/render/joins.go). It uses the
   code of the exported video.

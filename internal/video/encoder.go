@@ -61,8 +61,9 @@ func (t *track) openAudio(out *ff.AVFormatContext, rate, channels int) error {
 
 func (t *track) openVideo(out *ff.AVFormatContext, p *media.Progress) error {
 	err := t.openEncoder(out, p, false)
-	if err != nil && p.Encoder == "h264_vaapi" {
+	if err != nil && p.Encoder == "h264_vaapi" && t.stream == nil {
 		// Many Intel GPUs offer H.264 only in their low-power mode.
+		// The output keeps a stream once added, so only a failure before that can retry.
 		t.close()
 		if t.openEncoder(out, p, true) == nil {
 			return nil
