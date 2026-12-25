@@ -23,7 +23,7 @@ import (
 type look struct {
 	Name                                string
 	Top, Bottom, Edge                   string // Banner.
-	Glint, Title, Text, Address         string
+	Glint, Title, Text                  string
 	Paper, Raised, Line, Ink            string // Panel and button.
 	Candidate, CutWash, Struck, Wand    string
 	Presenters                          [2]string
@@ -34,7 +34,7 @@ type look struct {
 var looks = []look{
 	{
 		Name: "dark", Top: "#1c1c1c", Bottom: "#141414", Edge: "#2c2c2c",
-		Glint: "#ffd166", Title: "#f5f5f5", Text: "#d4d4d4", Address: "#9ca3af",
+		Glint: "#ffd166", Title: "#f5f5f5", Text: "#d4d4d4",
 		Paper: "#1e1e2e", Raised: "#313244", Line: "#45475a", Ink: "#cdd6f4",
 		Candidate: "#74c7ec", CutWash: "#53394c", Struck: "#a6adc8", Wand: "#f9e2af",
 		Presenters: [2]string{"#94e2d5", "#fab387"},
@@ -43,7 +43,7 @@ var looks = []look{
 	},
 	{
 		Name: "light", Top: "#ffffff", Bottom: "#fafafa", Edge: "#e5e7eb",
-		Glint: "#f0a800", Title: "#141414", Text: "#374151", Address: "#6b7280",
+		Glint: "#f0a800", Title: "#141414", Text: "#374151",
 		Paper: "#eff1f5", Raised: "#ccd0da", Line: "#bcc0cc", Ink: "#4c4f69",
 		Candidate: "#02709c", CutWash: "#e7b8c6", Struck: "#4e5161", Wand: "#ba7618",
 		Presenters: [2]string{"#12747a", "#b44607"},
@@ -199,7 +199,7 @@ func main() {
 	}
 }
 
-const banner = `<svg xmlns="http://www.w3.org/2000/svg" width="840" height="252" viewBox="0 0 840 252"
+const banner = `<svg xmlns="http://www.w3.org/2000/svg" width="840" height="248" viewBox="0 0 840 248"
      role="img" aria-labelledby="title description">
   <title id="title">Jive Studio</title>
   <desc id="description">A transcript-based audio editor for multi-presenter podcasts. Magic Edit cuts the hesitations from a transcript, and playback skips over them.</desc>
@@ -215,7 +215,7 @@ const banner = `<svg xmlns="http://www.w3.org/2000/svg" width="840" height="252"
       <stop offset=".92" stop-color="#feb81e"/>
       <stop offset="1" stop-color="#feb81e" stop-opacity="0"/>
     </linearGradient>
-    <clipPath id="frame"><rect x=".5" y=".5" width="839" height="251" rx="14"/></clipPath>
+    <clipPath id="frame"><rect x=".5" y=".5" width="839" height="247" rx="14"/></clipPath>
 {{- range $i, $w := .Words}}
     <path id="w{{$i}}" d="{{$w.Path}}"/>
 {{- end}}
@@ -243,7 +243,7 @@ const banner = `<svg xmlns="http://www.w3.org/2000/svg" width="840" height="252"
 {{- end}}{{end}}
   </style>
   <g clip-path="url(#frame)">
-    <rect width="840" height="252" fill="url(#background)"/>
+    <rect width="840" height="248" fill="url(#background)"/>
     <rect width="840" height="3" fill="url(#accent)" opacity=".75"/>
     <g transform="translate(36 34) scale(1.125)">
       <rect x="2" y="2" width="60" height="60" rx="14" fill="{{.L.Tile}}" stroke="{{.L.TileEdge}}" stroke-width="1.5"/>
@@ -295,9 +295,7 @@ const banner = `<svg xmlns="http://www.w3.org/2000/svg" width="840" height="252"
 {{- end}}
     </g>
 {{- end}}
-    <text x="36" y="235" font-family="Fira Code, ui-monospace, SFMono-Regular, Menlo, monospace"
-          font-size="12.5" font-weight="500" fill="{{.L.Address}}">github.com/linuxmatters/jive-studio</text>
   </g>
-  <rect x=".5" y=".5" width="839" height="251" rx="14" fill="none" stroke="{{.L.Edge}}"/>
+  <rect x=".5" y=".5" width="839" height="247" rx="14" fill="none" stroke="{{.L.Edge}}"/>
 </svg>
 `
