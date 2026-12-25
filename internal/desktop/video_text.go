@@ -1,15 +1,14 @@
 package desktop
 
 import (
-	"context"
 	_ "embed"
 	"image"
+	"slices"
 	"time"
 
 	"github.com/guigui-gui/guigui"
 	bw "github.com/guigui-gui/guigui/basicwidget"
 	"github.com/linuxmatters/jive-studio/internal/locale"
-	"github.com/linuxmatters/jive-studio/internal/profile"
 	"github.com/linuxmatters/jive-studio/internal/render"
 	"github.com/linuxmatters/jive-studio/internal/review"
 	"github.com/nicksnyder/go-i18n/v2/i18n"
@@ -30,70 +29,23 @@ func init() {
 	}
 }
 
-type videoTextResult struct {
-	render.VideoCopy
-	err error
-}
-
 type videoPanel struct {
 	guigui.DefaultWidget
 	root                       *studio
 	warning, schedule          bw.Text
 	title, description         episodeField
 	copyTitle, copyDescription tool
-	cancel                     context.CancelFunc
-	pending                    <-chan videoTextResult
-	result                     *videoTextResult
-	ref                        profile.Ref
-}
-
-func (p *videoPanel) stop() {
-	if p.cancel != nil {
-		p.cancel()
-	}
-	p.pending, p.cancel, p.result = nil, nil, nil
-}
-
-func (p *videoPanel) WriteStateKey(_ *guigui.Context, k *guigui.StateKeyWriter) {
-	k.WriteBool(p.pending != nil)
-}
-
-func (p *videoPanel) Tick(_ *guigui.Context, _ *guigui.WidgetBounds) error {
-	select {
-	case result := <-p.pending:
-		p.stop()
-		p.result = &result
-	default:
-	}
-	return nil
 }
 
 type copyTexts struct{ heading, action, tip, done, failed string }
 
 func (p *videoPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	draft := &p.root.exportPanel
-	if p.ref != draft.details.Profile.Ref {
-		p.stop()
-		p.ref = draft.details.Profile.Ref
-	}
-	if p.pending == nil && p.result == nil {
-		s := draft.snapshot()
-		ctx, cancel := context.WithCancel(context.Background())
-		ready := make(chan videoTextResult, 1)
-		p.pending, p.cancel = ready, cancel
-		draft.preview.workers.Go(func() {
-			value, err := render.VideoText(ctx, &s)
-			ready <- videoTextResult{value, err}
-		})
-	}
-	var title, description, warning string
-	if p.result == nil {
-		warning = locale.Say(calculatingChapterTimesText)
-	} else {
-		title, description, warning = p.result.Title, p.result.Description, p.result.Warning
-		if p.result.err != nil {
-			warning = p.result.err.Error()
-		}
+	s := draft.snapshot()
+	text := render.VideoText(&s, draft.cover.chapters, draft.seconds())
+	warning := text.Warning
+	if text.NoTimes {
+		warning = slices.Concat(draft.programmeIssues, draft.chapterIssues)[0].message
 	}
 	if notice := p.root.notice; notice != "" {
 		warning = facts(warning, notice)
@@ -134,7 +86,7 @@ func (p *videoPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 			ID:    "cannot-copy-title-to-the-clipboard",
 			Other: "Cannot copy title to the clipboard",
 		}),
-	}, title, 1.3)
+	}, text.Title, 1.3)
 	p.title.input.SetVerticalAlign(bw.VerticalAlignMiddle)
 	p.description.input.SetMultiline(true)
 	p.description.input.SetWrapMode(bw.WrapModeNormal)
@@ -143,7 +95,7 @@ func (p *videoPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 			ID:    "cannot-copy-description-to-the-clipboard",
 			Other: "Cannot copy description to the clipboard",
 		}),
-	}, description, 1.1)
+	}, text.Description, 1.1)
 	return nil
 }
 

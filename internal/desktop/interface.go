@@ -99,7 +99,6 @@ func (r *studio) relabel() {
 		p.legacy = legacyNotice(r.session.Publication)
 	}
 	if r.mode == exportingMix {
-		r.showPanel.video.stop()
 		p.preview.stop()
 		p.preview.bound = false
 		p.checkProgramme()

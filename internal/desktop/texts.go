@@ -25,7 +25,6 @@ var (
 		Other:       "Artist",
 	}
 	beforeTheBumperText         = i18n.Message{ID: "before-the-bumper", Other: "Before the bumper"}
-	calculatingChapterTimesText = i18n.Message{ID: "calculating-chapter-times", Other: "Calculating chapter times…"}
 	cancelText                  = i18n.Message{ID: "cancel", Other: "Cancel"}
 	checkingRecordingsText      = i18n.Message{ID: "checking-recordings", Other: "Checking recordings"}
 	checkingTheModelText        = i18n.Message{ID: "checking-the-model", Other: "Checking the model"}

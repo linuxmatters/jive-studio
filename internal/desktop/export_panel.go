@@ -38,8 +38,6 @@ type exportPanel struct {
 	live          liveExport
 	progress      bool
 	copyTimes     tool
-	copying       <-chan timestampResult
-	cancelCopy    context.CancelFunc
 	captions      bw.Checkbox
 	captionLabel  bw.Text
 	embed         bool
@@ -403,7 +401,7 @@ func (p *exportPanel) blockers(pub *review.Publication) ([]exportReason, bool) {
 			Other: "Restore the original recording at {{.File}}",
 		}, locale.With{"File": file}), locale.Say(i18n.Message{ID: "check-again", Other: "Check again"}), func(*guigui.Context) { p.refreshFiles() }})
 	}
-	canPlay := len(issues) == 0 && p.copying == nil
+	canPlay := len(issues) == 0
 	if slices.Contains(pub.Outputs, ".chapters.json") {
 		issues = append(issues, p.chapterIssues...)
 	}
@@ -472,12 +470,6 @@ func (p *exportPanel) explain(a *guigui.ChildAdder, blockers, warnings []exportR
 	}
 	notice := p.root.notice
 	switch {
-	case p.copying != nil:
-		notice = locale.Say(i18n.Message{
-			ID:          "busy-copying-timestamps",
-			Description: "Keep the three spaces after the first word.",
-			Other:       "Busy   Wait for Studio to finish copying timestamps.",
-		})
 	case p.legacy != "":
 		notice = p.legacy
 	case notice == "" && p.job != nil && p.job.folder == p.destination && p.job.pub.Base() == p.details.Base():
@@ -516,7 +508,7 @@ func (p *exportPanel) explain(a *guigui.ChildAdder, blockers, warnings []exportR
 
 func (p *exportPanel) start() {
 	r := p.root
-	if r.exporting != nil || p.copying != nil {
+	if r.exporting != nil {
 		return
 	}
 	p.refreshFiles()
@@ -531,7 +523,6 @@ func (p *exportPanel) start() {
 		return
 	}
 	p.preview.stop()
-	p.stopCopy()
 	if len(plan.Collisions) != 0 {
 		p.browser.open, p.browser.plan = true, plan
 		return
@@ -585,7 +576,6 @@ func (p *exportPanel) WriteStateKey(_ *guigui.Context, k *guigui.StateKeyWriter)
 	k.WriteBool(p.preview.player != nil)
 	k.WriteString(p.destination)
 	k.WriteString(p.reasons.Value())
-	k.WriteBool(p.copying != nil)
 	k.WriteBool(p.root.exporting != nil)
 	k.WriteBool(p.progress)
 	k.WriteBool(p.browser.open)
@@ -712,7 +702,7 @@ func (p *exportPanel) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	p.export.add(c, a, "", text, locale.Say(i18n.Message{
 		ID:    "save-these-details-and-write-the-selected-files",
 		Other: "Save these details and write the selected files",
-	}), p.copying == nil && len(blockers) == 0, p.start)
+	}), len(blockers) == 0, p.start)
 	p.export.tint(c, theme.accent.fill)
 	p.export.button.SetTextBold(true)
 	return nil
@@ -849,15 +839,9 @@ func (p *exportPanel) files(c *guigui.Context, base string, blockers []exportRea
 				for _, reason := range blockers {
 					tip += "\n" + strings.TrimSpace(reason.action+"  "+reason.message)
 				}
-			} else if p.copying != nil {
-				text, clr = locale.Say(i18n.Message{
-					ID:          "status-waiting",
-					Description: "The status of a file in an export.",
-					Other:       "Waiting",
-				}), theme.subtle
 			}
 		}
-		if chosen && len(blockers) == 0 && p.copying == nil {
+		if chosen && len(blockers) == 0 {
 			present := p.browser.contains(ext)
 			if present {
 				text, clr = locale.Say(onDiskText), theme.accent.text
@@ -1060,30 +1044,21 @@ func (p *exportPanel) Draw(c *guigui.Context, b *guigui.WidgetBounds, dst *ebite
 	vector.StrokeLine(dst, x, y, x, float32(side.Max.Y), 1, theme.line, false)
 }
 
-type timestampResult struct {
-	text    []byte
-	warning string
-	err     error
-}
+// seconds is the length of the finished programme.
+func (p *exportPanel) seconds() int { return p.preview.arrangement.Frames / playbackRate }
 
-// The finished arrangement needs the decoded recording lengths. Do that
-// work off the input thread, then use Guigui's clipboard on the next tick.
-func (p *exportPanel) copyTimestamps(s review.Session) {
-	p.preview.stop()
-	ctx, cancel := context.WithCancel(context.Background())
-	ready := make(chan timestampResult, 1)
-	p.copying, p.cancelCopy = ready, cancel
-	p.root.notice = locale.Say(calculatingChapterTimesText)
-	p.preview.workers.Go(func() {
-		data, warning, err := render.Timestamps(ctx, &s)
-		ready <- timestampResult{data, warning, err}
-	})
-}
-
-func (p *exportPanel) stopCopy() {
-	if p.cancelCopy != nil {
-		p.cancelCopy()
-		p.cancelCopy, p.copying = nil, nil
+func (p *exportPanel) copyTimestamps() {
+	text, warning := render.Timestamps(p.cover.chapters, p.seconds())
+	if copyText(text) {
+		p.root.notice = strings.TrimSpace(locale.Say(i18n.Message{
+			ID:    "timestamps-copied",
+			Other: "Timestamps copied.",
+		}) + " " + warning)
+	} else {
+		p.root.notice = locale.Say(i18n.Message{
+			ID:    "cannot-copy-timestamps-to-the-clipboard",
+			Other: "Cannot copy timestamps to the clipboard",
+		})
 	}
 }
 
@@ -1110,26 +1085,6 @@ func (p *exportPanel) Tick(c *guigui.Context, _ *guigui.WidgetBounds) error {
 		} else {
 			r.notice = locale.Say(i18n.Message{ID: "drop-one-destination-folder", Other: "Drop one destination folder"})
 		}
-	}
-	select {
-	case result := <-p.copying:
-		p.stopCopy()
-		if result.err != nil {
-			r.notice = locale.Say(i18n.Message{ID: "cannot-copy", Other: "Cannot copy: {{.Error}}"}, locale.With{"Error": result.err})
-			break
-		}
-		if copyText(string(result.text)) {
-			r.notice = strings.TrimSpace(locale.Say(i18n.Message{
-				ID:    "timestamps-copied",
-				Other: "Timestamps copied.",
-			}) + " " + result.warning)
-		} else {
-			r.notice = locale.Say(i18n.Message{
-				ID:    "cannot-copy-timestamps-to-the-clipboard",
-				Other: "Cannot copy timestamps to the clipboard",
-			})
-		}
-	default:
 	}
 	p.preview.tick()
 	return nil
