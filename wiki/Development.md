@@ -12,7 +12,7 @@ just --list
 just run
 ```
 
-The shell provides Go with CGO, SoXR and static CrispASR. Use `just run` or `just build` to include recognition. A plain `go build ./cmd/jive-studio` omits it. It links the pinned Statigo source, headers and default static library under `third_party/`. Use the same profile for development, tests and packages. Do not set `-tags=embedded` or install media commands. See the [media integration design](https://github.com/linuxmatters/jive-studio/blob/main/docs/DESIGN.md#statigo-media-integration).
+The shell provides Go with CGO, SoXR and static CrispASR. Use `just run` or `just build` to include recognition. A plain `go build ./cmd/jive-studio` omits it. It links the pinned Statigo source, headers and default static library under `third_party/`. Use the same profile for development, tests and packages. Do not set `-tags=embedded` or install media commands. See the [media integration rules](https://github.com/linuxmatters/jive-studio/blob/main/docs/ARCHITECTURE.md#statigo-media-integration).
 
 ## Build and check a change
 
@@ -43,6 +43,16 @@ To check folds, open a disposable prepared project with a preamble containing sy
 To check the running order, place three segments out of order without audio, then attach the show music. Add an advert between turns and test the shared boundary separately. Cut earlier speech, move a marker, undo, redo, save and reopen. Verify the assignments, voice entries, clip order and programme duration against mono and stereo FLAC and WAV exports. Compare a speech-only export before and after folding and placing unassigned markers. The samples must match.
 
 Keep recordings, transcripts, models, listening answers, rendered episodes and episode screenshots out of Git and issue reports. Use synthetic material for public examples.
+
+## Check a screen
+
+When you change a screen:
+
+- Check 940 × 560, 1150 × 760 and 1640 × 940, in the dark and light themes. No text may overlap or lose its end.
+- Check a language with long texts, such as German, at 940 × 560.
+- Use every control with the keyboard, and check that you can see the focus.
+- Drop a file on the screen. It must do what it does on the screen behind it.
+- Make an action fail, such as a save to a folder without permission. The error must stay beside the action, with a way to try again.
 
 ## Change a text of the interface
 
@@ -99,7 +109,7 @@ BASH_ENV='' go build -tags "$JIVE_STUDIO_TAGS" -o "$work/" ./tools/transcribe ./
 
 ### Word timing benchmark
 
-Prepare the [labelled Map Task sample](https://github.com/linuxmatters/jive-studio/blob/main/docs/RECOGNITION-BENCHMARK.md) explicitly on Linux. The preparation script downloads and verifies the corpus, not the models. Use Studio to install both catalogue models before running this comparison. The benchmark keeps the inputs, manifest and recognition results in the supplied directory. Use a separate directory with the optional `replication` argument for the replication sample.
+Prepare the [labelled Map Task sample](https://github.com/linuxmatters/jive-studio/blob/main/tools/wordbench/README.md) explicitly on Linux. The preparation script downloads and verifies the corpus, not the models. Use Studio to install both catalogue models before running this comparison. The benchmark keeps the inputs, manifest and recognition results in the supplied directory. Use a separate directory with the optional `replication` argument for the replication sample.
 
 ```sh
 bash tools/wordbench/maptask/prepare.sh "$work/benchmark"
@@ -108,7 +118,7 @@ bash tools/wordbench/maptask/prepare.sh "$work/benchmark"
 "$work/wordbench" pairs "$work/benchmark" test cohere nano >"$work/pairs.jsonl"
 ```
 
-Use `dev` for the development split of the original sample. The replication sample has only the `test` split. To compare saved recognition results, use `score` without rerunning `infer`. The [benchmark reference](https://github.com/linuxmatters/jive-studio/blob/main/docs/RECOGNITION-BENCHMARK.md) defines the scoring rules and their limitations.
+Use `dev` for the development split of the original sample. The replication sample has only the `test` split. To compare saved recognition results, use `score` without rerunning `infer`. The [benchmark reference](https://github.com/linuxmatters/jive-studio/blob/main/tools/wordbench/README.md) defines the scoring rules and their limitations.
 
 ### Tagged editor checks
 
@@ -125,8 +135,8 @@ go test -c -tags joinstudy -o "$work/joins" ./internal/desktop
 
 When verification finishes, remove only the temporary directory you created for the checks.
 
-## Find the engineering records
+## Find the engineering documents
 
-The [engineering index](https://github.com/linuxmatters/jive-studio/blob/main/docs/README.md) links to the brief, technical design and recognition benchmark. Use the [manual](https://github.com/linuxmatters/jive-studio/wiki) for the current controls.
+The [design](https://github.com/linuxmatters/jive-studio/blob/main/docs/DESIGN.md) has the purpose of Studio and the interface rules. The [architecture](https://github.com/linuxmatters/jive-studio/blob/main/docs/ARCHITECTURE.md) has the rules that the code must keep. The [language rules](https://github.com/linuxmatters/jive-studio/blob/main/internal/language/README.md) have the sources of the word lists.
 
 Edit the manual in `wiki/` in the source repository. Update [Home](https://github.com/linuxmatters/jive-studio/wiki) and the [sidebar](https://github.com/linuxmatters/jive-studio/wiki/_Sidebar) when you add or rename a page. Use absolute links to wiki pages and to files in the repository, because the GitHub wiki cannot follow a relative path. See [Releases](https://github.com/linuxmatters/jive-studio/wiki/Releases) for publication checks.

@@ -6,7 +6,7 @@ Open **Edit** to listen, correct the transcript and remove unwanted audio. Studi
 
 Skip this section for a solo recording, which has nothing to align.
 
-Studio sets the sync cues for you when it hears a spoken count-in, "one, two, three, four", in the language of the project. One presenter must say all four numbers, and the others say "four" at the same time. Studio then finds that moment in every recording. If Studio finds no count-in, or two presenters say it, **Sync needed** lists the presenters without a cue. Set those cues by hand with the steps below.
+Studio sets the sync cues for you when it hears a spoken count-in, "one, two, three, four", in the language of the project. One presenter must say all four numbers, and the others say "four" at the same time. Studio then finds that moment in every recording. If Studio finds no count-in, two presenters say it or a recording is very quiet, **Sync needed** lists the presenters without a cue. Set those cues by hand with the steps below.
 
 Set a common sync cue before cutting, muting or placing programme markers. **Sync needed** lists the presenters whose recordings still need a cue.
 
