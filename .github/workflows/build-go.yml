@@ -176,9 +176,9 @@ jobs:
         with:
           path: build/crisp
           key: crispasr-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('packaging/crispasr*') }}
-      - name: Install the Flatpak tools
+      - name: Install the Vulkan and Flatpak tools
         if: runner.os == 'Linux'
-        run: sudo apt-get install -y --no-install-recommends flatpak appstream appstream-compose librsvg2-common dbus xdotool
+        run: sudo apt-get install -y --no-install-recommends glslc spirv-headers libvulkan-dev flatpak appstream appstream-compose librsvg2-common dbus xdotool
       - name: Build and check the desktop package
         run: |
           [[ $BUILD_TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
@@ -288,10 +288,10 @@ jobs:
           check() {
             docker run --rm -v "$PWD/artifacts:/packages:ro" "$1" sh -ec "$2 && jive-studio --version"
           }
-          check debian:trixie "apt-get update && apt-get install -y /packages/*_amd64.deb"
+          check debian:trixie "apt-get update && apt-get install -y /packages/*_amd64.deb && test -e /usr/lib/x86_64-linux-gnu/dri/radeonsi_drv_video.so"
           check fedora:latest "dnf install -y /packages/*.x86_64.rpm"
           check opensuse/tumbleweed "zypper --non-interactive --no-gpg-checks install /packages/*.x86_64.rpm"
-          check archlinux:latest "pacman -Syu --noconfirm && pacman -U --noconfirm /packages/*-x86_64.pkg.tar.zst"
+          check archlinux:latest "pacman -Syu --noconfirm && pacman -U --noconfirm /packages/*-x86_64.pkg.tar.zst && test -e /usr/lib/dri/radeonsi_drv_video.so"
       - name: Upload checksums
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

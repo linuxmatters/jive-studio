@@ -31,6 +31,7 @@ contents:
       mode: 0644
 
 # The binary is built on Ubuntu 24.04. Studio runs glxinfo to check the graphics.
+# It loads the VA-API and Vulkan drivers at run time, so no tool finds those dependencies.
 overrides:
   deb:
     depends:
@@ -51,6 +52,11 @@ overrides:
       - libxrender1
       - mesa-utils
       - libgtk-3-0t64
+      - va-driver-all | va-driver
+      - libvulkan1
+      - mesa-vulkan-drivers | vulkan-icd
+    recommends:
+      - libmfx-gen1.2
   # Library names, because Fedora and openSUSE name their packages differently.
   rpm:
     depends:
@@ -71,6 +77,11 @@ overrides:
       - libXrender.so.1()(64bit)
       - /usr/bin/glxinfo
       - libgtk-3.so.0()(64bit)
+      - libvulkan.so.1()(64bit)
+    recommends:
+      - mesa-vulkan-drivers
+      - libva-intel-media-driver
+      - intel-vpl-gpu-rt
   archlinux:
     depends:
       - glibc>=2.39
@@ -87,6 +98,12 @@ overrides:
       - libxrender
       - mesa-utils
       - gtk3
+      - mesa
+      - vulkan-icd-loader
+    recommends:
+      - "vulkan-radeon: transcribe on a Radeon GPU"
+      - "intel-media-driver: export video on an Intel GPU"
+      - "vpl-gpu-rt: export video on an Intel GPU"
 
 archlinux:
   packager: Martin Wimpress <code@wimpress.io>

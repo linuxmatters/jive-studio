@@ -227,7 +227,12 @@ unsaved edits until the first save. After that, it keeps only the raw transcript
   computed fields.
 - Try hardware H.264 first: NVENC, QSV, VA-API and Vulkan on Linux, VideoToolbox on
   Apple silicon. Test each one with a real encode, and fall back to `libx264`. Do not
-  treat another error as a hardware failure.
+  treat another error as a hardware failure. Try VA-API again in its low-power mode,
+  because many Intel GPUs have no other H.264 encoder.
+- The static libva knows only the driver folder of the computer that built it. Set
+  `LIBVA_DRIVERS_PATH` to the [folders of the distributions](../cmd/jive-studio/drivers.go)
+  before the first export. The packages name the drivers as dependencies, because no
+  tool finds a library that Studio loads at run time.
 - Without a current MP4, the [preview](../internal/desktop/export_reel.go) plays
   about eight seconds around [each join](../internal/render/joins.go). It uses the
   code of the exported video.
@@ -276,8 +281,12 @@ edit, and **Cancel** can stop it. The worker needs no display.
   F16C. ARM64 Linux needs dot product and half precision.
 - Recognition never uses the network and never fetches a missing model. Nothing
   enforces this at run time.
-- The x86-64 Nix package also uses Vulkan on a supported Radeon GPU. When it fails,
-  try the CPU again, except after a cancellation or without a model.
+- On x86-64 Linux, recognition uses Vulkan on the largest Radeon GPU with at least
+  eight compute units. When it fails, try the CPU again, except after a cancellation or
+  without a model. Accept another make only after a check of its words on real hardware,
+  because a wrong transcript does not fail.
+- Select the Radeon driver by its file name, not its folder, which differs between
+  distributions.
 
 The [catalogue](../internal/transcription/catalogue.go) holds the source, revision,
 licence, size and checksum of each model. Check the size and checksum before a model

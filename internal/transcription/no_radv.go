@@ -1,4 +1,4 @@
-//go:build !radv || !linux || !amd64 || !cgo
+//go:build !crispasr || !linux || !amd64 || !cgo
 
 package transcription
 

@@ -46,6 +46,6 @@ pkgs.stdenv.mkDerivation {
   dontBuild = true;
   installPhase = ''
     export CMAKE_BUILD_PARALLEL_LEVEL="$NIX_BUILD_CORES"
-    GGML_VULKAN=${if vulkan then "ON" else "OFF"} bash packaging/crispasr.sh "$out" ${archives}
+    bash packaging/crispasr.sh "$out" ${archives}
   '';
 }

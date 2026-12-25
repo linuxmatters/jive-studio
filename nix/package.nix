@@ -64,7 +64,7 @@ pkgs.buildGoModule {
     ln -sfnT ${ffmpeg-statigo} third_party/ffmpeg-statigo
   '';
   subPackages = [ "cmd/jive-studio" ];
-  tags = [ "crispasr" ] ++ pkgs.lib.optional radv "radv";
+  tags = [ "crispasr" ];
   nativeBuildInputs = [
     pkgs.pkg-config
   ]

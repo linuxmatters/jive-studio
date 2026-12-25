@@ -60,6 +60,18 @@ func (t *track) openAudio(out *ff.AVFormatContext, rate, channels int) error {
 }
 
 func (t *track) openVideo(out *ff.AVFormatContext, p *media.Progress) error {
+	err := t.openEncoder(out, p, false)
+	if err != nil && p.Encoder == "h264_vaapi" {
+		// Many Intel GPUs offer H.264 only in their low-power mode.
+		t.close()
+		if t.openEncoder(out, p, true) == nil {
+			return nil
+		}
+	}
+	return err
+}
+
+func (t *track) openEncoder(out *ff.AVFormatContext, p *media.Progress, lowPower bool) error {
 	name := ff.ToCStr(p.Encoder)
 	defer name.Free()
 	codec := ff.AVCodecFindEncoderByName(name)
@@ -109,6 +121,9 @@ func (t *track) openVideo(out *ff.AVFormatContext, p *media.Progress) error {
 		c.SetPixFmt(ff.AVPixFmtVaapi)
 		c.SetMaxBFrames(0)
 		options = map[string]string{"qp": "24"}
+		if lowPower {
+			options["low_power"] = "1"
+		}
 	case "h264_vulkan":
 		device = "vulkan"
 		c.SetPixFmt(ff.AVPixFmtVulkan)

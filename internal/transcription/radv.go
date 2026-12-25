@@ -1,4 +1,4 @@
-//go:build radv && linux && amd64 && cgo
+//go:build crispasr && linux && amd64 && cgo
 
 package transcription
 
@@ -9,9 +9,14 @@ package transcription
 #include <dlfcn.h>
 #include <string.h>
 
-static void probe_radv(char *name) {
+// A desktop Ryzen has a Radeon with two compute units, which is no match for its cores.
+#define MIN_UNITS 8
+
+// probe_radv finds the largest Radeon. It returns its Vulkan index, or -1.
+static int probe_radv(char *name) {
+	int best = -1;
 	void *loader = dlopen("libvulkan.so.1", RTLD_NOW | RTLD_LOCAL);
-	if (!loader) return;
+	if (!loader) return best;
 	PFN_vkCreateInstance create = dlsym(loader, "vkCreateInstance");
 	PFN_vkDestroyInstance destroy = dlsym(loader, "vkDestroyInstance");
 	PFN_vkEnumeratePhysicalDevices enumerate = dlsym(loader, "vkEnumeratePhysicalDevices");
@@ -23,58 +28,57 @@ static void probe_radv(char *name) {
 	VkInstance instance;
 	if (create(&info, NULL, &instance) != VK_SUCCESS) goto unload;
 
-	// With capacity one, VK_INCOMPLETE means that selection is ambiguous.
-	uint32_t count = 1;
-	VkPhysicalDevice device;
-	if (enumerate(instance, &count, &device) == VK_SUCCESS && count == 1) {
-		VkPhysicalDeviceDriverProperties driver = { .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DRIVER_PROPERTIES };
+	VkPhysicalDevice devices[16];
+	uint32_t count = 16, most = MIN_UNITS - 1;
+	if (enumerate(instance, &count, devices) < 0) count = 0;
+	for (uint32_t i = 0; i < count; i++) {
+		VkPhysicalDeviceShaderCorePropertiesAMD core = { .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SHADER_CORE_PROPERTIES_AMD };
+		VkPhysicalDeviceDriverProperties driver = { .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DRIVER_PROPERTIES, .pNext = &core };
 		VkPhysicalDeviceProperties2 props = { .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2, .pNext = &driver };
-		properties(device, &props);
-		if (props.properties.apiVersion >= VK_API_VERSION_1_2 && driver.driverID == VK_DRIVER_ID_MESA_RADV)
-			memcpy(name, props.properties.deviceName, VK_MAX_PHYSICAL_DEVICE_NAME_SIZE);
+		properties(devices[i], &props);
+		uint32_t units = core.shaderEngineCount * core.shaderArraysPerEngineCount * core.computeUnitsPerShaderArray;
+		if (props.properties.apiVersion < VK_API_VERSION_1_2 || driver.driverID != VK_DRIVER_ID_MESA_RADV || units <= most) continue;
+		most = units;
+		best = i;
+		memcpy(name, props.properties.deviceName, VK_MAX_PHYSICAL_DEVICE_NAME_SIZE);
 	}
 	destroy(instance, NULL);
 unload:
 	dlclose(loader);
+	return best;
 }
 */
 import "C"
 
 import (
 	"context"
+	"fmt"
 	"os"
-	"path/filepath"
-	"slices"
 	"strings"
 )
 
-// GPU restricts only the probe and accelerated recognition to the Radeon driver.
+// GPU returns the Vulkan index and the name of the Radeon for recognition, or nothing.
 func GPU(ctx context.Context) string {
 	if _, disabled := os.LookupEnv("GGML_DISABLE_VULKAN"); disabled {
 		return ""
 	}
-	if files, set := os.LookupEnv("VK_DRIVER_FILES"); set && !slices.Contains(filepath.SplitList(files), radeonICD) {
-		return ""
-	}
-	driver, err := os.Open(radeonICD)
-	if err != nil {
-		return ""
-	}
-	driver.Close()
 	cmd, err := Command(ctx, "", "gpu")
 	if err != nil {
 		return ""
 	}
-	name, err := cmd.Output()
+	device, err := cmd.Output()
 	if err != nil {
 		return ""
 	}
-	return strings.TrimSpace(string(name))
+	return strings.TrimSpace(string(device))
 }
 
 // ProbeGPU runs in the headless recogniser, never in the editor.
 func ProbeGPU() string {
 	var name [C.VK_MAX_PHYSICAL_DEVICE_NAME_SIZE + 1]C.char
-	C.probe_radv(&name[0])
-	return C.GoString(&name[0])
+	index := C.probe_radv(&name[0])
+	if index < 0 {
+		return ""
+	}
+	return fmt.Sprintf("%d %s", index, C.GoString(&name[0]))
 }

@@ -8,16 +8,14 @@ import (
 	"path/filepath"
 	"runtime"
 	"strconv"
+	"strings"
 
 	"github.com/linuxmatters/jive-studio/internal/locale"
 	"github.com/nicksnyder/go-i18n/v2/i18n"
 	"golang.org/x/sys/cpu"
 )
 
-const (
-	WorkerFlag = "--studio-worker"
-	radeonICD  = "/run/opengl-driver/share/vulkan/icd.d/radeon_icd.x86_64.json"
-)
+const WorkerFlag = "--studio-worker"
 
 // Stage is a step of the preparation. The interface has a text for each one.
 type Stage string
@@ -43,7 +41,8 @@ type Progress struct {
 // More threads than processors slow the recogniser down badly.
 var threads = min(8, runtime.NumCPU())
 
-// Command never searches the project directory or PATH for the recogniser.
+// Command never searches the project directory or PATH for the recogniser. The
+// GPU is an answer of the function GPU, or empty for the CPU.
 func Command(ctx context.Context, gpu string, args ...string) (*exec.Cmd, error) {
 	path, err := os.Executable()
 	if err != nil {
@@ -54,14 +53,20 @@ func Command(ctx context.Context, gpu string, args ...string) (*exec.Cmd, error)
 	}
 	// #nosec G702 -- os.Executable returns Studio's absolute path. Recordings are arguments.
 	cmd := exec.CommandContext(ctx, path, append([]string{WorkerFlag}, args...)...)
+	index, name, _ := strings.Cut(gpu, " ")
 	cmd.Env = append(cmd.Environ(),
-		"OMP_NUM_THREADS="+strconv.Itoa(threads), "OPENBLAS_NUM_THREADS=1", "JIVE_STUDIO_ASR_GPU="+gpu,
+		"OMP_NUM_THREADS="+strconv.Itoa(threads), "OPENBLAS_NUM_THREADS=1", "JIVE_STUDIO_ASR_GPU="+name,
 		// Guigui starts polling the system clipboard before main unless it is emulated.
 		"GUIGUI_DEBUG=emulateclipboard", "GUIGUI_DEBUG_CLIPBOARD_TEXT=", "DISPLAY=", "WAYLAND_DISPLAY=",
 	)
-	if gpu != "" || args[0] == "gpu" {
-		cmd.Env = append(cmd.Env, "VK_DRIVER_FILES="+radeonICD)
-	} else {
+	// Every distribution has its own driver folder, but the same name for the Radeon
+	// driver. The filter also keeps the order of the devices between the two calls.
+	switch {
+	case gpu != "":
+		cmd.Env = append(cmd.Env, "VK_LOADER_DRIVERS_SELECT=radeon_icd*", "GGML_VK_VISIBLE_DEVICES="+index)
+	case args[0] == "gpu":
+		cmd.Env = append(cmd.Env, "VK_LOADER_DRIVERS_SELECT=radeon_icd*")
+	default:
 		cmd.Env = append(cmd.Env, "GGML_DISABLE_VULKAN=1")
 	}
 	return cmd, nil

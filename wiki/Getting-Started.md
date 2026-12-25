@@ -70,7 +70,7 @@ Selecting a different model does not change saved projects. To transcribe the sa
 7. In Edit, check the sync. Studio sets the sync points itself when exactly one presenter counts "one, two, three, four" and the others say "four" within a second of that presenter. If a recording has no sync point, or a point is wrong, align the same spoken cue on each recording by hand. A solo recording needs no alignment, so go to the next step. Otherwise, Studio needs a sync point on every recording before you can cut, mute or mark the programme. Follow [Align the recordings](https://github.com/linuxmatters/jive-studio/wiki/Edit-the-Conversation) for the controls.
 8. Choose **Save** to create a `.jive` project beside the first recording. See [Save and hand over a project](https://github.com/linuxmatters/jive-studio/wiki/Project-Handover) for the files you need to keep.
 
-Recognition runs locally. The Linux packages use the CPU. The x86-64 Linux Nix package can also use a supported Radeon Vulkan device. On x86-64, recognition requires AVX2, FMA and F16C, not AVX-512. On ARM64 Linux it needs dot product and half-precision floating point instructions. You can still open a prepared project on a computer without those CPU instructions.
+Recognition runs locally. On x86-64 Linux, Studio uses a Radeon GPU with at least eight compute units when it finds one, and the CPU otherwise. On x86-64, recognition requires AVX2, FMA and F16C, not AVX-512. On ARM64 Linux it needs dot product and half-precision floating point instructions. You can still open a prepared project on a computer without those CPU instructions.
 
 With a verified model, you can import recordings offline. Studio only downloads a model when you ask. If you need network isolation, disconnect before importing.
 

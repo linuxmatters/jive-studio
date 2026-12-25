@@ -20,12 +20,10 @@ patch -d "$work/src" -p1 < packaging/crispasr-loops.patch
 
 case "$(uname -s)/$(uname -m)" in
     Linux/x86_64)
-        flags=(-DGGML_AVX2=ON -DGGML_FMA=ON -DGGML_F16C=ON -DGGML_AVX512=OFF -DGGML_BMI2=OFF)
-        if [[ ${GGML_VULKAN:-OFF} == ON ]]; then
-            # Resolve the loader on first use, not when the desktop starts.
-            patch -d "$work/src" -p1 < packaging/ggml-vulkan.patch
-            flags+=(-DGGML_VULKAN=ON)
-        fi
+        flags=(-DGGML_AVX2=ON -DGGML_FMA=ON -DGGML_F16C=ON -DGGML_AVX512=OFF -DGGML_BMI2=OFF
+            -DGGML_VULKAN=ON)
+        # Resolve the loader on first use, not when the desktop starts.
+        patch -d "$work/src" -p1 < packaging/ggml-vulkan.patch
         ;;
     Linux/aarch64) flags=(-DGGML_CPU_ARM_ARCH=armv8.2-a+dotprod+fp16) ;;
     Darwin/arm64)
