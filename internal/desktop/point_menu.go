@@ -109,16 +109,11 @@ func (m *pointMenu) build(_ *guigui.Context, a *guigui.ChildAdder, r *studio) {
 		m.popup.OnItemSelected(func(_ *guigui.Context, i int) { actions[i]() })
 	case turnTimecode:
 		unsynced := !r.session.Synced()
-		m.rows.show(&m.popup, size, []string{"start", "end", "segment", "advert"},
+		m.rows.show(&m.popup, size, []string{"start", "segment", "advert", "end"},
 			bw.PopupMenuItem[int]{Text: locale.Say(i18n.Message{
 				ID:          "set-start",
 				Description: "Start is the start of the episode.",
 				Other:       "Set Start",
-			}), Disabled: unsynced},
-			bw.PopupMenuItem[int]{Text: locale.Say(i18n.Message{
-				ID:          "set-end",
-				Description: "End is the end of the episode.",
-				Other:       "Set End",
 			}), Disabled: unsynced},
 			bw.PopupMenuItem[int]{Text: locale.Say(i18n.Message{ID: "new-segment", Other: "New segment"}), Disabled: unsynced},
 			bw.PopupMenuItem[int]{Text: locale.Say(i18n.Message{
@@ -126,17 +121,22 @@ func (m *pointMenu) build(_ *guigui.Context, a *guigui.ChildAdder, r *studio) {
 				Description: "A place for advertisements in the episode.",
 				Other:       "Ad break",
 			}), Disabled: unsynced},
+			bw.PopupMenuItem[int]{Text: locale.Say(i18n.Message{
+				ID:          "set-end",
+				Description: "End is the end of the episode.",
+				Other:       "Set End",
+			}), Disabled: unsynced},
 		)
 		m.popup.OnItemSelected(func(_ *guigui.Context, i int) {
 			switch i {
 			case 0:
 				r.placeBoundary(true, false, t.start)
-			case 1:
-				r.placeBoundary(false, false, t.end)
-			case 2, 3:
+			case 1, 2:
 				r.musicPanel.addMarker(r, review.Break{
-					Anchor: t.start - r.session.OriginFrame, Advert: i == 3, Track: t.track + 1, Word: t.word,
+					Anchor: t.start - r.session.OriginFrame, Advert: i == 2, Track: t.track + 1, Word: t.word,
 				})
+			case 3:
+				r.placeBoundary(false, false, t.end)
 			}
 		})
 	case syncHandle:

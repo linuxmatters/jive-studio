@@ -148,9 +148,9 @@ Studio shortens a pause only when you choose Shorten or Magic Edit. Check that a
 Once all recordings have sync cues, right-click a turn timecode to place a marker:
 
 - **Set Start** marks the opening of the programme and Segment 1. It can exclude the count-in without changing sync.
-- **Set End** marks the end of the programme.
 - **New segment** marks the start of the next segment, with or without a music clip.
 - **Ad break** inserts a place for an advert without starting a new segment.
+- **Set End** marks the end of the programme.
 
 When Start or End is unset, the respective recording edge bounds the programme. Right-click the Segment 1 or End divider label to choose **Clear Start** or **Clear End**. Segments and advert breaks have separate numbering in programme order. You can add markers out of sequence.
 
