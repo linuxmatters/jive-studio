@@ -43,11 +43,11 @@ MP4 video always creates its companion PNG thumbnail, and nothing creates the th
 
 ## Name and check chapters
 
-In [Order](https://github.com/linuxmatters/jive-studio/wiki/Order-the-Programme), enter a **Chapter title** for Segment 1 and each later segment you want listeners to navigate to. Chapters use finished programme time, including music and adverts, rather than recording time.
+In [Order](https://github.com/linuxmatters/jive-studio/wiki/Order-the-Programme), enter a **Chapter title** for Segment 1 and each later segment you want listeners to navigate to. Chapters use finished programme time, including music and calls to action, rather than recording time.
 
 - A named Segment 1 starts at zero, including any intro.
-- A later named segment starts at its bumper, after any advert at that point. Without a bumper, it starts at the retained segment boundary.
-- Unnamed segments and adverts alone do not create chapters.
+- A later named segment starts at its bumper, after any call to action at that point. Without a bumper, it starts at the retained segment boundary.
+- Unnamed segments and calls to action alone do not create chapters.
 - If an edit removes a chapter anchor, restore the incoming passage or move the marker. Studio reports the problem rather than guessing a time.
 
 Name Segment 1 for the widest player support. When the opening is unnamed, M4A and MP4 use Nero chapters alone to preserve the first later chapter's actual start. This mode permits up to 255 chapters and 255 UTF-8 bytes per title. Studio warns and omits the chapters if it cannot write them without shifting or truncating the titles. Playback support varies by player.
@@ -60,7 +60,7 @@ The Markdown transcript contains the corrected, speaker-labelled conversation, n
 
 Select **WebVTT** for a separate caption file. Studio times captions to audible speech in the finished programme and preserves overlapping speakers as separate cues. To add a selectable caption track to the video, select **Embed reviewed captions** beneath MP4 video. Studio resets this choice each time you open Export. Embedded captions show simultaneous speakers together during overlaps.
 
-Review the warnings for untimed words and words or corrected phrases split by edits. Studio omits these from the exported text. Supplied adverts have no captions because the transcripts of the recordings do not contain their dialogue.
+Review the warnings for untimed words and words or corrected phrases split by edits. Studio omits these from the exported text. Calls to action have no captions because the transcripts of the recordings do not contain their dialogue.
 
 ## Supply the files to your host
 

@@ -28,12 +28,12 @@
     "other": "Genauigkeit"
   },
   "ad-break": {
-    "hash": "sha1-fedb681b76e25e65cfb9d72313557e4bca1c8540",
-    "other": "Werbepause"
+    "hash": "sha1-fd355318a141589c46ed4dc34e957490a9705610",
+    "other": "Call-to-Action"
   },
   "ad-break-number": {
-    "hash": "sha1-eaa70e232293f38bed5b6a2ee0b2fe770c5a1af5",
-    "other": "Werbepause {{.Number}}"
+    "hash": "sha1-b4be8748e27386d4236fd14bc0f1cd605ea14d86",
+    "other": "CTA {{.Number}}"
   },
   "add-a-recording-to-begin": {
     "hash": "sha1-cfb1e758943626a44eec07c6ff97b8e4d0ac1e00",
@@ -52,12 +52,12 @@
     "other": "{{.Name}} zu Ihren Profilen hinzugefügt"
   },
   "advert": {
-    "hash": "sha1-7712acfed55ebba8e7591795e94499a5c21ae8ae",
-    "other": "Werbung"
+    "hash": "sha1-51608f74b5f621eff3bc5acbe15943ce935f08c8",
+    "other": "CTA"
   },
   "adverts-without-captions": {
-    "hash": "sha1-fa8c258944b8106e987617bb701d3f6bf7d002c7",
-    "other": "Werbung ohne Untertitel: {{.Times}}"
+    "hash": "sha1-dc08f98f458d531c25ad267c222c1c1c3924b64a",
+    "other": "Calls-to-Action ohne Untertitel: {{.Times}}"
   },
   "album": {
     "hash": "sha1-0e2a86ec2fec5798b002481907fc74d64de1bd15",
@@ -272,8 +272,8 @@
     "other": "Bitte prüfen: {{.Problems}}"
   },
   "check-sound-before-advert": {
-    "hash": "sha1-11af9a42afa784a195faf30011a4f4dde620ff48",
-    "other": "Die {{.Seconds}} s Ton prüfen, die vor der Werbung bleiben."
+    "hash": "sha1-a158973adc2c1c852d85eafbd82bfdcb4f7804f1",
+    "other": "Die {{.Seconds}} s Ton prüfen, die vor dem Call-to-Action bleiben."
   },
   "check-sound-before-clip": {
     "hash": "sha1-c5fdc7f679361a502d4a5cddc40f5b7d0a5a1067",
@@ -401,8 +401,8 @@
     "other": "Ein Transkriptionsmodell wählen"
   },
   "choose-advert": {
-    "hash": "sha1-d4c0acf36d57d0bc1b877ac4ce3ad85da8b59853",
-    "other": "Werbung wählen"
+    "hash": "sha1-f707c0ea4cb449f701176ace9ae2b1d8c5dcbd5d",
+    "other": "CTA wählen"
   },
   "choose-an-intro-bumper-or-outro-up-to": {
     "hash": "sha1-a667b276bac49366eff2515ae78b4c0b7e6b3f5f",
@@ -1531,7 +1531,7 @@
     "other": "Marke"
   },
   "marker-already-here": {
-    "hash": "sha1-60b3bd01500b034b710d27041f264bdf6c5c2ab9",
+    "hash": "sha1-205a807dde39ed7f36e13a6b7d884251063f13e7",
     "other": "{{.Marker}} ist schon hier"
   },
   "marker-hesitation": {
@@ -1699,7 +1699,7 @@
     "other": "Am genauesten"
   },
   "move-before-start": {
-    "hash": "sha1-5df2cec52bd6b6194aaf46cfacd7c559913563ca",
+    "hash": "sha1-b03da3f8c21747fe0e9c0ce9048f474354306a44",
     "other": "{{.Marker}} verschieben oder entfernen, bevor hier Start gesetzt wird"
   },
   "move-or-remove-this-marker": {
@@ -1863,8 +1863,8 @@
     "other": "Nächster Beitrag"
   },
   "no-advert": {
-    "hash": "sha1-a2db3983af0206406b05783d7f36879e940ca9bc",
-    "other": "Keine Werbung"
+    "hash": "sha1-9800ce11d765753a400f9e2a91360eba6694f4f7",
+    "other": "Kein CTA"
   },
   "no-artwork-tags-or-templates-the-episode-keeps": {
     "hash": "sha1-22bca9301e203f1840609e9d36622d10e2b876a6",
@@ -3066,12 +3066,12 @@
     "other": "Textgröße nicht gespeichert: {{.Error}}"
   },
   "the-advert-plays-in-full": {
-    "hash": "sha1-56c360fb4dae8cf5252e9c6686ccf967cfd9e406",
-    "other": "Die Werbung läuft ganz durch"
+    "hash": "sha1-87833b9e4c944ede34205f3649e546febcc625ca",
+    "other": "Der Call-to-Action läuft ganz durch"
   },
   "the-advert-plays-in-full-before-the-next": {
-    "hash": "sha1-7303b3abfdf8379d09a74ec950097feb149a5d8f",
-    "other": "Die Werbung läuft ganz durch, bevor Bumper oder Sprache folgen."
+    "hash": "sha1-4071f629525fe956f1c0858e37df694c70042ac8",
+    "other": "Der Call-to-Action läuft ganz durch, bevor Bumper oder Sprache folgen."
   },
   "the-artwork-music-tags-and-templates-that-every": {
     "hash": "sha1-e1e0f52226fcb690fd3f0663cddca6538718bed0",

@@ -10,12 +10,12 @@
   "acceleration-failed-using-the-processor": "Acceleration failed, using the processor",
   "accuracy": "Accuracy",
   "ad-break": {
-    "description": "A place for advertisements in the episode.",
-    "other": "Ad break"
+    "description": "A place for a recorded insert, such as an advert or how to contact the show.",
+    "other": "Call to action"
   },
   "ad-break-number": {
-    "description": "A place for advertisements in the episode.",
-    "other": "Ad break {{.Number}}"
+    "description": "Short for call to action. A place for a recorded insert, such as an advert.",
+    "other": "CTA {{.Number}}"
   },
   "add-a-recording-to-begin": "Add a recording to begin",
   "add-bumper": {
@@ -25,10 +25,10 @@
   "add-to-my-profiles": "Add to my profiles",
   "added-to-profiles": "Added {{.Name}} to your profiles",
   "advert": {
-    "description": "An advertisement in the episode.",
-    "other": "Advert"
+    "description": "Short for call to action. A recorded insert, such as an advert or how to contact the show.",
+    "other": "CTA"
   },
-  "adverts-without-captions": "Adverts without captions: {{.Times}}",
+  "adverts-without-captions": "Calls to action without captions: {{.Times}}",
   "album": {
     "description": "The name of a tag in an audio file.",
     "other": "Album"
@@ -127,7 +127,7 @@
     "description": "Problems is a list such as \"single quotes, HTML\".",
     "other": "Check: {{.Problems}}"
   },
-  "check-sound-before-advert": "Check the {{.Seconds}} s of sound kept before the advert.",
+  "check-sound-before-advert": "Check the {{.Seconds}} s of sound kept before the call to action.",
   "check-sound-before-clip": "Check the {{.Seconds}} s of sound kept before the clip.",
   "check-that-every-presenter-has-the-right-recording": "Check that every presenter has the right recording.",
   "check-the-episode-and-create-the-files": "Check the episode and create the files.",
@@ -171,7 +171,7 @@
   "choose-a-recording-file": "choose a recording file: \"{{.File}}\"",
   "choose-a-show-name-not-a-path": "choose a show name, not a path",
   "choose-a-transcription-model": "Choose a transcription model",
-  "choose-advert": "Choose advert",
+  "choose-advert": "Choose CTA",
   "choose-an-intro-bumper-or-outro-up-to": "choose an intro, bumper or outro up to 16 MiB",
   "choose-an-offset": "Choose an offset…",
   "choose-ask": {
@@ -810,7 +810,7 @@
     "other": "Marker"
   },
   "marker-already-here": {
-    "description": "Marker is a name such as Segment 2 or Ad break 1.",
+    "description": "Marker is a name such as Segment 2 or CTA 1.",
     "other": "{{.Marker}} is already here"
   },
   "marker-hesitation": {
@@ -905,7 +905,7 @@
   },
   "most-accurate": "Most accurate",
   "move-before-start": {
-    "description": "Marker is a name such as Segment 2 or Ad break 1.",
+    "description": "Marker is a name such as Segment 2 or CTA 1.",
     "other": "Move or remove {{.Marker}} before setting Start here"
   },
   "move-or-remove-this-marker": "Move or remove this marker",
@@ -978,7 +978,7 @@
     "description": "A turn is one passage of speech by one presenter.",
     "other": "Next turn"
   },
-  "no-advert": "No advert",
+  "no-advert": "No CTA",
   "no-artwork-tags-or-templates-the-episode-keeps": "No artwork, tags or templates. The episode keeps its clips.",
   "no-audio-in": "no audio in {{.File}}",
   "no-audio-in-error": "no audio in {{.File}}: {{.Error}}",
@@ -1624,8 +1624,8 @@
   },
   "text-colour": "Text colour",
   "text-size-not-saved": "Text size not saved: {{.Error}}",
-  "the-advert-plays-in-full": "The advert plays in full",
-  "the-advert-plays-in-full-before-the-next": "The advert plays in full before the next bumper or speech.",
+  "the-advert-plays-in-full": "The call to action plays in full",
+  "the-advert-plays-in-full-before-the-next": "The call to action plays in full before the next bumper or speech.",
   "the-artwork-music-tags-and-templates-that-every": "The artwork, music, tags and templates that every episode of a show shares.",
   "the-eight-joins-of-this-edit": "The eight joins of this edit",
   "the-export-continues-after-the-window-closes-until": "The export continues after the window closes, until its files are finished.",

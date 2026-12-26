@@ -119,8 +119,8 @@ func (m *pointMenu) build(_ *guigui.Context, a *guigui.ChildAdder, r *studio) {
 			bw.PopupMenuItem[int]{Text: locale.Say(i18n.Message{ID: "new-segment", Other: "New segment"}), Disabled: unsynced},
 			bw.PopupMenuItem[int]{Text: locale.Say(i18n.Message{
 				ID:          "ad-break",
-				Description: "A place for advertisements in the episode.",
-				Other:       "Ad break",
+				Description: "A place for a recorded insert, such as an advert or how to contact the show.",
+				Other:       "Call to action",
 			}), Disabled: unsynced},
 			bw.PopupMenuItem[int]{Text: locale.Say(i18n.Message{
 				ID:          "set-end",

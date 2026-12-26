@@ -50,7 +50,7 @@ func (c *Clip) suppliedBy(show profile.Settings) bool {
 type Break struct {
 	Anchor  int   // Playback frames relative to the shared sync point.
 	Clip    *Clip `json:",omitempty"`
-	Advert  bool  `json:",omitempty"`
+	Advert  bool  `json:",omitempty"` // The interface says call to action. Saved projects need this name.
 	Silent  bool  `json:",omitempty"` // This segment never inherits the default sting.
 	Shorten bool  `json:",omitempty"` // Legacy quiet reduction before the cue's lead-in.
 	Join    bool  `json:",omitempty"` // Place the transition at the outgoing programme end.
@@ -122,8 +122,8 @@ func (m Music) BreakLabel(i int) string {
 	if b.Advert {
 		return locale.Say(i18n.Message{
 			ID:          "ad-break-number",
-			Description: "A place for advertisements in the episode.",
-			Other:       "Ad break {{.Number}}",
+			Description: "Short for call to action. A place for a recorded insert, such as an advert.",
+			Other:       "CTA {{.Number}}",
 		}, locale.With{"Number": n})
 	}
 	return locale.Say(i18n.Message{ID: "segment-number", Other: "Segment {{.Number}}"}, locale.With{"Number": n + 1})

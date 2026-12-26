@@ -146,7 +146,7 @@ func transcript(s *review.Session, mix Arrangement, rate int, timed bool) ([]cap
 	if len(adverts) > 0 {
 		warnings = append(warnings, locale.Say(i18n.Message{
 			ID:    "adverts-without-captions",
-			Other: "Adverts without captions: {{.Times}}",
+			Other: "Calls to action without captions: {{.Times}}",
 		}, locale.With{"Times": locale.List(adverts)}))
 	}
 	return cues, locale.Sentences(warnings)

@@ -15,7 +15,7 @@ Studio transcribes the conversation on your own computer and marks the fillers, 
 | Workspace | What to do |
 | --- | --- |
 | [Show](https://github.com/linuxmatters/jive-studio/wiki/Show-and-Podcast-Profiles) | Check the recordings. Set up reusable artwork, music and publication templates for your podcast. |
-| [Edit](https://github.com/linuxmatters/jive-studio/wiki/Edit-the-Conversation) | Align the recordings, correct names, cut or mute words and listen to edits. Use Magic Edit to cut fillers and repeats and to shorten pauses. Mark the start, end, segments and adverts. |
+| [Edit](https://github.com/linuxmatters/jive-studio/wiki/Edit-the-Conversation) | Align the recordings, correct names, cut or mute words and listen to edits. Use Magic Edit to cut fillers and repeats and to shorten pauses. Mark the start, end, segments and calls to action. |
 | [Order](https://github.com/linuxmatters/jive-studio/wiki/Order-the-Programme) | Name chapters, attach clips and hear how the next voice comes in over the music. |
 | [Export](https://github.com/linuxmatters/jive-studio/wiki/Preview-and-Export) | Enter the episode details, check the finished mix and create the files. [Prepare Show Notes and video text](https://github.com/linuxmatters/jive-studio/wiki/Publication-Text) for publication. |
 
