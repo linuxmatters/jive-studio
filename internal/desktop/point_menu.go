@@ -41,6 +41,7 @@ type pointTarget struct {
 	track, start, end int
 	word              int
 	selected          bool
+	corrected         bool
 	restore           marker // The edit that covers this word, if applied.
 	audio             marker // The selection or word that Cut and Mute change.
 	cut               edit   // The time that Cut removes.
@@ -244,6 +245,22 @@ func (m *pointMenu) HandlePointingInput(c *guigui.Context, b *guigui.WidgetBound
 	return guigui.HandleInputByWidget(m)
 }
 
+// CursorShape shows a hand over marked words and labels, because they have a
+// menu. Plain words have one too, but keep the text cursor there. It shows that
+// the producer can select them.
+func (m *pointMenu) CursorShape(c *guigui.Context, b *guigui.WidgetBounds) (ebiten.CursorShapeType, bool) {
+	if m.blocked() || !b.IsHitAtCursor() || ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft) {
+		return ebiten.CursorShapeDefault, false
+	}
+	switch t := m.studio.pointAt(c, image.Pt(ebiten.CursorPosition())); t.kind {
+	case transcriptWord:
+		return ebiten.CursorShapePointer, t.selected || t.corrected || t.restore.applied || len(t.reviews) > 0
+	case startLabel, endLabel:
+		return ebiten.CursorShapePointer, true
+	}
+	return ebiten.CursorShapeDefault, false
+}
+
 // Without a selection under the pointer, Cut and Mute change one word. Select
 // it in a copy, so that the menu leaves the selection and caret alone.
 func (e *editor) offerEdits(t *pointTarget, word span) {
@@ -342,6 +359,7 @@ func (r *studio) pointAt(c *guigui.Context, cursor image.Point) pointTarget {
 				if cursor.In(box) {
 					w := r.displayedWord(i, j)
 					t := pointTarget{kind: transcriptWord, track: turn.Speaker, start: w.Start, selected: selected}
+					t.corrected = r.text[r.spans[i][j].start:r.spans[i][j].end] != w.Text
 					t.restore, _ = r.editAt(i, j)
 					r.offerEdits(&t, r.spans[i][j])
 					t.reviews = r.markersOn(r.markers, turn.Speaker, w)

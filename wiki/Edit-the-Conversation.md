@@ -77,7 +77,7 @@ Select words in the transcript, including across turns, or drag across the horiz
 | **Cut audio** | Removes the selected time from every recording | A false start or interruption that nobody needs to hear |
 | **Mute** | Silences one presenter in the selected time and keeps the timing | A cough while another presenter speaks |
 
-You can also right-click the selected words and choose **Cut "words"** or **Mute** with the presenter's name, such as **Mute Mark**. Right-click a word outside the selection to cut or mute only that word. If the cut would remove another presenter, the item reads **Cut all voices, including speech from** that presenter, and it confirms the cut.
+You can also right-click the selected words and choose **Cut "words"** or **Mute** with the presenter's name, such as **Mute Mark**. Right-click a word outside the selection to cut or mute only that word. The pointer becomes a hand over selected, cut, muted, corrected and suggested words. If the cut would remove another presenter, the item reads **Cut all voices, including speech from** that presenter, and it confirms the cut.
 
 When you cut words that have a pause on each side, Studio also removes the shorter pause, so one natural pause stays instead of two. It never removes another word or voice to do this. A cut that you select on the waveform removes exactly what you selected.
 
