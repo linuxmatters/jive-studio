@@ -34,13 +34,19 @@ def inspect(prefix, search, expected, control=False):
     logs = {p.suffix[1:]: p for p in prefix.parent.glob(prefix.name + ".*")}
     children, calls, libraries = set(), [], set()
     lookup = system_probe = False
+    cut_clones = 0
     for log in logs.values():
         lines = log.read_text().splitlines()
         if not lines or not re.fullmatch(r"\+\+\+ (exited with \d+|killed by SIGTERM) \+\+\+", lines[-1]):
             sys.exit(f"Incomplete trace: {log}")
-        for line in lines:
-            if '"...' in line or "<unfinished" in line or "detached" in line:
+        # Stopping Studio can cut off the last call of a thread. A cut-off execve
+        # still fails below.
+        stopped = len(lines) - 2 if "SIGTERM" in lines[-1] else -1
+        for i, line in enumerate(lines):
+            if '"...' in line or "detached" in line or ("<unfinished" in line and i != stopped):
                 sys.exit(f"Incomplete event: {line}")
+            if "<unfinished" in line and line.startswith("clone"):
+                cut_clones += 1
             fork = re.match(r"(?:clone3?|v?fork)\(.*\)\s+= ([1-9]\d*)$", line)
             if fork:
                 children.add(fork[1])
@@ -60,7 +66,8 @@ def inspect(prefix, search, expected, control=False):
             loaded = re.search(r" = \d+<([^>]+\.so(?:\.[\d.]+)?)>$", line)
             if loaded:
                 libraries.add(Path(loaded[1]).name)
-    if not children.issubset(logs) or len(logs) != len(children) + 1:
+    # A cut-off clone can start a thread without reporting its number.
+    if not children.issubset(logs) or not 0 <= len(logs) - len(children) - 1 <= cut_clones:
         sys.exit(f"Incomplete descendant trace: {prefix}")
     if system_probe != (prefix.name == "glx"):
         sys.exit("Missing system glxinfo lookup")
