@@ -25,7 +25,7 @@ Click a presenter name beside the waveforms to locate their cue. Jumping to the 
 The transcript timecodes identify positions in the source recordings. Click a timecode to seek. During playback, the elapsed display shows programme time and total duration within the programme, and source time outside it. Hover over the display for exact times.
 
 - Use the marker arrows, beside the yellow flag, to jump between suggestions and edits. Choose **Play**, the icon at the right of a suggestion, to listen before deciding whether to act. Its tooltip names the suggestion.
-- Use the segment arrows, beside the green bookmark, to jump to programme segments. They include Segment 1 and segments without clips, skip advert markers and pause at the destination. The segment counter shows your position and the total number of segments.
+- Use the segment arrows, beside the green bookmark, to jump to programme segments. They include Segment 1 and segments without clips, skip call to action markers and pause at the destination. The segment counter shows your position and the total number of segments.
 - During playback, the spoken line stays near the middle of the transcript where space permits. Scroll to read elsewhere. Following resumes when the spoken line returns to the centre or you resume playback.
 
 Use these shortcuts on Linux or macOS. A shortcut with a letter follows the letter on your keyboard, so <kbd>Ctrl</kbd>+<kbd>Z</kbd> is Undo on a German keyboard too. The arrow buttons in the toolbar also navigate between audible turns and markers.
@@ -149,10 +149,10 @@ Once all recordings have sync cues, right-click a turn timecode to place a marke
 
 - **Set Start** marks the opening of the programme and Segment 1. It can exclude the count-in without changing sync.
 - **New segment** marks the start of the next segment, with or without a music clip.
-- **Ad break** inserts a place for an advert without starting a new segment.
+- **Call to action** inserts a place for a recording that asks the listener to do something, without starting a new segment. Use it for an advert, how to contact the show or how to enter a competition. Its label is **CTA** and a number.
 - **Set End** marks the end of the programme.
 
-When Start or End is unset, the respective recording edge bounds the programme. Right-click the Segment 1 or End divider label to choose **Clear Start** or **Clear End**. Segments and advert breaks have separate numbering in programme order. You can add markers out of sequence.
+When Start or End is unset, the respective recording edge bounds the programme. Right-click the Segment 1 or End divider label to choose **Clear Start** or **Clear End**. Segments and calls to action have separate numbering in programme order. You can add markers out of sequence.
 
 ## Expand a folded passage
 

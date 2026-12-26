@@ -6,8 +6,8 @@ import "github.com/nicksnyder/go-i18n/v2/i18n"
 var (
 	advertText = i18n.Message{
 		ID:          "advert",
-		Description: "An advertisement in the episode.",
-		Other:       "Advert",
+		Description: "Short for call to action. A recorded insert, such as an advert or how to contact the show.",
+		Other:       "CTA",
 	}
 	albumText = i18n.Message{
 		ID:          "album",

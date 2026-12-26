@@ -98,7 +98,7 @@ The toolbar has four workspaces. Switch between them as you work:
 
 - [Show](https://github.com/linuxmatters/jive-studio/wiki/Show-and-Podcast-Profiles): check the recordings, project and optional podcast profile.
 - [Edit](https://github.com/linuxmatters/jive-studio/wiki/Edit-the-Conversation): correct the transcript, cut passages or mute a single voice. Magic Edit cuts fillers and repeats and shortens pauses.
-- [Order](https://github.com/linuxmatters/jive-studio/wiki/Order-the-Programme): arrange music, adverts and chapters.
+- [Order](https://github.com/linuxmatters/jive-studio/wiki/Order-the-Programme): arrange music, calls to action and chapters.
 - [Export](https://github.com/linuxmatters/jive-studio/wiki/Preview-and-Export): enter episode details, preview the mix and prepare publication files.
 
 For a short summary of the current workspace and its main shortcuts, choose the question mark at the top right or press <kbd>F1</kbd>.

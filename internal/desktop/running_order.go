@@ -93,7 +93,7 @@ func (p *musicPanel) list(c *guigui.Context) {
 			case clip != nil:
 				title = clip.Title
 			case b.Advert:
-				title = locale.Say(i18n.Message{ID: "no-advert", Other: "No advert"})
+				title = locale.Say(i18n.Message{ID: "no-advert", Other: "No CTA"})
 			default:
 				title = locale.Say(i18n.Message{ID: "no-bumper", Other: "No bumper"})
 			}

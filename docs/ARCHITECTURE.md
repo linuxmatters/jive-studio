@@ -34,7 +34,7 @@ A command under `cmd/` is one that we distribute. Studio must not import code fr
 - Count edits in half-open ranges of 44,100 Hz playback frames, relative to sync.
   Convert a word time from milliseconds once, to an even frame.
 - The source clock includes the removed parts. The mix clock includes intros,
-  adverts and outros. The transcript shows source time.
+  calls to action and outros. The transcript shows source time.
 - Clips keep frames at their own rate.
 - Unknown timing is not zero. Never invent a word end from the next start.
 
@@ -91,9 +91,10 @@ A command under `cmd/` is one that we distribute. Studio must not import code fr
 - Markers keep their source position. The [running order](../internal/desktop/running_order.go)
   sorts them and derives the display numbers. Never identify a clip by its number.
 - A later segment inherits the default bumper, unless it has its own clip or the
-  producer detached it. An advert inherits nothing.
-- At a shared point, the order is: the end of earlier music, the advert in full, the
-  bumper, then the voice at the bumper's entry point.
+  producer detached it. A call to action inherits nothing. The code and saved projects
+  call it `Advert`.
+- At a shared point, the order is: the end of earlier music, the call to action in
+  full, the bumper, then the voice at the bumper's entry point.
 - `Clip.Cue = -1` means the end of the clip. Export warns about it until the
   producer confirms the end.
 - [Transitions](../internal/render/transition.go) treat the gap before a clip by two
@@ -105,7 +106,7 @@ A command under `cmd/` is one that we distribute. Studio must not import code fr
 - An invalid marker stays in the project for repair and stops export.
 - [One gain per clip](../internal/render/music.go) puts its loudest three seconds
   5 dB below the average speech, both as plain RMS. Never turn a clip up, and never
-  change an advert. Measure whole recordings, so that an edit cannot move the music.
+  change a call to action. Measure whole recordings, so that an edit cannot move the music.
 
 ## Suggestions
 

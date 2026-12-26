@@ -40,7 +40,7 @@ Change one interaction at a time. Record what the producer can find, predict and
 
 To check folds, open a disposable prepared project with a preamble containing sync, a multi-turn cut and an excluded ending. Check that all three start collapsed. Expand them, switch workspaces and return, then reopen the project. Only reopening should collapse them again. Review and restore the cut. Check that the transcript stays in place and the other recordings stay aligned.
 
-To check the running order, place three segments out of order without audio, then attach the show music. Add an advert between turns and test the shared boundary separately. Cut earlier speech, move a marker, undo, redo, save and reopen. Verify the assignments, voice entries, clip order and programme duration against mono and stereo FLAC and WAV exports. Compare a speech-only export before and after folding and placing unassigned markers. The samples must match.
+To check the running order, place three segments out of order without audio, then attach the show music. Add a call to action between turns and test the shared boundary separately. Cut earlier speech, move a marker, undo, redo, save and reopen. Verify the assignments, voice entries, clip order and programme duration against mono and stereo FLAC and WAV exports. Compare a speech-only export before and after folding and placing unassigned markers. The samples must match.
 
 Keep recordings, transcripts, models, listening answers, rendered episodes and episode screenshots out of Git and issue reports. Use synthetic material for public examples.
 

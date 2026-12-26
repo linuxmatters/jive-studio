@@ -229,7 +229,7 @@ func (p *musicPanel) placeBreak(r *studio, b review.Break, moving int) {
 		if i != moving && other.Anchor == b.Anchor && other.Advert == b.Advert {
 			r.notice = locale.Say(i18n.Message{
 				ID:          "marker-already-here",
-				Description: "Marker is a name such as Segment 2 or Ad break 1.",
+				Description: "Marker is a name such as Segment 2 or CTA 1.",
 				Other:       "{{.Marker}} is already here",
 			}, locale.With{"Marker": m.BreakLabel(i)})
 			return
@@ -421,10 +421,10 @@ func (p *musicPanel) beforeClip(c *guigui.Context, a *guigui.ChildAdder) {
 		}
 		for _, other := range m.Breaks {
 			if other.Anchor == b.Anchor && other.Advert && other.Clip != nil {
-				title = strings.Join([]string{locale.Say(beforeTheBumperText), locale.Say(i18n.Message{ID: "the-advert-plays-in-full", Other: "The advert plays in full"})}, "  ·  ")
+				title = strings.Join([]string{locale.Say(beforeTheBumperText), locale.Say(i18n.Message{ID: "the-advert-plays-in-full", Other: "The call to action plays in full"})}, "  ·  ")
 				check = i18n.Message{
 					ID:    "check-sound-before-advert",
-					Other: "Check the {{.Seconds}} s of sound kept before the advert.",
+					Other: "Check the {{.Seconds}} s of sound kept before the call to action.",
 				}
 			}
 		}
@@ -503,7 +503,7 @@ func (p *musicPanel) lanes(c *guigui.Context, a *guigui.ChildAdder) {
 	case p.row == outroRow:
 		name = locale.Say(i18n.Message{ID: "choose-outro", Other: "Choose outro"})
 	case p.advert:
-		name = locale.Say(i18n.Message{ID: "choose-advert", Other: "Choose advert"})
+		name = locale.Say(i18n.Message{ID: "choose-advert", Other: "Choose CTA"})
 	}
 	if p.clip != nil {
 		name = p.clip.Title
@@ -569,7 +569,7 @@ func (p *musicPanel) lanes(c *guigui.Context, a *guigui.ChildAdder) {
 		if p.advert {
 			message = locale.Say(i18n.Message{
 				ID:    "the-advert-plays-in-full-before-the-next",
-				Other: "The advert plays in full before the next bumper or speech.",
+				Other: "The call to action plays in full before the next bumper or speech.",
 			})
 		}
 		label(&p.cue, message, theme.subtle, 1, false)

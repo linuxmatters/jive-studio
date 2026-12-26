@@ -222,7 +222,7 @@ func (r *studio) placeBoundary(start, clear bool, frame int) {
 			if !clear && r.opensProgramme(b, frame) {
 				r.notice = locale.Say(i18n.Message{
 					ID:          "move-before-start",
-					Description: "Marker is a name such as Segment 2 or Ad break 1.",
+					Description: "Marker is a name such as Segment 2 or CTA 1.",
 					Other:       "Move or remove {{.Marker}} before setting Start here",
 				}, locale.With{"Marker": s.Music.BreakLabel(i)})
 				return
