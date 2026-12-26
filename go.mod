@@ -19,9 +19,9 @@ require (
 	github.com/linuxmatters/ffmpeg-statigo v0.0.0
 	github.com/ncruces/go-sqlite3 v0.39.0
 	github.com/nicksnyder/go-i18n/v2 v2.7.0
-	golang.org/x/image v0.47.0
+	golang.org/x/image v0.49.0
 	golang.org/x/sys v0.51.0
-	golang.org/x/text v0.44.0
+	golang.org/x/text v0.45.0
 )
 
 require (
