@@ -9,7 +9,7 @@ Start by marking the programme in [Edit](https://github.com/linuxmatters/jive-st
 The **Programme** list shows these rows in listening order:
 
 - **Segment 1** holds the intro and the first chapter title.
-- Each later marker follows, such as **Segment 2** or **CTA 1**, a call to action.
+- Each later marker follows, such as **Segment 2** or **CTA 1**. CTA is short for call to action.
 - **End** holds the outro.
 
 The shared bumper has no row. Open it from the clip lane menu, as described below. Select a row and open the clip lane menu above its waveform.
@@ -47,7 +47,7 @@ Existing segments keep their saved gap. Choose **Closed gap** to close it. Repla
 
 The clip and speech waveforms share a time scale, with zero at clip start. Drag the **Voice entry point** in the clip waveform to overlap incoming speech with the tail of an intro or bumper. The entry offset and remaining overlap appear below the waveforms. The full clip still plays.
 
-For example, a fictional programme has a six-second bumper at a segment boundary. The next presenter starts four seconds into the bumper. The last two seconds of the music overlap the opening words. If the bumper begins at 12:00 in the mix, the chapter starts at 12:00 and the voice enters at 12:04. A shared call to action plays in full before the bumper, moving the bumper and chapter later by its duration. Moving the voice entry point does not change the outgoing gap.
+For example, a fictional programme has a six-second bumper at a segment boundary. The next presenter starts four seconds into the bumper. The last two seconds of the music overlap the opening words. If the bumper begins at 12:00 in the mix, the chapter starts at 12:00 and the voice enters at 12:04. A call to action at the same marker position plays in full before the bumper, moving the bumper and chapter later by its duration. Moving the voice entry point does not change the outgoing gap.
 
 | Voice entry state | Action | Result |
 | --- | --- | --- |
