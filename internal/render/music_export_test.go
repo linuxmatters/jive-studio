@@ -362,7 +362,7 @@ func TestMusicSitsBelowSpeechButAdvertsDoNot(t *testing.T) {
 		t.Fatal(err)
 	}
 	level := func(i int) float64 { return 20 * math.Log10(float64(music[i][0][rate])) }
-	if math.Abs(level(0)+6.02) > 0.01 || math.Abs(level(1)+25) > 0.01 {
-		t.Fatalf("advert at %.2f dBFS and music at %.2f, want -6.02 and -25.00", level(0), level(1))
+	if math.Abs(level(0)+6.02) > 0.01 || math.Abs(level(1)+21) > 0.01 {
+		t.Fatalf("advert at %.2f dBFS and music at %.2f, want -6.02 and -21.00", level(0), level(1))
 	}
 }
