@@ -105,7 +105,7 @@ A command under `cmd/` is one that we distribute. Studio must not import code fr
 - Opening a project never changes the timing of its mix.
 - An invalid marker stays in the project for repair and stops export.
 - [One gain per clip](../internal/render/music.go) puts its loudest three seconds
-  5 dB below the average speech, both as plain RMS. Never turn a clip up, and never
+  1 dB below the average speech, both as plain RMS. Never turn a clip up, and never
   change a call to action. Measure whole recordings, so that an edit cannot move the music.
 
 ## Suggestions

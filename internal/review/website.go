@@ -49,7 +49,7 @@ func (s *Session) MP3Key() string {
 	m.Intro, m.Outro, m.Sting = clip(m.Intro), clip(m.Outro), nil
 	// Raise the mix version when the same edit starts to sound different.
 	// Earlier exports then show as out of date.
-	const mix = 3
+	const mix = 4
 	data, _ := json.Marshal([]any{
 		mix, s.recordingHashes, s.CueFrames, s.OriginFrame, s.StartFrame, s.EndFrame, append([]Cut(nil), s.Cuts...), m,
 		p.Profile.Ref, p.Show, p.Number, p.Title, p.TagDate(),

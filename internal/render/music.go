@@ -350,8 +350,9 @@ func LoadMusic(ctx context.Context, s *review.Session, placements []Placement, r
 }
 
 // Music sits this far below the speech, measured over its loudest three
-// seconds. Episodes 80, 91 and 94, mixed by hand, sat about 6 dB below.
-const musicBelowSpeech = 5.0 // dB. Keep the decimal point: 5/10 is zero.
+// seconds. Clips and voices that are both near -16 LUFS then play about 2 LU
+// apart.
+const musicBelowSpeech = 1.0 // dB. Keep the decimal point: 1/10 is zero.
 
 // levelMusic applies one gain to the whole clip and never turns it up.
 func levelMusic(samples [][]float32, rate int, speech float64) {

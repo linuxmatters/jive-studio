@@ -21,7 +21,7 @@ The shared bumper has no row. Open it from the clip lane menu, as described belo
 
 To return a segment to its shared bumper, choose **Use default** when available. Choose **Edit shared bumper** to change the clip for all segments that inherit it. On the shared bumper row, **Detach from all shared segments** removes the clip for every segment that inherits it. Replacing the clip on one segment creates an override. Detaching the clip opts the segment out of shared music until you choose Use default again. Studio does not alternate bumpers automatically.
 
-Studio sets the level of each intro, bumper and outro automatically, so that music sits about 5 dB below the speech, measured over the loudest three seconds of the clip. It turns loud clips down and never turns quiet clips up. Preview and export use the same level. Calls to action play at their original level.
+Studio sets the level of each intro, bumper and outro automatically, so that music sits about 1 dB below the speech, measured over the loudest three seconds of the clip. It turns loud clips down and never turns quiet clips up. Preview and export use the same level. Calls to action play at their original level.
 
 ## Understand a transition
 
