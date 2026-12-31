@@ -59,7 +59,7 @@ New clips without an explicit entry use the clip end automatically. The resultin
 
 ### Listen to the join
 
-Choose **Play transition** to hear the outgoing speech, the full call to action if present, the full bumper and the incoming words. Use **Pause** and **Resume** during playback, or the restart control to listen from the beginning of the transition. Check for retained sounds before the bumper and whether music obscures the next words.
+Choose **Play transition** to hear the outgoing speech, the full call to action if present, the full bumper and the incoming words. Studio plays 4 to 8 seconds of the programme on each side, and longer clips get more. Use **Pause** and **Resume** during playback, or the restart control to listen from the beginning of the transition. Check for retained sounds before the bumper and whether music obscures the next words.
 
 Outside the Chapter title field, press <kbd>Space</kbd> or <kbd>Enter</kbd> to play or pause the transition. Undo and redo use the [same shortcuts as Edit](https://github.com/linuxmatters/jive-studio/wiki/Edit-the-Conversation#cut-or-mute-audio) there too. Press <kbd>Esc</kbd> to return to Edit when no menu is open.
 

@@ -82,9 +82,10 @@ func TestPreviewFollowsAdvertsAndMovedMarkers(t *testing.T) {
 		t.Fatal(err)
 	}
 	// The advert moves the first join from 20 to 30 seconds, and all the later ones.
+	// That join plays the whole advert, with four seconds of speech on each side.
 	want := []render.Join{
 		{Name: "Start", Edge: true, Span: video.Span{To: 8 * video.FPS}},
-		{Name: "Segment 2", Title: "One", Span: video.Span{From: 55 * video.FPS / 2, To: 71 * video.FPS / 2}},
+		{Name: "Segment 2", Title: "One", Span: video.Span{From: 16 * video.FPS, To: 34 * video.FPS}},
 		{Name: "Segment 3", Title: "Two", Span: video.Span{From: 95 * video.FPS / 2, To: 111 * video.FPS / 2}},
 		{Name: "End", Title: "The last words", Edge: true, Span: video.Span{From: 62 * video.FPS, To: 70 * video.FPS}},
 	}

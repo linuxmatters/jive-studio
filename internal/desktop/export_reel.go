@@ -20,7 +20,7 @@ import (
 	"github.com/nicksnyder/go-i18n/v2/i18n"
 )
 
-// previewReel plays a few seconds around every join of an edit that has no
+// previewReel plays the programme around every join of an edit that has no
 // current video, with a card for each one.
 type previewReel struct {
 	guigui.DefaultWidget
