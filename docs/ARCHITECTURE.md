@@ -235,8 +235,9 @@ unsaved edits until the first save. After that, it keeps only the raw transcript
   before the first export. The Linux packages name the loader and, where the distribution
   allows it, the drivers, because no tool finds a library that Studio loads at run time.
 - Without a current MP4, the [preview](../internal/desktop/export_reel.go) plays
-  about eight seconds around [each join](../internal/render/joins.go). It uses the
-  code of the exported video.
+  [each join](../internal/render/joins.go) with the code of the exported video. Order
+  and Export take the same window around a clip from there: the whole clip, with a
+  third of its length on each side, from 4 to 8 seconds.
 
 ### Statigo media integration
 

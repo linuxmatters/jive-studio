@@ -48,13 +48,13 @@ Choose **Preview**, check the source label and press **Play** or <kbd>Space</kbd
 | Source label | Playback |
 | --- | --- |
 | Current MP4 · filename | Studio verifies and plays the existing, full exported video. |
-| The N joins of this edit | No MP4 file exists in the destination. Studio plays about eight seconds around every join of the edit. |
+| The N joins of this edit | No MP4 file exists in the destination. Studio plays every join of the edit. |
 | Earlier MP4 or Unverified MP4, then the joins label | Studio plays the joins of the current edit, not the old file. |
 | Current mix · Mono or Stereo | When MP4 video is unticked, Studio plays the full current audio mix, even without a rendered file. The thumbnail and embedded caption controls are hidden. |
 
 An existing MP4 is current only when it matches the edit. When **Embed reviewed captions** is ticked, it must also contain captions.
 
-The joins are the intro, the start of each later segment and the outro. A card under the picture shows the name, chapter title and waveforms of each join, with the clip in pink and the voice in blue. Select a card to play from there, or use the previous, play and next buttons. When there are more joins than fit, use **‹** and **›** beside the cards or scroll. A call to action plays with the segment that follows it. Without an intro or outro clip, the cards are **Start** and **End**.
+The joins are the intro, the start of each later segment and the outro. A card under the picture shows the name, chapter title and waveforms of each join, with the clip in pink and the voice in blue. Select a card to play from there, or use the previous, play and next buttons. When there are more joins than fit, use **‹** and **›** beside the cards or scroll. Each join plays its whole clip, with 4 to 8 seconds of the programme on each side. Longer clips get more. A join without a clip plays for about 8 seconds. A call to action at the same marker plays with the segment that follows it. Without an intro or outro clip, the cards are **Start** and **End**.
 
 In a full preview, drag the playhead to seek, or use **Next chapter**, Pause and Restart. The preview follows the finished programme's timing, including music and calls to action. The movie follows the audio clock. You can seek between keyframes and play through the final partial picture.
 

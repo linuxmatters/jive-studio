@@ -18,44 +18,68 @@ type Join struct {
 	video.Span
 }
 
+// Window returns the output frames that a preview of a clip plays, and where the
+// clip starts. A call to action and a segment at the same marker share one window.
+// Longer music gets more speech on each side, with room for at least a sentence.
+func (a Arrangement) Window(m review.Music, index, rate int) (from, to, clipAt int) {
+	const least, most = 4, 8 // Seconds.
+	first, last := a.Frames, 0
+	from = a.Frames
+	for _, p := range a.Clips {
+		if p.Break != index && (index < 0 || p.Break < 0 || m.Breaks[p.Break].Anchor != m.Breaks[index].Anchor) {
+			continue
+		}
+		end := p.Output + media.Frames(p.Clip.Frames, p.Clip.Rate, rate)
+		first, last = min(first, p.Output), max(last, end)
+		// A long pause can put either word outside the clip.
+		from = min(from, p.Output, a.output(p.Outgoing))
+		to = max(to, end, a.output(p.Incoming-1)+1)
+		if p.Break == index {
+			clipAt = p.Output
+		}
+	}
+	if from >= to {
+		return 0, 0, 0
+	}
+	context := max(least*rate, min((last-first)/3, most*rate))
+	return max(0, from-context), min(a.Frames, to+context), clipAt
+}
+
 // Joins lists what a producer checks before an export. An advert belongs to the
 // segment after it.
 func Joins(s *review.Session, mix Arrangement, rate int) []Join {
 	if mix.Frames == 0 {
 		return nil
 	}
-	const usual, before, after = 8, 2.5, 2 // Seconds.
+	const usual, before = 8, 2.5 // Seconds around a join without a clip.
 	total := media.Frames(mix.Frames, rate, video.FPS)
 	if media.Frames(total, video.FPS, rate) < mix.Frames {
 		total++ // The last picture can cover less than its full time.
 	}
 	var list []Join
-	// The clip or the voice starts at one frame, and the voice is clear of the
-	// clip at the other.
-	add := func(name, title string, start, voice int) {
-		from := media.Frames(start, rate, video.FPS) - before*video.FPS
-		to := max(max(0, from)+usual*video.FPS, media.Frames(voice, rate, video.FPS)+after*video.FPS)
-		to = min(total, to)
-		from = max(0, min(from, to-usual*video.FPS))
+	add := func(name, title string, index, voice int) {
+		start, end, _ := mix.Window(s.Music, index, rate)
+		from, to := media.Frames(start, rate, video.FPS), min(total, media.Frames(end, rate, video.FPS))
+		if start == end {
+			from = media.Frames(voice, rate, video.FPS) - before*video.FPS
+			to = min(total, max(0, from)+usual*video.FPS)
+			from = max(0, min(from, to-usual*video.FPS))
+		}
 		list = append(list, Join{name, strings.Join(strings.Fields(title), " "), false, video.Span{From: from, To: to}})
 	}
-	clips := make(map[int]Placement)
-	for _, p := range mix.Clips {
-		clips[p.Break] = p
-	}
 	m := s.Music
-	if p, ok := clips[-1]; ok {
+	if m.Intro != nil {
 		add(locale.Say(i18n.Message{
 			ID:          "intro",
 			Description: "The music at the start of the episode.",
 			Other:       "Intro",
-		}), m.OpeningTitle, 0, mix.output(p.Anchor))
+		}), m.OpeningTitle, -1, 0)
 	} else {
 		add(locale.Say(i18n.Message{
 			ID:          "start",
 			Description: "A noun. The start of the episode.",
 			Other:       "Start",
-		}), m.OpeningTitle, 0, 0)
+		}), m.OpeningTitle, -1, 0)
 		list[0].Edge = true
 	}
 	for _, i := range m.BreakOrder() {
@@ -63,22 +87,17 @@ func Joins(s *review.Session, mix Arrangement, rate int) []Join {
 		if m.Breaks[i].Advert || at < mix.Parts[0].Start || at >= mix.Parts[len(mix.Parts)-1].Start {
 			continue
 		}
-		voice := mix.output(at)
-		start := voice
-		if p, ok := clips[i]; ok {
-			start = p.Output
-		}
-		add(m.BreakLabel(i), m.Breaks[i].Title, start, voice)
+		add(m.BreakLabel(i), m.Breaks[i].Title, i, mix.output(at))
 	}
 	last := locale.Say(i18n.Message{ID: "the-last-words", Other: "The last words"})
-	if p, ok := clips[-2]; ok {
+	if m.Outro != nil {
 		add(locale.Say(i18n.Message{
 			ID:          "outro",
 			Description: "The music at the end of the episode.",
 			Other:       "Outro",
-		}), last, p.Output, p.Output)
+		}), last, -2, mix.Frames)
 	} else if total > usual*video.FPS {
-		add(locale.Say(i18n.Message{ID: "end", Description: "A noun. The end of the episode.", Other: "End"}), last, mix.Frames, mix.Frames)
+		add(locale.Say(i18n.Message{ID: "end", Description: "A noun. The end of the episode.", Other: "End"}), last, -2, mix.Frames)
 		list[len(list)-1].Edge = true
 	}
 	return list

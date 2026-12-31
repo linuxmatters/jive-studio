@@ -3,6 +3,7 @@ package desktop
 import (
 	"slices"
 
+	"github.com/linuxmatters/jive-studio/internal/render"
 	"github.com/linuxmatters/jive-studio/internal/review"
 )
 
@@ -70,25 +71,12 @@ func (r *studio) jumpMusic(index int) {
 
 // The lanes and Preview share a single interval on the output clock.
 func (r *studio) musicWindow(index int) (from, to, clipAt int) {
+	parts := r.player.parts
+	a := render.Arrangement{Parts: parts, Frames: parts[len(parts)-1].Output, Clips: r.player.placements}
+	from, to, clipAt = a.Window(r.session.Music, index, playbackRate)
+	// The player holds the whole conversation, not only the programme.
 	lo, hi := r.mixBounds()
-	from, to = hi, lo
-	for i, p := range r.player.placements {
-		// A shared transition must not cut the advert short or stop
-		// before the sting brings in the incoming voice.
-		if p.Break != index && (index < 0 || p.Break < 0 ||
-			r.session.Music.Breaks[p.Break].Anchor != r.session.Music.Breaks[index].Anchor) {
-			continue
-		}
-		from = min(from, p.Output, r.player.OutputTime(p.Outgoing))
-		to = max(to, p.Output+len(r.player.music[i][0]), r.player.SpeechEnd(p.Incoming))
-		if p.Break == index {
-			clipAt = p.Output
-		}
-	}
-	if from >= to {
-		return 0, 0, 0
-	}
-	return max(lo, from-2*playbackRate), min(hi, to+2*playbackRate), clipAt
+	return max(lo, from), min(hi, to), clipAt
 }
 
 func (r *studio) previewMusic(index int) {
