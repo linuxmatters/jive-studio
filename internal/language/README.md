@@ -17,7 +17,8 @@ languages other than English.
 - *Doubled words* never start a repetition. They are replies, emphasis and
   ordinary grammar, such as "nous nous levons" in French.
 - *Replies* are the words that the second recognition pass can add. Only the English
-  list has a test with recordings.
+  list has a test with recordings. Leave out English "huh" and "what", because the
+  recogniser also writes them for laughter and for parts of other words.
 
 ## Sources of the fillers
 
