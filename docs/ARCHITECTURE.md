@@ -59,11 +59,11 @@ A command under `cmd/` is one that we distribute. Studio must not import code fr
 - The transcript is one text document, so that a selection can cross speakers.
   Names, timecodes and buttons are outside the text. Map a selection back to source
   times.
-- End a row at a long pause, or at the first sentence end after 20 words. When another
-  presenter speaks during the row, end it at the first sentence end after 7 words, so
-  that an answer does not appear above the words that it answers. A row has at most
-  50 words, and ends at the first comma after 35. Chinese and Japanese have twice these
-  limits.
+- End a row at a long pause, or at the first sentence end after 20 words. When the row
+  contains a marked pause, a marked sound or the speech of another presenter, end it at
+  the first sentence end after 7 words, so that an answer does not appear above the
+  words that it answers. A row has at most 50 words, and ends at the first comma after
+  35. Chinese and Japanese have twice these limits.
 - After an edit, **Play** starts at the turn of the marker, not at the playhead.
 - [Folds](../internal/desktop/folds.go) replace a hidden range with one space in
   the text widget. They change the view only: no undo step, no unsaved change and
