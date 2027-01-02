@@ -72,7 +72,9 @@ func Prepare(ctx context.Context, model Model, code, dir string, paths []string)
 		}
 		device = "CPU"
 		if runtime.GOOS == "darwin" {
-			device = "Apple silicon (Metal compute unconfirmed)"
+			if gpu := metalDevice(model.Bytes); gpu != "" {
+				device = gpu + " via Metal"
+			}
 		}
 		if gpu := os.Getenv("JIVE_STUDIO_ASR_GPU"); gpu != "" {
 			device = gpu + " via Vulkan (GPU compute unconfirmed)"
