@@ -60,7 +60,7 @@ Studio stores downloads in the same place whether you run it from source or inst
 - Flatpak: `~/.var/app/sh.linuxmatters.jive-studio/config/jive-studio/models/`.
 - macOS: `~/Library/Application Support/jive-studio/models/`.
 
-Selecting a different model does not change saved projects. To transcribe the same recordings with another model, start a new project from them. When Studio holds a transcript of these recordings from another model, or from a version of Studio that recognised speech less well, New project says **New transcript** and makes one with the selected model. Choose **Use the last one** to keep the old transcript. When Studio holds your unsaved edits of these recordings, New project says **Your earlier edits** and offers **Transcribe again**. After that choice it warns that a new transcript replaces the edits, and **Keep them** cancels the choice. A new transcript replaces unsaved edits only when it is complete.
+Selecting a different model does not change saved projects. To transcribe the same recordings with another model, start a new project from them. Studio can hold a transcript of these recordings from another model, or from a version of Studio that recognised speech less well. If it holds no unsaved edits of them, New project says **New transcript** and makes one with the selected model. Choose **Use the last one** to keep the old transcript. When Studio holds your unsaved edits of these recordings, New project says **Your earlier edits** and offers **Transcribe again**. After that choice it warns that a new transcript replaces the edits, and **Keep them** cancels the choice. A new transcript replaces unsaved edits only when it is complete.
 
 ## Import your first episode
 
