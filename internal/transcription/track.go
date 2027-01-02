@@ -20,8 +20,19 @@ func decode(ctx context.Context, path string, limit time.Duration) ([]float32, e
 	return pcm, nil
 }
 
+// nextSound returns the first sample from offset that is not silence, with a
+// short margin, or the end of the track.
+func nextSound(levels []float64, speech float64, offset, samples int) int {
+	for i := offset / soundBlock; i < len(levels); i++ {
+		if levels[i] > speech-silence {
+			return max(offset, i*soundBlock-clipEdge)
+		}
+	}
+	return samples
+}
+
 // Split at the centre of the quietest 100 ms in the last five seconds
-// of a 30 s window. Both models receive every sample exactly once.
+// of a 30 s window. partEnd can then choose an earlier place.
 func chunkSize(pcm []float32) int {
 	const (
 		window = 30 * sampleRate

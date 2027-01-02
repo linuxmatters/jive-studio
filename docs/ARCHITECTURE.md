@@ -299,6 +299,14 @@ can be selected. Removing a model never removes a transcript or a project. The
   wastes the import.
 - A word that contains 500 ms of silence shrinks to its loudest sound. Otherwise, a
   cut could remove other people's speech. Saved projects do not change.
+- The recogniser ends the text of every part with a full stop, even inside a sentence.
+  Keep only the words up to [the last sentence end](../internal/transcription/parts.go)
+  that has a later word, or else up to the longest gap between two words. Look for
+  both after the first 12 seconds, because the recogniser reads the rest again.
+- Start the next part at the first sound or dropped word after the cut. A dropped word
+  can be quieter than the limit for silence.
+- Prefer a gap between words to a pause in the sound. A cut at a pause loses quiet
+  speech, or makes the recogniser repeat a phrase on near silence.
 - Skip a part that is much quieter than the speech of its track, because the recogniser
   takes as long for silence as for speech. The margin comes from a trial. Measure which
   words it loses before you make it smaller.
