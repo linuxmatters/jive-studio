@@ -66,6 +66,15 @@ func TestPausesProtectUntimedSoundAndUncertainEdges(t *testing.T) {
 	if got := s.PauseCuts(); len(got) != 1 || got[0].Start < Frame(9000) {
 		t.Errorf("offered to cut a quiet reply: %v", got)
 	}
+	// A quiet sentence without words lasts longer than a breath.
+	s = pauseFixture()
+	for i := 740; i < 780; i++ {
+		s.Tracks[2].Sound.Levels[i] = -40
+	}
+	s.Markers = sharedMarkers(s.Tracks)
+	if got := s.PauseCuts(); len(got) != 2 || got[0].Start < Frame(9000) {
+		t.Errorf("offered to cut a quiet sentence: %v", got)
+	}
 }
 
 func TestPausesExcludePreambleAndRefuseMissingSync(t *testing.T) {
