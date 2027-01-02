@@ -303,6 +303,8 @@ can be selected. Removing a model never removes a transcript or a project. The
   Keep only the words up to [the last sentence end](../internal/transcription/parts.go)
   that has a later word, or else up to the longest gap between two words. Look for
   both after the first 12 seconds, because the recogniser reads the rest again.
+- Cut soon after the last word that stays, not in the middle of the gap. Near silence,
+  the recogniser can time a word seconds late, so a long gap can hold speech.
 - Start the next part at the first sound or dropped word after the cut. A dropped word
   can be quieter than the limit for silence.
 - Prefer a gap between words to a pause in the sound. A cut at a pause loses quiet

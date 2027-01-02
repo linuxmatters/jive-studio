@@ -5,6 +5,10 @@ import "github.com/linuxmatters/jive-studio/internal/language"
 // A shorter part would make the recogniser read the same sound many times.
 const leastPart = 12_000 // ms.
 
+// The recogniser can time a word seconds late near silence, so a long gap can
+// hold speech. The next part starts soon after the last word that stays.
+const cutEdge = wordEdge * 1000 / sampleRate // ms.
+
 // partEnd chooses the last sentence end in a part, or else the longest gap
 // between two words. The recogniser ends the text of every part with a full
 // stop, but it heard what follows an earlier word. partEnd returns how many
@@ -17,7 +21,7 @@ func partEnd(words []Word, startMS int64, code string) (keep int, next int64) {
 		if end == nil || start == nil || *start < *end {
 			continue
 		}
-		at := (*end + *start) / 2
+		at := min((*end+*start)/2, *end+cutEdge)
 		if at < startMS+leastPart {
 			break
 		}

@@ -5,6 +5,7 @@ import "testing"
 func timed(text string, start, end int64) Word { return Word{Text: text, StartMS: &start, EndMS: &end} }
 
 // The next part starts at the cut, so a cut inside a word loses it or repeats it.
+// A late word makes a long gap, so a cut far from the last word loses speech.
 func TestPartEndsBetweenTwoWords(t *testing.T) {
 	const start = 60_000
 	for name, c := range map[string]struct {
@@ -16,13 +17,13 @@ func TestPartEndsBetweenTwoWords(t *testing.T) {
 		"last sentence end": {"en", []Word{
 			timed("One.", 73_000, 74_000), timed("Two.", 74_500, 75_000), timed("It", 75_200, 75_400),
 			timed("is", 77_000, 77_200), timed("cut.", 77_200, 78_000),
-		}, 2, 75_100},
+		}, 2, 75_060},
 		"Japanese": {"ja", []Word{
 			timed("はい。", 73_000, 74_000), timed("そ", 74_200, 74_400), timed("れ", 75_000, 75_200),
-		}, 1, 74_100},
+		}, 1, 74_060},
 		"longest gap without a sentence end": {"en", []Word{
 			timed("one", 73_000, 74_000), timed("two", 74_800, 75_000), timed("three.", 75_100, 76_000),
-		}, 1, 74_400},
+		}, 1, 74_060},
 	} {
 		if keep, next := partEnd(c.words, start, c.code); keep != c.keep || next != c.next {
 			t.Errorf("%s: got %d words and %d ms, want %d and %d", name, keep, next, c.keep, c.next)
