@@ -128,6 +128,9 @@ never above 15 dB below speech.
   more words that return after a gap of a second or longer. The words come from the [language lists](../internal/language/README.md).
 - [Shared markers](../internal/review/conversation.go) find overlaps and long
   pauses. An overlap needs measured sound and several words on both recordings.
+- A pause can hold up to 300 ms of sound without a word, such as a breath, when that
+  sound is too faint to count as a word. Measure the usual gaps without this rule, so
+  that it does not change which pauses are long.
 - **Shorten** keeps 400 ms, or the usual pause of that speaker when at least eight
   examples show a longer one.
   It is an ordinary cut, and is refused when a timed word overlaps it.
