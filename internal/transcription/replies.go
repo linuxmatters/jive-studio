@@ -20,6 +20,7 @@ const (
 	wordEdge   = 60 * sampleRate / 1000 // The recogniser can end a word early.
 	clipEdge   = sampleRate / 10
 	silence    = 30 // dB below loud speech. In a trial on three episodes, every part with words had sound within 9 dB.
+	leastWord  = 4  // Blocks of sound. A shorter sound is a click.
 )
 
 // stretch is sound without a word, in samples. The clip has a short margin.
@@ -51,7 +52,7 @@ func loudness(pcm []float32) (levels []float64, speech float64) {
 	return levels, loud[97*len(loud)/100]
 }
 
-// silent reports that a part has less sound than the shortest reply.
+// silent reports that a part has no sound, except clicks.
 func silent(levels []float64, speech float64) bool {
 	sound := 0
 	for _, level := range levels {
@@ -59,7 +60,7 @@ func silent(levels []float64, speech float64) bool {
 			sound++
 		}
 	}
-	return sound < leastSound
+	return sound < leastWord
 }
 
 // unheard finds the sound between the words. A word without a time can be
