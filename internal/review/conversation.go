@@ -2,6 +2,9 @@ package review
 
 import "slices"
 
+// A breath is short. The sounds of a quiet sentence last longer.
+const shortSound = 30 // Blocks of 10 ms, in one pause.
+
 func sharedMarkers(tracks []Track) []Marker {
 	var start int64
 	end := tracks[0].OffsetMS + int64(len(tracks[0].Sound.Levels))*10
@@ -14,7 +17,7 @@ func sharedMarkers(tracks []Track) []Marker {
 	}
 
 	n := int((end - start) / 10)
-	sound, speech := make([]bool, n), make([]bool, n)
+	sound, voice, speech := make([]bool, n), make([]bool, n), make([]bool, n)
 	words := make([][]int, len(tracks))
 	var markers []Marker
 	for i, track := range tracks {
@@ -25,18 +28,22 @@ func sharedMarkers(tracks []Track) []Marker {
 			if level >= quiet {
 				sound[t] = true
 			}
+			if level >= usual-15 {
+				voice[t] = true
+			}
 		}
 		// Unlabelled sound breaks a pause but cannot establish spoken overlap.
 		// Ignore suspect word spans stretched across long gaps.
 		words[i] = make([]int, n)
 		for k, w := range track.Words {
-			if w.StartMS == nil || w.EndMS == nil || *w.EndMS-*w.StartMS > 1500 {
+			if w.StartMS == nil || w.EndMS == nil {
 				continue
 			}
 			from := max(0, *w.StartMS/10-base)
 			to := min(int64(n), *w.EndMS/10-base)
 			for t := from; t < to; t++ {
-				if levels[t] >= usual-15 {
+				voice[t] = true
+				if levels[t] >= usual-15 && *w.EndMS-*w.StartMS <= 1500 {
 					words[i][t] = k + 1
 					speech[t] = true
 				}
@@ -48,17 +55,23 @@ func sharedMarkers(tracks []Track) []Marker {
 	}
 
 	// Compare quiet gaps of at least 200 ms bracketed by audible words.
-	var gaps []Marker
+	type span struct{ from, to int }
+	beside := func(g span) bool {
+		return slices.Contains(speech[max(0, g.from-40):g.from], true) &&
+			slices.Contains(speech[g.to:min(n, g.to+40)], true)
+	}
+	var quiet []span
 	var lengths []int64
 	from := 0
 	for t, audible := range sound {
 		if !audible {
 			continue
 		}
-		if t-from >= 20 && slices.Contains(speech[max(0, from-40):from], true) &&
-			slices.Contains(speech[t:min(n, t+40)], true) {
-			gaps = append(gaps, Marker{Kind: PauseMarker, Speaker: -1, StartMS: start + int64(from)*10, EndMS: start + int64(t)*10})
-			lengths = append(lengths, int64(t-from)*10)
+		if gap := (span{from, t}); from < t {
+			quiet = append(quiet, gap)
+			if t-from >= 20 && beside(gap) {
+				lengths = append(lengths, int64(t-from)*10)
+			}
 		}
 		from = t + 1
 	}
@@ -68,10 +81,26 @@ func sharedMarkers(tracks []Track) []Marker {
 		q1, q3 := lengths[len(lengths)/4], lengths[3*len(lengths)/4]
 		threshold = max(threshold, q3+3*(q3-q1)/2)
 	}
-	for _, gap := range gaps {
-		if gap.EndMS-gap.StartMS > threshold {
-			markers = append(markers, gap)
+	for i := 0; i < len(quiet); i++ {
+		// A short, faint sound without a word does not end a pause.
+		gap, last, faint := quiet[i], i, 0
+		for j := i + 1; j < len(quiet); j++ {
+			faint += quiet[j].from - gap.to
+			if faint > shortSound || slices.Contains(voice[gap.to:quiet[j].from], true) {
+				break
+			}
+			gap.to, last = quiet[j].to, j
 		}
+		if !beside(gap) {
+			gap, last = quiet[i], i
+		}
+		if int64(gap.to-gap.from)*10 > threshold && beside(gap) {
+			markers = append(markers, Marker{
+				Kind: PauseMarker, Speaker: -1,
+				StartMS: start + int64(gap.from)*10, EndMS: start + int64(gap.to)*10,
+			})
+		}
+		i = last
 	}
 	return markers
 }

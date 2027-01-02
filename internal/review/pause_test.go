@@ -53,10 +53,10 @@ func TestPausesRetainSeparateTurnAndHandoverRhythms(t *testing.T) {
 
 func TestPausesProtectUntimedSoundAndUncertainEdges(t *testing.T) {
 	s := pauseFixture()
-	// The third microphone has no timed words. The second sound is
-	// 10 ms inside the proposed cut.
+	// The third microphone has no timed words. The first sound can be a breath,
+	// the second is 10 ms inside the proposed cut, and the third is as loud as a word.
 	l := s.Tracks[2].Sound.Levels
-	l[760], l[1721], l[2100] = -65, -62, -25
+	l[760], l[1721], l[2100] = -40, -62, -25
 	s.Markers = sharedMarkers(s.Tracks)
 	if got := s.PauseCuts(); len(got) != 2 || !got[0].Faint || !got[1].Faint {
 		t.Errorf("unlabelled sound treated as silence: %v", got)
