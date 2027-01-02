@@ -233,8 +233,11 @@ func (e *editor) reviewTurns(speaker int, ep review.Episode) ([]turn, error) {
 			prev := words[n-1]
 			sentence := strings.ContainsAny(prev.Text, language.Stops(code))
 			gap := a - prev.End
-			if gap > playbackRate*3/4 && (sentence || gap > playbackRate*3/2 || interrupted(ep, speaker, t.OffsetMS+*t.Words[prev.Source].EndMS, t.OffsetMS+*w.StartMS)) ||
-				n >= 50*size || n >= 7*size && sentence || n >= 35*size && strings.ContainsAny(prev.Text, language.Clauses) {
+			next := t.OffsetMS + *w.StartMS
+			// Anything that plays during the row can be what the next sentence answers.
+			answer := sentence && n >= 7*size && interrupted(ep, speaker, t.OffsetMS+*t.Words[words[0].Source].StartMS, next)
+			if gap > playbackRate*3/4 && (sentence || gap > playbackRate*3/2 || interrupted(ep, speaker, t.OffsetMS+*t.Words[prev.Source].EndMS, next)) ||
+				n >= 50*size || n >= 20*size && sentence || answer || n >= 35*size && strings.ContainsAny(prev.Text, language.Clauses) {
 				rows = append(rows, turn{speaker, words})
 				words = nil
 			}
