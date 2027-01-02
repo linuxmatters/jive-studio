@@ -9,6 +9,13 @@ package transcription
 
 // The session API reports the ABI version, not the library release.
 extern const char *whisper_version(void);
+
+// From ggml-backend.h, which the library does not install.
+typedef struct ggml_backend_device *ggml_backend_dev_t;
+extern ggml_backend_dev_t ggml_backend_dev_by_type(int type);
+extern const char *ggml_backend_dev_description(ggml_backend_dev_t device);
+extern void ggml_backend_dev_memory(ggml_backend_dev_t device, size_t *free, size_t *total);
+#define GPU 1
 */
 import "C"
 
@@ -62,6 +69,21 @@ func Open(model Model, threads int, stage func(Stage)) (*Engine, error) {
 func (e *Engine) Close() {
 	C.crispasr_session_close(e.session)
 	e.session = nil
+}
+
+// metalDevice names the GPU that holds the loaded weights, or nothing. The
+// recogniser changes to the CPU without an error when Metal does not start.
+func metalDevice(weights int64) string {
+	device := C.ggml_backend_dev_by_type(C.GPU)
+	if device == nil {
+		return ""
+	}
+	var free, total C.size_t
+	C.ggml_backend_dev_memory(device, &free, &total)
+	if int64(total-free) < weights/2 {
+		return ""
+	}
+	return C.GoString(C.ggml_backend_dev_description(device))
 }
 
 // firstPass is the usual share of the time that the first pass takes.
