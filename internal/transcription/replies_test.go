@@ -49,3 +49,28 @@ func TestSecondPassAddsOnlyReplies(t *testing.T) {
 		t.Errorf("between words: got %+v, want %+v", words, want)
 	}
 }
+
+// A skipped part never reaches the recogniser, so quiet speech must not count as silence.
+func TestSilentKeepsQuietSpeech(t *testing.T) {
+	pcm := make([]float32, 40*sampleRate)
+	sound := func(from int, level float32) {
+		for i := from * sampleRate; i < from*sampleRate+sampleRate/5; i++ {
+			pcm[i] = level * float32(1-2*(i/40%2))
+		}
+	}
+	for s := range 10 {
+		sound(s, 0.1)
+	}
+	sound(15, 0.1/18) // 25 dB quieter.
+	sound(25, 0.1/100)
+	levels, speech := loudness(pcm)
+	part := func(from int) []float64 { return levels[from*sampleRate/soundBlock : (from+10)*sampleRate/soundBlock] }
+	for from, want := range map[int]bool{0: false, 10: false, 20: true, 30: true} {
+		if got := silent(part(from), speech); got != want {
+			t.Errorf("silent at %d s = %t, want %t", from, got, want)
+		}
+	}
+	if levels, speech := loudness(make([]float32, sampleRate)); !silent(levels, speech) {
+		t.Error("an empty track is not silent")
+	}
+}

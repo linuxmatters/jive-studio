@@ -299,6 +299,8 @@ can be selected. Removing a model never removes a transcript or a project. The
   wastes the import.
 - A word that contains 500 ms of silence shrinks to its loudest sound. Otherwise, a
   cut could remove other people's speech. Saved projects do not change.
+- Skip a part that is much quieter than the speech of its track, because the recogniser
+  takes as long for silence as for speech. Skip nothing that can be quiet speech.
 - Keep the words and times of the full pass. Do not merge results from several
   models or remove speech that seems to be a duplicate.
 - `crispasr-loops.patch` stops the decoder when it repeats one word on near silence.
