@@ -102,13 +102,17 @@ func (e *Engine) Transcribe(ctx context.Context, path, code string, limit time.D
 	lang := C.CString(code)
 	defer C.free(unsafe.Pointer(lang))
 	start := time.Now()
+	levels, speech := loudness(pcm)
 	for offset := 0; offset < len(pcm); {
 		if err := ctx.Err(); err != nil {
 			return Transcript{}, 0, err
 		}
 		n, known := chunkSize(pcm[offset:]), len(t.Words)
-		if err := e.recognise(&t, pcm[offset:offset+n], offset, lang, language.Spaced(code)); err != nil {
-			return Transcript{}, 0, err
+		// Silence takes the recogniser as long as speech. A presenter is often silent.
+		if !silent(levels[offset/soundBlock:(offset+n)/soundBlock], speech) {
+			if err := e.recognise(&t, pcm[offset:offset+n], offset, lang, language.Spaced(code)); err != nil {
+				return Transcript{}, 0, err
+			}
 		}
 		offset += n
 		report(firstPass*float64(offset)/float64(len(pcm)), t.Words[known:])

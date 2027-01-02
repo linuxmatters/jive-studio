@@ -19,6 +19,8 @@ const (
 	soundGap   = 24                     // Blocks between two sounds of one reply.
 	wordEdge   = 60 * sampleRate / 1000 // The recogniser can end a word early.
 	clipEdge   = sampleRate / 10
+	silence    = 30 // dB below loud speech. In a trial on three episodes, every part with words had sound within 9 dB.
+	leastWord  = 4  // Blocks of sound. A shorter sound is a click.
 )
 
 // stretch is sound without a word, in samples. The clip has a short margin.
@@ -28,10 +30,10 @@ type stretch struct {
 	heard              []Word
 }
 
-// unheard finds the sound between the words. A word without a time can be
-// anywhere between its neighbours, so skip the sound there.
-func unheard(pcm []float32, words []Word) []stretch {
-	levels := make([]float64, len(pcm)/soundBlock)
+// loudness returns the level of each block in dB, and the level of loud speech.
+// That is infinite for a track without sound, so no block comes near it.
+func loudness(pcm []float32) (levels []float64, speech float64) {
+	levels = make([]float64, len(pcm)/soundBlock)
 	var loud []float64
 	for i := range levels {
 		var energy float64
@@ -44,10 +46,28 @@ func unheard(pcm []float32, words []Word) []stretch {
 		}
 	}
 	if len(loud) == 0 {
-		return nil
+		return levels, math.Inf(1)
 	}
 	slices.Sort(loud)
-	limit := loud[97*len(loud)/100] - 22
+	return levels, loud[97*len(loud)/100]
+}
+
+// silent reports that a part has no sound, except clicks.
+func silent(levels []float64, speech float64) bool {
+	sound := 0
+	for _, level := range levels {
+		if level > speech-silence {
+			sound++
+		}
+	}
+	return sound < leastWord
+}
+
+// unheard finds the sound between the words. A word without a time can be
+// anywhere between its neighbours, so skip the sound there.
+func unheard(pcm []float32, words []Word) []stretch {
+	levels, speech := loudness(pcm)
+	limit := speech - 22
 
 	var found []stretch
 	between := func(from, to int) {
