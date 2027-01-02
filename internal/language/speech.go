@@ -34,7 +34,7 @@ var speech = map[string]Speech{
 		doubled: []string{"yeah", "yes", "yep", "no", "okay", "mm-hmm", "uh-huh", "very", "really"},
 		replies: []string{
 			"yeah", "yes", "yep", "yup", "no", "nope", "ok", "okay", "right", "sure", "true",
-			"exactly", "absolutely", "indeed", "good", "nice", "cool", "wow", "oh", "ah", "aha",
+			"exactly", "absolutely", "indeed", "really", "good", "nice", "cool", "wow", "oh", "ah", "aha",
 			"mm", "mm-hmm", "mhm", "hm", "hmm", "uh-huh",
 		},
 		numbers: [4][]string{{"one"}, {"two"}, {"three"}, {"four"}},
