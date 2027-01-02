@@ -19,7 +19,7 @@ const (
 	soundGap   = 24                     // Blocks between two sounds of one reply.
 	wordEdge   = 60 * sampleRate / 1000 // The recogniser can end a word early.
 	clipEdge   = sampleRate / 10
-	silence    = 30 // dB below loud speech. In a trial on three episodes, every part with words had sound within 9 dB.
+	silence    = 30 // dB below loud speech. In 144 tracks from three shows, one part with words was 24 dB below.
 	leastWord  = 4  // Blocks of sound. A shorter sound is a click.
 )
 
