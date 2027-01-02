@@ -119,6 +119,7 @@ func (r Recording) sound(ctx context.Context) (Sound, error) {
 type Cached struct {
 	Transcripts bool
 	Model       string // Of the transcripts.
+	Outdated    bool   // Earlier rules made a transcript.
 	Review      bool   // Edits from before the first save.
 }
 
@@ -132,22 +133,22 @@ func FindCached(ctx context.Context, root string, paths []string, language strin
 	}
 	dir := filepath.Join(sessions(root), key)
 	var c Cached
-	c.Model, c.Transcripts = cachedModel(dir, paths)
+	c.Model, c.Outdated, c.Transcripts = cachedTranscripts(dir, paths)
 	_, err = os.Stat(filepath.Join(dir, preparedName))
 	c.Review = err == nil
 	return c
 }
 
-func cachedModel(dir string, paths []string) (string, bool) {
-	var model string
+func cachedTranscripts(dir string, paths []string) (model string, outdated, ok bool) {
 	for i := range paths {
 		tr, err := readTranscript(dir, i, paths[i])
 		if err != nil {
-			return "", false
+			return "", false, false
 		}
 		model = tr.Preparation.Model
+		outdated = outdated || tr.Preparation.Rules < transcription.Rules
 	}
-	return model, true
+	return model, outdated, true
 }
 
 func sessions(root string) string { return filepath.Join(root, "renders", "prepared", "sessions") }
@@ -226,7 +227,7 @@ func OpenSession(ctx context.Context, root string, in Import, progress func(Prog
 	}
 	// After the first save, only the transcripts remain here.
 	work := dir
-	if _, ok := cachedModel(dir, paths); in.Fresh || !ok {
+	if _, _, ok := cachedTranscripts(dir, paths); in.Fresh || !ok {
 		if err := os.MkdirAll(base, 0o700); err != nil {
 			return nil, err
 		}

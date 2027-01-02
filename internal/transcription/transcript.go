@@ -8,9 +8,14 @@ type Transcript struct {
 	Preparation Preparation `json:",omitzero"`
 }
 
+// Rules counts the changes to how Studio cuts and recognises a recording. Raise
+// it when the same model gives better words, so that New project offers them.
+const Rules = 1
+
 // Preparation records the original recognition pass, not the current preference.
 type Preparation struct {
 	Model, Revision, Runtime, Language, Device string
+	Rules                                      int `json:",omitempty"`
 }
 
 // Word keeps untimed speech visible without inventing a cut point.

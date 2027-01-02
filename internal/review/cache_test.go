@@ -127,6 +127,14 @@ func TestModelChoiceAppliesOnlyToFreshImports(t *testing.T) {
 	}
 }
 
+// Without this, a better version of Studio gives the old words again.
+func TestTranscriptFromEarlierRulesIsOutdated(t *testing.T) {
+	root, a, b := preparedRecordings(t)
+	if c := FindCached(t.Context(), root, []string{a, b}, "en"); !c.Transcripts || !c.Outdated {
+		t.Fatalf("a transcript without rules counts as new: %+v", c)
+	}
+}
+
 func TestNoProfileIgnoresTheLastOne(t *testing.T) {
 	freshComputer(t)
 	last, err := profile.Save(t.Context(), profile.Settings{Name: "Another show"})
