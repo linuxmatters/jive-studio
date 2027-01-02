@@ -103,18 +103,30 @@ func (e *Engine) Transcribe(ctx context.Context, path, code string, limit time.D
 	defer C.free(unsafe.Pointer(lang))
 	start := time.Now()
 	levels, speech := loudness(pcm)
-	for offset := 0; offset < len(pcm); {
+	again := -1 // The start of a word that the next part must read again.
+	for offset := nextSound(levels, speech, 0, len(pcm)); offset < len(pcm); {
 		if err := ctx.Err(); err != nil {
 			return Transcript{}, 0, err
 		}
 		n, known := chunkSize(pcm[offset:]), len(t.Words)
 		// Silence takes the recogniser as long as speech. A presenter is often silent.
-		if !silent(levels[offset/soundBlock:(offset+n)/soundBlock], speech) {
+		if again >= 0 || !silent(levels[offset/soundBlock:(offset+n)/soundBlock], speech) {
 			if err := e.recognise(&t, pcm[offset:offset+n], offset, lang, language.Spaced(code)); err != nil {
 				return Transcript{}, 0, err
 			}
+			again = -1
+			if offset+n < len(pcm) {
+				if keep, next := partEnd(t.Words[known:], int64(offset)*1000/sampleRate, code); next > 0 {
+					again = int(*t.Words[known+keep].StartMS) * sampleRate / 1000
+					t.Words = t.Words[:known+keep]
+					n = int(next)*sampleRate/1000 - offset
+				}
+			}
 		}
-		offset += n
+		offset = nextSound(levels, speech, offset+n, len(pcm))
+		if again >= 0 {
+			offset = min(offset, again) // That word can be quiet.
+		}
 		report(firstPass*float64(offset)/float64(len(pcm)), t.Words[known:])
 	}
 	found, quiet := unheard(pcm, t.Words), make([]float32, 4*sampleRate/10)
