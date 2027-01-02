@@ -173,8 +173,8 @@ func (p *newProject) look() {
 func (p *newProject) held() bool { return p.cached.Transcripts || p.cached.Review }
 
 // reuses reports that the project starts from work on this computer. A
-// transcript from another model gives way to the selected model, but earlier
-// edits stay until the producer says otherwise.
+// transcript from another model or from earlier rules gives way to a new one, but
+// earlier edits stay until the producer says otherwise.
 func (p *newProject) reuses() bool {
 	active := p.root.catalogue.active
 	switch {
@@ -185,7 +185,7 @@ func (p *newProject) reuses() bool {
 	case p.again != nil:
 		return !*p.again
 	}
-	return p.cached.Review || p.cached.Model == active
+	return p.cached.Review || p.cached.Model == active && !p.cached.Outdated
 }
 
 // transcript says where the words come from, and offers the other source.

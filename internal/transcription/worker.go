@@ -84,7 +84,7 @@ func Prepare(ctx context.Context, model Model, code, dir string, paths []string)
 		}
 		t.Preparation = Preparation{
 			Model: model.ID, Revision: model.Revision, Language: code,
-			Runtime: RuntimeVersion(), Device: device,
+			Runtime: RuntimeVersion(), Device: device, Rules: Rules,
 		}
 		data, err := json.Marshal(t)
 		if err != nil {

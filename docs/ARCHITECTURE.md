@@ -175,6 +175,9 @@ unsaved edits until the first save. After that, it keeps only the raw transcript
 - The key has the path and content of each recording, and the language unless it is
   English. It leaves out the model, or a change of model would seem to lose unsaved
   edits. A change to the form of the key does the same, so do not change it.
+- Raise [`Rules`](../internal/transcription/transcript.go) when a change to Studio
+  improves the words that the same model gives. New project then makes a new
+  transcript by default, unless the entry has unsaved edits.
 - Replace an entry only when the new transcript is complete. A cancelled or failed
   import publishes nothing.
 
